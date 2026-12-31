@@ -23,9 +23,10 @@ const fillGoTrue = (tpl: string) =>
     .replaceAll('{{ .Token }}', '481920')
     .replaceAll('{{ .Email }}', 'student@example.com')
     .replaceAll('{{ .NewEmail }}', 'new.address@example.com')
-    // invite.html: `{{ if .Data.inviter_name }}…{{ else }}…{{ end }}` → the "if" branch.
+    // invite.html: the name is known, and the invitee is a student.
+    .replace(/\{\{ if \.Data\.invited_as_teacher \}\}.*?\{\{ else \}\}(.*?)\{\{ end \}\}/gs, '$1')
     .replace(
-      /\{\{ if \.Data\.inviter_name \}\}(.*?)\{\{ else \}\}.*?\{\{ end \}\}/g,
+      /\{\{ if \.Data\.inviter_name \}\}(.*?)\{\{ else.*?\{\{ end \}\}/g,
       (_m, ifBranch: string) => ifBranch.replaceAll('{{ .Data.inviter_name }}', 'Piotr Nowak')
     );
 
@@ -38,7 +39,7 @@ const authTemplates: Array<[string, string, string, string]> = [
   ['auth-emailchange', 'Email change', 'change email address', 'email_change.html'],
 ];
 for (const [id, label, sends, file] of authTemplates) {
-  const tpl = fs.readFileSync(path.resolve(`supabase/templates/${file}`), 'utf8');
+  const tpl = fs.readFileSync(path.resolve(`public/email/${file}`), 'utf8');
   add(id, label, 'A', sends, fillGoTrue(tpl));
 }
 

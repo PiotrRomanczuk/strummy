@@ -66,6 +66,7 @@ const LESSON = {
   notes: 'Notatka nauczyciela',
   status: 'SCHEDULED',
   scheduled_at: '2026-10-18T09:30:00Z',
+  absence_billable: false,
 };
 const SONG = '22222222-2222-4222-8222-222222222222';
 const SKILL = '44444444-4444-4444-8444-444444444444';

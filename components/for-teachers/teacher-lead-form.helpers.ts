@@ -6,7 +6,7 @@ export const EMPTY_LEAD: LeadFieldValues = {
   fullName: '',
   email: '',
   phone: '',
-  teachingContext: undefined,
+  preferredTime: '',
   studentCount: undefined,
   biggestPain: '',
   wantsContact: true,

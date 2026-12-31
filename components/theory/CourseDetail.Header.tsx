@@ -13,21 +13,26 @@ interface CourseDetailHeaderProps {
   description: string | null;
   level: string;
   isPublished: boolean;
+  isStarter: boolean;
   chapterCount: number;
   isStaff: boolean;
-  /** Extra staff actions after "Edit" and "+ Chapter" (the "More" menu goes here). */
+  /** The author or an admin: the edit buttons. */
+  canEdit: boolean;
+  /** Extra author actions after "Edit" and "+ Chapter" (the "More" menu goes here). */
   moreActions?: ReactNode;
 }
 
-/** Course page header, design v2 2a/2b: back link, badges, title, summary, staff actions. */
+/** Course page header, design v2 2a/2b: back link, badges, title, summary, author actions. */
 export function CourseDetailHeader({
   courseId,
   title,
   description,
   level,
   isPublished,
+  isStarter,
   chapterCount,
   isStaff,
+  canEdit,
   moreActions,
 }: CourseDetailHeaderProps) {
   const t = useTranslations('Theory');
@@ -50,27 +55,38 @@ export function CourseDetailHeader({
                 {isPublished ? t('courseDetailPublished') : t('courseDetailDraft')}
               </ToneBadge>
             )}
+            {isStaff && isStarter && <ToneBadge tone="gold">{t('courseStarter')}</ToneBadge>}
           </div>
           <ListPageHeader
             title={title}
             subtitle={description ? `${description} · ${chapters}` : chapters}
           />
+          {isStaff && !canEdit && (
+            <p className="text-sm text-muted-foreground">
+              {t(isStarter ? 'courseReadOnlyStarter' : 'courseReadOnly')}
+            </p>
+          )}
         </div>
-        {isStaff && (
-          <div className="flex shrink-0 items-center gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <Link href={`/dashboard/theory/${courseId}/edit`}>{t('courseDetailEditButton')}</Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link href={`/dashboard/theory/${courseId}/new`}>
-                <Plus aria-hidden="true" />
-                {t('courseDetailAddChapterButton')}
-              </Link>
-            </Button>
-            {moreActions}
-          </div>
-        )}
+        {canEdit && <AuthorActions courseId={courseId}>{moreActions}</AuthorActions>}
       </div>
     </header>
+  );
+}
+
+function AuthorActions({ courseId, children }: { courseId: string; children: ReactNode }) {
+  const t = useTranslations('Theory');
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <Button size="sm" variant="outline" asChild>
+        <Link href={`/dashboard/theory/${courseId}/edit`}>{t('courseDetailEditButton')}</Link>
+      </Button>
+      <Button size="sm" asChild>
+        <Link href={`/dashboard/theory/${courseId}/new`}>
+          <Plus aria-hidden="true" />
+          {t('courseDetailAddChapterButton')}
+        </Link>
+      </Button>
+      {children}
+    </div>
   );
 }

@@ -35,7 +35,7 @@ const DEFAULT_VALUES: StudentFormValues = {
 };
 
 /** Owns the full "Add student" form state, validation, and submit. */
-export function useCreateStudentForm() {
+export function useCreateStudentForm(canSetRate: boolean) {
   const router = useRouter();
   const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(DEFAULT_VALUES);
@@ -56,9 +56,9 @@ export function useCreateStudentForm() {
       phone: trimmedOrUndefined(v.phone),
       isStudent: true,
       isShadow: true,
-      ...studentIntakePayload(v),
+      ...studentIntakePayload(v, canSetRate),
     }),
-    []
+    [canSetRate]
   );
 
   const handleSubmit = useCallback(

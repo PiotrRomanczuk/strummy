@@ -85,7 +85,7 @@ async function recipientRefusal(
 export async function createAssignmentAction(
   values: AssignmentFormValues
 ): Promise<AssignmentActionResult> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'createAssignmentAction' });
   if ('error' in auth) return auth;
   const { profileId, isAdmin } = auth.caller;
 
@@ -166,7 +166,7 @@ export async function updateAssignmentAction(
   assignmentId: string,
   values: AssignmentFormValues
 ): Promise<AssignmentActionResult> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'updateAssignmentAction' });
   if ('error' in auth) return auth;
 
   const updatePayload: Record<string, unknown> = {

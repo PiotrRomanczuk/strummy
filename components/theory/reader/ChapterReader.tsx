@@ -20,7 +20,9 @@ interface ChapterReaderProps {
     is_published: boolean;
   };
   position: ChapterPosition;
-  /** Teacher or admin: sees the "Draft" label and the "Edit" button. */
+  /** Teacher or admin: an unpublished chapter is marked "Draft". */
+  isStaff: boolean;
+  /** The course author or an admin: sees the "Edit" button. */
   canEdit: boolean;
   /**
    * Student only: the chapter's state and the one that follows. `position.next` is then
@@ -42,6 +44,7 @@ export function ChapterReader({
   courseTitle,
   lesson,
   position,
+  isStaff,
   canEdit,
   progress,
   questions,
@@ -53,7 +56,7 @@ export function ChapterReader({
           courseId={courseId}
           courseTitle={courseTitle}
           lessonId={lesson.id}
-          isPublished={lesson.is_published}
+          isDraft={isStaff && !lesson.is_published}
           position={position}
           canEdit={canEdit}
         />

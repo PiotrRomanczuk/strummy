@@ -137,6 +137,28 @@ describeIfRls('writes of a lesson summary and a transcript draft', () => {
     await fx?.cleanup();
   });
 
+  it('an applied draft completes a lesson, but not a missed one the admin counted', async () => {
+    await actAs(fx.teacherA);
+    const approved = { ...APPROVED, markCompleted: true };
+    const stored = async (id: string) => {
+      const columns = 'status, absence_billable, notes';
+      const { data, error } = await fx.service.from('lessons').select(columns).eq('id', id);
+      expect(error).toBeNull();
+      return data;
+    };
+    const notes = 'Notatka\n\nNotatka ze szkicu';
+
+    const held = await seedLesson(fx.studentA1.id);
+    expect(await call(applyDraft, held, approved)).toEqual({});
+    expect(await stored(held)).toEqual([{ status: 'COMPLETED', absence_billable: false, notes }]);
+
+    const counted = await seedLesson(fx.studentA1.id);
+    const mark = { status: 'CANCELLED', absence_billable: true };
+    await updateRow(fx.service, 'lessons', counted, mark);
+    expect(await call(applyDraft, counted, approved)).toEqual({});
+    expect(await stored(counted)).toEqual([{ ...mark, notes }]);
+  });
+
   describe.each<[string, () => Login, string]>([
     ['the former teacher', () => fx.teacherA, 'This collaboration has ended'],
     ['another teacher', () => fx.teacherB, 'Lesson not found'],

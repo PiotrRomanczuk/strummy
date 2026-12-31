@@ -44,7 +44,10 @@ export async function canEditStudent(
   return Boolean(target.is_student) && !target.is_admin && !target.is_teacher;
 }
 
-/** Body keys only an admin may send: role flags, account state, parent link. */
+/** The rate and its cycle price a sale, so they belong to whoever runs billing. */
+export const BILLING_KEYS = ['lessonRate', 'billingCycle'] as const;
+
+/** Body keys only an admin may send: role flags, account state, parent link, the rate. */
 export const ADMIN_ONLY_KEYS = [
   'isAdmin',
   'isTeacher',
@@ -54,6 +57,7 @@ export const ADMIN_ONLY_KEYS = [
   'parentId',
   'firstName',
   'lastName',
+  ...BILLING_KEYS,
 ] as const;
 
 export type TeacherStudentChanges = StudentIntakeFields & {

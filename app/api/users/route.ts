@@ -13,6 +13,7 @@ import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
+import { BILLING_KEYS } from '@/lib/services/teacher-student-edit';
 import { Constants, type Database } from '@/types/database.types';
 import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
 import { addressTaken, refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
@@ -260,6 +261,9 @@ async function createUser(
       // Teachers can ONLY create Students
       if (reqIsAdmin || reqIsTeacher) {
         return Response.json({ error: 'Teachers can only create students' }, { status: 403 });
+      }
+      if (BILLING_KEYS.some((key) => parsed.data[key] !== undefined)) {
+        return Response.json({ error: 'Only an admin can set the rate' }, { status: 403 });
       }
       // An account comes from the student accepting the invite, not from the teacher
       if (email) {

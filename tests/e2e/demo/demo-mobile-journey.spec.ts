@@ -69,7 +69,7 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
       await page.goto('/for-teachers');
       await captureStep(page, GROUP, 3, 'form-polish', { fullPage: true });
 
-      await expect(page.getByRole('heading', { level: 1, name: /nauczyciel/i })).toBeVisible({
+      await expect(page.getByRole('heading', { level: 1, name: /uczę gitary/i })).toBeVisible({
         timeout: 20_000,
       });
       expect(await hasHorizontalOverflow(page)).toBeFalsy();
@@ -136,15 +136,16 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
     expect(await hasHorizontalOverflow(page)).toBeFalsy();
 
     // Tap targets: a form that cannot be hit with a thumb converts nobody.
-    for (const id of ['lead-name', 'lead-email', 'lead-submit']) {
+    for (const id of ['lead-name', 'lead-email', 'lead-time', 'lead-more', 'lead-submit']) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box, `${id} has no box`).not.toBeNull();
-      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(40);
+      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(44);
     }
 
     const email = `e2e-mobile-${RUN}-${Math.random().toString(36).slice(2, 8)}@example.com`;
     await page.getByTestId('lead-name').fill('Anna Testowa');
     await page.getByTestId('lead-email').fill(email);
+    await page.getByTestId('lead-more').click();
     await page.getByTestId('lead-pain').fill('Zgłoszenie z testu mobilnego — do usunięcia.');
     await captureStep(page, GROUP, 12, 'form-filled', { fullPage: true });
 

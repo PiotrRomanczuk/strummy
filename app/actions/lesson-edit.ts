@@ -16,6 +16,7 @@ import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-le
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
+import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 
 const log = createLogger('lesson-edit-actions');
 
@@ -148,6 +149,7 @@ export async function updateLessonAction(
     .single();
   if (error || !data) {
     if (error?.code === 'PGRST116') return { error: 'Lesson not found' };
+    if (isCountedAbsenceRefusal(error)) return { error: COUNTED_ABSENCE_ADMIN_ONLY };
     log.error('Failed to update lesson', { error });
     return { error: 'Failed to update lesson' };
   }

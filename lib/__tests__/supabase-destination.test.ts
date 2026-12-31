@@ -2,7 +2,8 @@ jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(),
 }));
 
-import { __internal } from '../logger/supabase-destination';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { __internal, supabaseLogStream } from '../logger/supabase-destination';
 
 const { pinoLogToRow, pinoLevelToName, serializeError } = __internal;
 
@@ -72,6 +73,11 @@ describe('pinoLogToRow', () => {
     });
   });
 
+  it('prefers the profile id of the request over the sign-in id', () => {
+    const row = pinoLogToRow({ level: 40, userId: 'auth-1', profileId: 'profile-1' });
+    expect(row).toMatchObject({ profile_id: 'profile-1', context: null });
+  });
+
   it('attaches serialized error on error-level rows', () => {
     const row = pinoLogToRow({
       level: 50,
@@ -124,5 +130,36 @@ describe('pinoLogToRow', () => {
     const ts = Date.parse('2026-05-18T00:00:00.000Z');
     const row = pinoLogToRow({ level: 40, time: ts, prefix: 'x', msg: 'm' });
     expect(row?.occurred_at).toBe('2026-05-18T00:00:00.000Z');
+  });
+});
+
+describe('supabaseLogStream.flush', () => {
+  const answerWith = (error: { message: string } | null) => {
+    const insert = jest.fn().mockResolvedValue({ error });
+    jest
+      .mocked(createAdminClient)
+      .mockReturnValue({ from: () => ({ insert }) } as unknown as ReturnType<
+        typeof createAdminClient
+      >);
+    return insert;
+  };
+
+  it('saves warn and error lines, once, and skips the rest', async () => {
+    const insert = answerWith(null);
+    supabaseLogStream.write('not json');
+    supabaseLogStream.write(JSON.stringify({ level: 30, msg: 'info' }));
+    supabaseLogStream.write(JSON.stringify({ level: 40, msg: 'kept' }));
+    await supabaseLogStream.flush();
+    await supabaseLogStream.flush();
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledWith([expect.objectContaining({ message: 'kept' })]);
+  });
+
+  it('makes a lost batch visible in the server log', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    answerWith({ message: 'timeout' });
+    supabaseLogStream.write(JSON.stringify({ level: 50, msg: 'lost' }));
+    await supabaseLogStream.flush();
+    expect(consoleError).toHaveBeenCalledWith(expect.any(String), 'timeout', { dropped: 1 });
   });
 });

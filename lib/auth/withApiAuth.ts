@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth/loadAuthedProfile';
 import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { generateRequestId, logger, runWithRequestContext } from '@/lib/logger';
+import { logRouteCall, logRouteRefusal, type Refusal } from '@/lib/auth/access-log';
 import { parseForceRemoteFromCookieHeader } from '@/lib/supabase/provider-preference';
 
 export type WithApiAuthOptions = {
@@ -29,7 +30,7 @@ export type ApiAuthedHandler = (
   request: Request
 ) => Promise<Response | NextResponse>;
 
-type GateResult = { authed: ApiAuthed } | { refusal: NextResponse };
+type GateResult = { authed: ApiAuthed } | { refusal: NextResponse; why: Refusal };
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -42,6 +43,8 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * - 401 unauthenticated, or a deactivated Profile (also with a token or an API key
  *   issued before the deactivation) · 403 no Profile, missing role, API key not
  *   accepted, or a demo account on a mutating method (see `blockDemo`).
+ * - Every call writes one info line to the server log; a refusal also writes a throttled
+ *   warn line that reaches `system_logs` (`access-log.ts`).
  * - Anything the gate or the handler throws becomes a logged 500
  *   `{ error: 'Internal server error' }`; Next's redirect/notFound errors pass through.
  *
@@ -82,14 +85,29 @@ export function withApiAuth(
   const requestId = requestIdOf(request);
 
   return runWithRequestContext({ requestId }, async () => {
+    const call: Parameters<typeof logRouteCall>[1] = { startedAt: Date.now() };
+    // `return answer(…)` notes the status for the line written in `finally`.
+    const answer = <R extends Response>(response: R): R => {
+      call.status = response?.status;
+      return response;
+    };
     try {
       const gate = await admit(request, options);
-      if ('refusal' in gate) return gate.refusal;
+      if ('refusal' in gate) {
+        logRouteRefusal(request, requestId, gate.refusal.status, gate.why);
+        call.caller = { profileId: gate.why.profileId, via: gate.why.via };
+        return answer(gate.refusal);
+      }
       const { authed } = gate;
-      // Enrich the request scope so every log line inside the handler carries userId + role.
-      return await runWithRequestContext(
-        { requestId, userId: authed.user.id, role: primaryRole(authed) },
-        () => handler(authed, request)
+      // Enrich the request scope so every log line inside the handler carries the caller.
+      const who = {
+        userId: authed.user.id,
+        profileId: authed.profileId,
+        role: primaryRole(authed),
+      };
+      call.caller = { ...who, via: authed.via };
+      return answer(
+        await runWithRequestContext({ requestId, ...who }, () => handler(authed, request))
       );
     } catch (error) {
       unstable_rethrow(error);
@@ -97,29 +115,41 @@ export function withApiAuth(
         method: request.method,
         path: new URL(request.url).pathname,
       });
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      return answer(NextResponse.json({ error: 'Internal server error' }, { status: 500 }));
+    } finally {
+      logRouteCall(request, call);
     }
   });
 }
 
 async function admit(request: Request, options: WithApiAuthOptions): Promise<GateResult> {
   const auth = await authenticateRequest(request);
-  if (!auth.user) return refuse(auth.error || 'Unauthorized', auth.status);
-  if (auth.via === 'api-key' && !options.allowApiKey) {
-    return refuse('API keys are not accepted on this endpoint', 403);
+  if (!auth.user) {
+    return refuse(auth.error || 'Unauthorized', auth.status, { reason: 'unauthenticated' });
+  }
+  const via = auth.via ?? 'session';
+  if (via === 'api-key' && !options.allowApiKey) {
+    return refuse('API keys are not accepted on this endpoint', 403, {
+      reason: 'api-key-not-accepted',
+      via,
+    });
   }
 
   const forceRemote = parseForceRemoteFromCookieHeader(request.headers.get('cookie'));
   const authed = await loadAuthedProfile(auth.user, { forceRemote });
-  if (!authed) return refuse('Profile not found', 403);
-  if (!authed.isActive) return refuse('Unauthorized', 401);
-  if (!hasAnyRole(authed, options.requiredRole)) return refuse('Forbidden', 403);
+  if (!authed) return refuse('Profile not found', 403, { reason: 'no-profile', via });
+
+  const { profileId } = authed;
+  if (!authed.isActive) return refuse('Unauthorized', 401, { reason: 'inactive', via, profileId });
+  if (!hasAnyRole(authed, options.requiredRole)) {
+    return refuse('Forbidden', 403, { reason: 'role', via, profileId });
+  }
 
   const blocksDemo = options.blockDemo ?? MUTATING_METHODS.has(request.method.toUpperCase());
   if (blocksDemo && isDemoMutationBlocked(authed.flags.isDevelopment)) {
-    return refuse(TEST_ACCOUNT_MUTATION_ERROR, 403);
+    return refuse(TEST_ACCOUNT_MUTATION_ERROR, 403, { reason: 'demo-write', via, profileId });
   }
-  return { authed: { ...authed, via: auth.via ?? 'session' } };
+  return { authed: { ...authed, via } };
 }
 
 function splitArgs(
@@ -137,8 +167,8 @@ function hasAnyRole(authed: AuthedProfile, required: WithApiAuthOptions['require
   return roles.some((role) => hasRole(authed.roles, role));
 }
 
-function refuse(error: string, status: number): GateResult {
-  return { refusal: NextResponse.json({ error }, { status }) };
+function refuse(error: string, status: number, why: Refusal): GateResult {
+  return { refusal: NextResponse.json({ error }, { status }), why };
 }
 
 // Prefer a platform-provided request id (Vercel sets `x-vercel-id`; some setups

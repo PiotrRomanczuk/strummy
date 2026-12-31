@@ -22,7 +22,9 @@ describe('AuthHashErrorBanner', () => {
     open('/dashboard');
     renderWithIntl(<AuthHashErrorBanner />);
 
-    expect(await screen.findByText(/invitation link has expired/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/invitation link has expired\. Ask the person who invited you/i)
+    ).toBeInTheDocument();
     expect(window.location.hash).toBe('');
   });
 

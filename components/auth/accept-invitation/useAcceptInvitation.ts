@@ -6,9 +6,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
+import { createClient } from '@/lib/supabase/client';
 import { getBrowserUser, setPassword as saveNewPassword } from '@/lib/auth/browser-session';
 import { isPasswordPending } from '@/lib/auth/password-pending';
-import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
+import { TIMED_OUT, useAuthHashSession, withTimeout } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import {
   getPasswordRules,
@@ -20,17 +21,44 @@ import {
 // password-set link instead of a second invite (sendUserInvite). It lands here
 // because /accept-invitation is already on GoTrue's redirect allowlist.
 const EXPECTED_HASH_TYPES = ['invite', 'recovery'] as const;
-const NO_USER: InviteUser = { email: '', firstName: null };
 
-/** Who the link's session belongs to; read once the session exists. */
-function useInvitee(isReady: boolean): InviteUser {
-  const [invitee, setInvitee] = useState<InviteUser>(NO_USER);
+/**
+ * True for a student who will be asked about their level next. Staff and
+ * parents go straight to the dashboard (app/onboarding/page.tsx).
+ */
+async function hasStudentSteps(userId: string): Promise<boolean> {
+  const { data } = await createClient()
+    .from('profiles')
+    .select('is_student, is_teacher, is_admin')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return Boolean(data?.is_student && !data.is_teacher && !data.is_admin);
+}
+
+type Invitee = InviteUser & { isStudent: boolean };
+const UNKNOWN: Invitee = { email: '', firstName: null, isStudent: false };
+
+async function readInvitee(): Promise<Invitee> {
+  const user = await withTimeout(getBrowserUser());
+  if (user === TIMED_OUT || !user) return UNKNOWN;
+  // The steps are a nicety: without an answer the address is still shown.
+  const isStudent = await withTimeout(hasStudentSteps(user.id)).catch(() => false);
+  return { ...toInviteUser(user), isStudent: isStudent === true };
+}
+
+/**
+ * Who the link's session belongs to; read once the session exists, null until
+ * then. The form waits for it, so nothing moves under a finger; when it cannot
+ * be read in time the form opens without the address and the steps.
+ */
+function useInvitee(isReady: boolean): Invitee | null {
+  const [invitee, setInvitee] = useState<Invitee | null>(null);
   useEffect(() => {
     if (!isReady) return;
     let isCancelled = false;
-    getBrowserUser()
-      .then((user) => !isCancelled && setInvitee(toInviteUser(user)))
-      .catch(() => undefined);
+    readInvitee()
+      .catch(() => UNKNOWN)
+      .then((person) => !isCancelled && setInvitee(person));
     return () => {
       isCancelled = true;
     };
@@ -130,9 +158,9 @@ export function useAcceptInvitation() {
 
   return {
     ...fields,
-    phase,
+    phase: phase === 'ready' && !invitee ? ('loading' as const) : phase,
     deadLinkReason: initError === t('inviteExpired') ? ('expired' as const) : ('invalid' as const),
-    invitee,
+    invitee: invitee ?? UNKNOWN,
     submitError,
     isSubmitting,
     handleSubmit,

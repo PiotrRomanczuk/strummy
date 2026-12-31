@@ -2,28 +2,32 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { updateLocaleAction } from '@/app/actions/profile-settings';
+import { isAppLocale } from '@/i18n/locales';
 import { ResetPasswordSchema } from '@/schemas/AuthSchema';
+import { TIMED_OUT, withTimeout } from '@/components/auth/useAuthHashSession';
 import { translateAuthError, translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { authLogger } from '@/lib/logger';
-import { setPassword as saveNewPassword } from '@/lib/auth/browser-session';
+import { getBrowserUser, setPassword as saveNewPassword } from '@/lib/auth/browser-session';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 
 type Field = 'password' | 'confirmPassword';
 
-/** After a successful change the dashboard opens by itself once this has passed (ms). */
+/** After a successful change the next page opens by itself once this has passed (ms). */
 export const REDIRECT_DELAY_MS = 2000;
 
 const logUnknown = (original: string) =>
   authLogger.warn('Unrecognised password-update error shown as the generic message', { original });
 
-/** Opens the dashboard {@link REDIRECT_DELAY_MS} after the password changed. */
-function useRedirectOnSuccess(isActive: boolean) {
+/** Opens `path` {@link REDIRECT_DELAY_MS} after the password changed. */
+function useRedirectOnSuccess(isActive: boolean, path: string) {
   const router = useRouter();
   useEffect(() => {
     if (!isActive) return;
-    const timer = setTimeout(() => router.push('/dashboard'), REDIRECT_DELAY_MS);
+    const timer = setTimeout(() => router.push(path), REDIRECT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [isActive, router]);
+  }, [isActive, path, router]);
 }
 
 /** First message per field, only for fields the user has left or tried to submit. */
@@ -43,9 +47,20 @@ function collectErrors(
   return found;
 }
 
+/** Whether this is the first password of an invited account; a failed or stalled check counts as no. */
+async function isChoosingFirstPassword(): Promise<boolean> {
+  try {
+    const user = await withTimeout(getBrowserUser());
+    return user !== TIMED_OUT && isPasswordPending(user);
+  } catch {
+    return false;
+  }
+}
+
 /** New + repeated password, per-field messages (after blur or submit), saving, redirect. */
 export function useResetPassword(onSuccess?: () => void) {
   const t = useTranslations('Auth');
+  const locale = useLocale();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [touched, setTouched] = useState<Record<Field, boolean>>({
@@ -55,25 +70,35 @@ export function useResetPassword(onSuccess?: () => void) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  // Onboarding asks an invited student about their level, once; it sends
+  // everybody else on to the dashboard.
+  const [nextPath, setNextPath] = useState<'/dashboard' | '/onboarding'>('/dashboard');
 
   const errors = useMemo(
     () => collectErrors(t, password, confirmPassword, touched),
     [t, password, confirmPassword, touched]
   );
 
-  useRedirectOnSuccess(isSuccess && !onSuccess);
+  useRedirectOnSuccess(isSuccess && !onSuccess, nextPath);
 
   const submit = async () => {
     setTouched({ password: true, confirmPassword: true });
     if (!ResetPasswordSchema.safeParse({ password, confirmPassword }).success) return;
     setIsSaving(true);
     setError(null);
+    const isFirstPassword = await isChoosingFirstPassword();
     const { error: updateError } = await saveNewPassword(password);
+    // As on the invitation page: a new profile says 'en' until somebody chooses.
+    // An older account keeps the language it already has.
+    if (!updateError && isFirstPassword && isAppLocale(locale)) {
+      await updateLocaleAction(locale).catch(() => undefined);
+    }
     setIsSaving(false);
     if (updateError) {
       setError(translateAuthError(t, updateError, logUnknown, 'resetSaveFailed'));
       return;
     }
+    if (isFirstPassword) setNextPath('/onboarding');
     setIsSuccess(true);
     onSuccess?.();
   };
@@ -85,6 +110,7 @@ export function useResetPassword(onSuccess?: () => void) {
     error,
     isSaving,
     isSuccess,
+    nextPath,
     isMatch: confirmPassword.length > 0 && password === confirmPassword,
     changePassword: (value: string) => {
       setPassword(value);

@@ -100,7 +100,7 @@ describeIfRls('lesson credit ledger edges', () => {
       expect(await balanceOf(fx.studentA1.id)).toBe(-2);
     });
 
-    it('charges a cancelled lesson only when the teacher counts the absence', async () => {
+    it('charges a cancelled lesson only when the absence is counted', async () => {
       const missed = { status: 'CANCELLED', absence_billable: true };
       await patchLesson(fx.lessonA.id, { status: 'CANCELLED' });
       expect(await balanceOf(fx.studentA1.id)).toBe(0);
@@ -131,7 +131,7 @@ describeIfRls('lesson credit ledger edges', () => {
       expect(await balanceOf(fx.studentA1.id)).toBe(-1);
     });
 
-    it('the teacher counts the absence of their own student, another teacher cannot', async () => {
+    it('neither a teacher nor the student counts an absence (the admin does)', async () => {
       const count = (client: typeof fx.service) =>
         client
           .from('lessons')
@@ -140,9 +140,8 @@ describeIfRls('lesson credit ledger edges', () => {
           .select('id');
       expect((await count(fx.teacherB.client)).data ?? []).toEqual([]);
       expect((await count(fx.studentA1.client)).data ?? []).toEqual([]);
+      expect((await count(fx.teacherA.client)).error?.code).toBe('42501');
       expect(await balanceOf(fx.studentA1.id)).toBe(0);
-      expect((await count(fx.teacherA.client)).data).toEqual([{ id: fx.lessonA.id }]);
-      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
     });
 
     it('moves the charge when the lesson is reassigned to another student', async () => {

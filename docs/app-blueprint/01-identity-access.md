@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-30
+updated: 2026-12-31
 domain: Identity & Access
 tables:
   [
@@ -88,6 +88,7 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 - **Accounts and sessions are moving from GoTrue to better-auth** ([ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): account ids, RLS and every policy stay as they are; until the switch, everything in this document describes GoTrue.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
 - **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **The teacher page**: `/for-teachers` (public) is where a teacher who has no account leaves contact details and asks for a 20-minute showing (`teacher_leads`, `app/actions/teacher-leads.ts`); `/sign-up` redirects there. `/pokaz` is the short address for phone calls: a 307 to `/for-teachers?source=telefon&lang=pl` (`app/pokaz/route.ts`), not in the sitemap.
 - **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
 - **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.

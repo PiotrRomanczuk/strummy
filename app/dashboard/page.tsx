@@ -33,6 +33,7 @@ import {
   getWeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import { getTeacherDayLessons } from '@/lib/services/teacher-dashboard-queries';
+import { hasTeacherAnyLesson } from '@/lib/services/teacher-dashboard-any-lesson';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 
 function resolveActiveView(
@@ -94,6 +95,7 @@ async function TeacherView({
     toInvite,
     unclaimed,
     awaitingConfirmation,
+    hasAnyLesson,
   ] = await Promise.all([
     loadProfileName(userId),
     getTeacherDayLessons(profileId, now),
@@ -106,6 +108,7 @@ async function TeacherView({
     getStudentsToInvite(profileId),
     getUnclaimedStudents(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
+    hasTeacherAnyLesson(profileId),
   ]);
   const utilization = calcUtilization(weekDensity);
   return (
@@ -125,6 +128,7 @@ async function TeacherView({
         roster={roster}
         compare={compare}
         library={library}
+        hasAnyLesson={hasAnyLesson}
       />
     </div>
   );

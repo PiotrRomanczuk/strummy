@@ -22,6 +22,8 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { loadSale } from '@/lib/services/billing/package-sale';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { dueOnFor, warsawToday } from '@/lib/services/billing/billing-dates';
 import {
@@ -36,6 +38,8 @@ describeIfRls('billing purchase actions on the real database', () => {
   let fx: TwoTeacherFixture;
   let admin: Login;
   let demoTeacher: Login;
+  /** A teacher with no admin flag: every billing action refuses them. */
+  let plainTeacher: Login;
   const pkg = { four: '', retired: '', ten: '', admin: '' };
 
   const purchaseRow = async (id: string) => {
@@ -66,11 +70,21 @@ describeIfRls('billing purchase actions on the real database', () => {
     const { service, teacherA, teacherB } = fx;
     const tag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     // Fixture users are demo accounts by default, which the test-account guard blocks.
-    for (const user of [teacherA, teacherB, fx.studentA1]) {
-      await updateRow(service, 'profiles', user.id, { is_development: false });
+    for (const user of [teacherA, teacherB]) {
+      // Only an admin runs billing; the actions stay pinned to their own rows.
+      await updateRow(service, 'profiles', user.id, { is_development: false, is_admin: true });
     }
+    await updateRow(service, 'profiles', fx.studentA1.id, { is_development: false });
     admin = await createRlsUser(service, 'admin', `billing-${tag}`, { is_development: false });
     demoTeacher = await createRlsUser(service, 'teacher', `billing-demo-${tag}`);
+    plainTeacher = await createRlsUser(
+      fx.service,
+      'teacher',
+      `billing-plain-${Date.now().toString(36)}`,
+      {
+        is_development: false,
+      }
+    );
 
     const packageOf = (teacher_id: string, lesson_count: number, is_active = true) =>
       seedRow(service, 'lesson_packages', {
@@ -91,7 +105,7 @@ describeIfRls('billing purchase actions on the real database', () => {
   }, 60_000);
 
   afterAll(async () => {
-    for (const user of [admin, demoTeacher]) {
+    for (const user of [admin, demoTeacher, plainTeacher]) {
       if (user) await fx.service.auth.admin.deleteUser(user.userId);
     }
     await fx?.cleanup();
@@ -203,12 +217,6 @@ describeIfRls('billing purchase actions on the real database', () => {
       ['a package taken off sale', () => pkg.retired, () => fx.studentA1.id, 'Package not found'],
       ["another teacher's package", () => pkg.ten, () => fx.studentA1.id, 'Package not found'],
       [
-        'a student with no lesson together',
-        () => pkg.four,
-        () => fx.studentB1.id,
-        'Student not found',
-      ],
-      [
         'a profile that is not a student',
         () => pkg.four,
         () => fx.teacherB.id,
@@ -225,6 +233,17 @@ describeIfRls('billing purchase actions on the real database', () => {
         .eq('student_id', studentId())
         .eq('package_id', packageId());
       expect(count).toBe(0);
+    });
+
+    it("a sale made without the admin flag, as an online booking does, needs the teacher's own student", async () => {
+      const request = { teacherId: fx.teacherA.id, isAdmin: false, packageId: pkg.four };
+      const service = createAdminClient();
+      await expect(loadSale(service, { ...request, studentId: fx.studentB1.id })).resolves.toEqual({
+        error: 'Student not found',
+      });
+      await expect(
+        loadSale(service, { ...request, studentId: fx.studentA1.id })
+      ).resolves.toMatchObject({ student_id: fx.studentA1.id });
     });
 
     it('lets an admin sell their own package to any student', async () => {
@@ -305,7 +324,7 @@ describeIfRls('billing purchase actions on the real database', () => {
       it('is not touched by a refused sale', async () => {
         await setStart(fx.teacherA.id, null);
         await actAs(fx.teacherA);
-        await createPackagePurchase({ studentId: fx.studentB1.id, packageId: pkg.four });
+        await createPackagePurchase({ studentId: fx.teacherB.id, packageId: pkg.four });
         expect(await startOf(fx.teacherA.id)).toMatchObject({ billing_start_on: null });
       });
     });
@@ -436,14 +455,19 @@ describeIfRls('billing purchase actions on the real database', () => {
         expect(await balance()).toBe(5);
       });
 
-      it("is not sold to another teacher's student", async () => {
+      it('is not sold to a profile that is not a student', async () => {
         await actAs(fx.teacherA);
-        await expect(sellFirst(fx.studentB1.id)).resolves.toEqual({ error: 'Student not found' });
+        await expect(sellFirst(fx.teacherB.id)).resolves.toEqual({ error: 'Student not found' });
       });
     });
 
     it.each([
-      ['a student', () => actAs(fx.studentA1), 'Only teachers and admins can manage billing'],
+      ['a student', () => actAs(fx.studentA1), 'Only an admin can manage billing'],
+      [
+        'a teacher who is not an admin',
+        () => actAs(plainTeacher),
+        'Only an admin can manage billing',
+      ],
       ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
       ['a demo teacher account', () => actAs(demoTeacher), TEST_ACCOUNT_MUTATION_ERROR],
     ])('refuses %s', async (_who, signIn, error) => {

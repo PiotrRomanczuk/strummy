@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('CreateStudentForm', () => {
   it('renders the four intake sections and preview', () => {
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
     expect(screen.getByRole('heading', { level: 1, name: 'Add a student' })).toBeInTheDocument();
     expect(
       within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', {
@@ -44,9 +44,20 @@ describe('CreateStudentForm', () => {
     expect(screen.getAllByText('New student').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('leaves the rate out for a teacher who does not run billing, and keeps the notes', () => {
+    renderWithIntl(<CreateStudentForm canSetRate={false} />);
+    const card = screen.getByTestId('student-card-billing');
+    expect(within(card).getByText('Notes')).toBeInTheDocument();
+    expect(within(card).getByText('0 of 1')).toBeInTheDocument();
+    expect(screen.getByText(/Send the invite from the student’s profile/)).toBeInTheDocument();
+    expect(screen.queryByText(/first lesson is paid/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lesson-rate-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('create-student-preview')).not.toHaveTextContent(/rate/i);
+  });
+
   // #3743: every field is reachable by its label (axe: label, select-name).
   it('names every field and groups the multi-button controls', () => {
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
     for (const name of [/^start date/i, /^instrument/i, /^day/i, /^time/i, /^rate/i]) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }
@@ -55,7 +66,7 @@ describe('CreateStudentForm', () => {
   });
 
   it('folds the guardian fields under a toggle and counts them once opened', () => {
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
     expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^\+ Guardian \(optional\)/ }));
@@ -65,7 +76,7 @@ describe('CreateStudentForm', () => {
   });
 
   it('blocks submission and highlights the name when it is missing', () => {
-    const { container } = renderWithIntl(<CreateStudentForm />);
+    const { container } = renderWithIntl(<CreateStudentForm canSetRate />);
     fireEvent.submit(container.querySelector('form')!);
 
     expect(screen.getByText('Enter the full name.')).toBeInTheDocument();
@@ -75,7 +86,7 @@ describe('CreateStudentForm', () => {
 
   it('submits the student with intake defaults and redirects', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'new-student-id' }) });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
 
     fillName('Emma Johnson');
     fireEvent.click(screen.getByTestId('create-student-submit'));
@@ -98,7 +109,7 @@ describe('CreateStudentForm', () => {
 
   it('maps student email to inviteEmail and parses the rate to a number', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-2' }) });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
 
     fillName('Sam Lee');
     fireEvent.change(screen.getByPlaceholderText('e.g. emilia@example.com'), {
@@ -115,7 +126,7 @@ describe('CreateStudentForm', () => {
 
   it('stops at a rate that is not an amount, then sends one typed with a comma', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-4' }) });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
     const rate = screen.getByTestId('lesson-rate-input');
 
     fillName('Sam Lee');
@@ -134,7 +145,7 @@ describe('CreateStudentForm', () => {
 
   it('sends the selected level in the payload', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-3' }) });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
 
     fillName('Ada Byron');
     fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
@@ -150,7 +161,7 @@ describe('CreateStudentForm', () => {
       ok: false,
       json: async () => ({ error: 'Email already invited.' }),
     });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
 
     fillName('Emma Johnson');
     fireEvent.click(screen.getByTestId('create-student-submit'));
@@ -161,7 +172,7 @@ describe('CreateStudentForm', () => {
 
   it('adds a student with an e-mail without inviting them: that comes with the first payment', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'saved-id' }) });
-    renderWithIntl(<CreateStudentForm />);
+    renderWithIntl(<CreateStudentForm canSetRate />);
     expect(
       screen.getByText(/We send the invite once the first lesson is paid/)
     ).toBeInTheDocument();

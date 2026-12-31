@@ -208,7 +208,7 @@ export async function syncLessonsFromCalendar(
   const caller = await getUserWithRolesSSR();
   if (!caller.user) return { success: false, error: SYNC_REFUSED };
 
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
   const student = await resolveSyncStudent(supabaseAdmin, caller, studentEmail, studentId);
   if ('error' in student) return { success: false, error: student.error };
 
@@ -249,7 +249,7 @@ export async function syncAllLessonsFromCalendar(): Promise<CalendarSyncResult> 
   if (!user || !canSyncCalendar(caller)) return { success: false, error: SYNC_REFUSED };
 
   const calendar = await getAuthenticatedCalendarClient(user.id);
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
 
   try {
     const response = await calendar.events.list({

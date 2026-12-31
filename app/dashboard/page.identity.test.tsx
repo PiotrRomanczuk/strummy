@@ -17,6 +17,7 @@ const PROFILE_ID = 'prof-1111-1111-1111-111111111111';
 
 const getUserWithRolesSSR = jest.fn();
 const teacherDayLessons = jest.fn();
+const anyLesson = jest.fn();
 const atRiskStudents = jest.fn();
 const overdueAssignments = jest.fn();
 const weekDensity = jest.fn();
@@ -37,6 +38,9 @@ const lockedAccounts = jest.fn();
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: (...a: unknown[]) => getUserWithRolesSSR(...a),
+}));
+jest.mock('@/lib/services/teacher-dashboard-any-lesson', () => ({
+  hasTeacherAnyLesson: (...a: unknown[]) => anyLesson(...a),
 }));
 jest.mock('@/lib/services/teacher-dashboard-queries', () => ({
   getTeacherDayLessons: (...a: unknown[]) => teacherDayLessons(...a),
@@ -155,6 +159,7 @@ describe('dashboard identity: profile id vs auth id', () => {
 
     for (const fn of [
       teacherDayLessons,
+      anyLesson,
       atRiskStudents,
       overdueAssignments,
       weekDensity,

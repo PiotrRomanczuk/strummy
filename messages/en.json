@@ -408,6 +408,7 @@
     "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
     "errorSaveFailed": "Couldn't save the lesson. Try again.",
     "errorLessonNotFound": "Lesson not found.",
+    "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
     "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
     "errorTestAccount": "This action is not available on test accounts.",
@@ -1375,7 +1376,7 @@
     "inviteTeacherEmailLabel": "Email",
     "createFormBackLink": "← Students",
     "createFormTitle": "Add a student",
-    "createFormDescription": "Contact info, billing, and lesson schedule. Only name and level are required to get started.",
+    "createFormDescription": "Only name and level are required to get started.",
     "createFormSubmitPending": "Adding…",
     "createFormSubmitButton": "Add student",
     "previewNameFallback": "New student",
@@ -1437,7 +1438,10 @@
     "inviteTeacherNamePlaceholder": "Full name",
     "inviteTeacherEmailPlaceholder": "teacher@email.com",
     "inviteTeacherSendButton": "Send invite",
-    "inviteTeacherSentLabel": "Teacher invited",
+    "inviteTeacherSentLabel": "Invitation sent",
+    "inviteTeacherRoleOnlyLabel": "This person has an account and the teacher role. No email was needed.",
+    "inviteTeacherErrorRole": "The invitation is out. Check in the person’s profile that they have the teacher role.",
+    "inviteTeacherErrorMailOnly": "This person has the teacher role, but the email was not sent. Send it again.",
     "inviteTeacherErrorFallback": "Could not send the invite",
     "inviteErrorDeactivated": "This account is deactivated. Activate it first.",
     "inviteShadowOpenButton": "Invite to Strummy",
@@ -1592,6 +1596,7 @@
     "fieldsScheduleDurationMinSuffix": "{minutes} min",
     "fieldsBillingNumeral": "IV · BILLING",
     "fieldsBillingTitle": "Rate & notes",
+    "fieldsNotesTitle": "Notes",
     "fieldsBillingRateLabel": "Rate per lesson",
     "fieldsBillingCycleLabel": "Billing cycle",
     "fieldsBillingGoalsLabel": "Goals / notes",
@@ -1604,6 +1609,7 @@
     "formCardCount": "{populated} of {total}",
     "fieldsContactGuardianShow": "+ Guardian (optional) — name and email",
     "fieldsContactGuardianHide": "− Hide guardian fields",
+    "fieldsContactStudentEmailHintManual": "Send the invite from the student’s profile when you are ready.",
     "fieldsContactStudentEmailPlaceholder": "e.g. emilia@example.com",
     "fieldsContactStudentPhonePlaceholder": "e.g. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "e.g. anna@example.com",
@@ -1953,8 +1959,8 @@
       "subheadline": "I set up teacher accounts myself, so every new studio starts with a working setup.",
       "step1Title": "Leave your details",
       "step1Body": "A short form: name and email are required, the rest helps me understand how you teach. No mailing list.",
-      "step2Title": "You get a teacher account",
-      "step2Body": "I read every message and reply personally, then set up your studio.",
+      "step2Title": "We book a 20-minute showing",
+      "step2Body": "I read every message and reply personally. I show you Strummy on my screen, and if you think it's worth it, I set up your studio.",
       "step3Title": "Add students and a first lesson",
       "step3Body": "Enter your students and book lessons in Strummy, or sync them with Google Calendar. Each student gets an email invitation from you.",
       "note": "Free during the beta — no card."
@@ -2819,7 +2825,7 @@
     "courseCardDraftHidden": "hidden from students",
     "courseDetailStartFirst": "Start with chapter 1",
     "courseDetailChaptersLabel": "Chapters",
-    "accessManagerHint": "Only the students on this list can see the course.",
+    "accessManagerHint": "A student sees the course once you give them access.",
     "accessManagerRevokeButton": "Revoke",
     "accessManagerRevokeLabel": "Revoke access: {name}",
     "accessManagerRevokeConfirm": "Revoke?",
@@ -2829,6 +2835,10 @@
     "accessManagerSelectPlaceholder": "Choose a student",
     "accessManagerGrantAction": "Grant",
     "accessManagerNoStudents": "Every student already has access.",
+    "courseStarter": "Starter",
+    "courseReadOnlyStarter": "A ready course to give to your students. Its text cannot be changed.",
+    "courseReadOnly": "Another teacher's course: you can read it, not change it.",
+    "accessManagerNoOwnStudents": "You have no students yet.",
     "accessManagerGranted": "Access granted: {name}.",
     "accessManagerRevoked": "Access revoked: {name}.",
     "accessManagerError": "Could not change access.",
@@ -3600,18 +3610,85 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy for guitar teachers",
-      "description": "Try the demo studio, then tell us what your own teaching week looks like."
+      "description": "I teach guitar and built this for myself. I will show it to you in 20 minutes, online."
     },
     "hero": {
-      "eyebrow": "For teachers",
-      "headline": "Built by a guitar teacher, for guitar teachers",
-      "lede": "Strummy keeps lessons, assignments, repertoire and practice in one place, so the week does not live in a notebook and four chat threads. It is free during the beta.",
-      "demoCta": "Open the demo studio",
-      "demoNote": "A full studio with four students, a term of lesson notes and live assignments. Nothing you do in there touches anyone's real data."
+      "eyebrow": "For guitar teachers",
+      "headline": "I teach guitar and built this <em>for myself</em>. I will show it to you in 20 minutes, online.",
+      "lede": "Strummy remembers what each student played and what they should practise. You walk into the lesson knowing where you left off.",
+      "cta": "Book 20 minutes",
+      "photoAlt": "Piotr Romańczuk with a guitar",
+      "caption": "<name>Piotr Romańczuk.</name> I have taught guitar in Warsaw for 13 years and had more than 200 students in that time."
+    },
+    "does": {
+      "eyebrow": "What it does",
+      "heading": "Three things you do <em>after every lesson</em>",
+      "afterLesson": {
+        "title": "After the lesson",
+        "body": "You write down what you played and what the student should practise. It takes a minute.",
+        "alt": "Phone screen: two songs from a lesson, each with its stage and a note on what to practise"
+      },
+      "songs": {
+        "title": "The student's songs",
+        "body": "Each student has their own list of songs. You see how far along each one is.",
+        "alt": "Phone screen: a student's repertoire, four songs with their stage and practice time"
+      },
+      "homework": {
+        "title": "Homework",
+        "body": "You set it with a date and see when it is done.",
+        "alt": "Phone screen: one homework assignment with its due date, description and completed status"
+      }
+    },
+    "student": {
+      "eyebrow": "The other side",
+      "heading": "What the student sees",
+      "lede": "The student opens the app and sees what to practise before the next lesson.",
+      "assignment": "This week's homework, with its date.",
+      "songs": "Their songs and the stage of each one.",
+      "nextLesson": "The time of the next lesson.",
+      "photoAlt": "A student with a guitar and a teacher looking at a tablet together",
+      "screenAlt": "Three parts of the student's screens: the time of the next lesson, homework with its due date and songs with their stages"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Honestly: this is a <em>beta</em>",
+      "photoAlt": "Hands on the neck of an acoustic guitar",
+      "who": {
+        "label": "Who already uses it",
+        "body": "I use it every day with about ten of my own students. Now I am looking for five teachers who will try it with theirs."
+      },
+      "start": {
+        "label": "How we start",
+        "body": "First I show you everything on my screen, on a video call. If you think it is worth it, I set up your account."
+      },
+      "price": {
+        "label": "What it costs",
+        "body": "Free while testing."
+      },
+      "ask": {
+        "label": "What I ask",
+        "body": "In return I ask for a 15-minute conversation after two weeks: what works, what gets in the way."
+      },
+      "limits": {
+        "label": "Limits",
+        "body": "What is not there yet: invoices, an app in the stores, and Google Calendar sync is switched off for new accounts for now."
+      }
+    },
+    "demo": {
+      "heading": "I will show it to you in 20 minutes",
+      "line": "On my screen, on a video call.",
+      "cta": "Book 20 minutes",
+      "link": "See the sample studio",
+      "note": "Nothing you do there touches anyone's real data."
+    },
+    "contact": {
+      "call": "Would you rather call?",
+      "beta": "About the beta",
+      "privacy": "Privacy"
     },
     "form": {
-      "heading": "Would this help in your studio?",
-      "lede": "Leave your details and I will get back to you personally. Two fields are required, the rest just help me understand who I am building for.",
+      "heading": "Book 20 minutes",
+      "lede": "Leave your contact details and write when it suits you. I will confirm the time and send a video call link.",
       "name": "Name",
       "namePlaceholder": "Anna Kowalska",
       "email": "Email",
@@ -3619,14 +3696,9 @@
       "phone": "Phone",
       "optional": "optional",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Where do you teach?",
-        "placeholder": "Choose one",
-        "private": "Privately, my own students",
-        "school": "At a music school",
-        "online": "Online only",
-        "mixed": "A mix"
-      },
+      "time": "When suits you?",
+      "timePlaceholder": "e.g. Tue after 6 pm or Sat morning",
+      "more": "Tell me more",
       "students": {
         "label": "How many students?",
         "placeholder": "Choose one",
@@ -3639,17 +3711,15 @@
         "label": "What eats the most time right now?",
         "placeholder": "Chasing who practised what, rewriting the same assignment, finding last month's notes…"
       },
-      "consent": "You can email me about Strummy",
       "retry": "Send again",
       "honeypot": "Website",
-      "submit": "Send",
+      "submit": "Book a showing",
       "submitting": "Sending…",
-      "privacy": "Only used to reply to you. No list, no sharing — see <beta>the beta notice</beta>."
+      "privacy": "I will only use these details to arrange a time with you. No mailing list. See <beta>the beta notice</beta>."
     },
     "success": {
-      "heading": "Thank you — it arrived",
-      "body": "I read every one of these myself and will reply to the address you gave. In the meantime the demo studio stays open.",
-      "backToDemo": "Back to the demo"
+      "heading": "Thank you.",
+      "body": "I will get in touch to confirm the time."
     },
     "banner": {
       "text": "Looking around the demo? Tell me if you would want this for your own students.",
@@ -3662,6 +3732,7 @@
       "emailInvalid": "Please enter a valid email address",
       "emailTooLong": "That email address is too long",
       "phoneTooLong": "That phone number is too long",
+      "timeTooLong": "Please keep this within 200 characters",
       "painTooLong": "Please keep this under 1000 characters",
       "sourceTooLong": "Invalid source",
       "generic": "Please check the form and try again"
@@ -4111,7 +4182,8 @@
     "noLessonsEmptyTitle": "No lessons today",
     "emptyScheduleHint": "Schedule the first lesson and the day plan will appear here.",
     "emptyStudioTitle": "The studio is still empty",
-    "emptyStudioHint": "Add a student or import a list.",
+    "emptyStudioHint": "Add your first student, a name is enough.",
+    "firstLessonTitle": "Your first lesson",
     "addStudent": "Add student",
     "emptyLibraryTitle": "The library is empty",
     "emptyLibraryHint": "Add the first song so you can assign it to students.",
@@ -4201,9 +4273,10 @@
     "acceptTitle": "Accept Your Invitation",
     "acceptSubtitle": "Set up your password to get started with Strummy.",
     "verifyingInvite": "Verifying your invite…",
-    "inviteExpired": "This invitation link has expired. Please ask your teacher to send a new invite.",
+    "inviteExpired": "This invitation link has expired.",
     "inviteInvalid": "This invitation link appears to be invalid or expired.",
-    "inviteAskTeacher": "Ask your teacher to send you a new invitation.",
+    "inviteAskTeacher": "We will send a new link to the address the invitation came to. If it does not arrive, ask the person who invited you.",
+    "inviteNewLink": "Send me a new link",
     "inviteSignInPrompt": "Already set a password?",
     "inviteSignInLink": "Sign in",
     "createPassword": "Create Password",
@@ -4223,7 +4296,7 @@
     "resetting": "Resetting...",
     "resetPasswordButton": "Reset Password",
     "requestNewLink": "Request a new reset link",
-    "hashExpired": "Your invitation link has expired. Please ask your teacher to send a new invite.",
+    "hashExpired": "Your invitation link has expired. Ask the person who invited you for a new one.",
     "hashDenied": "Access denied. Please request a new invitation link.",
     "hashProblem": "There was a problem with your link. Please try again.",
     "acceptSignedInAs": "You are signed in as {email}.",
@@ -4244,6 +4317,7 @@
     "acceptRule_number": "number",
     "acceptMismatch": "The passwords differ. Enter them again.",
     "acceptMatch": "Passwords match",
+    "acceptPrivacy": "How we look after your data: <link>privacy policy</link>.",
     "acceptSaving": "Saving your password…",
     "acceptHaveAccount": "Already have a password?",
     "acceptNotYou": "Not you?",
@@ -4260,7 +4334,7 @@
     "reqRule_letter": "1 letter",
     "reqRule_number": "1 digit",
     "reqSpecialOptional": "special character (optional)",
-    "accountDeactivated": "This account is disabled. Write to your teacher if that is a mistake.",
+    "accountDeactivated": "This account is disabled. If that is a mistake, write to the person who invited you.",
     "profileUnavailable": "We could not load your profile. Try signing in again.",
     "emailPlaceholder": "name@example.com",
     "demoOpening": "Opening the demo studio…",
@@ -4277,7 +4351,7 @@
     "resetSaveFailed": "Could not save the password. Try again.",
     "passwordSameAsOld": "That is your current password. Sign in with it, or choose a different one.",
     "passwordTooLong": "The password is too long. Use at most 72 characters (letters with accents count double).",
-    "goToDashboardNow": "Go to the dashboard now",
+    "goToDashboardNow": "Continue now",
     "acceptStepsLabel": "Account setup steps",
     "acceptStep1": "Password",
     "acceptStep2": "About you",

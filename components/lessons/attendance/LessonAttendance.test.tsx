@@ -124,10 +124,23 @@ describe('LessonAttendance', () => {
     expect(await screen.findByTestId('attendance-held')).toBeInTheDocument();
   });
 
-  it('without billing offers no counting, but still shows a counted absence', () => {
+  it('who does not run billing sees a counted absence and cannot change it', () => {
     render(block({ status: 'CANCELLED', isAbsenceBillable: true, canCount: false }));
     expect(screen.getByTestId('attendance-answer')).toHaveTextContent('counted');
+    expect(screen.queryByTestId('attendance-change')).not.toBeInTheDocument();
+  });
+
+  it('an open choice closes when the admin has counted the lesson meanwhile', () => {
+    const { rerender } = render(block({ status: 'CANCELLED', canCount: false }));
     press('attendance-change');
+    expect(screen.getByTestId('attendance-held')).toBeInTheDocument();
+    rerender(block({ status: 'CANCELLED', isAbsenceBillable: true, canCount: false }));
+    expect(screen.queryByTestId('attendance-held')).not.toBeInTheDocument();
+    expect(screen.getByTestId('attendance-answer')).toHaveTextContent('counted');
+  });
+
+  it('who does not run billing is not offered to count a missed lesson', () => {
+    render(block({ canCount: false }));
     expect(screen.getByTestId('attendance-not-held')).toBeInTheDocument();
     expect(screen.queryByTestId('attendance-not-held-billable')).not.toBeInTheDocument();
   });

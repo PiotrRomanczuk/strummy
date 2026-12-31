@@ -47,7 +47,12 @@ async function createMissingProfile(user: ActionCaller['user']): Promise<string 
  * 2026-08-17 demo cohort). It gets a profile and no roles.
  */
 export async function resolveOnboardingCaller(): Promise<ActionAuthResult> {
-  const auth = await authorizeAction({ write: true });
+  // `allowsVisitors`: an account without a profile is expected here, not a refusal to log.
+  const auth = await authorizeAction({
+    name: 'resolveOnboardingCaller',
+    write: true,
+    allowsVisitors: true,
+  });
   if ('caller' in auth || auth.error !== ACTION_UNAUTHORIZED) return auth;
 
   const user = await getSessionUser();

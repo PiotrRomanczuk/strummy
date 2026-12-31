@@ -408,6 +408,7 @@
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
+    "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
     "errorEmailNotStudent": "Ten adres e-mail należy do konta, które nie jest uczniem. Wybierz ucznia z listy.",
     "errorTestAccount": "To działanie jest niedostępne na kontach testowych.",
@@ -1375,7 +1376,7 @@
     "inviteTeacherEmailLabel": "E-mail",
     "createFormBackLink": "← Uczniowie",
     "createFormTitle": "Dodaj ucznia",
-    "createFormDescription": "Dane kontaktowe, rozliczenia i harmonogram lekcji. Do rozpoczęcia wystarczą imię i nazwisko oraz poziom.",
+    "createFormDescription": "Do rozpoczęcia wystarczą imię i nazwisko oraz poziom.",
     "createFormSubmitPending": "Dodawanie…",
     "createFormSubmitButton": "Dodaj ucznia",
     "previewNameFallback": "Nowy uczeń",
@@ -1437,7 +1438,10 @@
     "inviteTeacherNamePlaceholder": "Imię i nazwisko",
     "inviteTeacherEmailPlaceholder": "nauczyciel@email.com",
     "inviteTeacherSendButton": "Wyślij zaproszenie",
-    "inviteTeacherSentLabel": "Nauczyciel zaproszony",
+    "inviteTeacherSentLabel": "Zaproszenie wysłane",
+    "inviteTeacherRoleOnlyLabel": "Ta osoba ma już konto i rolę nauczyciela. Mail nie był potrzebny.",
+    "inviteTeacherErrorRole": "Zaproszenie wysłane. Sprawdź w profilu tej osoby, czy ma rolę nauczyciela.",
+    "inviteTeacherErrorMailOnly": "Ta osoba ma rolę nauczyciela, ale mail nie wyszedł. Wyślij jeszcze raz.",
     "inviteTeacherErrorFallback": "Nie udało się wysłać zaproszenia",
     "inviteErrorDeactivated": "To konto jest dezaktywowane. Najpierw je aktywuj.",
     "inviteShadowOpenButton": "Zaproś do Strummy",
@@ -1592,6 +1596,7 @@
     "fieldsScheduleDurationMinSuffix": "{minutes} min",
     "fieldsBillingNumeral": "IV · ROZLICZENIA",
     "fieldsBillingTitle": "Stawka i notatki",
+    "fieldsNotesTitle": "Notatki",
     "fieldsBillingRateLabel": "Stawka za lekcję",
     "fieldsBillingCycleLabel": "Cykl rozliczeniowy",
     "fieldsBillingGoalsLabel": "Cele / notatki",
@@ -1604,6 +1609,7 @@
     "formCardCount": "{populated} z {total}",
     "fieldsContactGuardianShow": "+ Opiekun (opcjonalnie) — imię i e-mail",
     "fieldsContactGuardianHide": "− Ukryj pola opiekuna",
+    "fieldsContactStudentEmailHintManual": "Zaproszenie wyślesz z profilu ucznia, kiedy zechcesz.",
     "fieldsContactStudentEmailPlaceholder": "np. emilia@example.com",
     "fieldsContactStudentPhonePlaceholder": "np. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "np. anna@example.com",
@@ -1953,8 +1959,8 @@
       "subheadline": "Konta nauczycieli zakładam osobiście, żeby każda nowa pracownia zaczęła z działającą konfiguracją.",
       "step1Title": "Zostaw kontakt",
       "step1Body": "Krótki formularz: imię i e-mail są obowiązkowe, reszta pomaga mi zrozumieć, jak uczysz. Żadnej listy mailingowej.",
-      "step2Title": "Dostajesz konto nauczyciela",
-      "step2Body": "Czytam każde zgłoszenie i odpisuję osobiście, a potem zakładam Ci pracownię.",
+      "step2Title": "Umawiamy 20 minut pokazu",
+      "step2Body": "Czytam każde zgłoszenie i odpisuję osobiście. Pokazuję Ci Strummy na swoim ekranie, a jeśli uznasz, że warto, zakładam Ci pracownię.",
       "step3Title": "Dodaj uczniów i pierwszą lekcję",
       "step3Body": "Wpisz uczniów i zaplanuj lekcje w Strummy albo zsynchronizuj je z Kalendarzem Google. Uczeń dostaje od Ciebie zaproszenie e-mailem.",
       "note": "Za darmo w becie — bez karty."
@@ -2819,7 +2825,7 @@
     "courseCardDraftHidden": "niewidoczny dla uczniów",
     "courseDetailStartFirst": "Zacznij od rozdziału 1",
     "courseDetailChaptersLabel": "Rozdziały",
-    "accessManagerHint": "Kurs widzą tylko uczniowie z tej listy.",
+    "accessManagerHint": "Uczeń widzi kurs, gdy dasz mu dostęp.",
     "accessManagerRevokeButton": "Odbierz",
     "accessManagerRevokeLabel": "Odbierz dostęp: {name}",
     "accessManagerRevokeConfirm": "Odebrać?",
@@ -2829,6 +2835,10 @@
     "accessManagerSelectPlaceholder": "Wybierz ucznia",
     "accessManagerGrantAction": "Nadaj",
     "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
+    "courseStarter": "Startowy",
+    "courseReadOnlyStarter": "Gotowy kurs, który możesz dać swoim uczniom. Treści nie da się zmienić.",
+    "courseReadOnly": "Kurs innego nauczyciela: możesz go czytać, ale nie zmieniać.",
+    "accessManagerNoOwnStudents": "Nie masz jeszcze uczniów.",
     "accessManagerGranted": "Nadano dostęp: {name}.",
     "accessManagerRevoked": "Odebrano dostęp: {name}.",
     "accessManagerError": "Nie udało się zmienić dostępu.",
@@ -3600,18 +3610,85 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy dla nauczycieli gitary",
-      "description": "Zobacz demo pracowni, a potem opowiedz, jak wygląda Twój tydzień z uczniami."
+      "description": "Uczę gitary i zrobiłem to dla siebie. Pokażę Ci w 20 minut, online."
     },
     "hero": {
-      "eyebrow": "Dla nauczycieli",
-      "headline": "Zrobione przez nauczyciela gitary, dla nauczycieli gitary",
-      "lede": "Strummy trzyma lekcje, zadania, repertuar i ćwiczenia w jednym miejscu — żeby tydzień nie mieszkał w zeszycie i czterech rozmowach na Messengerze. W wersji beta jest za darmo.",
-      "demoCta": "Otwórz demo pracowni",
-      "demoNote": "Pełna pracownia z czwórką uczniów, semestrem notatek z lekcji i aktywnymi zadaniami. Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+      "eyebrow": "Dla nauczycieli gitary",
+      "headline": "Uczę gitary i zrobiłem to <em>dla siebie</em>. Pokażę Ci w 20 minut, online.",
+      "lede": "Strummy pamięta, co każdy uczeń grał i co ma ćwiczyć. Wchodzisz na lekcję i wiesz, gdzie skończyliście.",
+      "cta": "Umów 20 minut",
+      "photoAlt": "Piotr Romańczuk z gitarą",
+      "caption": "<name>Piotr Romańczuk.</name> Uczę gitary w Warszawie od 13 lat, przez ten czas miałem ponad 200 uczniów."
+    },
+    "does": {
+      "eyebrow": "Co robi",
+      "heading": "Trzy rzeczy, które robisz <em>po każdej lekcji</em>",
+      "afterLesson": {
+        "title": "Po lekcji",
+        "body": "Zapisujesz, co graliście i co uczeń ma ćwiczyć. Zajmuje to minutę.",
+        "alt": "Ekran telefonu: dwa utwory z lekcji, każdy z etapem i notatką, co ćwiczyć"
+      },
+      "songs": {
+        "title": "Utwory ucznia",
+        "body": "Każdy uczeń ma swoją listę utworów. Widzisz, na jakim etapie jest każdy z nich.",
+        "alt": "Ekran telefonu: repertuar ucznia, cztery utwory z etapem i czasem ćwiczenia"
+      },
+      "homework": {
+        "title": "Zadanie domowe",
+        "body": "Zadajesz z terminem i widzisz, kiedy jest zrobione.",
+        "alt": "Ekran telefonu: jedno zadanie domowe z terminem, opisem i statusem „Ukończone”"
+      }
+    },
+    "student": {
+      "eyebrow": "Druga strona",
+      "heading": "Co widzi uczeń",
+      "lede": "Uczeń otwiera aplikację i widzi, co ma ćwiczyć przed następną lekcją.",
+      "assignment": "Zadanie na ten tydzień, z terminem.",
+      "songs": "Swoje utwory i etap każdego z nich.",
+      "nextLesson": "Termin następnej lekcji.",
+      "photoAlt": "Uczennica z gitarą i nauczyciel patrzą razem w tablet",
+      "screenAlt": "Trzy fragmenty ekranów ucznia: termin następnej lekcji, zadanie domowe z terminem i utwory z etapami"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Uczciwie: to jest <em>beta</em>",
+      "photoAlt": "Dłonie na gryfie gitary akustycznej",
+      "who": {
+        "label": "Kto już używa",
+        "body": "Używam tego na co dzień z dziesiątką swoich uczniów. Teraz szukam pięciu nauczycieli, którzy sprawdzą to na swoich."
+      },
+      "start": {
+        "label": "Jak zaczynamy",
+        "body": "Najpierw pokażę Ci wszystko na swoim ekranie, w rozmowie wideo. Jeśli uznasz, że warto, założę Ci konto."
+      },
+      "price": {
+        "label": "Ile kosztuje",
+        "body": "Za darmo w czasie testów."
+      },
+      "ask": {
+        "label": "O co proszę",
+        "body": "W zamian proszę o 15 minut rozmowy po dwóch tygodniach: co działa, co przeszkadza."
+      },
+      "limits": {
+        "label": "Ograniczenia",
+        "body": "Czego jeszcze nie ma: faktur, aplikacji w sklepie, a synchronizacja z Kalendarzem Google jest na razie wyłączona dla nowych kont."
+      }
+    },
+    "demo": {
+      "heading": "Pokażę Ci to w 20 minut",
+      "line": "Na swoim ekranie, w rozmowie wideo.",
+      "cta": "Umów 20 minut",
+      "link": "Zobacz przykładową pracownię",
+      "note": "Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+    },
+    "contact": {
+      "call": "Wolisz zadzwonić?",
+      "beta": "O becie",
+      "privacy": "Prywatność"
     },
     "form": {
-      "heading": "Przydałoby się to w Twojej pracowni?",
-      "lede": "Zostaw kontakt, a odezwę się osobiście. Dwa pola są obowiązkowe, reszta pomaga mi zrozumieć, dla kogo to buduję.",
+      "heading": "Umów 20 minut",
+      "lede": "Zostaw kontakt i napisz, kiedy Ci pasuje. Potwierdzę termin i wyślę link do rozmowy wideo.",
       "name": "Imię i nazwisko",
       "namePlaceholder": "Anna Kowalska",
       "email": "E-mail",
@@ -3619,14 +3696,9 @@
       "phone": "Telefon",
       "optional": "opcjonalnie",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Gdzie uczysz?",
-        "placeholder": "Wybierz jedno",
-        "private": "Prywatnie, własni uczniowie",
-        "school": "W szkole muzycznej",
-        "online": "Tylko online",
-        "mixed": "Po trochu"
-      },
+      "time": "Kiedy Ci pasuje?",
+      "timePlaceholder": "np. wtorek po 18 albo sobota rano",
+      "more": "Opowiedz więcej",
       "students": {
         "label": "Ilu masz uczniów?",
         "placeholder": "Wybierz jedno",
@@ -3639,17 +3711,15 @@
         "label": "Co zjada Ci teraz najwięcej czasu?",
         "placeholder": "Dopytywanie kto co ćwiczył, przepisywanie tego samego zadania, szukanie notatek sprzed miesiąca…"
       },
-      "consent": "Możesz do mnie pisać w sprawie Strummy",
       "retry": "Wyślij ponownie",
       "honeypot": "Strona WWW",
-      "submit": "Wyślij",
+      "submit": "Umów pokaz",
       "submitting": "Wysyłam…",
-      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz <beta>notę o becie</beta>."
+      "privacy": "Użyję tych danych tylko po to, żeby się z Tobą umówić. Żadnej listy mailingowej. Zobacz <beta>notę o becie</beta>."
     },
     "success": {
-      "heading": "Dziękuję — wiadomość dotarła",
-      "body": "Czytam każde takie zgłoszenie osobiście i odpiszę na podany adres. W międzyczasie demo pracowni zostaje otwarte.",
-      "backToDemo": "Wróć do demo"
+      "heading": "Dziękuję.",
+      "body": "Odezwę się, żeby potwierdzić termin."
     },
     "banner": {
       "text": "Rozglądasz się po demo? Napisz, czy chciałbyś mieć to dla swoich uczniów.",
@@ -3662,6 +3732,7 @@
       "emailInvalid": "Podaj poprawny adres e-mail",
       "emailTooLong": "Ten adres e-mail jest za długi",
       "phoneTooLong": "Ten numer telefonu jest za długi",
+      "timeTooLong": "Zmieść się proszę w 200 znakach",
       "painTooLong": "Zmieść się proszę w 1000 znaków",
       "sourceTooLong": "Nieprawidłowe źródło",
       "generic": "Sprawdź proszę formularz i spróbuj ponownie"
@@ -4111,7 +4182,8 @@
     "noLessonsEmptyTitle": "Dziś żadnych lekcji",
     "emptyScheduleHint": "Zaplanuj pierwszą lekcję, a pojawi się tu plan dnia.",
     "emptyStudioTitle": "Studio jest jeszcze puste",
-    "emptyStudioHint": "Dodaj ucznia albo zaimportuj listę.",
+    "emptyStudioHint": "Dodaj pierwszego ucznia, wystarczy imię.",
+    "firstLessonTitle": "Pierwsza lekcja",
     "addStudent": "Dodaj ucznia",
     "emptyLibraryTitle": "Biblioteka jest pusta",
     "emptyLibraryHint": "Dodaj pierwszy utwór, żeby przypisywać go uczniom.",
@@ -4201,9 +4273,10 @@
     "acceptTitle": "Przyjmij zaproszenie",
     "acceptSubtitle": "Ustaw hasło, żeby zacząć korzystać ze Strummy.",
     "verifyingInvite": "Sprawdzamy zaproszenie…",
-    "inviteExpired": "To zaproszenie wygasło. Poproś nauczyciela o nowe.",
+    "inviteExpired": "To zaproszenie wygasło.",
     "inviteInvalid": "Ten link z zaproszeniem jest nieprawidłowy albo wygasł.",
-    "inviteAskTeacher": "Poproś nauczyciela o wysłanie nowego zaproszenia.",
+    "inviteAskTeacher": "Wyślemy Ci nowy link na adres, na który przyszło zaproszenie. Jeśli nie dojdzie, poproś osobę, która Cię zaprosiła.",
+    "inviteNewLink": "Wyślij mi nowy link",
     "inviteSignInPrompt": "Masz już ustawione hasło?",
     "inviteSignInLink": "Zaloguj się",
     "createPassword": "Utwórz hasło",
@@ -4223,7 +4296,7 @@
     "resetting": "Zapisywanie…",
     "resetPasswordButton": "Ustaw hasło",
     "requestNewLink": "Poproś o nowy link",
-    "hashExpired": "Link z zaproszeniem wygasł. Poproś nauczyciela o nowe zaproszenie.",
+    "hashExpired": "Link z zaproszeniem wygasł. Poproś o nowy osobę, która Cię zaprosiła.",
     "hashDenied": "Brak dostępu. Poproś o nowy link z zaproszeniem.",
     "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie.",
     "acceptSignedInAs": "Jesteś zalogowany jako {email}.",
@@ -4244,6 +4317,7 @@
     "acceptRule_number": "cyfra",
     "acceptMismatch": "Hasła się różnią. Wpisz je jeszcze raz.",
     "acceptMatch": "Hasła są takie same",
+    "acceptPrivacy": "Jak dbamy o Twoje dane: <link>polityka prywatności</link>.",
     "acceptSaving": "Zapisujemy hasło…",
     "acceptHaveAccount": "Masz już hasło?",
     "acceptNotYou": "Nie Ty?",
@@ -4260,7 +4334,7 @@
     "reqRule_letter": "1 litera",
     "reqRule_number": "1 cyfra",
     "reqSpecialOptional": "znak specjalny (opcjonalnie)",
-    "accountDeactivated": "To konto jest wyłączone. Napisz do swojego nauczyciela, jeśli to pomyłka.",
+    "accountDeactivated": "To konto jest wyłączone. Jeśli to pomyłka, napisz do osoby, która Cię zaprosiła.",
     "profileUnavailable": "Nie udało się wczytać Twojego profilu. Spróbuj zalogować się ponownie.",
     "emailPlaceholder": "adres@example.com",
     "demoOpening": "Otwieramy studio demo…",
@@ -4277,7 +4351,7 @@
     "resetSaveFailed": "Nie udało się zapisać hasła. Spróbuj ponownie.",
     "passwordSameAsOld": "To jest Twoje obecne hasło. Zaloguj się nim albo wpisz inne.",
     "passwordTooLong": "Hasło jest za długie. Użyj najwyżej 72 znaków (polskie litery liczą się podwójnie).",
-    "goToDashboardNow": "Przejdź do panelu teraz",
+    "goToDashboardNow": "Przejdź dalej teraz",
     "acceptStepsLabel": "Kroki zakładania konta",
     "acceptStep1": "Hasło",
     "acceptStep2": "O Tobie",

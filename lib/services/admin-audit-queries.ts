@@ -86,6 +86,7 @@ const NAMED_IN: Partial<Record<AuditEntity, { table: string; columns: string }>>
   profile: { table: 'profiles', columns: 'id, full_name, email' },
   lesson: { table: 'lessons', columns: 'id, title' },
   assignment: { table: 'assignments', columns: 'id, title' },
+  song: { table: 'songs', columns: 'id, title' },
 };
 
 async function readRows(supabase: Client, limit: number): Promise<AuditRow[]> {

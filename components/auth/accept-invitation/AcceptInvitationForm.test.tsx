@@ -18,6 +18,8 @@ const mockGetUser = jest.fn();
 const mockUpdateUser = jest.fn();
 const mockPush = jest.fn();
 const mockUpdateLocale = jest.fn();
+/** The roles of the person signed in by the link. */
+const mockOwnProfile = jest.fn();
 
 jest.mock('@/lib/supabase/client', () => ({
   createClient: jest.fn(() => ({
@@ -26,6 +28,7 @@ jest.mock('@/lib/supabase/client', () => ({
       getUser: mockGetUser,
       updateUser: mockUpdateUser,
     },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mockOwnProfile }) }) }),
   })),
 }));
 
@@ -49,6 +52,7 @@ describe('AcceptInvitationForm', () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
     mockUpdateUser.mockResolvedValue({ error: null });
     mockUpdateLocale.mockResolvedValue({});
+    mockOwnProfile.mockResolvedValue({ data: { is_student: true }, error: null });
   });
 
   afterEach(() => setHash(''));
@@ -116,12 +120,16 @@ describe('AcceptInvitationForm', () => {
     expect(screen.getByRole('heading', { name: /link is not valid/i })).toBeVisible();
   });
 
-  it('sends a student with a dead link to their teacher and to sign-in, not to sign-up', async () => {
+  it('offers a new link and sign-in on a dead link, not sign-up', async () => {
     render(<AcceptInvitationForm />);
 
     expect(
-      await screen.findByText(/ask your teacher to send you a new invitation/i)
+      await screen.findByText(/we will send a new link to the address the invitation came to/i)
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Send me a new link' })).toHaveAttribute(
+      'href',
+      '/forgot-password'
+    );
     expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/sign-in');
     expect(screen.queryByRole('link', { name: /create a new account/i })).not.toBeInTheDocument();
     expect(document.querySelector('a[href="/sign-up"]')).toBeNull();
@@ -134,9 +142,7 @@ describe('AcceptInvitationForm', () => {
       </NextIntlClientProvider>
     );
 
-    expect(
-      await screen.findByText(/Poproś nauczyciela o wysłanie nowego zaproszenia/)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/poproś osobę, która Cię zaprosiła/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute('href', '/sign-in');
     expect(screen.getByText('Ten link z zaproszeniem jest nieprawidłowy')).toBeInTheDocument();
     expect(screen.queryByText('Załóż nowe konto')).not.toBeInTheDocument();
@@ -243,11 +249,32 @@ describe('AcceptInvitationForm', () => {
       await open();
       expect(screen.getByRole('heading', { name: /accept your invitation/i })).toBeVisible();
       expect(
-        screen.getByTestId('accept-steps').querySelector('[aria-current="step"]')
+        (await screen.findByTestId('accept-steps')).querySelector('[aria-current="step"]')
       ).toHaveTextContent(/1 password/i);
       const email = await screen.findByTestId('invite-email');
       expect(email).toHaveValue('anna@example.com');
       expect(email).toHaveAttribute('readonly');
+    });
+
+    it.each([
+      ['a teacher', { is_teacher: true }],
+      ['a teacher who is a student too', { is_teacher: true, is_student: true }],
+      ['a parent', { is_student: false }],
+      ['somebody whose profile cannot be read', null],
+    ])('announces no further steps to %s, who has none', async (_who, profile) => {
+      mockOwnProfile.mockResolvedValue({ data: profile, error: null });
+      await open();
+      await screen.findByTestId('invite-email');
+      await waitFor(() => expect(mockOwnProfile).toHaveBeenCalled());
+      await act(async () => undefined);
+      expect(screen.queryByTestId('accept-steps')).not.toBeInTheDocument();
+    });
+
+    it('links to the privacy policy in a new tab, so the form is not lost', async () => {
+      await open();
+      const link = screen.getByRole('link', { name: 'privacy policy' });
+      expect(link).toHaveAttribute('href', '/privacy');
+      expect(link).toHaveAttribute('target', '_blank');
     });
 
     it('keeps the button off until the three requirements are met', async () => {

@@ -58,9 +58,14 @@ export const rateOrCleared = (v: string, initial?: string): number | null | unde
  * camelCase intake payload the API schemas accept — shared by create + edit.
  * Pass `initial` (the values the form opened with) on edit so a field that was
  * filled and has been emptied is sent as `null` and gets cleared; without it
- * (create) an empty field is simply left out.
+ * (create) an empty field is simply left out. Without `canSetRate` the rate and
+ * its cycle are not sent: the API takes them only from an admin.
  */
-export function studentIntakePayload(v: StudentFormValues, initial?: StudentFormValues) {
+export function studentIntakePayload(
+  v: StudentFormValues,
+  canSetRate: boolean,
+  initial?: StudentFormValues
+) {
   return {
     instrument: trimmedOrCleared(v.instrument, initial?.instrument),
     skillLevel: v.skillLevel,
@@ -71,8 +76,12 @@ export function studentIntakePayload(v: StudentFormValues, initial?: StudentForm
     lessonDayOfWeek: v.lessonDay,
     lessonTimeLocal: trimmedOrCleared(v.lessonTime, initial?.lessonTime),
     lessonDurationMinutes: v.lessonDuration,
-    lessonRate: rateOrCleared(v.lessonRate, initial?.lessonRate),
-    billingCycle: v.billingCycle,
+    ...(canSetRate
+      ? {
+          lessonRate: rateOrCleared(v.lessonRate, initial?.lessonRate),
+          billingCycle: v.billingCycle,
+        }
+      : {}),
     goals: trimmedOrCleared(v.goals, initial?.goals),
   };
 }

@@ -31,7 +31,12 @@ const lesson = {
 };
 
 const renderReader = (
-  props: { lesson?: Partial<typeof lesson>; position?: ChapterPosition; canEdit?: boolean } = {}
+  props: {
+    lesson?: Partial<typeof lesson>;
+    position?: ChapterPosition;
+    isStaff?: boolean;
+    canEdit?: boolean;
+  } = {}
 ) =>
   renderPolish(
     <ChapterReader
@@ -39,6 +44,7 @@ const renderReader = (
       courseTitle="Podstawy harmonii"
       lesson={{ ...lesson, ...props.lesson }}
       position={props.position ?? position()}
+      isStaff={props.isStaff ?? false}
       canEdit={props.canEdit ?? false}
     />
   );
@@ -61,8 +67,14 @@ describe('ChapterReader (pl)', () => {
     expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
   });
 
-  it('shows the draft label and edit button to staff', () => {
-    renderReader({ lesson: { is_published: false }, canEdit: true });
+  it('shows the draft label, but no edit button, to a teacher who is not the author', () => {
+    renderReader({ lesson: { is_published: false }, isStaff: true });
+    expect(screen.getByText('Szkic')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
+  });
+
+  it('shows the draft label and edit button to the author', () => {
+    renderReader({ lesson: { is_published: false }, isStaff: true, canEdit: true });
     expect(screen.getByText('Szkic')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edytuj' })).toHaveAttribute(
       'href',
