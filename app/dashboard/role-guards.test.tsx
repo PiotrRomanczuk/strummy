@@ -16,6 +16,8 @@ jest.mock('@/app/dashboard/theory/actions', () => ({
   getTheoryLesson: (...args: unknown[]) => mockGetTheoryLesson(...args),
   getTheoryCourse: jest.fn(),
 }));
+jest.mock('@/lib/services/theory-progress', () => ({ getCourseOutline: async () => [] }));
+jest.mock('@/lib/services/theory-questions', () => ({ getLessonQuestions: async () => [] }));
 const mockIsPublished = jest.fn();
 jest.mock('@/lib/services/theory-course-students', () => ({
   isPublishedCourse: () => mockIsPublished(),

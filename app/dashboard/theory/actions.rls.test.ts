@@ -7,10 +7,12 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
+import { createClient } from '@supabase/supabase-js';
 import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  readRlsEnv,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
@@ -175,6 +177,18 @@ describeIfRls('theory actions', () => {
     }
     actAsAnonymous();
     expect(await isPublishedCourse(published)).toBe(false);
+
+    // The function itself: a yes or no for any account, no call without one.
+    const ask = { p_course_id: published };
+    for (const who of [fx.studentA1, fx.studentB1, fx.teacherB]) {
+      expect(await who.client.rpc('theory_course_is_published', ask)).toMatchObject({
+        data: true,
+        error: null,
+      });
+    }
+    const env = readRlsEnv()!;
+    const anon = createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
+    expect((await anon.rpc('theory_course_is_published', ask)).error?.code).toBe('42501');
   });
 
   it('the author reads who has each course, another teacher does not', async () => {
