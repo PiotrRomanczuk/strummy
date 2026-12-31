@@ -168,6 +168,11 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
   return { success: true };
 }
 
+/**
+ * Switched off in the app (`IS_COURSE_DELETE_ENABLED`): the read policies hide a
+ * deleted row, so the database refuses this update to the author too, with or
+ * without `.select()`. `deleteTheoryLesson` has the same limit.
+ */
 export async function deleteTheoryCourse(courseId: string) {
   const { isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);

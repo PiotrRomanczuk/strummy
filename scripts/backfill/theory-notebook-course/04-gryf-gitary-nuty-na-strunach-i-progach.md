@@ -36,8 +36,8 @@ Producenci gitar oznaczają kropkami progi 3, 5, 7, 9 oraz podwójną kropką 12
 ## Praktyczne zastosowanie
 
 1. **Capo** — przesuwa "próg zerowy" wyżej, transponując wszystkie chwyty otwarte bez zmiany palcowania.
-2. **Barre / power chords** — te same kształty da się przesuwać wzdłuż gryfu, bo odległości między strunami są stałe.
-3. **Improwizacja** — znajomość np. skali C-dur na gryfie (progi 3, 5, 7, 9, 12 na wszystkich strunach) pozwala grać solówki "po pamięci".
+2. **Barre / power chords** — te same kształty da się przesuwać wzdłuż gryfu, bo na każdej strunie próg to zawsze pół tonu.
+3. **Improwizacja** — znajomość np. skali C-dur na całym gryfie (schemat poniżej) pozwala grać solówki "po pamięci".
 
 ```fretboard
 ?key=C&mode=scale&scale=major&intervals=1

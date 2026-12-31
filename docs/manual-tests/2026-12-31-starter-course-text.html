@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Starter course: corrected text</title>
+<style>body{font:16px/1.55 system-ui;max-width:900px;margin:32px auto;padding:0 16px;color:#1c1c1e;background:#fff}td,th{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}code{background:#f2f2f2;padding:1px 4px}</style></head><body>
+<h1>Starter course: corrected text</h1><p><b>Date</b>: 2026-12-31 · OpenProject #4283</p>
+<h2>What changed</h2><p>The eight chapters of „Podstawy gitary — z notatnika” in <code>scripts/backfill/theory-notebook-course/</code>. Only the files: no database was written.</p>
+<table><tr><th>Chapter</th><th>Correction</th></tr>
+<tr><td>1 Chords</td><td>Diagrams of A7, C7, D7, E7 and G7, which the text promised</td></tr>
+<tr><td>2 Circle of fifths</td><td>The rule for flat note names, with its exceptions (as, es, b); letter B on the fretboard diagrams is the note H</td></tr>
+<tr><td>3 Degrees</td><td>The sign ° means a diminished chord</td></tr>
+<tr><td>4 Fretboard</td><td>C major is on the whole neck (diagram), not on frets 3, 5, 7, 9, 12 of every string; why shapes can be moved</td></tr>
+<tr><td>6 Capo</td><td>A capo only raises the pitch: what to do when a song is too high; tuning after the capo is on</td></tr>
+<tr><td>7 Fingerpicking</td><td>índice; bass strings A and D; „Dust in the Wind” is named at Travis picking, not at the simple pattern</td></tr>
+<tr><td>8 Tablature</td><td>Letter B is the string H; one backslash for a slide down; even spacing in the example</td></tr>
+<tr><td>Description, 2, 7</td><td>No more references to handwritten notes; the title stays</td></tr></table>
+<p>Also small language corrections in chapters 1, 6, 7 and 8.</p>
+<h2>How to test</h2><ol>
+<li><code>npx jest scripts/backfill components/theory/reader</code>: every chord, strum, fretboard and check block of the chapters is read by the app's own parser.</li>
+<li>Preview without writing: <code>npx tsx scripts/backfill/2026-12-theory-notebook-course.ts --owner &lt;teacher e-mail&gt; --dry-run</code>.</li>
+<li>After an import on the dev stack open chapter 1 (five new diagrams) and the table of symbols in chapter 8.</li></ol>
+<h2>Not done</h2><p>The course in the databases still has the earlier text; the import is a separate step. An import does not change the description of a course that already exists: that is edited in the app. The song examples „Wonderwall” and „Hallelujah” in chapter 5 wait for the author's opinion. No browser was used, so there are no screenshots.</p></body></html>
