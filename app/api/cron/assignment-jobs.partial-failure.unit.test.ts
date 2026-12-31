@@ -104,3 +104,18 @@ it('does not send a digest built from lessons it could not read', async () => {
   expect(queue).not.toHaveBeenCalled();
   expect(body).toMatchObject({ success: false, failed: 2 });
 });
+
+it.each([
+  ['due reminders', dueReminders],
+  ['overdue check', overdueCheck],
+])('%s: a relative link when no app URL is set', async (_name, run) => {
+  const saved = { ...process.env };
+  delete process.env.NEXT_PUBLIC_APP_URL;
+  delete process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE;
+  queue.mockResolvedValue({ success: true });
+
+  await run(request());
+
+  expect(queue.mock.calls[0][0].templateData.assignmentLink).toBe('/dashboard/assignments/a1');
+  process.env = saved;
+});

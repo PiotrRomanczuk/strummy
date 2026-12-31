@@ -2,6 +2,7 @@ import { AssignmentFilterSchema, AssignmentSortSchema } from '@/schemas/Assignme
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
+import { getConfiguredBaseUrl } from '@/lib/email/templates/base-template';
 import { logger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
@@ -264,10 +265,8 @@ export async function createAssignmentHandler(
 
     // Queue assignment created notification
     try {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-        'https://example.com';
+      // No configured URL: a relative link, never a placeholder domain.
+      const baseUrl = getConfiguredBaseUrl() ?? '';
 
       await queueNotification({
         type: 'assignment_created',
