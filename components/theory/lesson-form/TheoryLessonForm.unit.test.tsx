@@ -92,6 +92,22 @@ describe('TheoryLessonForm (pl)', () => {
     expect(screen.queryByText('raw db message')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['create' as const, mockCreate, 'Utwórz rozdział'],
+    ['edit' as const, mockUpdate, 'Zapisz zmiany'],
+  ])('%s: a lost connection unlocks the form and keeps the text', async (mode, action, button) => {
+    action.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPolish(<TheoryLessonForm {...editProps} mode={mode} />);
+    await userEvent.type(screen.getByLabelText('Tytuł rozdziału'), ' x');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(
+      await screen.findByText('Nie udało się zapisać rozdziału. Spróbuj ponownie.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+    expect(screen.getByLabelText('Tytuł rozdziału')).toHaveValue('Interwały x');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it('asks before leaving an edited form', async () => {
     renderPolish(<TheoryLessonForm {...editProps} />);
     await userEvent.type(screen.getByLabelText('Tytuł rozdziału'), ' x');
@@ -132,5 +148,16 @@ describe('TheoryLessonDeleteDialog (pl)', () => {
       await screen.findByText('Nie udało się usunąć rozdziału. Spróbuj ponownie.')
     ).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('a lost connection shows the alert and the dialog can be closed', async () => {
+    mockDelete.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPolish(<TheoryLessonDeleteDialog {...dialogProps} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Usuń rozdział' }));
+    expect(
+      await screen.findByText('Nie udało się usunąć rozdziału. Spróbuj ponownie.')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(dialogProps.onOpenChange).toHaveBeenCalledWith(false);
   });
 });

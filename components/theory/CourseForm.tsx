@@ -71,10 +71,10 @@ export function CourseForm({ mode, courseId, defaultValues, coverImageUrl }: Cou
       description: values.description || undefined,
       cover_image_url: coverImageUrl || undefined,
     };
-    const result =
-      mode === 'create'
-        ? await createTheoryCourse(input)
-        : await updateTheoryCourse(courseId!, input);
+    const save =
+      mode === 'create' ? createTheoryCourse(input) : updateTheoryCourse(courseId!, input);
+    // A lost connection rejects the call: the same as a refusal, so the form unlocks.
+    const result = await save.catch(() => ({ success: false as const }));
 
     if (!result.success) {
       setIsSubmitting(false);

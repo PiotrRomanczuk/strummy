@@ -49,7 +49,7 @@ export function CourseDetailMore(props: CourseDetailMoreProps) {
       cover_image_url: coverImageUrl ?? undefined,
       level,
       is_published: !isPublished,
-    });
+    }).catch(() => ({ success: false as const }));
     setIsBusy(false);
     if (!result.success) {
       toast.error(t('courseMoreError'));
