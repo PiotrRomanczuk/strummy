@@ -11,6 +11,7 @@ const SUMMARY_ERROR_KEYS: Record<string, string> = {
   'Empty or too long': 'summaryErrorTextInvalid',
   'The lesson has no songs or notes to summarise yet': 'summaryErrorNothingToSummarise',
   'No summary to send': 'summaryErrorNothingToSend',
+  'The summary is being sent or was just sent': 'summaryErrorAlreadySent',
   'Notification failed': 'summaryErrorSendFailed',
 };
 

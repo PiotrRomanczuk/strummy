@@ -435,6 +435,7 @@
     "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
     "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
     "summaryErrorNothingToSend": "There is no summary to send.",
+    "summaryErrorAlreadySent": "This summary is being sent or was just sent. To send the same text again, wait a minute.",
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {

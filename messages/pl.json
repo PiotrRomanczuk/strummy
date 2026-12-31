@@ -435,6 +435,7 @@
     "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
     "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
     "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",
+    "summaryErrorAlreadySent": "To podsumowanie jest właśnie wysyłane albo przed chwilą zostało wysłane. Aby wysłać ten sam tekst ponownie, odczekaj minutę.",
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {

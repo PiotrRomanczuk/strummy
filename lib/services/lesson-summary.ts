@@ -9,12 +9,17 @@ import {
 } from '@/lib/ai/agents/post-lesson-summary-prompt';
 import { isAiEnabled } from '@/lib/config/ai';
 import { createLogger } from '@/lib/logger';
+import { claimSummarySend } from '@/lib/services/lesson-summary-claim';
 import {
   loadLessonMessage,
   publishLessonMessage,
   saveLessonDraft,
 } from '@/lib/services/lesson-summary-draft';
-import { loadSummaryInput, loadSummaryLesson } from '@/lib/services/lesson-summary-input';
+import {
+  loadSummaryInput,
+  loadSummaryLesson,
+  type SummaryLesson,
+} from '@/lib/services/lesson-summary-input';
 import { buildTemplateSummary } from '@/lib/services/lesson-summary-template';
 import { cancelPendingQueueEntries, sendNotification } from '@/lib/services/notification-service';
 
@@ -37,7 +42,7 @@ export const summaryModel = () =>
 
 export type SummaryResult =
   | { ok: true; summary: string; sent?: boolean; isTemplate?: boolean }
-  | { ok: false; code: 'not_found' | 'empty' | 'send_failed'; message: string };
+  | { ok: false; code: 'not_found' | 'empty' | 'send_failed' | 'already_sent'; message: string };
 
 const hasMaterial = (input: SummaryPromptInput) =>
   input.songs.length > 0 || Boolean(input.teacherNotes);
@@ -140,7 +145,32 @@ export async function generateLessonSummary(
   return { ok: true, summary };
 }
 
-/** E-mails (and in-app notifies) the draft, or the last sent text again, as a lesson_recap. */
+const ALREADY_SENT: SummaryResult = {
+  ok: false,
+  code: 'already_sent',
+  message: 'The summary is being sent or was just sent',
+};
+
+const notifyStudent = (lesson: SummaryLesson, summary: string) =>
+  sendNotification({
+    type: 'lesson_recap',
+    recipientUserId: lesson.student_id,
+    templateData: {
+      lessonDate: polishDate(lesson.scheduled_at),
+      lessonTitle: lesson.title,
+      summary,
+      lessonId: lesson.id,
+      locale: 'pl',
+    },
+    entityType: 'lesson',
+    entityId: lesson.id,
+    alwaysInApp: true,
+  });
+
+/**
+ * E-mails (and in-app notifies) the draft, or the last sent text again, as a
+ * lesson_recap. The send is claimed first, so a double click mails once.
+ */
 export async function sendLessonSummary(
   supabase: SupabaseClient,
   lessonId: string
@@ -150,29 +180,22 @@ export async function sendLessonSummary(
   const text = (await loadLessonMessage(supabase, lessonId))?.text;
   if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
 
-  const result = await sendNotification({
-    type: 'lesson_recap',
-    recipientUserId: lesson.student_id,
-    templateData: {
-      lessonDate: polishDate(lesson.scheduled_at),
-      lessonTitle: lesson.title,
-      summary: text,
-      lessonId,
-      locale: 'pl',
-    },
-    entityType: 'lesson',
-    entityId: lessonId,
-    alwaysInApp: true,
+  const claim = await claimSummarySend(supabase, lessonId, text);
+  if (!claim) return ALREADY_SENT;
+  const result = await notifyStudent(lesson, text).catch(async (error: unknown) => {
+    await claim.release();
+    throw error;
   });
+  const sent = result.success && !result.skipped;
+  if (!sent) await claim.release();
   if (!result.success)
     return { ok: false, code: 'send_failed', message: result.error ?? 'Notification failed' };
   // The completed-lesson trigger queued a generic recap; the summary replaces it.
   await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap');
-  const sent = !result.skipped;
   if (sent) {
     // The message is out: failing now would read as "not sent" and invite a second mail.
     await publishLessonMessage(supabase, lessonId, text).catch((error: Error) =>
-      log.error('[lesson-summary] sent, but not saved on the lesson', {
+      log.error('[lesson-summary] sent, but its text was not saved on the lesson', {
         lessonId,
         error: error.message,
       })

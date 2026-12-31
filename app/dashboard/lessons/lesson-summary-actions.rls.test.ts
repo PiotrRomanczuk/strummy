@@ -173,6 +173,26 @@ describeIfRls('post-lesson message actions on the real database', () => {
       expect(Date.parse(second.summary_sent_at)).toBeGreaterThan(Date.parse(first.summary_sent_at));
     });
 
+    it('mails once when the teacher asks twice at the same moment', async () => {
+      const refused = {
+        success: false,
+        error: 'The summary is being sent or was just sent',
+      };
+      const results = await Promise.all([
+        sendLessonSummaryAction(lessonId, MESSAGE),
+        sendLessonSummaryAction(lessonId, MESSAGE),
+      ]);
+
+      expect(results).toEqual(
+        expect.arrayContaining([refused, { success: true, summary: MESSAGE, sent: true }])
+      );
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(await about('in_app_notifications', 'id')).toHaveLength(1);
+
+      await expect(sendLessonSummaryAction(lessonId, MESSAGE)).resolves.toEqual(refused);
+      expect(sendMail).toHaveBeenCalledTimes(1);
+    });
+
     it('sends the parent a copy that says whose lesson it was', async () => {
       const parent = await createRlsUser(fx.service, 'student', `summary-parent-${Date.now()}`, {
         is_student: false,
