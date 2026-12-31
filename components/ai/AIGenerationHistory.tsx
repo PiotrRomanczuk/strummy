@@ -107,9 +107,11 @@ export function AIGenerationHistory() {
         generation={selected}
         isOpen={!!selected}
         onClose={() => setSelected(null)}
-        onToggleStar={(id) => {
-          history.handleToggleStar(id);
-          setSelected((prev) => (prev ? { ...prev, is_starred: !prev.is_starred } : null));
+        onToggleStar={async (id) => {
+          if (!(await history.handleToggleStar(id))) return;
+          setSelected((prev) =>
+            prev?.id === id ? { ...prev, is_starred: !prev.is_starred } : prev
+          );
         }}
         onDelete={(id) => {
           history.handleDelete(id);

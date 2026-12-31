@@ -77,16 +77,18 @@ export function useAIGenerationHistory() {
     setReloadKey((key) => key + 1);
   }, []);
 
-  const handleToggleStar = useCallback(async (id: string) => {
+  /** Whether the star was saved, so an open entry changes only with its row. */
+  const handleToggleStar = useCallback(async (id: string): Promise<boolean> => {
     const result = await toggleAIGenerationStar(id);
     if (!result.success) {
       setActionError('star');
-      return;
+      return false;
     }
     setActionError(null);
     setGenerations((prev) =>
       prev.map((g) => (g.id === id ? { ...g, is_starred: !g.is_starred } : g))
     );
+    return true;
   }, []);
 
   const handleDelete = useCallback(async (id: string) => {

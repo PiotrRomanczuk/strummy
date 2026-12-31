@@ -3597,6 +3597,8 @@
     "historyTableColType": "Type",
     "historyTableColContent": "Content",
     "historyTableColDate": "Date",
+    "historyTableAuthor": "Author: {name}",
+    "historyTableAuthorDemo": "demo account",
     "historyTableColActions": "Actions",
     "historyTableGenerationFailed": "Generation failed",
     "historyTableTimeJustNow": "Just now",

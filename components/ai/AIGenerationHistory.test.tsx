@@ -68,6 +68,37 @@ describe('AIGenerationHistory', () => {
     expect(screen.queryByTestId('ai-history-state-card')).not.toBeInTheDocument();
   });
 
+  it('names the author when the entry carries one', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        row('1', { author: { full_name: 'Anna Przykład', email: 'anna@example.com' } }),
+        row('2', { author: { full_name: null, email: 'bez-nazwy@example.com' } }),
+        row('3', { author: null }),
+        row('4'),
+      ],
+      total: 4,
+    });
+    await renderHistory();
+    expect(screen.getByText('Autor: Anna Przykład')).toBeInTheDocument();
+    expect(screen.getByText('Autor: bez-nazwy@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Autor: konto demo')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Autor:/)).toHaveLength(3);
+  });
+
+  it('keeps the star of an open entry when it was not saved', async () => {
+    mockStar.mockResolvedValue({ success: false, error: 'Not found' });
+    await renderHistory();
+    fireEvent.click(screen.getAllByRole('button', { name: /Wynik 1/ })[0]);
+    const dialog = await screen.findByRole('dialog');
+    const star = within(dialog).getByRole('button', { name: /gwiazdk/i });
+    const label = star.textContent;
+    await act(async () => {
+      fireEvent.click(star);
+    });
+    expect(mockStar).toHaveBeenCalledWith('1');
+    expect(star).toHaveTextContent(label ?? '');
+  });
+
   it('asks for confirmation before deleting an entry', async () => {
     await renderHistory();
     const card = screen.getAllByTestId('ai-history-row')[0];

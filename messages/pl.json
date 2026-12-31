@@ -3609,6 +3609,8 @@
     "historyTableColType": "Typ",
     "historyTableColContent": "Treść",
     "historyTableColDate": "Data",
+    "historyTableAuthor": "Autor: {name}",
+    "historyTableAuthorDemo": "konto demo",
     "historyTableColActions": "Akcje",
     "historyTableGenerationFailed": "Generowanie nie powiodło się",
     "historyTableTimeJustNow": "przed chwilą",
