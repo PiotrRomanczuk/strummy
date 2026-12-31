@@ -119,6 +119,18 @@ describeIfRls('Cal.com webhook — real database', () => {
     expect(student).toMatchObject({ is_shadow: true, is_student: true });
   });
 
+  it('stores a booking of any length within the lesson limits; without a uid it makes none', async () => {
+    const short = booking('short', '2026-12-21T12:00:00.000Z', '2026-12-21T12:10:00.000Z');
+    const long = booking('long', '2026-12-21T13:00:00.000Z', '2026-12-21T17:00:00.000Z');
+    expect((await send('BOOKING_CREATED', short)).status).toBe(200);
+    expect((await send('BOOKING_CREATED', long)).status).toBe(200);
+    expect((await lessonsOf(uid('short')))[0].duration_minutes).toBe(15);
+    expect((await lessonsOf(uid('long')))[0].duration_minutes).toBe(180);
+
+    const noUid = await send('BOOKING_CREATED', { ...short, uid: undefined });
+    expect(noUid.status).toBe(400);
+  });
+
   it('BOOKING_CANCELLED cancels once; a repeat and an unknown uid change nothing', async () => {
     await send(
       'BOOKING_CREATED',

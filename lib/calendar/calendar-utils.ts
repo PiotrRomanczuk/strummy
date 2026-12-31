@@ -64,6 +64,15 @@ const MIN_LESSON_MINUTES = 15;
 const MAX_LESSON_MINUTES = 180;
 
 /**
+ * A known lesson length brought into the 15–180 minutes the CHECK on
+ * `lessons.duration_minutes` allows, for a source whose lesson must be stored
+ * whatever its length (a booking, a recording).
+ */
+export function clampLessonMinutes(minutes: number): number {
+  return Math.min(MAX_LESSON_MINUTES, Math.max(MIN_LESSON_MINUTES, Math.round(minutes)));
+}
+
+/**
  * Length of a calendar event in whole minutes, or null when it cannot be a
  * lesson length. `lessons.duration_minutes` has a CHECK of 15–180, so an
  * all-day or five-minute event must not reach the insert.

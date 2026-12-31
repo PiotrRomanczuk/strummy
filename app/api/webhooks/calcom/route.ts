@@ -10,6 +10,7 @@ import {
 } from '@/lib/services/calcom-booking-changes';
 import {
   CalcomCancelPayloadSchema,
+  CalcomCreatePayloadSchema,
   CalcomReschedulePayloadSchema,
   parseCalcomEmail,
 } from '@/schemas/CalcomWebhookSchema';
@@ -40,7 +41,11 @@ async function handleEvent(
   if (!parseCalcomEmail(payload.attendees?.[0]?.email)) {
     return badRequest('Invalid attendee email');
   }
-  if (triggerEvent === 'BOOKING_CREATED') return ok(await processCalcomBookingPayload(payload));
+  if (triggerEvent === 'BOOKING_CREATED') {
+    const booking = CalcomCreatePayloadSchema.safeParse(rawPayload);
+    if (!booking.success) return badRequest('Invalid booking payload');
+    return ok(await processCalcomBookingPayload({ ...payload, ...booking.data }));
+  }
 
   const change = CalcomReschedulePayloadSchema.safeParse(rawPayload);
   if (!change.success) return badRequest('Invalid reschedule payload');

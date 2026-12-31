@@ -238,6 +238,37 @@ describe('POST /api/webhooks/calcom', () => {
       expect(lessonsChain.insert).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['no uid', { uid: undefined }],
+      ['an empty uid', { uid: '  ' }],
+      ['a uid that is not text', { uid: 7 }],
+      ['no startTime', { startTime: undefined }],
+      ['an unreadable startTime', { startTime: 'soon' }],
+    ])('answers 400 and creates nothing for a new booking with %s', async (_label, change) => {
+      const body = bookingEnvelope('real@example.com');
+      const response = await POST(
+        makeRequest({ ...body, payload: { ...body.payload, ...change } })
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'Invalid booking payload' });
+      expect(mockSupabase.from).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['10 minutes', '2026-08-10T10:10:00.000Z', 15],
+      ['4 hours', '2026-08-10T14:00:00.000Z', 180],
+      ['an unreadable end', 'later', 60],
+    ])('stores a lesson length the database accepts for %s', async (_label, endTime, minutes) => {
+      const body = bookingEnvelope('real@example.com');
+      const response = await POST(makeRequest({ ...body, payload: { ...body.payload, endTime } }));
+
+      expect(response.status).toBe(200);
+      expect(lessonsChain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ duration_minutes: minutes })
+      );
+    });
+
     it('cancels through the lessons table on BOOKING_CANCELLED, creating nothing', async () => {
       lessonsChain.update = jest.fn().mockReturnThis();
       lessonsChain.is = jest.fn().mockReturnThis();
