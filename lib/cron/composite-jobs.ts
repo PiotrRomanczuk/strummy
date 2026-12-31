@@ -9,7 +9,13 @@ import { createLogger } from '@/lib/logger';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { cleanupExpiredWebhooks, renewExpiringWebhooks } from '@/lib/services/webhook-renewal';
+import {
+  checkBounceRate,
+  checkFailureRate,
+  checkQueueBacklog,
+} from '@/lib/services/notification-monitoring';
 import { jobOutcome } from './job-outcome';
+import { sendDailyAdminSummaryOnce } from './owner-mails';
 
 const log = createLogger('cron:composite-jobs');
 
@@ -47,4 +53,14 @@ export async function renewAndCleanWebhooks() {
   if (renewal?.failed) problems.push(`${renewal.failed} webhook renewals failed`);
   const cleanup = await attempt('webhook cleanup', cleanupExpiredWebhooks, problems);
   return { ...jobOutcome(problems), renewal, cleanup };
+}
+
+export async function monitorNotifications() {
+  const problems: string[] = [];
+  await attempt('failure rate check', checkFailureRate, problems);
+  await attempt('bounce rate check', checkBounceRate, problems);
+  await attempt('queue backlog check', checkQueueBacklog, problems);
+  // The hourly schedule sends it at 8 UTC; the daily dispatcher runs at 6, so here too.
+  await attempt('daily summary', () => sendDailyAdminSummaryOnce(), problems);
+  return jobOutcome(problems);
 }

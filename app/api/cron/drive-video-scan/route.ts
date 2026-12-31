@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { jobOutcome } from '@/lib/cron/job-outcome';
 import { syncDriveVideosToSongs } from '@/lib/services/drive-video-sync';
 import { withheldReason } from '@/lib/email/recipient';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';
@@ -63,6 +64,8 @@ export async function GET(request: Request) {
     // Calculate videos needing review
     const needsReview = result.reviewQueue + result.unmatched;
 
+    const problems: string[] = [];
+
     // If videos need review, notify all admins
     if (needsReview > 0) {
       log.info('Videos need review, sending notifications', { needsReview });
@@ -75,6 +78,7 @@ export async function GET(request: Request) {
 
       if (allAdminsError || !allAdmins) {
         log.error('Failed to fetch admin users', { error: allAdminsError });
+        problems.push('admins could not be read');
       } else {
         // Send notification to each admin
         const openAdmins = allAdmins.filter((admin) => !withheldReason(admin));
@@ -92,7 +96,9 @@ export async function GET(request: Request) {
           })
         );
 
-        await Promise.all(notificationPromises);
+        const sent = await Promise.all(notificationPromises);
+        const undelivered = sent.filter((notification) => !notification).length;
+        if (undelivered) problems.push(`${undelivered} admin notifications failed`);
         log.info('Sent notifications to admins', { count: openAdmins.length });
       }
     } else {
@@ -100,7 +106,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
-      success: true,
+      ...jobOutcome(problems),
       scan: {
         totalFiles: result.totalFiles,
         matched: result.matched,
@@ -109,7 +115,7 @@ export async function GET(request: Request) {
         skipped: result.skipped,
       },
       needsReview,
-      notificationsSent: needsReview > 0,
+      notificationsSent: needsReview > 0 && problems.length === 0,
     });
   } catch (error) {
     log.error('Drive video scan cron failed', {

@@ -8,9 +8,7 @@
 export type JobOutcome = { success: true } | { success: false; error: string };
 
 export function jobOutcome(problems: string[]): JobOutcome {
-  return problems.length === 0
-    ? { success: true }
-    : { success: false, error: problems.join('; ') };
+  return problems.length === 0 ? { success: true } : { success: false, error: problems.join('; ') };
 }
 
 /** A job that handled `total` items one by one and could not finish `failed` of them. */

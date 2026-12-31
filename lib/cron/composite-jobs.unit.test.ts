@@ -5,7 +5,17 @@
  * part was left undone, so that `cron_runs` shows it.
  */
 
-import { renewAndCleanWebhooks, syncCalendarsAndUpdateStatus } from './composite-jobs';
+import {
+  monitorNotifications,
+  renewAndCleanWebhooks,
+  syncCalendarsAndUpdateStatus,
+} from './composite-jobs';
+import { sendDailyAdminSummaryOnce } from './owner-mails';
+import {
+  checkBounceRate,
+  checkFailureRate,
+  checkQueueBacklog,
+} from '@/lib/services/notification-monitoring';
 import { reportedFailure } from './run-job';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
@@ -23,6 +33,13 @@ jest.mock('@/lib/services/webhook-renewal', () => ({
   renewExpiringWebhooks: jest.fn(),
   cleanupExpiredWebhooks: jest.fn(),
 }));
+
+jest.mock('@/lib/services/notification-monitoring', () => ({
+  checkFailureRate: jest.fn(),
+  checkBounceRate: jest.fn(),
+  checkQueueBacklog: jest.fn(),
+}));
+jest.mock('./owner-mails', () => ({ sendDailyAdminSummaryOnce: jest.fn() }));
 
 const sync = jest.mocked(syncAllTeacherCalendars);
 const status = jest.mocked(updateStudentActivityStatus);
@@ -91,5 +108,18 @@ describe('renewAndCleanWebhooks', () => {
 
     expect(cleanup).toHaveBeenCalled();
     expect(reportedFailure(result)).toBe('webhook renewal failed');
+  });
+});
+
+describe('monitorNotifications', () => {
+  it('runs the other checks and reports the one that could not read', async () => {
+    jest.mocked(checkFailureRate).mockRejectedValue(new Error('unreadable'));
+
+    const result = await monitorNotifications();
+
+    expect(checkBounceRate).toHaveBeenCalled();
+    expect(checkQueueBacklog).toHaveBeenCalled();
+    expect(sendDailyAdminSummaryOnce).toHaveBeenCalled();
+    expect(reportedFailure(result)).toBe('failure rate check failed');
   });
 });

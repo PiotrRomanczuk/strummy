@@ -27,22 +27,17 @@ import { GET as runCleanupAuthEvents } from '../cleanup-auth-events/route';
 import { GET as runPruneSystemLogs } from '../prune-system-logs/route';
 
 // --- Service functions (simple wrappers / special runtimes) ---
-import {
-  sendDailyAdminSummaryOnce,
-  sendDailyReportOnce,
-  sendWeeklyInsightsOnce,
-} from '@/lib/cron/owner-mails';
+import { sendDailyReportOnce, sendWeeklyInsightsOnce } from '@/lib/cron/owner-mails';
 import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
-import { renewAndCleanWebhooks, syncCalendarsAndUpdateStatus } from '@/lib/cron/composite-jobs';
+import {
+  monitorNotifications,
+  renewAndCleanWebhooks,
+  syncCalendarsAndUpdateStatus,
+} from '@/lib/cron/composite-jobs';
 import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
 import { runPackageExpiryJob } from '@/lib/services/billing/package-expiry';
-import {
-  checkFailureRate,
-  checkBounceRate,
-  checkQueueBacklog,
-} from '@/lib/services/notification-monitoring';
 import { logger } from '@/lib/logger';
 import { dailyWindowKey } from '@/lib/cron/cron-runs';
 import {
@@ -108,17 +103,7 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
     // Lessons left of a package past its last day leave the balance.
     { name: 'billing-package-expiry', fn: runPackageExpiryJob },
-    {
-      name: 'admin-monitoring',
-      fn: async () => {
-        await checkFailureRate();
-        await checkBounceRate();
-        await checkQueueBacklog();
-        // Daily summary runs at 8 AM UTC in the original schedule;
-        // since the dispatcher runs at 6 AM, send it here too.
-        await sendDailyAdminSummaryOnce();
-      },
-    },
+    { name: 'admin-monitoring', fn: monitorNotifications },
   ];
 }
 
