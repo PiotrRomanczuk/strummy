@@ -213,8 +213,13 @@ export async function getCalendarEventsInRangeAdmin(
   return (response.data.items || []) as CalendarEvent[];
 }
 
-export async function watchCalendar(userId: string, webhookUrl: string) {
-  const client = await getGoogleClient(userId);
+/** Without a session (cron) pass `getGoogleClientAdmin` as `getClient`. */
+export async function watchCalendar(
+  userId: string,
+  webhookUrl: string,
+  getClient: typeof getGoogleClient = getGoogleClient
+) {
+  const client = await getClient(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const channelId = crypto.randomUUID();
@@ -241,9 +246,10 @@ export async function watchCalendar(userId: string, webhookUrl: string) {
 export async function stopCalendarWatch(
   userId: string,
   channelId: string,
-  resourceId: string
+  resourceId: string,
+  getClient: typeof getGoogleClient = getGoogleClient
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getClient(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   await withRetry(async () => {

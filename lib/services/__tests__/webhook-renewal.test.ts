@@ -13,6 +13,8 @@ jest.mock('@/lib/supabase/admin', () => ({
 
 jest.mock('@/lib/google', () => ({
   watchCalendar: jest.fn(),
+  stopCalendarWatch: jest.fn(),
+  getGoogleClientAdmin: jest.fn(),
 }));
 
 describe('webhook-renewal', () => {
@@ -165,7 +167,9 @@ describe('webhook-renewal', () => {
 
       expect(googleLib.watchCalendar).toHaveBeenCalledWith(
         'user-1',
-        'https://example.com/api/webhooks/google-calendar'
+        'https://example.com/api/webhooks/google-calendar',
+        // Cron has no session: the tokens are read with the service role.
+        googleLib.getGoogleClientAdmin
       );
 
       expect(mockSupabase.update).toHaveBeenCalledWith({
@@ -375,6 +379,55 @@ describe('webhook-renewal', () => {
       expect(result.renewed).toBe(2);
       expect(result.failed).toBe(0);
       expect(googleLib.watchCalendar).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('channels left running on Google', () => {
+    const NEW = { channelId: 'new-c', resourceId: 'new-r', expiration: Date.now() + 1e9 };
+
+    /** One expiring subscription; storing its new channel answers `updateError`. */
+    const renewOne = async (created: object, updateError: Error | null = null) => {
+      mockSupabase.lt.mockResolvedValueOnce({
+        data: [{ id: 'sub-1', user_id: 'user-1', channel_id: 'old-c', resource_id: 'old-r' }],
+        error: null,
+      });
+      mockSupabase.eq
+        .mockReturnValueOnce(mockSupabase)
+        .mockResolvedValueOnce({ data: null, error: updateError });
+      (googleLib.watchCalendar as jest.Mock).mockResolvedValue(created);
+      return renewExpiringWebhooks();
+    };
+    const stop = googleLib.stopCalendarWatch as jest.Mock;
+    const admin = googleLib.getGoogleClientAdmin;
+
+    beforeEach(() => stop.mockReset().mockResolvedValue(undefined));
+
+    it('stops the replaced channel once the new one is stored', async () => {
+      stop.mockImplementation(async () => expect(mockSupabase.update).toHaveBeenCalled());
+      expect(await renewOne(NEW)).toMatchObject({ renewed: 1, failed: 0 });
+      expect(stop.mock.calls).toEqual([['user-1', 'old-c', 'old-r', admin]]);
+    });
+
+    it('stops the new channel, not the old one, when it cannot be stored', async () => {
+      expect(await renewOne(NEW, new Error('write failed'))).toMatchObject({ failed: 1 });
+      expect(stop.mock.calls).toEqual([['user-1', 'new-c', 'new-r', admin]]);
+    });
+
+    it('stops a new channel that came without an expiration', async () => {
+      expect(await renewOne({ ...NEW, expiration: undefined })).toMatchObject({ failed: 1 });
+      expect(stop.mock.calls).toEqual([['user-1', 'new-c', 'new-r', admin]]);
+      expect(mockSupabase.update).not.toHaveBeenCalled();
+    });
+
+    it('still counts as renewed when the old channel cannot be stopped', async () => {
+      stop.mockRejectedValue(new Error('Channel not found'));
+      expect(await renewOne(NEW)).toMatchObject({ renewed: 1, failed: 0 });
+    });
+
+    it('reports the write error, not the stop error, when both fail', async () => {
+      stop.mockRejectedValue(new Error('Channel not found'));
+      const summary = await renewOne(NEW, new Error('write failed'));
+      expect(summary.results[0].error).toBe('write failed');
     });
   });
 

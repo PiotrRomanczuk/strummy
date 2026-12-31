@@ -8,8 +8,8 @@
 
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { watchCalendar } from '@/lib/google';
 import { logger } from '@/lib/logger';
+import { replaceChannel } from '@/lib/services/webhook-channel';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -80,32 +80,7 @@ async function renewWebhook(subscription: WebhookSubscription): Promise<RenewalR
   const supabase = createAdminClient();
 
   try {
-    const webhookUrl = getWebhookUrl();
-
-    // Create new webhook subscription
-    const { channelId, resourceId, expiration } = await watchCalendar(
-      subscription.user_id,
-      webhookUrl
-    );
-
-    if (!channelId || !resourceId || !expiration) {
-      throw new Error('Failed to create new webhook: Missing required fields');
-    }
-
-    // Update database with new subscription details
-    const { error: updateError } = await supabase
-      .from('webhook_subscriptions')
-      .update({
-        channel_id: channelId,
-        resource_id: resourceId,
-        expiration: expiration,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', subscription.id);
-
-    if (updateError) {
-      throw updateError;
-    }
+    const channelId = await replaceChannel(supabase, subscription, getWebhookUrl());
 
     return {
       success: true,

@@ -7,6 +7,7 @@ import {
   updateGoogleCalendarEvent,
   deleteGoogleCalendarEvent,
   stopCalendarWatch,
+  watchCalendar,
 } from '@/lib/google';
 import { google } from 'googleapis';
 import { createClient } from '@/lib/supabase/server';
@@ -456,6 +457,33 @@ describe('Google Library', () => {
           resourceId: 'resource-123',
         },
       });
+    });
+  });
+
+  describe('calendar channels without a session (cron)', () => {
+    it('open and stop with the given client source, never the session client', async () => {
+      const oauth = {} as Awaited<ReturnType<typeof getGoogleClient>>;
+      const getClient = jest.fn().mockResolvedValue(oauth);
+      const watch = jest.fn().mockResolvedValue({
+        data: { id: 'c', resourceId: 'r', expiration: '1798761600000' },
+      });
+      const stop = jest.fn().mockResolvedValue({ data: {} });
+      (google.calendar as unknown as jest.Mock).mockReturnValue({
+        events: { watch },
+        channels: { stop },
+      });
+      (createClient as jest.Mock).mockReset().mockRejectedValue(new Error('no session'));
+
+      await expect(watchCalendar('user-1', 'https://x.test/hook', getClient)).resolves.toEqual({
+        channelId: 'c',
+        resourceId: 'r',
+        expiration: 1798761600000,
+      });
+      await stopCalendarWatch('user-1', 'c', 'r', getClient);
+
+      expect(getClient.mock.calls).toEqual([['user-1'], ['user-1']]);
+      expect(google.calendar).toHaveBeenLastCalledWith({ version: 'v3', auth: oauth });
+      expect(createClient).not.toHaveBeenCalled();
     });
   });
 });
