@@ -85,7 +85,9 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit, isHeld =
     startTransition(async () => {
       setHasActed(true);
       setError(null);
-      const result = await action();
+      // Offline the call itself throws, which would replace the page and lose the text.
+      const result = await action().catch(() => null);
+      if (!result) return setError(t('summaryErrorGeneric'));
       if (!result.success) return setError(t(summaryErrorKey(result.error)));
       setText(result.summary);
       setIsTemplate(Boolean(result.isTemplate));

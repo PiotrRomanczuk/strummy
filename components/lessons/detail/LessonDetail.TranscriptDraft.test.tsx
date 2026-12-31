@@ -123,6 +123,18 @@ describe('LessonTranscriptDraftCard', () => {
     );
   });
 
+  it('stays on the draft when the request does not get through', async () => {
+    (applyLessonDraftAction as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderWithIntl(
+      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save: Something went wrong');
+    expect(screen.getByTestId('transcript-draft-review')).toBeInTheDocument();
+  });
+
   it('collapses to one line once applied', () => {
     renderWithIntl(
       <LessonTranscriptDraftCard

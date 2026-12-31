@@ -7,9 +7,10 @@ import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { LessonSummaryCard } from './LessonDetail.Summary';
 
 const generate = jest.fn();
+const save = jest.fn();
 jest.mock('@/app/dashboard/lessons/lesson-summary-actions', () => ({
   generateLessonSummaryAction: (...a: unknown[]) => generate(...a),
-  saveLessonSummaryAction: jest.fn(),
+  saveLessonSummaryAction: (...a: unknown[]) => save(...a),
   sendLessonSummaryAction: jest.fn(),
 }));
 
@@ -48,6 +49,16 @@ describe('LessonSummaryCard (pl)', () => {
     fireEvent.change(field, { target: { value: 'Marek, świetna zwrotka.' } });
     expect(field).toHaveValue('Marek, świetna zwrotka.');
     expect(screen.getByRole('button', { name: 'Wyślij uczniowi' })).toBeEnabled();
+  });
+
+  it('keeps the text and says so when the request does not get through', async () => {
+    save.mockRejectedValue(new TypeError('Failed to fetch'));
+    card('Marek, dobra robota.');
+    const field = screen.getByRole('textbox', { name: 'Podsumowanie lekcji' });
+    fireEvent.change(field, { target: { value: 'Marek, świetna zwrotka.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(field).toHaveValue('Marek, świetna zwrotka.');
   });
 
   it('turns a server error into Polish text', async () => {
