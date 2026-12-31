@@ -20,7 +20,7 @@ D xx0232
 
 ## Po co używać capo
 
-1. **Wygoda głosu** — piosenka w oryginalnej tonacji może być za wysoka/niska dla wokalisty; capo pozwala zmienić tonację bez zmiany chwytów.
+1. **Wygoda głosu** — gdy piosenka jest za niska dla wokalisty, capo podnosi tonację bez zmiany chwytów. Gdy jest za wysoka, zagraj ją chwytami z niższej tonacji i w razie potrzeby podnieś capo do wygodnej wysokości.
 2. **Łatwiejsze chwyty** — trudny akord barre (np. F♯) można "oszukać" jako zwykłe D z capo na 4. progu.
 3. **Charakterystyczne brzmienie** — wysoko postawione capo daje jaśniejsze, "brzękliwe" brzmienie (mandolinowy efekt), często używane w balladach (np. "This is the Life" — capo 4, "Wonderwall" — capo 2).
 
@@ -34,7 +34,7 @@ D xx0232
 | 3    | D♯/E♭      |
 | 4    | E          |
 
-Zasada jest identyczna dla każdego innego chwytu — zawsze przesuwamy o tyle półtonów, na którym progu stoi capo.
+Zasada jest identyczna dla każdego innego chwytu — zawsze przesuwamy o tyle półtonów, ile wynosi numer progu z capo.
 
 ## Transpozycja bez capo
 
@@ -42,7 +42,7 @@ Można też transponować "w głowie", zamieniając każdy akord na odpowiedni s
 
 ## Praktyczna wskazówka
 
-Zanim założysz capo, dostrój gitarę **z założonym już capo** — nawet dobrze wyregulowany instrument może lekko rozstroić się pod naciskiem zacisku.
+Sprawdź strój **po założeniu capo** i w razie potrzeby dostrój gitarę — nawet dobrze wyregulowany instrument może lekko rozstroić się pod naciskiem zacisku.
 
 ```check
 Grasz chwyt C z capo na 4. progu. Jaki akord brzmi?

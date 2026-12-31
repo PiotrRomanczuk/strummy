@@ -44,10 +44,21 @@ Em 022000
 
 - **A7**, **C7**, **D7**, **E7**, **G7** — powstają przez dodanie małej septymy do akordu durowego; brzmią "niestabilnie" i naturalnie prowadzą z powrotem do toniki (np. G7 → C).
 
+```chord
+A7 x02020
+C7 x32310
+D7 xx0212
+```
+
+```chord
+E7 020100
+G7 320001
+```
+
 ## Jak ćwiczyć
 
 1. Ćwicz zmiany między dwoma akordami (np. C → G) w wolnym tempie, aż palce znajdą chwyt bez patrzenia.
-2. Zwracaj uwagę na to, by żadna struna nie brzęczała — dociskaj tuż za progiem, nie na nim.
+2. Zwracaj uwagę na to, by żadna struna nie brzęczała — dociskaj tuż przy progu, od strony główki, nie na nim.
 3. Kciuk trzymaj z tyłu gryfu, mniej więcej naprzeciw palca środkowego — to ułatwia rozciąganie palców.
 
 ## Typowe sekwencje do ćwiczenia
