@@ -46,7 +46,7 @@ export async function followCancellationInCalendar(
   supabase: Parameters<typeof syncLessonUpdate>[0],
   lesson: Parameters<typeof syncLessonUpdate>[1],
   previousStatus?: string
-): Promise<void> {
-  if (lesson.status !== 'CANCELLED' && previousStatus !== 'CANCELLED') return;
-  await syncLessonUpdate(supabase, lesson, {}, previousStatus);
+): ReturnType<typeof syncLessonUpdate> {
+  if (lesson.status !== 'CANCELLED' && previousStatus !== 'CANCELLED') return { failed: false };
+  return syncLessonUpdate(supabase, lesson, {}, previousStatus);
 }

@@ -1,6 +1,7 @@
 /** "Odbyte lekcje" (design v2 1a/1b): rows, answer buttons, error under the row, summary, empty state. */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { toast } from 'sonner';
 
 import { confirmLessonAttendance } from '@/app/actions/lesson-attendance';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
@@ -8,6 +9,7 @@ import type { LessonRow } from '@/lib/services/lessons-queries';
 import { AttendanceReview } from './AttendanceReview';
 
 const mockRefresh = jest.fn();
+jest.mock('sonner', () => ({ toast: { warning: jest.fn() } }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
 jest.mock('@/app/actions/lesson-attendance', () => ({ confirmLessonAttendance: jest.fn() }));
 
@@ -56,6 +58,21 @@ describe('AttendanceReview', () => {
     await render([lesson('b', 's2', 'Marek Nowak', 'completed')]);
     expect(screen.queryByTestId('attendance-awaiting-row')).not.toBeInTheDocument();
     expect(screen.getByText(/Every past lesson this month is confirmed/i)).toBeInTheDocument();
+  });
+
+  it('tells the teacher when Google Calendar was not updated', async () => {
+    (confirmLessonAttendance as jest.Mock).mockResolvedValue({
+      lessonId: 'a',
+      warnings: ['calendar_not_updated'],
+    });
+    await render([lesson('a', 's1', 'Anna Kowalska')]);
+    fireEvent.click(screen.getByTestId('attendance-not-held'));
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith(
+        'The lesson was saved, but Google Calendar was not updated.',
+        expect.anything()
+      )
+    );
   });
 
   it('records the answer and refreshes', async () => {

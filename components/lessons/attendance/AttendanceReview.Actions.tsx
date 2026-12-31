@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { confirmLessonAttendance } from '@/app/actions/lesson-attendance';
+import { showLessonSaveWarnings } from '@/components/lessons/form/lesson-form-errors.helpers';
 import { Button } from '@/components/ui/button';
 import type { AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
@@ -40,6 +42,7 @@ const ANSWERS = [
 /** The answers for one past lesson. Refreshes the page data on success. */
 export const AttendanceReviewActions = ({ lessonId, labels, from, onSaved, onKeep }: Props) => {
   const router = useRouter();
+  const t = useTranslations('Lessons');
   const [isPending, startTransition] = useTransition();
   const [failure, setFailure] = useState<'failed' | 'ended' | null>(null);
 
@@ -55,6 +58,7 @@ export const AttendanceReviewActions = ({ lessonId, labels, from, onSaved, onKee
           setFailure(result?.hasCollaborationEnded ? 'ended' : 'failed');
           return;
         }
+        showLessonSaveWarnings(result.warnings, t);
         router.refresh();
         onSaved?.();
       });

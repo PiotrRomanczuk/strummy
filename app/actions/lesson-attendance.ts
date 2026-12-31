@@ -10,10 +10,13 @@ import { createLogger } from '@/lib/logger';
 import { followCancellationInCalendar } from '@/app/api/lessons/handlers/delete';
 import { canManageBilling, COUNTED_ABSENCE_ADMIN_ONLY } from '@/lib/access/billing-access';
 import { LessonAttendanceSchema, type AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
+import type { LessonSaveWarning } from '@/schemas/LessonSchema';
 
 const log = createLogger('lesson-attendance');
 
-type AttendanceResult = { lessonId: string } | { error: string; hasCollaborationEnded?: true };
+type AttendanceResult =
+  | { lessonId: string; warnings?: LessonSaveWarning[] }
+  | { error: string; hasCollaborationEnded?: true };
 
 const OUTCOME_VALUES = {
   held: { status: 'COMPLETED' },
@@ -84,11 +87,12 @@ export async function confirmLessonAttendance(
   if (!data) return { error: 'The lesson has changed in the meantime' };
 
   const previousStatus = parsed.data.from && OUTCOME_VALUES[parsed.data.from].status;
-  await followCancellationInCalendar(supabase, data, previousStatus);
+  const calendar = await followCancellationInCalendar(supabase, data, previousStatus);
 
   revalidatePath('/dashboard/calendar');
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${parsed.data.lessonId}`);
   revalidatePath('/dashboard');
-  return { lessonId: parsed.data.lessonId };
+  const { lessonId: id } = parsed.data;
+  return { lessonId: id, ...(calendar.failed && { warnings: ['calendar_not_updated' as const] }) };
 }

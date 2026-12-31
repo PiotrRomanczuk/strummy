@@ -90,6 +90,15 @@ describeIfRls('a lesson’s Google event when it is cancelled and restored', () 
     await expect(eventId()).resolves.toMatch(/^rls-event-/);
   });
 
+  it('warns from the attendance answer when Google refuses', async () => {
+    mockDelete.mockRejectedValueOnce(new Error('Google API error'));
+
+    await expect(confirmLessonAttendance(fx.lessonA.id, 'not_held')).resolves.toEqual({
+      lessonId: fx.lessonA.id,
+      warnings: ['calendar_not_updated'],
+    });
+  });
+
   it('saves the lesson and warns when Google refuses', async () => {
     mockDelete.mockRejectedValueOnce(new Error('Google API error'));
 
