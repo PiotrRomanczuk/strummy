@@ -35,12 +35,13 @@ export interface CalcomBookingPayload {
   responses?: Record<string, CalcomBookingResponse>;
 }
 
-export interface CalcomBookingResult {
-  success: true;
-  action: 'created';
-  lessonId: string;
-  studentId: string;
-}
+/**
+ * `refused`: no lesson was made and the teacher decides by hand. It is an
+ * answer, not an error, so Cal.com does not deliver the booking again.
+ */
+export type CalcomBookingResult =
+  | { success: true; action: 'created'; lessonId: string; studentId: string }
+  | { success: true; action: 'refused'; reason: 'not_a_student'; lessonId: null };
 
 /**
  * Fails closed: no secret or no signature means the request is rejected. The
@@ -117,6 +118,9 @@ export async function processCalcomBookingPayload(
 
   const teacherId = await resolveCalcomTeacherId(admin);
   const studentId = await resolveStudentId(admin, attendee, email, intake);
+  if (!studentId) {
+    return { success: true, action: 'refused', reason: 'not_a_student', lessonId: null };
+  }
   const lessonId = await resolveLessonId(admin, teacherId, studentId, payload);
   // Adults only for now (owner decision 2026-12-06): for a child the teacher issues it by hand.
   if (!intake.isForChild) {

@@ -26,7 +26,7 @@ describeIfRls('Cal.com webhook — real database', () => {
   const uid = (name: string) => `rls-${name}-${token}`;
   const savedEnv = { ...process.env };
 
-  let teacher: { id: string; userId: string };
+  let teacher: { id: string; userId: string; email: string };
   let POST: (req: NextRequest) => Promise<Response>;
 
   const sign = (body: string, secret = SECRET) =>
@@ -129,6 +129,18 @@ describeIfRls('Cal.com webhook — real database', () => {
 
     const noUid = await send('BOOKING_CREATED', { ...short, uid: undefined });
     expect(noUid.status).toBe(400);
+  });
+
+  it('makes no lesson for an attendee whose profile is not a student', async () => {
+    const res = await send('BOOKING_CREATED', {
+      ...booking('nonstudent', '2026-12-21T18:00:00.000Z', '2026-12-21T19:00:00.000Z'),
+      attendees: [{ name: 'RLS Booker', email: teacher.email }],
+    });
+    expect(res.status).toBe(200);
+    expect(res.json.result).toMatchObject({ action: 'refused', lessonId: null });
+    expect(await lessonsOf(uid('nonstudent'))).toHaveLength(0);
+    const { data } = await service.from('profiles').select('id').eq('email', teacher.email);
+    expect(data).toEqual([{ id: teacher.id }]);
   });
 
   it('BOOKING_CANCELLED cancels once; a repeat and an unknown uid change nothing', async () => {

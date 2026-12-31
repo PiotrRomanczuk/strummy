@@ -39,6 +39,7 @@ describeIfRls('first lesson after a Cal.com booking', () => {
   const newEmail = () => `rls-first-${TAG}-${(count += 1)}@example.com`;
   const book = async (payload: CalcomBookingPayload) => {
     const result = await processCalcomBookingPayload(payload);
+    if (result.action !== 'created') throw new Error(`booking ${result.action}`);
     students.add(result.studentId);
     return result;
   };
