@@ -40,7 +40,9 @@ Te same dźwięki na gryfie:
 
 ## Zapis krzyżyk/bemol a nazwy nut
 
-`is` = # (krzyżyk podwyższa o pół tonu), `es`/nazwa z końcówką `es` = ♭ (bemol obniża o pół tonu). Przykłady z notatek: `fis = f#`, `cis = c#`.
+Końcówka `is` = ♯ (krzyżyk podwyższa o pół tonu), końcówka `es` = ♭ (bemol obniża o pół tonu). Przykłady: `fis` = F♯, `cis` = C♯, `des` = D♭, `ges` = G♭.
+
+Wyjątki: A♭ to `as`, E♭ to `es`, a obniżone H to `b` (w zapisie międzynarodowym B♭, jak na kole wyżej). Na schematach gryfu litera B to międzynarodowa nazwa dźwięku H.
 
 ```check
 Jaka tonacja molowa jest równoległa do G-dur?

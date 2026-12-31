@@ -10,13 +10,13 @@ Fingerpicking (picking palcowy) polega na szarpaniu pojedynczych strun palcami p
 ## Oznaczenia palców (notacja hiszpańska)
 
 - **p** (pulgar) — kciuk, gra struny basowe (E, A, D)
-- **i** (index) — palec wskazujący, zwykle struna G
+- **i** (índice) — palec wskazujący, zwykle struna G
 - **m** (medio) — palec środkowy, zwykle struna H
 - **a** (anular) — palec serdeczny, zwykle struna e
 
 ## Klasyczny wzorzec "travis picking" (na przykładzie akordu C)
 
-Kciuk gra naprzemiennie dwie struny basowe (np. A i C), podczas gdy palce i/m/a grają arpeggio na strunach wyższych — kciuk utrzymuje stały, "chodzący" puls, niezależny od reszty ręki.
+Kciuk gra naprzemiennie dwie struny basowe (np. A i D), podczas gdy palce i/m/a grają arpeggio na strunach wyższych — kciuk utrzymuje stały, "chodzący" puls, niezależny od reszty ręki. Tak grane jest np. "Dust in the Wind".
 
 Chwyt, na którym ćwiczysz wzorzec:
 
@@ -24,7 +24,7 @@ Chwyt, na którym ćwiczysz wzorzec:
 C x32010
 ```
 
-## Wzorzec z notatek (np. "Dust in the Wind", "People are Strange")
+## Prosty wzorzec p–i–m–a
 
 Typowy schemat na jeden akord (4 uderzenia):
 
@@ -37,7 +37,7 @@ Typowy schemat na jeden akord (4 uderzenia):
 ## Legato w linii melodycznej: hammer-on, pull-off, slide
 
 - **h** (hammer-on) — "uderzenie" palcem lewej ręki na wyższy dźwięk bez ponownego szarpnięcia struny.
-- **p** (pull-off) — zdjęcie palca ze struny w sposób "szarpiący", które wybrzmiewa niższy dźwięk.
+- **p** (pull-off) — zdjęcie palca ze struny w sposób "szarpiący", dzięki czemu wybrzmiewa niższy dźwięk.
 - **/** i **\\** — slide, czyli przesunięcie palca po strunie do kolejnego progu bez puszczania nacisku.
 
 Te techniki widoczne są w zapisach tabulatur jako `3h5`, `5p3`, `3/5` — łączą dźwięki płynnie, bez "szarpanych" przejść.
