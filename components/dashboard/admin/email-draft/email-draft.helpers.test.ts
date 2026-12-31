@@ -1,5 +1,5 @@
 import { emailDetails, missingEmailField } from './email-draft.helpers';
-import { EMPTY_EMAIL_FIELDS } from './EmailDraftGenerator.Fields';
+import { EMPTY_EMAIL_FIELDS } from '../EmailDraftGenerator.Fields';
 
 describe('e-mail draft input', () => {
   it('requires the amount of a payment reminder and the achievement of a celebration', () => {

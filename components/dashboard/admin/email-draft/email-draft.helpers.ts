@@ -1,4 +1,4 @@
-import type { EmailFieldValues, EmailType } from './EmailDraftGenerator.Fields';
+import type { EmailFieldValues, EmailType } from '../EmailDraftGenerator.Fields';
 
 /** What the model cannot make up: the message is not generated without it. */
 export function missingEmailField(

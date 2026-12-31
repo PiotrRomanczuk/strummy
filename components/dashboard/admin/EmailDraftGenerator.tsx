@@ -8,8 +8,8 @@ import {
   EmailDraftFields,
   type EmailType,
 } from '@/components/dashboard/admin/EmailDraftGenerator.Fields';
-import { EmailDraftResult } from '@/components/dashboard/admin/EmailDraftGenerator.Result';
-import { useEmailDraft } from '@/components/dashboard/admin/useEmailDraft';
+import { EmailDraftResult } from '@/components/dashboard/admin/email-draft/EmailDraftGenerator.Result';
+import { useEmailDraft } from '@/components/dashboard/admin/email-draft/useEmailDraft';
 import { AIAssistButton } from '@/components/lessons/shared/AIAssistButton';
 import { Label } from '@/components/ui/label';
 import {

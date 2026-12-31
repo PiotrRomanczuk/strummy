@@ -12,7 +12,7 @@ import {
   EMPTY_EMAIL_FIELDS,
   type EmailFieldValues,
   type EmailType,
-} from './EmailDraftGenerator.Fields';
+} from '../EmailDraftGenerator.Fields';
 
 /** The form, the stream and the editable draft of the e-mail generator. */
 export function useEmailDraft(students: AIStudent[]) {
