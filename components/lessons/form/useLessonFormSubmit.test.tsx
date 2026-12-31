@@ -137,4 +137,36 @@ describe('LessonForm: a lesson saved only in part', () => {
       expect.anything()
     );
   });
+
+  it('says so for a weekly series, in the plural', async () => {
+    (generateRecurringLessons as jest.Mock).mockResolvedValue({
+      created: 4,
+      lessons: [],
+      warnings: ['songs_not_saved', 'calendar_not_updated'],
+    });
+    openSeries();
+    fireEvent.click(button('Zaplanuj 4 lekcje'));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons'));
+    expect((toast.warning as jest.Mock).mock.calls.map(([text]) => text)).toEqual([
+      'Lekcje zostały zapisane, ale utwory nie. Dodaj je w każdej lekcji.',
+      'Lekcje zostały zapisane, ale nie wszystkie trafiły do Kalendarza Google.',
+    ]);
+  });
+
+  it('shows the calendar warning also when the songs keep the form open', async () => {
+    (updateLessonAction as jest.Mock).mockResolvedValue({
+      error: 'Could not save the songs of the lesson',
+      warnings: ['calendar_not_updated'],
+    });
+    openEdit();
+    fireEvent.click(button('Zapisz zmiany'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('nie wszystkie zmiany utworów');
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.',
+      expect.anything()
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
 });

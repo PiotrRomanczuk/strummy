@@ -54,10 +54,19 @@ const WARNING_KEYS = {
   calendar_not_updated: 'warningCalendarNotUpdated',
 } as const;
 
-/** One toast per thing a saved lesson could not do. */
+const SERIES_WARNING_KEYS = {
+  songs_not_saved: 'warningSeriesSongsNotSaved',
+  calendar_not_updated: 'warningSeriesCalendarNotUpdated',
+} as const;
+
+type WarningKey = (typeof WARNING_KEYS | typeof SERIES_WARNING_KEYS)[LessonSaveWarning];
+
+/** One toast per thing a saved lesson, or a weekly series of them, could not do. */
 export function showLessonSaveWarnings(
   warnings: LessonSaveWarning[] | undefined,
-  t: (key: (typeof WARNING_KEYS)[LessonSaveWarning]) => string
+  t: (key: WarningKey) => string,
+  isSeries = false
 ) {
-  warnings?.forEach((warning) => toast.warning(t(WARNING_KEYS[warning]), { duration: 10_000 }));
+  const keys = isSeries ? SERIES_WARNING_KEYS : WARNING_KEYS;
+  warnings?.forEach((warning) => toast.warning(t(keys[warning]), { duration: 10_000 }));
 }

@@ -412,6 +412,8 @@
     "errorSongsNotSaved": "The lesson was saved, but not all changes to its songs. Save again.",
     "warningSongsNotSaved": "The lesson was saved, but its songs were not. Add them in the lesson.",
     "warningCalendarNotUpdated": "The lesson was saved, but Google Calendar was not updated.",
+    "warningSeriesSongsNotSaved": "The lessons were saved, but their songs were not. Add them in each lesson.",
+    "warningSeriesCalendarNotUpdated": "The lessons were saved, but not all of them reached Google Calendar.",
     "errorLessonNotFound": "Lesson not found.",
     "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",

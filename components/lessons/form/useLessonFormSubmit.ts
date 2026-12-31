@@ -126,6 +126,7 @@ export function useLessonFormSubmit({
           setError(errorText(recurringResult.error));
           return;
         }
+        showLessonSaveWarnings(recurringResult.warnings, t, true);
         router.push('/dashboard/lessons');
         router.refresh();
         return;
@@ -138,11 +139,12 @@ export function useLessonFormSubmit({
       ).catch(noAnswer);
       setIsSaving(false);
 
+      // Also next to an error: the lesson is saved, but its songs are not.
+      if ('warnings' in result) showLessonSaveWarnings(result.warnings, t);
       if ('error' in result) {
         setError(errorText(result.error));
         return;
       }
-      if ('warnings' in result) showLessonSaveWarnings(result.warnings, t);
       router.push(`/dashboard/lessons/${result.lessonId}`);
       router.refresh();
     },
