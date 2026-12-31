@@ -7258,6 +7258,7 @@ export type Database = {
         Args: { months_to_keep?: number }
         Returns: undefined
       }
+      audit_actor_id: { Args: never; Returns: string }
       audit_log_changes: {
         Args: {
           p_action: Database["public"]["Enums"]["audit_action"]

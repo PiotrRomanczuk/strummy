@@ -85,7 +85,7 @@ export async function sendUserInvite(rawUserId: string) {
   // Read with the admin client: the caller's role and scope (own student, or
   // the parent of one) were verified above, and the profiles SELECT policy does
   // not grant teachers read access to a shadow student's row.
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
   await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
 
   // NOTE: do not re-add `sign_in_count` here. The July 2026 identity rebuild
@@ -173,7 +173,7 @@ export async function inviteShadowUser(
   );
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
   await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
 
   // GoTrue refuses an address that has an account, but only after it was saved
@@ -229,13 +229,13 @@ export async function inviteUser(
   rawRole: 'student' | 'teacher' | 'admin' = 'student',
   rawPhone?: string
 ): Promise<InviteUserResult> {
-  const { user: currentUser } = await requireActionCaller(
+  const { user: currentUser, profileId: actorProfileId } = await requireActionCaller(
     { name: 'inviteUser', roles: ['admin'], write: true },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
   );
   const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
 
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId });
   if (await isDeactivatedInvitee(supabaseAdmin, email)) {
     return { success: false, error: 'accountDeactivated' };
   }
@@ -320,7 +320,7 @@ export async function createShadowUser(rawEmail: string) {
   // (The older account helpers in lib/services/student-auth-account.ts are no
   // longer called. Kept for review, not deleted.)
   const userId = await createShadowProfileFor(
-    createAdminClient(),
+    createAdminClient({ actorProfileId: caller.profileId }),
     { profileId: caller.profileId, isTeacher: caller.isTeacher },
     studentEmail
   );
@@ -355,7 +355,7 @@ export async function deleteUser(rawUserId: string) {
 
   // The admin client: the caller was checked to be an admin above, and the ban
   // exists only there. The database refuses the last active admin too (#4086).
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
   const { error } = await keepAnActiveAdmin(
     { removesAdmin: true, isOnlyAdmin: () => isOnlyActiveAdmin(supabaseAdmin, userId) },
     () =>
