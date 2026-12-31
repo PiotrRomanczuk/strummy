@@ -72,8 +72,10 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
 });
 
 /** `/pokaz` → Polish page → name, e-mail and a time → thank-you. */
-async function bookFromShortAddress(page: Page, email: string) {
+async function bookFromShortAddress(page: Page, email: string, formShown?: () => Promise<void>) {
   await page.goto('/pokaz');
+  await expect(page.getByTestId('lead-submit')).toBeVisible();
+  await formShown?.();
   await page.getByTestId('lead-name').fill('Anna Kowalska');
   await page.getByTestId('lead-email').fill(email);
   await page.getByTestId('lead-time').fill('wtorek po 18');
@@ -86,7 +88,15 @@ async function bookFromShortAddress(page: Page, email: string) {
 test.describe('Short address for calls', { tag: '@smoke' }, () => {
   test.use({ locale: 'en-US' });
 
-  test('"/pokaz" lands on the Polish page', async ({ page }) => {
+  test('"/pokaz" lands on the Polish page', async ({ page, request }) => {
+    // The first paint is what the server sent: one request, nothing to wait for.
+    const response = await request.get('/pokaz', {
+      headers: { 'accept-language': 'en-US,en;q=0.9' },
+    });
+    const html = await response.text();
+    expect(html).toMatch(/<html[^>]* lang="pl"/);
+    expect(html).toMatch(/<h1[^>]*>Uczę gitary/);
+
     await page.goto('/pokaz');
 
     await expect(page).toHaveURL(/\/for-teachers\?source=telefon&lang=pl$/);
@@ -111,9 +121,11 @@ test.describe('Short address for calls', { tag: '@smoke' }, () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
 
-    await bookFromShortAddress(page, uniqueEmail());
+    await bookFromShortAddress(page, uniqueEmail(), async () => {
+      expect(await pageWidth(), 'with the form on screen').toBeLessThanOrEqual(390);
+    });
 
-    expect(await pageWidth()).toBeLessThanOrEqual(390);
+    expect(await pageWidth(), 'after sending').toBeLessThanOrEqual(390);
   });
 });
 
