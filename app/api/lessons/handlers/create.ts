@@ -97,7 +97,8 @@ export async function createLessonHandler(
       if (songs.error) warnings.push('songs_not_saved');
     }
 
-    await syncLessonCreation(supabase, data);
+    const calendar = await syncLessonCreation(supabase, data);
+    if (calendar.failed) warnings.push('calendar_not_updated');
     // Still 201: the lesson exists, and a retry would make a second one.
     const lesson = warnings.length > 0 ? { ...data, warnings } : data;
     return { lesson, status: 201 };

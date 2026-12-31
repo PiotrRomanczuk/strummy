@@ -20,7 +20,7 @@ jest.mock('@/lib/email/send-lesson-email', () => ({
 }));
 
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
-  syncLessonCreation: jest.fn(),
+  syncLessonCreation: jest.fn(async () => ({ failed: false })),
   syncLessonUpdate: jest.fn(),
   syncLessonDeletion: jest.fn(),
 }));

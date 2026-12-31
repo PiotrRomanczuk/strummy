@@ -106,7 +106,8 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
     const songs = await addSongsToLesson(supabase, data.id, values.songIds);
     if (songs.error) warnings.push('songs_not_saved');
   }
-  await syncLessonCreation(supabase, data);
+  const calendar = await syncLessonCreation(supabase, data);
+  if (calendar.failed) warnings.push('calendar_not_updated');
 
   revalidatePath('/dashboard/lessons');
   return { lessonId: data.id as string, ...(warnings.length > 0 && { warnings }) };
@@ -174,11 +175,11 @@ export async function updateLessonAction(
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,
   };
-  await syncLessonUpdate(supabase, data, updates, previousStatus);
+  const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   // The lesson itself is saved; the form stays open, and saving again is safe.
   if (songs.error) return { error: songs.error };
-  return { lessonId };
+  return { lessonId, ...(calendar.failed && { warnings: ['calendar_not_updated' as const] }) };
 }
