@@ -1,5 +1,5 @@
 {
-  "count": 100,
+  "count": 99,
   "items": [
     "app/actions/account.ts#1",
     "app/actions/ai-conversations.ts#1",
@@ -89,7 +89,6 @@
     "app/api/song/update/route.ts#1",
     "app/api/teacher/students/route.ts#1",
     "app/auth/actions.ts#1",
-    "app/dashboard/lessons/actions.ts#1",
     "app/dashboard/lessons/recurring-actions.ts#1",
     "app/dashboard/theory/actions.ts#1",
     "app/dashboard/theory/actions.ts#2",
