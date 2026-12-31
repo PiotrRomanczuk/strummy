@@ -244,7 +244,7 @@ describe('syncLessonUpdate: cancelling and restoring', () => {
   });
 
   it('keeps the id when the event could not be deleted', async () => {
-    mockDelete.mockRejectedValue(new Error('Google API error'));
+    mockDelete.mockRejectedValueOnce(new Error('Google API error'));
     const { supabase, lessonUpdates } = client();
 
     await expect(syncLessonUpdate(supabase, cancelled, {})).resolves.toEqual({ failed: true });
@@ -261,7 +261,7 @@ describe('syncLessonUpdate: cancelling and restoring', () => {
   });
 
   it('replaces an old event that Google no longer has', async () => {
-    mockDelete.mockRejectedValue(Object.assign(new Error('Gone'), { code: 410 }));
+    mockDelete.mockRejectedValueOnce(Object.assign(new Error('Gone'), { code: 410 }));
     const { supabase, lessonUpdates } = client();
 
     await syncLessonUpdate(supabase, restored, {}, 'CANCELLED');
