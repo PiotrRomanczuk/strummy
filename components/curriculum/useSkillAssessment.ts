@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { upsertStudentSkill } from '@/app/actions/student-skills';
 import type { StudentSkill } from '@/app/actions/student-skills';
@@ -30,6 +31,8 @@ export const useSkillAssessment = (studentId: string, studentSkills: StudentSkil
     const isSaved = res !== null && !res.error;
     if (!isSaved) {
       setError(t('skillSaveError'));
+      // The list is long: the note at its foot is often off screen.
+      toast.error(t('skillSaveError'));
     } else {
       // `revalidatePath()` inside the action invalidates the server cache but
       // does not re-render an already-mounted client component — `studentSkills`
