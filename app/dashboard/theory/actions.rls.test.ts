@@ -20,6 +20,8 @@ import { getCourseOutline, withPublishedChapterCounts } from '@/lib/services/the
 import {
   createTheoryCourse,
   createTheoryLesson,
+  deleteTheoryCourse,
+  deleteTheoryLesson,
   getTheoryCourse,
   getTheoryCourses,
   grantCourseAccess,
@@ -93,5 +95,33 @@ describeIfRls('theory actions', () => {
     expect(listed.map((course) => course.lesson_count)).toEqual([1]);
     const [shown] = await withPublishedChapterCounts(listed);
     expect(shown.lesson_count).toBe(3);
+  });
+
+  it("another teacher's save is refused and says so", async () => {
+    await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_development: false });
+    await actAs(fx.teacherA);
+    const course = { title: 'RLS theory of A', level: 'beginner', is_published: true };
+    const created = await createTheoryCourse(course);
+    const courseId = (created as { courseId: string }).courseId;
+    const chapter = { title: 'RLS chapter of A', content: 'Treść', is_published: true };
+    const added = await createTheoryLesson(courseId, chapter);
+    const lessonId = (added as { lessonId: string }).lessonId;
+
+    await actAs(fx.teacherB);
+    const renamed = { title: 'changed title' };
+    const refused = { success: false };
+    const notTheAuthor = { ...refused, error: 'Only the author can change this course' };
+    expect(await updateTheoryCourse(courseId, { ...course, ...renamed })).toEqual(notTheAuthor);
+    expect(await updateTheoryLesson(lessonId, courseId, { ...chapter, ...renamed })).toEqual(
+      notTheAuthor
+    );
+    expect(await deleteTheoryLesson(lessonId, courseId)).toEqual(notTheAuthor);
+    expect(await deleteTheoryCourse(courseId)).toEqual(notTheAuthor);
+    expect(await createTheoryLesson(courseId, chapter)).toMatchObject(refused);
+    expect(await grantCourseAccess(courseId, [fx.studentB1.id])).toMatchObject(refused);
+    expect(await getTheoryCourse(courseId)).toMatchObject({
+      title: 'RLS theory of A',
+      lessons: [{ id: lessonId, title: 'RLS chapter of A' }],
+    });
   });
 });

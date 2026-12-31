@@ -19,6 +19,7 @@ import {
   toOutline,
 } from '@/components/theory/theory-progress.helpers';
 import { getTheoryCourse, getCourseAccess, getStudentsList } from '@/app/dashboard/theory/actions';
+import { mayEditCourse } from '@/app/dashboard/theory/theory-course-author';
 import { getCourseOutline, getProgressRows } from '@/lib/services/theory-progress';
 import { getCourseQuestions } from '@/lib/services/theory-questions';
 
@@ -29,7 +30,7 @@ export default async function CourseDetailPage({
 }) {
   const { courseId } = await params;
 
-  const [course, { isAdmin, isTeacher, profileId }, t] = await Promise.all([
+  const [course, caller, t] = await Promise.all([
     getTheoryCourse(courseId),
     getUserWithRolesSSR(),
     getTranslations('Theory'),
@@ -37,11 +38,11 @@ export default async function CourseDetailPage({
 
   if (!course) notFound();
 
-  const isStaff = isAdmin || isTeacher;
-  // RLS shows the questions to the author and admins only; for another teacher
-  // the empty list would read as "nobody has asked".
-  const canSeeQuestions = isAdmin || (isTeacher && course.created_by === profileId);
-  const [accessList, students] = isStaff
+  const isStaff = caller.isAdmin || caller.isTeacher;
+  // Another teacher only reads the course. RLS hides its questions and access list
+  // from them; an empty list would read as "nobody has asked".
+  const canEdit = mayEditCourse(caller, course);
+  const [accessList, students] = canEdit
     ? await Promise.all([getCourseAccess(courseId), getStudentsList()])
     : [[], []];
 
@@ -49,7 +50,7 @@ export default async function CourseDetailPage({
   const { outline, lessons, states, start, progress, questions } = await loadChapters(
     courseId,
     isStaff,
-    canSeeQuestions,
+    canEdit,
     staffLessons
   );
 
@@ -63,6 +64,7 @@ export default async function CourseDetailPage({
         isPublished={course.is_published}
         chapterCount={lessons.length}
         isStaff={isStaff}
+        canEdit={canEdit}
         moreActions={
           <CourseDetailMore
             courseId={courseId}
@@ -84,11 +86,12 @@ export default async function CourseDetailPage({
             courseId={courseId}
             chapters={lessons}
             isStaff={isStaff}
+            canEdit={canEdit}
             states={states}
           />
-          {canSeeQuestions && <CourseQuestions courseId={courseId} questions={questions} />}
+          {canEdit && <CourseQuestions courseId={courseId} questions={questions} />}
         </div>
-        {isStaff && (
+        {canEdit && (
           <CourseAccessManager
             courseId={courseId}
             accessList={accessList}
@@ -113,22 +116,22 @@ export default async function CourseDetailPage({
 }
 
 /**
- * Staff see every chapter with each student's progress; the course author and
- * admins also the questions asked under them. A student sees the published
+ * Staff see every chapter; the course author and admins also each student's
+ * progress and the questions asked under them. A student sees the published
  * ones, each with its state: RLS hides locked chapters, so their titles come
  * from the outline.
  */
 async function loadChapters(
   courseId: string,
   isStaff: boolean,
-  canSeeQuestions: boolean,
+  canEdit: boolean,
   staffLessons: TheoryChapterRow[]
 ) {
   if (isStaff) {
     const ids = staffLessons.map((l) => l.id);
     const [rows, asked] = await Promise.all([
-      getProgressRows(ids),
-      canSeeQuestions ? getCourseQuestions(ids) : [],
+      canEdit ? getProgressRows(ids) : [],
+      canEdit ? getCourseQuestions(ids) : [],
     ]);
     const progress = Object.fromEntries(summariseProgress(staffLessons, rows));
     const questions = toCourseQuestions(asked, staffLessons);

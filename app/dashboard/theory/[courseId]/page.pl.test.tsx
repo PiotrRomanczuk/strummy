@@ -199,8 +199,10 @@ describe('course detail page (pl)', () => {
     await renderPage();
     expect(mockCourseQuestions).not.toHaveBeenCalled();
     expect(screen.queryByText('Pytania uczniów')).not.toBeInTheDocument();
-    // the rest of the staff view stays
-    expect(screen.getByText('Dostęp uczniów')).toBeInTheDocument();
+    // nor anything that writes to the course
+    expect(screen.queryByText('Dostęp uczniów')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Więcej działań' })).not.toBeInTheDocument();
   });
 
   it("shows an admin the questions of somebody else's course", async () => {
@@ -209,6 +211,10 @@ describe('course detail page (pl)', () => {
     await renderPage();
     expect(mockCourseQuestions).toHaveBeenCalledWith(['l-0', 'l-1']);
     expect(screen.getByText('Pytania uczniów')).toBeInTheDocument();
+    // and everything the author has
+    expect(screen.getByText('Dostęp uczniów')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edytuj' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Więcej działań' })).toBeInTheDocument();
   });
 
   it('gives a student no list of questions on the course page', async () => {

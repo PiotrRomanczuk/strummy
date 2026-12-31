@@ -8,17 +8,17 @@ interface ChapterReaderHeaderProps {
   courseId: string;
   courseTitle: string;
   lessonId: string;
-  isPublished: boolean;
+  isDraft: boolean;
   position: ChapterPosition;
   canEdit: boolean;
 }
 
-/** Way back, draft label + edit button (staff), "Chapter N of M" with the position bar. */
+/** Way back, draft label (staff), edit button (author), "Chapter N of M" with the position bar. */
 export function ChapterReaderHeader({
   courseId,
   courseTitle,
   lessonId,
-  isPublished,
+  isDraft,
   position,
   canEdit,
 }: ChapterReaderHeaderProps) {
@@ -34,18 +34,20 @@ export function ChapterReaderHeader({
         >
           ← {courseTitle}
         </Link>
-        {canEdit && (
+        {(isDraft || canEdit) && (
           <div className="flex shrink-0 items-center gap-2">
-            {!isPublished && (
+            {isDraft && (
               <span className="rounded-full border border-[var(--rule)] bg-[var(--rule-2)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink-3)]">
                 {t('courseDetailDraft')}
               </span>
             )}
-            <Button asChild variant="secondary" size="sm">
-              <Link href={`/dashboard/theory/${courseId}/${lessonId}/edit`}>
-                {t('courseDetailEditButton')}
-              </Link>
-            </Button>
+            {canEdit && (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`/dashboard/theory/${courseId}/${lessonId}/edit`}>
+                  {t('courseDetailEditButton')}
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </div>
