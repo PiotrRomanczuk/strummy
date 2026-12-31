@@ -85,7 +85,7 @@ export async function updateLessonHandler(
       data = result.data;
     }
 
-    if (song_ids) await handleLessonSongsUpdate(supabase, id, song_ids);
+    const songs = song_ids ? await handleLessonSongsUpdate(supabase, id, song_ids) : {};
 
     if (updateData.title || updateData.scheduled_at || updateData.notes !== undefined) {
       await syncLessonUpdate(supabase, data, {
@@ -94,6 +94,8 @@ export async function updateLessonHandler(
         notes: updateData.notes as string | null | undefined,
       });
     }
+
+    if (songs.error) return { error: songs.error, status: 500 };
 
     // Lesson recap email handled by DB trigger tr_notify_lesson_completed
     return { lesson: data, status: 200 };

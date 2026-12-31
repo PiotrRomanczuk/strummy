@@ -154,9 +154,9 @@ export async function updateLessonAction(
     return { error: 'Failed to update lesson' };
   }
 
-  if (values.songIds) {
-    await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds);
-  }
+  const songs = values.songIds
+    ? await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds)
+    : {};
   // The form always sends the time, so every saved edit reaches the calendar;
   // syncLessonUpdate sends only what changed and skips a lesson with no event.
   await syncLessonUpdate(supabase, data, {
@@ -168,5 +168,7 @@ export async function updateLessonAction(
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);
+  // The lesson itself is saved; the form stays open, and saving again is safe.
+  if (songs.error) return { error: songs.error };
   return { lessonId };
 }

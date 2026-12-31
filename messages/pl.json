@@ -407,6 +407,7 @@
     "errorTeacherOnly": "Tylko nauczyciel może planować lekcje.",
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
+    "errorSongsNotSaved": "Lekcja została zapisana, ale nie wszystkie zmiany utworów. Zapisz jeszcze raz.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
     "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",

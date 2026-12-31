@@ -1,112 +1,11 @@
 import { Lesson, LessonInput } from '@/schemas/LessonSchema';
-import { logger } from '@/lib/logger';
 
 // Helper types for query building
 type SupabaseClientType = Awaited<
   ReturnType<typeof import('../../../lib/supabase/server').createClient>
 >;
 
-/**
- * Changes the songs of a lesson to `newSongIds`. `openedSongIds` is the list the
- * caller started from, when it may be older than the lesson (an open form): then
- * only what was changed against it is added or removed.
- */
-export async function handleLessonSongsUpdate(
-  supabase: SupabaseClientType,
-  lessonId: string,
-  newSongIds: string[],
-  openedSongIds?: string[]
-) {
-  // 1. Get current songs
-  const { data: currentSongs } = await supabase
-    .from('lesson_songs')
-    .select('song_id')
-    .eq('lesson_id', lessonId);
-
-  const currentSongIds = currentSongs?.map((s) => s.song_id) || [];
-
-  // 2. Calculate diff
-  const opened = openedSongIds ?? currentSongIds;
-  const toDelete = currentSongIds.filter(
-    (sid) => opened.includes(sid) && !newSongIds.includes(sid)
-  );
-  const toInsert = newSongIds.filter(
-    (sid) => !opened.includes(sid) && !currentSongIds.includes(sid)
-  );
-
-  // 3. Delete removed songs
-  if (toDelete.length > 0) {
-    await supabase.from('lesson_songs').delete().eq('lesson_id', lessonId).in('song_id', toDelete);
-  }
-
-  // 4. Insert new songs
-  if (toInsert.length > 0) {
-    const newRecords = toInsert.map((songId) => ({
-      lesson_id: lessonId,
-      song_id: songId,
-      status: 'to_learn', // Default status — consistent with create path
-    }));
-
-    const { error: insertError } = await supabase.from('lesson_songs').insert(newRecords);
-    if (insertError) {
-      logger.error('Error inserting lesson songs:', insertError);
-    }
-  }
-}
-
-export async function addSongsToLesson(
-  supabase: SupabaseClientType,
-  lessonId: string,
-  songIds: string[]
-) {
-  if (!songIds || songIds.length === 0) return;
-
-  // Get the lesson to find the student_id and teacher_id
-  const { data: lesson } = await supabase
-    .from('lessons')
-    .select('student_id, teacher_id')
-    .eq('id', lessonId)
-    .single();
-
-  // Auto-create student_repertoire entries for songs not already in repertoire
-  if (lesson?.student_id) {
-    const repertoireEntries = songIds.map((songId) => ({
-      student_id: lesson.student_id,
-      song_id: songId,
-      assigned_by: lesson.teacher_id,
-      current_status: 'to_learn' as const,
-    }));
-
-    // Use upsert with ON CONFLICT DO NOTHING to skip existing entries
-    await supabase
-      .from('student_repertoire')
-      .upsert(repertoireEntries, { onConflict: 'student_id,song_id', ignoreDuplicates: true });
-  }
-
-  // Now get repertoire_ids for the lesson_songs links
-  let repertoireMap = new Map<string, string>();
-  if (lesson?.student_id) {
-    const { data: repertoireData } = await supabase
-      .from('student_repertoire')
-      .select('id, song_id')
-      .eq('student_id', lesson.student_id)
-      .in('song_id', songIds);
-
-    repertoireMap = new Map((repertoireData || []).map((r) => [r.song_id, r.id]));
-  }
-
-  const lessonSongs = songIds.map((songId) => ({
-    lesson_id: lessonId,
-    song_id: songId,
-    repertoire_id: repertoireMap.get(songId) || null,
-  }));
-
-  const { error: songsError } = await supabase.from('lesson_songs').insert(lessonSongs);
-
-  if (songsError) {
-    logger.error('Error adding songs to lesson:', songsError);
-  }
-}
+export { handleLessonSongsUpdate, addSongsToLesson } from './lesson-songs';
 
 export async function calculateNextLessonNumber(
   supabase: SupabaseClientType,
