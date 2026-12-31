@@ -32,7 +32,8 @@ export async function getTheoryCourses() {
 
   if (error) {
     logger.error('[getTheoryCourses] Error:', error);
-    return [];
+    // Thrown, not []: the route's error state offers a retry; [] reads as "no courses".
+    throw new Error('Failed to load the theory courses');
   }
 
   return (data ?? []).map((c) => ({
