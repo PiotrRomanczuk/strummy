@@ -255,16 +255,15 @@ describe('getRecentLessons', () => {
     expect(rows).toEqual([]);
   });
 
-  it('warns and returns [] on query error', async () => {
+  it('warns and throws a fixed text on query error', async () => {
     mockRange.mockResolvedValue({ data: null, error: { message: 'boom', code: '42' } });
 
-    const rows = await getRecentLessons('t1', TEACHER_VIEWER);
+    await expect(getRecentLessons('t1', TEACHER_VIEWER)).rejects.toThrow('Failed to load lessons');
 
     expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] recent lessons error', {
       error: 'boom',
       code: '42',
     });
-    expect(rows).toEqual([]);
   });
 
   it('offsets the range by page (page 2 starts after the first page)', async () => {
@@ -387,10 +386,12 @@ describe('getLessonsInRange', () => {
     expect(mockLimit).toHaveBeenCalledWith(10);
   });
 
-  it('returns [] and warns on a query error', async () => {
+  it('throws a fixed text and warns on a query error', async () => {
     mockLimit.mockResolvedValue({ data: null, error: { message: 'boom', code: '42P01' } });
 
-    expect(await getLessonsInRange('t1', TEACHER_VIEWER, START, END)).toEqual([]);
+    await expect(getLessonsInRange('t1', TEACHER_VIEWER, START, END)).rejects.toThrow(
+      'Failed to load lessons'
+    );
     expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] lessons in range error', {
       error: 'boom',
       code: '42P01',
@@ -624,14 +625,16 @@ describe('getLessonsBreakdown', () => {
     expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
   });
 
-  it('returns an empty breakdown and warns when one of the counts fails', async () => {
+  it('throws and warns when one of the counts fails, instead of counting zero', async () => {
     mockAwaited.mockImplementation((status: string) =>
       status === 'COMPLETED'
         ? { count: null, error: { message: 'boom', code: 'ERR' } }
         : { count: 5, error: null }
     );
 
-    expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
+    await expect(getLessonsBreakdown('t1', TEACHER_VIEWER)).rejects.toThrow(
+      'Failed to count lessons'
+    );
     expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] breakdown error', {
       error: 'boom',
       code: 'ERR',

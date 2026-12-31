@@ -232,7 +232,8 @@ export async function getRecentLessons(
       error: error.message,
       code: error.code,
     });
-    return [];
+    // Thrown, not []: the route's error state offers a retry; [] reads as "no lessons".
+    throw new Error('Failed to load lessons');
   }
 
   return (data ?? []).map((row) => mapLessonRow(row as RawLessonRow));
@@ -269,7 +270,7 @@ export async function getLessonsInRange(
       error: error.message,
       code: error.code,
     });
-    return [];
+    throw new Error('Failed to load lessons');
   }
 
   return (data ?? []).map((row) => mapLessonRow(row as RawLessonRow));
@@ -326,7 +327,7 @@ export async function getLessonsBreakdown(
         error: error.message,
         code: error.code,
       });
-      return { total: 0, byStatus: {} };
+      throw new Error('Failed to count lessons');
     }
     if (!count) continue;
     byStatus[statuses[i].toLowerCase()] = count;
