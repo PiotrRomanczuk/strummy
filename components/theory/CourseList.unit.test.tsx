@@ -28,6 +28,17 @@ describe('CourseList (pl)', () => {
     expect(screen.queryByText('Szkic')).not.toBeInTheDocument();
   });
 
+  it('shows how many students have the course only where the number is known', () => {
+    const { rerender } = renderPolish(
+      <CourseList courses={[course({ student_count: 3 })]} isStaff />
+    );
+    expect(screen.getByText('6 rozdziałów · 3 uczniów')).toBeInTheDocument();
+    rerender(<CourseList courses={[course({ student_count: 0 })]} isStaff />);
+    expect(screen.getByText('6 rozdziałów · 0 uczniów')).toBeInTheDocument();
+    rerender(<CourseList courses={[course({})]} isStaff />);
+    expect(screen.getByText('6 rozdziałów')).toBeInTheDocument();
+  });
+
   it('marks a draft in words with a dashed border and counts drafts for staff', () => {
     renderPolish(
       <CourseList

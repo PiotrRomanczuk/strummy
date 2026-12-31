@@ -288,7 +288,7 @@ describe('ChordQuiz', () => {
   });
 
   it('shows an inline error when saving the results fails', async () => {
-    mockSubmit.mockResolvedValueOnce({ error: 'Network error' });
+    mockSubmit.mockResolvedValueOnce({ error: 'save_failed' });
     const user = userEvent.setup();
     renderWithIntl(<ChordQuiz drill={drill} />);
 
@@ -297,7 +297,7 @@ describe('ChordQuiz', () => {
       await clickAdvance(user);
     }
 
-    expect(await screen.findByText('Could not save results: Network error')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save results.')).toBeInTheDocument();
   });
 
   it('restarts the quiz from question 1 when "Play again" is clicked', async () => {

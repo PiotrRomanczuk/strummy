@@ -2,6 +2,7 @@
 
 import { ProfileForm } from './profile/Settings.ProfileForm';
 import { SettingsDangerZone } from './Settings.DangerZone';
+import { SettingsDataExport } from './Settings.DataExport';
 import type { SettingsRole } from './settings.helpers';
 
 type Props = {
@@ -12,9 +13,11 @@ type Props = {
   avatarUrl: string | null;
   roles: SettingsRole[];
   deletionScheduledFor: string | null;
+  /** Profile id of a student, who can download their own data; null for anyone else. */
+  exportStudentId: string | null;
 };
 
-/** Settings · Profile tab: the profile form and the danger zone. */
+/** Settings · Profile tab: the profile form, a student's data export and the danger zone. */
 export const Settings = ({
   userId,
   email,
@@ -23,6 +26,7 @@ export const Settings = ({
   avatarUrl,
   roles,
   deletionScheduledFor,
+  exportStudentId,
 }: Props) => {
   return (
     <div className="flex max-w-[720px] flex-col gap-6">
@@ -34,6 +38,7 @@ export const Settings = ({
         avatarUrl={avatarUrl}
         roles={roles}
       />
+      {exportStudentId && <SettingsDataExport studentId={exportStudentId} />}
       <SettingsDangerZone deletionScheduledFor={deletionScheduledFor} />
     </div>
   );

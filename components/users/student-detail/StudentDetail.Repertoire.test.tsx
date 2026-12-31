@@ -64,6 +64,18 @@ describe('StudentDetailRepertoire', () => {
     expect(screen.getByText('To learn')).toBeInTheDocument();
   });
 
+  it('keeps the page and says so when the connection is lost', async () => {
+    mockUpdateRepertoireEntryAction.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(<StudentDetailRepertoire repertoire={[buildRow()]} canEdit={true} />);
+    await pickStage(/mastered/i);
+
+    expect(await screen.findByText('Could not save the repertoire entry.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /status for wonderwall/i })).toHaveTextContent(
+      'To learn'
+    );
+  });
+
   it('renders the status select when canEdit is true and saves on change', async () => {
     mockUpdateRepertoireEntryAction.mockResolvedValue({ success: true });
 
@@ -86,14 +98,14 @@ describe('StudentDetailRepertoire', () => {
   });
 
   it('reverts the selection and shows an error when the action fails', async () => {
-    mockUpdateRepertoireEntryAction.mockResolvedValue({ error: 'Nope' });
+    mockUpdateRepertoireEntryAction.mockResolvedValue({ error: 'forbidden' });
 
     render(<StudentDetailRepertoire repertoire={[buildRow()]} canEdit={true} />);
 
     await pickStage(/mastered/i);
 
     await waitFor(() => {
-      expect(screen.getByText('Nope')).toBeInTheDocument();
+      expect(screen.getByText('You cannot change this repertoire entry.')).toBeInTheDocument();
     });
     expect(screen.getByRole('combobox', { name: /status for wonderwall/i })).toHaveTextContent(
       'To learn'

@@ -21,11 +21,12 @@ export const useRepertoireSave = (entryId: string, onSaved: () => void) => {
     (notes: string, difficulty: number | '') => {
       setHasError(false);
       startTransition(async () => {
+        // A lost connection rejects the call: left unhandled it replaces the whole page.
         const result = await updateRepertoireEntryAction(entryId, {
           student_notes: notes.trim() || null,
           difficulty_rating: difficulty === '' ? null : Number(difficulty),
-        });
-        if ('error' in result) {
+        }).catch(() => null);
+        if (!result || 'error' in result) {
           setHasError(true);
           return;
         }

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
 import { DomainStatusBadge } from '@/components/shared/StatusBadge.Domain';
@@ -10,7 +10,7 @@ import type { StudentRepertoireWithSong } from '@/types/StudentRepertoire';
 
 import { RepertoireRowDetail } from './RepertoireRow.Detail';
 import { RepertoireRowToggle } from './RepertoireRow.Toggle';
-import { buildMobileMeta, formatRepertoireDate } from './repertoire-row.helpers';
+import { formatRepertoireDate, joinMeta } from './repertoire-row.helpers';
 
 type Props = {
   entry: StudentRepertoireWithSong;
@@ -26,6 +26,7 @@ type Props = {
  */
 export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
   const locale = useLocale();
+  const t = useTranslations('Repertoire');
   const [isOpen, setIsOpen] = useState(false);
   const closeEditor = useCallback(() => setIsOpen(false), []);
 
@@ -34,6 +35,10 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
   const lastPracticed = entry.last_practiced_at
     ? formatRepertoireDate(entry.last_practiced_at, locale)
     : null;
+  const terms = joinMeta(
+    entry.goal_text ? t('goal', { goal: entry.goal_text }) : null,
+    entry.due_date ? t('due', { date: formatRepertoireDate(entry.due_date, locale) }) : null
+  );
   const stageBadge = <DomainStatusBadge group="songProgress" status={entry.current_status} />;
 
   return (
@@ -41,7 +46,7 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
       template={template}
       mobileSplit
       mobileTrail={stageBadge}
-      mobileMeta={buildMobileMeta(entry.song.author, lastPracticed)}
+      mobileMeta={joinMeta(entry.song.author, lastPracticed, terms)}
       detail={
         isOpen && canEdit ? <RepertoireRowDetail entry={entry} onSaved={closeEditor} /> : null
       }
@@ -53,6 +58,11 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
         >
           {entry.song.title}
         </Link>
+        {terms && (
+          <span className="mt-0.5 block text-[12.5px] not-italic text-[var(--ink-3)] max-md:hidden">
+            {terms}
+          </span>
+        )}
       </DataListTitle>
 
       <DataListCell>{entry.song.author || '—'}</DataListCell>

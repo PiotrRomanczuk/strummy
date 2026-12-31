@@ -1,24 +1,30 @@
 'use client';
 
 import Link from 'next/link';
+import type { MouseEvent } from 'react';
 import { ArrowRight, Clock, Flame, RotateCcw, Zap } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { buttonVariants, Button } from '@/components/ui/button';
 import { xpFor } from '@/lib/services/chord-quiz-progress.helpers';
 import { cn } from '@/lib/utils';
-import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
+import type { ChordQuizAttemptInput, ChordQuizSaveError } from '@/schemas/ChordQuizAttemptSchema';
 import { type QuizQuestion } from './chord-quiz.helpers';
 import { ROUND_EYEBROW, ROUND_SERIF, verdictKey } from './chord-quiz.styles';
 import { ChordStrip, PillStat, SessionDots } from './ChordQuiz.ResultsParts';
+import { ChordQuizSaveStatus } from './save/ChordQuiz.SaveStatus';
+import type { SubmitState } from './save/useQuizSave';
 
 interface ChordQuizResultsProps {
   questions: QuizQuestion[];
   attempts: ChordQuizAttemptInput[];
   score: number;
-  submitState: 'idle' | 'submitting' | 'saved' | 'error';
-  submitError: string | null;
+  submitState: SubmitState;
+  submitError: ChordQuizSaveError | null;
   onRestart: () => void;
+  /** Sends a round that failed to save once more. */
+  onRetry: () => void;
+  onContinue: (event: MouseEvent) => void;
   /** Where "Continue" goes: the skills hub, or the drill's assignment. */
   continueHref: string;
   /** When set (a drill), the primary action reads "Back to assignment". */
@@ -38,6 +44,8 @@ export function ChordQuizResults({
   submitState,
   submitError,
   onRestart,
+  onRetry,
+  onContinue,
   continueHref,
   backHref,
   streakBefore,
@@ -112,27 +120,13 @@ export function ChordQuizResults({
         />
       )}
 
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-          'text-center text-xs',
-          submitState === 'error' ? 'text-[var(--danger)]' : 'text-[var(--ink-4)]'
-        )}
-      >
-        {submitState === 'submitting' && t('resultsSaving')}
-        {submitState === 'saved' && t('resultsSaved')}
-        {submitState === 'error' &&
-          (submitError
-            ? t('resultsSaveErrorWithDetail', { error: submitError })
-            : t('resultsSaveErrorGeneric'))}
-      </div>
+      <ChordQuizSaveStatus submitState={submitState} submitError={submitError} onRetry={onRetry} />
 
       <div className="grid grid-cols-2 gap-3">
         <Button type="button" variant="outline" size="lg" onClick={onRestart}>
           <RotateCcw size={15} /> {t('resultsPlayAgainButton')}
         </Button>
-        <Link href={continueHref} className={buttonVariants({ size: 'lg' })}>
+        <Link href={continueHref} onClick={onContinue} className={buttonVariants({ size: 'lg' })}>
           {backHref ? t('resultsBackToAssignmentButton') : t('summaryContinue')}{' '}
           <ArrowRight size={15} />
         </Link>

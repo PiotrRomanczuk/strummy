@@ -32,7 +32,11 @@ export function CourseListCard({ course, isStaff }: { course: TheoryCourse; isSt
         <p className="text-sm text-muted-foreground line-clamp-2">{course.description}</p>
       )}
       <div className="mt-auto flex items-center justify-between gap-2 pt-1 font-mono text-xs text-muted-foreground">
-        <span>{t('courseCardChapterCount', { count: course.lesson_count })}</span>
+        <span>
+          {t('courseCardChapterCount', { count: course.lesson_count })}
+          {course.student_count !== undefined &&
+            ` · ${t('courseCardStudentCount', { count: course.student_count })}`}
+        </span>
         {isDraft && <span>{t('courseCardDraftHidden')}</span>}
       </div>
     </Link>

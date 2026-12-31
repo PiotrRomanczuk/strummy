@@ -42,16 +42,75 @@ describe('saving a round', () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
-  it('gives the reason when the save answers with one', async () => {
-    submit.mockResolvedValueOnce({ error: 'Cannot complete a cancelled assignment' });
+  // Another try would be refused again, and there is nothing to lose by leaving.
+  it.each([
+    ['drill_closed', 'To zadanie nie przyjmuje już wyników.'],
+    ['drill_not_yours', 'To nie Twoje zadanie, więc wynik nie został na nim zapisany.'],
+    ['drill_missing', 'Tego zadania już nie ma.'],
+    ['demo_account', 'To konto demo, więc wyniki nie są zapisywane.'],
+  ] as const)('%s: says why, without "Save again" or a question', async (error, reason) => {
+    submit.mockResolvedValueOnce({ error });
     renderPolish(<ChordQuiz drill={drill} />);
     play();
 
-    expect(
-      await screen.findByText(
-        'Nie udało się zapisać wyników: Cannot complete a cancelled assignment'
-      )
-    ).toBeInTheDocument();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz ponownie' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Wyjdź z quizu' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('a session that ended can be saved after signing in again', async () => {
+    submit.mockResolvedValueOnce({ error: 'signed_out' });
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+    await screen.findByText(/Your session has ended/);
+    fireEvent.click(screen.getByRole('button', { name: 'Save again' }));
+    expect(await screen.findByText('Results saved.')).toBeInTheDocument();
+  });
+
+  it('every try sends the same answers under the same ids, so they are stored once', async () => {
+    submit
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ error: 'signed_out' });
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save again' }));
+    await screen.findByText(/Your session has ended/);
+    fireEvent.click(screen.getByRole('button', { name: 'Save again' }));
+    await screen.findByText('Results saved.');
+
+    const [first, second, third] = submit.mock.calls;
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    const ids = (first[0] as Array<{ id: string }>).map((attempt) => attempt.id);
+    expect(new Set(ids).size).toBe(drill.chordIds.length);
+  });
+
+  it('asks before "Play again" throws away an unsaved result', async () => {
+    submit.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+    await screen.findByText('Could not save results.');
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('not saved yet');
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    expect(screen.queryByText('Could not save results.')).not.toBeInTheDocument();
+  });
+
+  it('asks before the close button throws away answers of a running round', () => {
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    const close = () => fireEvent.click(screen.getByRole('link', { name: 'Leave quiz' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByTestId('quiz-choice')[0]);
+    close();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('will not be saved');
   });
 
   it('happens once a round, and again after "Play again"', async () => {

@@ -25,7 +25,8 @@ type EditorProps = {
   skillName: string;
   note: string | null | undefined;
   isSaving: boolean;
-  onSave: (notes: string) => void;
+  /** Resolves to false when the note was not stored: the draft then stays open. */
+  onSave: (notes: string) => Promise<boolean>;
 };
 
 /**
@@ -86,9 +87,8 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           aria-label={`${t('skillNoteSave')}: ${skillName}`}
           className={SMALL_ACTION}
           disabled={isSaving}
-          onClick={() => {
-            onSave(draft);
-            setIsOpen(false);
+          onClick={async () => {
+            if (await onSave(draft)) setIsOpen(false);
           }}
         >
           {t('skillNoteSave')}

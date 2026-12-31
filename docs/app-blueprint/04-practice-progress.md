@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-24
+updated: 2026-12-31
 domain: Practice & Progress
 tables: [practice_sessions]
 maturity: partial
@@ -57,8 +57,8 @@ first.
 
 `deletePracticeSession(id)` issues a plain delete; RLS `practice_sessions_delete_own_today`
 (own session, `created_at` on today's date in `Europe/Warsaw`) is the sole authority. A next-day
-attempt matches 0 rows and the action returns "Sessions can only be undone the same day" — not a 500. A session logged 23:59 becomes immutable at 00:00 on the studio's clock, whatever the hour in UTC. No update path is exposed in
-the app (but see Open questions: a permissive `update_own` RLS policy exists in the baseline).
+attempt matches 0 rows and the action returns "Sessions can only be undone the same day" — not a 500. A session logged 23:59 becomes immutable at 00:00 on the studio's clock, whatever the hour in UTC. A session is
+never edited: the app has no edit and `practice_sessions` has no UPDATE policy (since 2026-12-31).
 
 ### Aggregate maintenance — broken in the baseline (PRA-1)
 
@@ -137,9 +137,6 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
 
 ## Open questions
 
-- **UPDATE policy**: `practice_sessions_update_own` lets a student change their own session, under
-  the same rule as a new one, though D-08 forbids edits and no app path updates sessions. Drop the
-  policy (defense in depth) or leave it dormant?
 - **Practice page discoverability**: the route has no nav entry and no dashboard link — students
   can only reach it by URL. Intentional until PRA-1 makes the loop trustworthy, but the unhide
   decision (nav item vs dashboard card CTA) is unrecorded.

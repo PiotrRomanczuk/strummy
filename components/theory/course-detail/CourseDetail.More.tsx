@@ -16,12 +16,6 @@ import {
 import { updateTheoryCourse } from '@/app/dashboard/theory/actions';
 import { CourseDeleteDialog } from './CourseDetail.Delete';
 
-/**
- * Deleting a course fails on the database side today (OpenProject #3432), so
- * the menu hides the option until that is fixed. Flip to true with the fix.
- */
-const IS_COURSE_DELETE_ENABLED = false;
-
 interface CourseDetailMoreProps {
   courseId: string;
   title: string;
@@ -33,7 +27,7 @@ interface CourseDetailMoreProps {
   studentCount: number;
 }
 
-/** "More" menu on the course page (design v2 2b): publish toggle and (later) delete. */
+/** "More" menu on the course page (design v2 2b): publish toggle and delete. */
 export function CourseDetailMore(props: CourseDetailMoreProps) {
   const { courseId, title, description, coverImageUrl, level, isPublished } = props;
   const t = useTranslations('Theory');
@@ -49,7 +43,7 @@ export function CourseDetailMore(props: CourseDetailMoreProps) {
       cover_image_url: coverImageUrl ?? undefined,
       level,
       is_published: !isPublished,
-    });
+    }).catch(() => ({ success: false as const }));
     setIsBusy(false);
     if (!result.success) {
       toast.error(t('courseMoreError'));
@@ -67,16 +61,14 @@ export function CourseDetailMore(props: CourseDetailMoreProps) {
         onTogglePublished={togglePublished}
         onDelete={() => setIsDeleteOpen(true)}
       />
-      {IS_COURSE_DELETE_ENABLED && (
-        <CourseDeleteDialog
-          open={isDeleteOpen}
-          onOpenChange={setIsDeleteOpen}
-          courseId={courseId}
-          title={title}
-          chapterCount={props.chapterCount}
-          studentCount={props.studentCount}
-        />
-      )}
+      <CourseDeleteDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        courseId={courseId}
+        title={title}
+        chapterCount={props.chapterCount}
+        studentCount={props.studentCount}
+      />
     </>
   );
 }
@@ -102,14 +94,10 @@ function CourseMoreMenu({ isPublished, isBusy, onTogglePublished, onDelete }: Co
         <DropdownMenuItem onSelect={onTogglePublished}>
           {isPublished ? t('courseMoreUnpublish') : t('courseMorePublish')}
         </DropdownMenuItem>
-        {IS_COURSE_DELETE_ENABLED && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-              {t('courseMoreDelete')}
-            </DropdownMenuItem>
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+          {t('courseMoreDelete')}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

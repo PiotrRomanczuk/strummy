@@ -15,7 +15,11 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { removeFromRepertoireAction, updateRepertoireEntryAction } from './repertoire';
+import {
+  assignSongToStudentsAction,
+  removeFromRepertoireAction,
+  updateRepertoireEntryAction,
+} from './repertoire';
 
 describeIfRls('repertoire actions — a refused write is reported, not hidden', () => {
   let fx: TwoTeacherFixture;
@@ -66,6 +70,40 @@ describeIfRls('repertoire actions — a refused write is reported, not hidden', 
       });
     }
     expect(await entry()).not.toBeNull();
+  });
+
+  it('assigning a song again saves the date and goal, for the own teacher only', async () => {
+    const { data: row } = await fx.service
+      .from('student_repertoire')
+      .select('song_id')
+      .eq('id', entryId)
+      .single();
+    const again = { song_id: row?.song_id as string, student_ids: [fx.studentA1.id] };
+    const terms = async () =>
+      (
+        await fx.service
+          .from('student_repertoire')
+          .select('due_date, goal_text, assigned_by')
+          .eq('id', entryId)
+          .single()
+      ).data;
+
+    await actAs(fx.teacherA);
+    expect(
+      await assignSongToStudentsAction({ ...again, due_date: '2027-01-15', goal_text: 'Refren' })
+    ).toEqual({ success: true, assignedCount: 1 });
+    // A later assignment with only a date keeps the goal.
+    await assignSongToStudentsAction({ ...again, due_date: '2027-02-01', goal_text: null });
+
+    await actAs(fx.teacherB);
+    expect(await assignSongToStudentsAction({ ...again, goal_text: 'from B' })).toHaveProperty(
+      'error'
+    );
+    expect(await terms()).toEqual({
+      due_date: '2027-02-01',
+      goal_text: 'Refren',
+      assigned_by: fx.teacherA.id,
+    });
   });
 
   it("the student's own teacher updates and then removes the entry", async () => {

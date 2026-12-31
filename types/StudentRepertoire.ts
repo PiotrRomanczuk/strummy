@@ -75,3 +75,13 @@ export type UpdateRepertoireInput = Partial<
     | 'priority'
   >
 >;
+
+/** Why a repertoire entry was not saved; the caller turns it into words. */
+export type RepertoireUpdateError =
+  | 'demo_account'
+  | 'unauthorized'
+  | 'student_fields'
+  | 'invalid'
+  | 'not_found'
+  | 'forbidden'
+  | 'save_failed';
