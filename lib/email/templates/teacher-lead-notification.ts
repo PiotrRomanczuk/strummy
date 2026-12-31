@@ -17,7 +17,6 @@ import {
   createListBox,
   createParagraph,
   createSectionHeading,
-  createStatusBadge,
   generateBaseEmailHtml,
   escapeHtml,
   markup,
@@ -106,17 +105,14 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
       )}
       ${createDetailRow('Telefon', phone || EM_DASH)}
       ${preferredTime ? createDetailRow('Kiedy pasuje', preferredTime) : ''}
-      ${createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))}
+      ${
+        teachingContext
+          ? createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))
+          : ''
+      }
       ${createDetailRow('Liczba uczniów', label(studentCount, STUDENT_COUNT_LABELS))}
       ${createDetailRow('Skąd trafił', source || EM_DASH)}
       ${createDetailRow('Język', label(locale, LOCALE_LABELS))}
-      <div style="padding-top: 14px;">
-        ${
-          wantsContact
-            ? createStatusBadge('Zgoda na kontakt', 'success')
-            : createStatusBadge('Bez zgody na kontakt', 'urgent')
-        }
-      </div>
     `)}
 
     ${biggestPain ? createListBox('Co zjada mu najwięcej czasu', 1, [{ text: biggestPain }]) : ''}

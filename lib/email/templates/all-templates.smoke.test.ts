@@ -101,7 +101,7 @@ describe('email templates — smoke coverage', () => {
     });
 
     expectWellFormed(html);
-    expect(html).toContain('Bez zgody na kontakt');
+    expect(html).toContain('nie wyraził zgody na kontakt');
     // No reply button: the one thing the form was told not to do.
     expect(html).not.toContain('mailto:jan@example.com');
   });
