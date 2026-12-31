@@ -35,6 +35,7 @@
     "lib/services/billing/billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (95.2% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/services/billing/billing-start.ts": "Writes through the service role on the real database: app/actions/__tests__/billing-purchases.rls.test.ts (91.1% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/services/billing/first-lesson-invite.ts": "Runs on the real database and auth server: lib/services/billing/first-lesson-invite.rls.test.ts; locked in jest.config.rls.ts",
+    "lib/services/teacher-dashboard-any-lesson.ts": "One lessons read under RLS; tested on the real database in lib/services/teacher-dashboard-any-lesson.rls.test.ts (100% lines on the dev stack, 2026-12-31), locked in jest.config.rls.ts. No Supabase stub for a query module.",
     "lib/services/next-lesson-days.ts": "One lessons read under RLS; tested on the real database in lib/services/next-lesson-days.rls.test.ts, locked in jest.config.rls.ts. The choice of days is unit-tested in next-lesson-days.helpers.test.ts.",
     "lib/services/teacher-invite-queries.ts": "One query under a real session: lib/testing/rls/__tests__/students-to-invite.rls.test.ts; locked in jest.config.rls.ts",
     "lib/services/billing/family-billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines on the CI stack, 2026-12-25); locked in jest.config.rls.ts",

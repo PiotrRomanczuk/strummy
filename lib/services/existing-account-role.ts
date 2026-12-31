@@ -13,6 +13,17 @@ const ROLE_FLAG = {
   admin: { is_admin: true },
 } as const satisfies Record<ExpectedPerson['role'], TablesUpdate<'profiles'>>;
 
+/** The picked role on top of the ones already there; a typed name or phone only where none is stored. */
+function addedRole(
+  stored: { full_name: string | null; phone: string | null },
+  person: ExpectedPerson
+): TablesUpdate<'profiles'> {
+  const updates: TablesUpdate<'profiles'> = { ...ROLE_FLAG[person.role] };
+  if (!stored.full_name?.trim() && person.fullName) updates.full_name = person.fullName;
+  if (!stored.phone?.trim() && person.phone) updates.phone = person.phone;
+  return updates;
+}
+
 /**
  * `profiles.email` is written when the account is created and does not follow
  * a later change of address, so a match may be an account that now belongs to
@@ -63,11 +74,10 @@ export async function addRoleToExistingAccount(
   if (!profile?.user_id) return null;
   await requireCurrentAddress(admin, profile.user_id, person.email);
 
-  const updates: TablesUpdate<'profiles'> = { ...ROLE_FLAG[person.role] };
-  if (!profile.full_name?.trim() && person.fullName) updates.full_name = person.fullName;
-  if (!profile.phone?.trim() && person.phone) updates.phone = person.phone;
-
-  const { error: updateError } = await admin.from('profiles').update(updates).eq('id', profile.id);
+  const { error: updateError } = await admin
+    .from('profiles')
+    .update(addedRole(profile, person))
+    .eq('id', profile.id);
   if (updateError) {
     log.error('Could not add a role to an existing account', updateError);
     throw new Error('Failed to invite user: the role could not be saved');
@@ -78,4 +88,33 @@ export async function addRoleToExistingAccount(
     role: person.role,
   });
   return profile.user_id;
+}
+
+/**
+ * The same for the account an invite has just created. `handle_new_user` gave
+ * it the profile that waited for the address, which may be a student's card
+ * with their name and phone, so nothing stored there is replaced. The profile
+ * is found by `user_id`: its own id is not the account's. False when the role
+ * could not be saved; the mail is already out then.
+ */
+export async function addRoleToInvitedAccount(
+  admin: SupabaseClient<Database>,
+  person: ExpectedPerson,
+  authUserId: string
+): Promise<boolean> {
+  const { data: profile, error } = await admin
+    .from('profiles')
+    .select('id, full_name, phone')
+    .eq('user_id', authUserId)
+    .single();
+  if (error || !profile) {
+    log.error('Could not find the profile of an invited account', error);
+    return false;
+  }
+  const { error: updateError } = await admin
+    .from('profiles')
+    .update(addedRole(profile, person))
+    .eq('id', profile.id);
+  if (updateError) log.error('Could not save the role of an invited account', updateError);
+  return !updateError;
 }

@@ -6,11 +6,18 @@ import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 
 // Mock Supabase browser client
 const mockUpdateUser = jest.fn();
+const mockSignedInUser = jest.fn();
+const mockUpdateLocale = jest.fn();
+
+jest.mock('@/app/actions/profile-settings', () => ({
+  updateLocaleAction: (...args: unknown[]) => mockUpdateLocale(...args),
+}));
 
 jest.mock('@/lib/supabase-browser', () => ({
   getSupabaseBrowserClient: jest.fn(() => ({
     auth: {
       updateUser: mockUpdateUser,
+      getUser: mockSignedInUser,
     },
   })),
 }));
@@ -29,6 +36,9 @@ jest.mock('@/lib/supabase/client', () => ({
   })),
 }));
 
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+
 const setHash = (hash: string) => {
   window.location.hash = hash;
 };
@@ -46,6 +56,8 @@ describe('ResetPasswordForm', () => {
     // Default: an existing (PKCE cookie) session, the normal in-app path.
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mockSetSession.mockResolvedValue({ data: {}, error: null });
+    mockSignedInUser.mockResolvedValue({ data: { user: { user_metadata: {} } }, error: null });
+    mockUpdateLocale.mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -207,7 +219,7 @@ describe('ResetPasswordForm', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
 
-      expect(await screen.findByRole('button', { name: /go to|dashboard/i })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /continue now/i })).toBeInTheDocument();
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
     });
 
@@ -300,6 +312,51 @@ describe('ResetPasswordForm', () => {
       await waitFor(() => {
         expect(screen.getByText(/resetting/i)).toBeInTheDocument();
       });
+    });
+  });
+
+  // A dead invitation leads here (#2373), so this can be an account's first password.
+  describe('language of the account', () => {
+    const save = async () => {
+      await renderForm();
+      for (const label of [/^new password$/i, /confirm password/i]) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value: 'newpassword123' } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+      await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
+    };
+    const pending = { data: { user: { user_metadata: { password_pending: true } } }, error: null };
+
+    it('is the one the page was read in, for a first password', async () => {
+      mockSignedInUser.mockResolvedValue(pending);
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      await waitFor(() => expect(mockUpdateLocale).toHaveBeenCalledWith('en'));
+      // An invited student has not said their level yet; onboarding asks.
+      fireEvent.click(await screen.findByRole('button', { name: /continue now/i }));
+      expect(mockPush).toHaveBeenCalledWith('/onboarding');
+    });
+
+    it('stays as it was for somebody who had a password', async () => {
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      expect(await screen.findByText(/password (changed|reset|updated)/i)).toBeInTheDocument();
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
+    });
+
+    it('is not saved when the password was refused', async () => {
+      mockSignedInUser.mockResolvedValue(pending);
+      mockUpdateUser.mockResolvedValue({ error: { message: 'weak' } });
+      await save();
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
+    });
+
+    it('does not stop the password when nobody can tell who is signed in', async () => {
+      mockSignedInUser.mockRejectedValue(new Error('network'));
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
     });
   });
 

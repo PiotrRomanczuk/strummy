@@ -165,6 +165,7 @@ describeIfRls('inviting a deactivated person', () => {
     expect(await inviteUser(person.email, 'Typed Name', 'teacher')).toEqual({
       success: true,
       userId: person.userId,
+      isMailSent: true,
     });
     expect(await profileOf('id', id)).toMatchObject({ is_teacher: true, is_student: true });
     const [latest] = await auditOf(id);
@@ -180,7 +181,7 @@ describeIfRls('inviting a deactivated person', () => {
     accountIds.push(profile.user_id);
     await inviteLogged(address('new'));
 
-    expect(result).toEqual({ success: true, userId: profile.user_id });
+    expect(result).toEqual({ success: true, userId: profile.user_id, isMailSent: true });
     expect(profile).toMatchObject({ is_teacher: true, is_active: true, full_name: 'New Teacher' });
     expect((await accountOf(profile.user_id)).invited_at).toBeTruthy();
   }, 60_000);
@@ -198,7 +199,7 @@ describeIfRls('inviting a deactivated person', () => {
     accountIds.push(profile.user_id);
     await inviteLogged(gone.email);
 
-    expect(result).toEqual({ success: true, userId: profile.user_id });
+    expect(result).toEqual({ success: true, userId: profile.user_id, isMailSent: true });
     expect(profile.id).not.toBe(gone.id);
     expect(await profileOf('id', gone.id)).toEqual(before);
     expect(before).toMatchObject({ is_active: false, is_teacher: false, user_id: null });
