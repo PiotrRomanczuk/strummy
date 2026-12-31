@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-24
+updated: 2026-12-31
 domain: Chords, Theory & Fretboard
 tables:
   [
@@ -162,8 +162,10 @@ when a student asks (`theory_question_asked`), the student for the first answer
   append-only.
 - `theoretical_courses`: staff see all non-deleted (`tc_select_admin`/`tc_select_teacher`);
   students only `is_published AND deleted_at IS NULL AND` an access-grant row exists
-  (`tc_select_student`). Insert staff-only; update/delete creator-or-admin. Lessons and access
-  rows follow the same pattern (`tl_*`, `tca_*` — students read own grants). A student reads a
+  (`tc_select_student`). Every write is the creator's or an admin's: a teacher adds a course
+  in their own name, and chapters and access only to their own course (`tl_*`, `tca_*` — students
+  read own grants). Another teacher reads the course without the edit buttons and the access list
+  (`mayEditCourse`, `app/dashboard/theory/theory-course-author.ts`). A student reads a
   lesson only when it is also open for them (`theory_lesson_is_open`).
 - `theoretical_lesson_progress`: read by its student, the course author and admins
   (`tlp_select`); no write policy — every write goes through the `theory_*` definer functions.
