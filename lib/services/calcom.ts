@@ -2,7 +2,7 @@ import 'server-only';
 import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
-import { clampLessonMinutes } from '@/lib/calendar/calendar-utils';
+import { clampLessonMinutes } from '@/lib/lessons/lesson-duration';
 import { offerFirstLesson } from '@/lib/services/billing/first-lesson-offer';
 import { parseCalcomEmail } from '@/schemas/CalcomWebhookSchema';
 import { extractIntakeAnswers, resolveStudentId } from './calcom-intake.helpers';

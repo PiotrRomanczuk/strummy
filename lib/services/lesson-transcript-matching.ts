@@ -1,5 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
-import { clampLessonMinutes } from '@/lib/calendar/calendar-utils';
+import { clampLessonMinutes } from '@/lib/lessons/lesson-duration';
 import { createLogger } from '@/lib/logger';
 import type { TranscriptIngestInput } from '@/schemas/LessonTranscriptSchema';
 

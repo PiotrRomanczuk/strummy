@@ -9,7 +9,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
-import { replaceChannel } from '@/lib/services/webhook-channel';
+import { replaceChannel } from '@/lib/services/google-channel-renewal';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 

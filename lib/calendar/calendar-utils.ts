@@ -1,3 +1,5 @@
+import { MAX_LESSON_MINUTES, MIN_LESSON_MINUTES } from '@/lib/lessons/lesson-duration';
+
 export interface GoogleEvent {
   id: string;
   summary: string;
@@ -58,18 +60,6 @@ export function formatEventTime(
   }
 
   return '';
-}
-
-const MIN_LESSON_MINUTES = 15;
-const MAX_LESSON_MINUTES = 180;
-
-/**
- * A known lesson length brought into the 15–180 minutes the CHECK on
- * `lessons.duration_minutes` allows, for a source whose lesson must be stored
- * whatever its length (a booking, a recording).
- */
-export function clampLessonMinutes(minutes: number): number {
-  return Math.min(MAX_LESSON_MINUTES, Math.max(MIN_LESSON_MINUTES, Math.round(minutes)));
 }
 
 /**
