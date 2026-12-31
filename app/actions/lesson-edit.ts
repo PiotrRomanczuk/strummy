@@ -42,8 +42,9 @@ export type LessonFormValues = {
   openedSongIds?: string[];
 };
 
-type LessonActionResult =
-  { lessonId: string; warnings?: LessonSaveWarning[] } | { error: string; ambiguous?: boolean };
+type LessonActionResult = ({ lessonId: string } | { error: string; ambiguous?: boolean }) & {
+  warnings?: LessonSaveWarning[];
+};
 
 /** Postgres insufficient_privilege: a row-level security policy refused the write. */
 const RLS_VIOLATION = '42501';
@@ -182,7 +183,9 @@ export async function updateLessonAction(
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);
+  const unfinished = calendar.failed ? { warnings: ['calendar_not_updated' as const] } : {};
   // The lesson itself is saved; the form stays open, and saving again is safe.
-  if (songs.error) return { error: songs.error };
-  return { lessonId, ...(calendar.failed && { warnings: ['calendar_not_updated' as const] }) };
+  // Saving again does not repeat a restore in the calendar: the warning goes out now.
+  if (songs.error) return { error: songs.error, ...unfinished };
+  return { lessonId, ...unfinished };
 }

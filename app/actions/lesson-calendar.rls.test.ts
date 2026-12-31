@@ -1,6 +1,6 @@
 /**
- * Cancelling and restoring a lesson through the real actions, under the
- * teacher's own session: what the lesson remembers about its Google event.
+ * Cancelling and restoring a lesson through the real actions, under the session
+ * of its teacher and of an admin: what the lesson remembers about its Google event.
  * Google itself is faked.
  *
  * @see lib/services/calendar-lesson-sync.ts
@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
@@ -29,6 +30,7 @@ jest.mock('@/lib/google', () => ({
 
 describeIfRls('a lesson’s Google event when it is cancelled and restored', () => {
   let fx: TwoTeacherFixture;
+  let admin: Awaited<ReturnType<typeof createRlsUser>>;
   const firstEvent = `rls-event-${randomUUID()}`;
   const scheduledAt = new Date(Date.now() - 3_600_000).toISOString();
 
@@ -46,9 +48,12 @@ describeIfRls('a lesson’s Google event when it is cancelled and restored', () 
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
-    for (const user of [fx.teacherA, fx.studentA1]) {
+    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
+    admin = await createRlsUser(fx.service, 'admin', `calendar-${randomUUID().slice(0, 8)}`, {
+      is_development: false,
+    });
     const { error } = await fx.service
       .from('user_integrations')
       .insert({ user_id: fx.teacherA.userId, provider: 'google', access_token: 'rls-fake' });
@@ -57,6 +62,7 @@ describeIfRls('a lesson’s Google event when it is cancelled and restored', () 
 
   afterAll(async () => {
     await fx?.service.from('user_integrations').delete().eq('user_id', fx.teacherA.userId);
+    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
     await fx?.cleanup();
   });
 
@@ -79,6 +85,29 @@ describeIfRls('a lesson’s Google event when it is cancelled and restored', () 
     await expect(save('SCHEDULED')).resolves.toEqual({ lessonId: fx.lessonA.id });
     expect(mockCreate).toHaveBeenCalledTimes(1);
     await expect(eventId()).resolves.toMatch(/^rls-event-/);
+  });
+
+  it('reaches the teacher’s calendar when an admin cancels and restores the lesson', async () => {
+    await actAs(admin);
+
+    await expect(save('CANCELLED')).resolves.toEqual({ lessonId: fx.lessonA.id });
+    expect(mockDelete).toHaveBeenCalledWith(fx.teacherA.userId, firstEvent);
+    await expect(eventId()).resolves.toBeNull();
+
+    await expect(save('SCHEDULED')).resolves.toEqual({ lessonId: fx.lessonA.id });
+    expect(mockCreate).toHaveBeenCalledWith(fx.teacherA.userId, expect.anything());
+    await expect(eventId()).resolves.toMatch(/^rls-event-/);
+  });
+
+  it('touches no calendar when another teacher tries', async () => {
+    await actAs(fx.teacherB);
+
+    await expect(save('CANCELLED')).resolves.toEqual({ error: 'Lesson not found' });
+    await expect(confirmLessonAttendance(fx.lessonA.id, 'not_held')).resolves.toHaveProperty(
+      'error'
+    );
+    expect(mockDelete).not.toHaveBeenCalled();
+    await expect(eventId()).resolves.toBe(firstEvent);
   });
 
   it('does the same for “did not take place” and its correction', async () => {
@@ -107,5 +136,20 @@ describeIfRls('a lesson’s Google event when it is cancelled and restored', () 
       warnings: ['calendar_not_updated'],
     });
     await expect(eventId()).resolves.toBe(firstEvent);
+  });
+
+  it('names both when neither the songs nor the calendar could be saved', async () => {
+    mockDelete.mockRejectedValueOnce(new Error('Google API error'));
+
+    await expect(
+      updateLessonAction(fx.lessonA.id, {
+        scheduledAt,
+        status: 'CANCELLED',
+        songIds: [randomUUID()],
+      })
+    ).resolves.toEqual({
+      error: 'Could not save the songs of the lesson',
+      warnings: ['calendar_not_updated'],
+    });
   });
 });
