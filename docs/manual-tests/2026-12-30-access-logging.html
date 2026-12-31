@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Access logging: refusals, calls and profile ids</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1d1d1f;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin-top: 2rem;
+      }
+      pre {
+        background: #f4f4f6;
+        padding: 0.8rem;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #d5d5da;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161618;
+          color: #eee;
+        }
+        pre {
+          background: #242428;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Access logging: refusals, calls and profile ids</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-30 · OpenProject #2736, #4324, #4325 · branch
+      <code>feature/log-access-refusals</code>
+    </p>
+
+    <h2>What was done</h2>
+    <ul>
+      <li>
+        <strong>A refusal leaves a trace.</strong> A 401 or 403 from <code>withApiAuth</code> or
+        from the server-action gate writes one warning: who, what, status, reason. On production it
+        reaches <code>system_logs</code> and the admin's Logs page. The same client, path and status
+        is written once in ten minutes, with a count of what was left out.
+      </li>
+      <li>
+        <strong>Every call leaves one line in the server log</strong> (not the database): method and
+        path or action name, result, duration, caller.
+      </li>
+      <li>
+        <strong>Log lines from API routes are no longer lost.</strong> They carried the sign-in id
+        where the table wants a profile id, so the database refused the whole batch of up to 50
+        lines. The profile id is written now, and a batch with a wrong id is repaired and sent
+        again.
+      </li>
+      <li>
+        No body, query string, e-mail address or key is written. The IP address appears only when
+        there is no profile to name.
+      </li>
+    </ul>
+
+    <h2>How to test it</h2>
+    <ol>
+      <li>Start the app on the dev stack: <code>npm run dev</code>.</li>
+      <li>
+        Signed out, run twice:
+        <pre>curl -i "http://localhost:3000/api/lessons?studentId=secret"</pre>
+        Expected: 401 both times. The terminal shows <strong>one</strong>
+        <code>WARN Access refused</code> and <strong>two</strong> <code>INFO API request</code>. The
+        word <code>secret</code> is in neither (Next's own dev request line does show it).
+      </li>
+      <li>
+        Sign in as the student account and open <code>/api/lessons/stats</code> style staff routes,
+        for example <code>/api/admin/logs</code>. Expected: 403 and a warning with
+        <code>reason: "role"</code> and a <code>profileId</code>, without an <code>ip</code>.
+      </li>
+      <li>
+        As a teacher, change your name in Settings. Expected: <code>INFO Server action</code> with
+        <code>action: "updateProfileNameAction"</code>, <code>outcome: "ok"</code>.
+      </li>
+      <li>
+        After the release, as admin on <code>/dashboard/logs</code>: filter by warn. Refusals are
+        listed. (Dev never writes to <code>system_logs</code>, so this step works on a production
+        build only.)
+      </li>
+    </ol>
+
+    <h2>What was run</h2>
+    <p>
+      Step 2, on 2026-12-30, output of the running app (four calls in all, one of them with an
+      invalid API key):
+    </p>
+    <pre>
+WARN: [app] Access refused
+    requestId: "b5hss4xozuvg"  method: "GET"  path: "/api/lessons"
+    status: 401  reason: "unauthenticated"  ip: "::1"
+INFO: [app] API request
+    requestId: "b5hss4xozuvg"  method: "GET"  path: "/api/lessons"
+    status: 401  durationMs: 5
+INFO: [app] API request   … status: 401  durationMs: 1
+INFO: [app] API request   … status: 401  durationMs: 1
+INFO: [app] API request   … status: 401  durationMs: 18</pre>
+    <table>
+      <tr>
+        <th>Check</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>Unit and integration suites, types, lint ratchet, gates, structure</td>
+        <td>pass</td>
+      </tr>
+      <tr>
+        <td>Steps 3 and 4 by hand</td>
+        <td>not run; covered by <code>access-log.unit.test.ts</code> with a mocked session</td>
+      </tr>
+      <tr>
+        <td>Writing to a real <code>system_logs</code></td>
+        <td>
+          not run locally; <code>supabase-destination.rls.test.ts</code> runs in CI (RLS policies)
+        </td>
+      </tr>
+    </table>
+
+    <h2>Worth knowing</h2>
+    <ul>
+      <li>
+        The ten-minute memory is per server instance: with several running, one client can get a
+        line from each.
+      </li>
+      <li>Routes and actions that do not use the gates yet log nothing new.</li>
+    </ul>
+  </body>
+</html>

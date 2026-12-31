@@ -11,7 +11,6 @@ import type {
 } from '@/lib/services/lesson-detail-queries';
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { LessonTranscript } from '@/lib/services/lesson-transcript-queries';
-import { isModuleEnabled } from '@/lib/config/modules';
 
 import { LessonAttendance } from './attendance/LessonAttendance';
 import { LessonActionBar } from './detail/LessonDetail.ActionBar';
@@ -29,6 +28,7 @@ import { LessonTranscriptDraftCard } from './detail/LessonDetail.TranscriptDraft
 export const LessonDetail = async ({
   lesson: lessonRow,
   canEdit = false,
+  canCountAbsence = false,
   assignments = [],
   continuity = [],
   viewerIsStudent = false,
@@ -39,6 +39,8 @@ export const LessonDetail = async ({
 }: {
   lesson: LessonDetailRow;
   canEdit?: boolean;
+  /** The viewer runs billing: a missed lesson can be counted. */
+  canCountAbsence?: boolean;
   assignments?: LessonAssignment[];
   /** Earlier lessons with the student; `null` leaves the card out. */
   continuity?: ContinuityLesson[] | null;
@@ -71,7 +73,7 @@ export const LessonDetail = async ({
       status={lesson.status}
       isAbsenceBillable={lesson.isAbsenceBillable ?? false}
       scheduledAt={lesson.scheduledAt}
-      canCount={isModuleEnabled('billing')}
+      canCount={canCountAbsence}
       renderedAt={new Date().getTime()}
     />
   );

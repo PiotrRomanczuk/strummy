@@ -38,7 +38,9 @@ export async function resolveInviteDelivery(
   if (error) logger.warn('[invite] credential lookup failed', { message: error.message });
   if ((claimed ?? []).length > 0) throw new Error(ALREADY_SIGNED_IN);
 
-  const { account } = await findAccountById(authUserId);
+  const { account, error: readError } = await findAccountById(authUserId);
+  // Unknown is not "never signed in": an invite rewrites the account's metadata.
+  if (readError) throw new Error(`Could not read the invited account: ${readError.message}`);
   // A confirmation cannot be taken back: GoTrue ignores `email_confirm: false`.
   const isConfirmed = account?.lastSignInAt || account?.emailVerified;
   return isConfirmed ? 'password-link' : 'invite';

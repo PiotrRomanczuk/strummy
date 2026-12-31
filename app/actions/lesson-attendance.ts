@@ -7,6 +7,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { PG_INSUFFICIENT_PRIVILEGE } from '@/lib/api/pg-error-codes';
 import { createLogger } from '@/lib/logger';
+import { canManageBilling, COUNTED_ABSENCE_ADMIN_ONLY } from '@/lib/access/billing-access';
 import { LessonAttendanceSchema, type AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
 const log = createLogger('lesson-attendance');
@@ -25,7 +26,7 @@ const UNCONFIRMED_STATUSES = ['SCHEDULED', 'IN_PROGRESS'] as const;
 
 /**
  * Record whether a past lesson took place. One that did not is not charged,
- * unless the teacher says to count it (owner decision 2026-12-06): then it takes
+ * unless the admin says to count it (owner decision 2026-12-06): then it takes
  * a paid lesson from the balance like a held one.
  *
  * The update is conditional on the lesson having started and still being what the
@@ -47,6 +48,11 @@ export async function confirmLessonAttendance(
 
   const parsed = LessonAttendanceSchema.safeParse({ lessonId, outcome, from });
   if (!parsed.success) return { error: 'Invalid request' };
+  // Neither set nor taken back: the teacher could not put the admin's answer back.
+  const isCountingTouched = [parsed.data.outcome, parsed.data.from].includes('not_held_billable');
+  if (isCountingTouched && !canManageBilling({ isAdmin })) {
+    return { error: COUNTED_ABSENCE_ADMIN_ONLY };
+  }
 
   const supabase = await createClient();
   const started = supabase

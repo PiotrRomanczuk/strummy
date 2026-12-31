@@ -66,8 +66,8 @@ export async function uncompleteTheoryChapter(
 }
 
 /**
- * The course author (or an admin) opens the next closed chapter for one
- * student, ahead of the order. Ownership is checked in the database
+ * Whoever runs the course for this student opens their next closed chapter,
+ * ahead of the order. The database checks it
  * (`theory_unlock_next_lesson`). `lessonId` is null when everything is open.
  */
 export async function unlockNextTheoryChapter(

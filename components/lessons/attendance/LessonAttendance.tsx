@@ -15,7 +15,7 @@ type Props = {
   status: string;
   isAbsenceBillable: boolean;
   scheduledAt: string;
-  /** Lessons are paid for in Strummy, so a missed one can be counted. */
+  /** The viewer runs billing, so a missed lesson can be counted. */
   canCount: boolean;
   /** The clock of the server render, so both sides draw the same first frame. */
   renderedAt: number;
@@ -88,6 +88,9 @@ export const LessonAttendance = (props: Props) => {
   const textId = useId();
   const answer = attendanceAnswer(props.status, props.isAbsenceBillable);
 
+  // Counting is the admin's answer: who cannot give it cannot take it back either.
+  const canChange = canCount || answer !== 'not_held_billable';
+
   const { sectionRef, focusNext } = useFocusAfter(`${answer} ${isChanging}`);
 
   if (!hasStarted) return null;
@@ -113,10 +116,10 @@ export const LessonAttendance = (props: Props) => {
           </b>
         )}
       </p>
-      {(!answer || isChanging) && (
+      {(!answer || (isChanging && canChange)) && (
         <Choice {...{ lessonId, canCount }} from={answer} onDone={() => setChanging(false)} />
       )}
-      {answer && !isChanging && (
+      {answer && canChange && !isChanging && (
         <Button
           size="sm"
           variant="ghost"

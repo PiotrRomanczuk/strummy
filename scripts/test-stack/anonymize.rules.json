@@ -844,6 +844,7 @@
         "description",
         "id",
         "is_published",
+        "is_starter",
         "level",
         "published_at",
         "sort_order",

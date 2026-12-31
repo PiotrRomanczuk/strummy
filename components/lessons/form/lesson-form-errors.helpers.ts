@@ -16,6 +16,7 @@ const EXACT: Record<string, string> = {
   'You can only schedule lessons with your own students': 'errorOwnStudentsOnly',
   'Teachers can only create lessons for themselves': 'errorOwnStudentsOnly',
   'Lesson not found': 'errorLessonNotFound',
+  'Only an admin can count a missed lesson': 'errorCountedAbsence',
   'Select a student or enter an email': 'errorChooseStudent',
   'Could not look up the student — try again': 'errorStudentLookup',
   'This action is not available on test accounts': 'errorTestAccount',

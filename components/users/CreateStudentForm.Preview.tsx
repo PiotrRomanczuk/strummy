@@ -26,7 +26,8 @@ type Props = {
   /** 24 h HH:MM; '' when unset. */
   lessonTime: string;
   lessonDuration: number;
-  lessonRate: string;
+  /** Null leaves the row out: the viewer does not set rates. */
+  lessonRate: string | null;
 };
 
 const Row = ({ label, value }: { label: string; value: string }) => (
@@ -55,7 +56,7 @@ export const CreateStudentFormPreview = ({
       .join(', '),
     t('fieldsScheduleDurationMinSuffix', { minutes: lessonDuration }),
   ].join(' · ');
-  const rate = lessonRate.trim() ? `${lessonRate.trim()} zł` : '—';
+  const rate = lessonRate?.trim() ? `${lessonRate.trim()} zł` : '—';
   const headline = [
     labelFor(INSTRUMENT_KEYS, instrument, t),
     labelFor(LEVEL_KEYS, skillLevel, t),
@@ -82,7 +83,7 @@ export const CreateStudentFormPreview = ({
       </div>
       <div className="flex flex-col gap-2 border-t border-[var(--rule)] pt-3.5 text-xs">
         <Row label={t('previewLessonLabel')} value={slot} />
-        <Row label={t('previewRateLabel')} value={rate} />
+        {lessonRate !== null && <Row label={t('previewRateLabel')} value={rate} />}
         <Row label={t('previewAccountLabel')} value={t('previewAccountValue')} />
       </div>
     </div>

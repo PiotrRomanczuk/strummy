@@ -137,3 +137,12 @@ export async function confirmAccountEmail(accountId: string): Promise<Failure> {
   const { error } = await adminApi().updateUserById(accountId, { email_confirm: true });
   return { error };
 }
+
+/** Merges `metadata` into what the account carries; keys it does not name stay. */
+export async function updateAccountMetadata(
+  accountId: string,
+  metadata: Record<string, unknown>
+): Promise<Failure> {
+  const { error } = await adminApi().updateUserById(accountId, { user_metadata: metadata });
+  return { error };
+}

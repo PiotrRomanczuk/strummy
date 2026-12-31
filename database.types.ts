@@ -6311,6 +6311,7 @@ export type Database = {
           description: string | null
           id: string
           is_published: boolean
+          is_starter: boolean
           level: Database["public"]["Enums"]["theoretical_course_level"]
           published_at: string | null
           sort_order: number
@@ -6325,6 +6326,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          is_starter?: boolean
           level?: Database["public"]["Enums"]["theoretical_course_level"]
           published_at?: string | null
           sort_order?: number
@@ -6339,6 +6341,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          is_starter?: boolean
           level?: Database["public"]["Enums"]["theoretical_course_level"]
           published_at?: string | null
           sort_order?: number
@@ -7258,6 +7261,7 @@ export type Database = {
         Args: { months_to_keep?: number }
         Returns: undefined
       }
+      audit_actor_id: { Args: never; Returns: string }
       audit_log_changes: {
         Args: {
           p_action: Database["public"]["Enums"]["audit_action"]
@@ -7506,6 +7510,14 @@ export type Database = {
           scoped_sibling: string
           tablename: string
         }[]
+      }
+      runs_theory_course_for: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      runs_theory_lesson_for: {
+        Args: { p_lesson_id: string; p_profile_id: string }
+        Returns: boolean
       }
       set_package_expiry: {
         Args: {

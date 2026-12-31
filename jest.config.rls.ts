@@ -86,12 +86,14 @@ const config: Config = {
     'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/assignment-lesson.ts',
     'lib/services/next-lesson-days.ts',
+    'lib/services/theory-course-students.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
     'lib/services/student-health-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/student-home-repertoire-queries.ts',
+    'lib/services/teacher-dashboard-any-lesson.ts',
     'lib/services/teacher-dashboard-studio-queries.ts',
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
@@ -132,6 +134,19 @@ const config: Config = {
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    './lib/services/teacher-dashboard-any-lesson.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered branch: a caller without a profile.
+    './lib/services/theory-course-students.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
     // Uncovered: the log line of a failed read.
     './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
     // Uncovered: the log line for a failed notice.

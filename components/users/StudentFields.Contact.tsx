@@ -13,6 +13,8 @@ import { fieldRowClass } from './student-form/student-fields.styles';
 type Props = StudentSectionProps & {
   /** Edit context manages the invite email via the dedicated invite flow. */
   showStudentEmail?: boolean;
+  /** The first payment is recorded here, and it sends the invite by itself. */
+  isInvitedOnPayment?: boolean;
 };
 
 /**
@@ -25,6 +27,7 @@ export const StudentFieldsContact = ({
   onChange,
   errors,
   showStudentEmail = true,
+  isInvitedOnPayment = false,
 }: Props) => {
   const t = useTranslations('Users');
   const [isGuardianOpen, setIsGuardianOpen] = useState(() =>
@@ -48,7 +51,11 @@ export const StudentFieldsContact = ({
         {showStudentEmail && (
           <StudentField
             label={t('fieldsContactStudentEmailLabel')}
-            hint={t('fieldsContactStudentEmailHint')}
+            hint={t(
+              isInvitedOnPayment
+                ? 'fieldsContactStudentEmailHint'
+                : 'fieldsContactStudentEmailHintManual'
+            )}
             error={errors?.studentEmail}
           >
             <Input

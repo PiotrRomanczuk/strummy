@@ -30,6 +30,7 @@ import {
   readAccountRecord,
   sendPasswordLink,
   setAccountBan,
+  updateAccountMetadata,
 } from './accounts';
 
 const ID = 'account-1';
@@ -170,6 +171,13 @@ describe('changing an account', () => {
     admin.updateUserById.mockResolvedValue({ error: REFUSAL });
     await expect(confirmAccountEmail(ID)).resolves.toEqual({ error: REFUSAL });
     expect(admin.updateUserById).toHaveBeenCalledWith(ID, { email_confirm: true });
+  });
+
+  it('updateAccountMetadata sends only the metadata', async () => {
+    admin.updateUserById.mockResolvedValue({ error: REFUSAL });
+    const metadata = { inviter_name: 'Ola' };
+    await expect(updateAccountMetadata(ID, metadata)).resolves.toEqual({ error: REFUSAL });
+    expect(admin.updateUserById).toHaveBeenCalledWith(ID, { user_metadata: metadata });
   });
 
   it('sendPasswordLink mails a link to the given page', async () => {

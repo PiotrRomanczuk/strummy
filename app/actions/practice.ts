@@ -37,7 +37,7 @@ export async function logPracticeSession(
 ): Promise<{ success: true; sessionId: string } | PracticeFailure> {
   // 1–2. Session, profile and the demo-account block: the action gate.
   return runAction(
-    { write: true },
+    { name: 'logPracticeSession', write: true },
     ({ profileId }) => insertPracticeSession(profileId, input),
     denied
   );
@@ -88,7 +88,11 @@ function revalidatePractice() {
 export async function getStudentRepertoireSongs(): Promise<
   { songs: Array<{ songId: string; title: string; author: string | null }> } | PracticeFailure
 > {
-  return runAction({}, ({ profileId }) => readRepertoireSongs(profileId), denied);
+  return runAction(
+    { name: 'getStudentRepertoireSongs' },
+    ({ profileId }) => readRepertoireSongs(profileId),
+    denied
+  );
 }
 
 type RepertoireSong = { song: { id: string; title: string; author: string | null } };
@@ -127,7 +131,7 @@ export async function getPracticeSessions(
     return practiceFailure('invalid_input');
   }
   return runAction(
-    {},
+    { name: 'getPracticeSessions' },
     async ({ profileId }) =>
       (await readPracticeHistory(studentId ?? profileId)) ?? practiceFailure('load_failed'),
     denied
@@ -143,7 +147,11 @@ export async function deletePracticeSession(
   id: string
 ): Promise<{ success: true } | PracticeFailure> {
   if (!UUID.safeParse(id).success) return practiceFailure('invalid_input');
-  return runAction({ write: true }, () => deleteSessionLoggedToday(id), denied);
+  return runAction(
+    { name: 'deletePracticeSession', write: true },
+    () => deleteSessionLoggedToday(id),
+    denied
+  );
 }
 
 async function deleteSessionLoggedToday(id: string) {

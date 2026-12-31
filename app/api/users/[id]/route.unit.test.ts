@@ -543,14 +543,19 @@ describe('PUT /api/users/[id] - teacher edits own student (#1178)', () => {
     });
   });
 
-  it.each([{ isAdmin: true }, { isTeacher: false }, { isActive: false }, { parentId: null }])(
-    'refuses an admin-only field %p with 403',
-    async (field) => {
-      const res = await PUT(makeRequest({ full_name: 'X', ...field }), { params: paramsPromise });
-      expect(res.status).toBe(403);
-      expect(rpc).not.toHaveBeenCalled();
-    }
-  );
+  it.each([
+    { isAdmin: true },
+    { isTeacher: false },
+    { isActive: false },
+    { parentId: null },
+    { lessonRate: 120 },
+    { lessonRate: null },
+    { billingCycle: 'weekly' },
+  ])('refuses an admin-only field %p with 403', async (field) => {
+    const res = await PUT(makeRequest({ full_name: 'X', ...field }), { params: paramsPromise });
+    expect(res.status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
+  });
 
   it('answers 403 when the database says the student is not theirs', async () => {
     rpc.mockResolvedValue({

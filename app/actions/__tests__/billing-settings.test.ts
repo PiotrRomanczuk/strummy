@@ -67,7 +67,7 @@ beforeEach(() => {
   writeResult = { data: { id: PACKAGE }, error: null };
   rpc.mockResolvedValue({ error: null });
   (guardTestAccountMutation as jest.Mock).mockReturnValue(null);
-  asRole({ isTeacher: true });
+  asRole({ isAdmin: true, isTeacher: true });
 });
 
 describe('saveLessonPackage', () => {
@@ -109,7 +109,7 @@ describe('saveLessonPackage', () => {
     asRole({});
     await expect(
       saveLessonPackage({ name: 'Karnet', lessonCount: 4, price: '480' })
-    ).resolves.toEqual({ error: 'Only teachers and admins can manage billing' });
+    ).resolves.toEqual({ error: 'Only an admin can manage billing' });
     expect(calls).toHaveLength(0);
   });
 

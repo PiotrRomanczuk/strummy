@@ -64,6 +64,15 @@ describe('resolveInviteDelivery', () => {
     expect(session.rpc).toHaveBeenCalledWith('profiles_signed_in', { p_profile_ids: [PROFILE_ID] });
   });
 
+  it('refuses when the account cannot be read, instead of taking it for a new one', async () => {
+    const session = sessionClient({ data: [], error: null });
+    accounts.findAccountById.mockResolvedValue({ account: null, error: { message: 'timed out' } });
+
+    await expect(resolveInviteDelivery(session.client, PROFILE_ID, AUTH_ID)).rejects.toThrow(
+      'timed out'
+    );
+  });
+
   it('does nothing to the auth account when the lookup throws', async () => {
     const session = sessionClient(new Error('fetch failed'));
 

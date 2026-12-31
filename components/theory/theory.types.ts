@@ -5,6 +5,8 @@ export interface TheoryCourse {
   cover_image_url: string | null;
   level: string;
   is_published: boolean;
+  /** The shared course every teacher may give to their own students. */
+  is_starter: boolean;
   lesson_count: number;
   sort_order: number;
   created_at: string;

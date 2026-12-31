@@ -35,6 +35,20 @@ describe('PublicHeader', () => {
     expect(screen.queryByTestId('public-demo')).not.toBeInTheDocument();
   });
 
+  it('can leave a visitor with no way in but the language switch', () => {
+    renderHeader({ isSignedIn: false, showSignIn: false, showDemo: false });
+
+    expect(screen.queryByTestId('public-signin')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('public-demo')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'language' })).toBeInTheDocument();
+  });
+
+  it('keeps the way back for a signed-in visitor when sign-in is hidden', () => {
+    renderHeader({ isSignedIn: true, showSignIn: false, showDemo: false });
+
+    expect(screen.getByTestId('public-studio')).toHaveAttribute('href', '/dashboard');
+  });
+
   it('takes page wording, a test-id prefix and can hide the language switch', () => {
     renderHeader({
       isSignedIn: false,

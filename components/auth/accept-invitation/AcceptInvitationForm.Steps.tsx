@@ -8,7 +8,8 @@ const STEP_KEYS = ['acceptStep1', 'acceptStep2', 'acceptStep3'] as const;
 /**
  * Design v2 1a: "1 Hasło · 2 O Tobie · 3 Gotowe" above the title. Setting the
  * password is the only step on this page; the other two are announced because
- * the code continues to `/onboarding`.
+ * the code continues to `/onboarding`. For students only: nobody else has
+ * questions to answer there.
  */
 export function AcceptSteps({ current = 0 }: { current?: number }) {
   const t = useTranslations('Auth');

@@ -1,10 +1,10 @@
-import type { StudentCount, TeachingContext } from '@/schemas/TeacherLeadSchema';
+import type { StudentCount } from '@/schemas/TeacherLeadSchema';
 
 export type LeadFieldValues = {
   fullName: string;
   email: string;
   phone: string;
-  teachingContext?: TeachingContext;
+  preferredTime: string;
   studentCount?: StudentCount;
   biggestPain: string;
   wantsContact: boolean;

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       };
 
       try {
-        const adminClient = createAdminClient();
+        const adminClient = createAdminClient({ actorProfileId: profileId });
         // Past lessons the balance would charge are imported unconfirmed.
         const { billingStartOn } = await getBillingSettings(profileId);
         const oauthClient = await getGoogleClient(user.id);

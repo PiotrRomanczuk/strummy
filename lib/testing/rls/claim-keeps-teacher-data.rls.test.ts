@@ -134,8 +134,6 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
             lessonDayOfWeek: 7,
             lessonTimeLocal: '23:59',
             lessonDurationMinutes: 45,
-            lessonRate: 120.5,
-            billingCycle: 'per_lesson',
             goals: 'Zagrać „Sto lat” na weselu',
           },
         })
@@ -150,6 +148,11 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
       student_id: json.id,
       title: `RLS claim lesson ${token}`,
       scheduled_at: '2030-05-06T10:00:00Z',
+    });
+    // The rate comes from the admin, not from the teacher's form.
+    await updateRow(fx.service, 'profiles', json.id, {
+      lesson_rate: 120.5,
+      billing_cycle: 'per_lesson',
     });
     const before = await read(TEACHER_COLUMNS, json.id);
     expect(before).toMatchObject({ skill_level: 'novice', lesson_rate: 120.5, is_student: true });

@@ -4,7 +4,7 @@ import { unlinkSessionIdentity } from '@/lib/auth/session';
 import { runAction } from '@/lib/auth/action-auth';
 
 export async function listIdentities() {
-  return runAction({}, async ({ user }) => {
+  return runAction({ name: 'listIdentities' }, async ({ user }) => {
     const identities = user.identities ?? [];
 
     return {
@@ -20,7 +20,7 @@ export async function listIdentities() {
 }
 
 export async function unlinkIdentity(identityId: string) {
-  return runAction({ write: true }, async ({ user }) => {
+  return runAction({ name: 'unlinkIdentity', write: true }, async ({ user }) => {
     const identities = user.identities ?? [];
 
     if (identities.length <= 1) {

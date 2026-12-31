@@ -55,7 +55,7 @@ while no CI E2E job is using the shared dev stack — its seed and teardown race
 | F08 | Skills: chord quiz with SRS, checklist, roadmap, Skills in teacher nav (skipped while `SHOW_TOOL_PAGES` is off) | 4     | `f08-skills.spec.ts`         |
 | F09 | Fretboard explorer + save preset                                                                                | 2     | `f09-fretboard.spec.ts`      |
 | F10 | Notifications: bell, inbox, preference toggle, queued mail delivered                                            | 4     | `f10-notifications.spec.ts`  |
-| F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                                           | 7     | `f11-admin.spec.ts`          |
+| F11 | Admin: roster, deactivate, unlock, roles, invite teacher → password → first steps, logs in nav                  | 8     | `f11-admin.spec.ts`          |
 | F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)                           | 3     | `f12-own-students.spec.ts`   |
 | F13 | Billing: price list → sale → payment → lessons held → the student sees the balance and what to pay (#99)        | 4     | `f13-billing.spec.ts`        |
 

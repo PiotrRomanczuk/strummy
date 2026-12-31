@@ -162,6 +162,7 @@ const baseProps = {
   roster: ROSTER,
   compare: COMPARE,
   library: LIBRARY,
+  hasAnyLesson: true,
 };
 
 type Overrides = Partial<typeof baseProps> & {
@@ -196,17 +197,18 @@ describe('TeacherDashboard', () => {
     expect(screen.getAllByText('Sarah').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('offers the Assignments and New lesson actions from the greeting', async () => {
+  it('offers assignments, a new lesson and a new student, the last two on the phone too', async () => {
     await renderDashboard();
 
     expect(screen.getByRole('link', { name: 'Assignments' })).toHaveAttribute(
       'href',
       '/dashboard/assignments'
     );
-    expect(screen.getByRole('link', { name: /New lesson/ })).toHaveAttribute(
-      'href',
-      '/dashboard/lessons/new'
-    );
+    // Once in the greeting, once in the phone stack (jsdom renders both).
+    const hrefsOf = (name: string) =>
+      screen.getAllByRole('link', { name }).map((link) => link.getAttribute('href'));
+    expect(hrefsOf('+ New lesson')).toEqual(Array(2).fill('/dashboard/lessons/new'));
+    expect(hrefsOf('+ Add student')).toEqual(Array(2).fill('/dashboard/users/new'));
   });
 
   it('turns the greeting into a practice insight about the most at-risk student when practice is on', async () => {
@@ -484,30 +486,43 @@ describe('TeacherDashboard', () => {
     expect(screen.queryByText('Next · in 55 min')).not.toBeInTheDocument();
   });
 
-  it('shows three cards with one action each for a brand-new studio', async () => {
-    await renderDashboard({
-      lessons: [],
-      roster: { total: 0, rows: [] },
-      library: { total: 0, songs: [] },
-      awaitingConfirmation: 0,
-    });
-    const cards = within(screen.getByTestId('new-studio'));
+  describe('the first steps of a new teacher', () => {
+    const newTeacher = { lessons: [], hasAnyLesson: false };
+    const hrefs = (testId: string) =>
+      within(screen.getByTestId(testId))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
 
-    expect(cards.getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
-      'href',
-      '/dashboard/lessons/new'
-    );
-    expect(cards.getByRole('link', { name: '+ Add student' })).toHaveAttribute(
-      'href',
-      '/dashboard/users/new'
-    );
-    expect(cards.getByRole('link', { name: '+ Add song' })).toHaveAttribute(
-      'href',
-      '/dashboard/songs/new'
-    );
-    expect(document.querySelector('.ui-grid-hero')).toBeNull();
-    expect(screen.queryByText('This week vs last')).not.toBeInTheDocument();
-    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+    it('are to add a student and a lesson, also when the shared library is full', async () => {
+      await renderDashboard({ ...newTeacher, roster: { total: 0, rows: [] } });
+
+      expect(hrefs('new-studio')).toEqual(['/dashboard/users/new', '/dashboard/lessons/new']);
+      expect(document.querySelector('.ui-grid-hero')).toBeNull();
+      expect(screen.queryByText('This week vs last')).not.toBeInTheDocument();
+    });
+
+    it('come down to the lesson, in place of the empty day plan, once there is a student', async () => {
+      await renderDashboard(newTeacher);
+
+      expect(hrefs('first-lesson')).toEqual(['/dashboard/lessons/new']);
+      expect(screen.queryByTestId('new-studio')).not.toBeInTheDocument();
+      expect(screen.getByText('Ivy Chen')).toBeInTheDocument();
+      expect(screen.queryByText('Today’s schedule')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('mobile-actions')).not.toBeInTheDocument();
+      // Once: the phone stack that lists the same flag is not there.
+      expect(screen.getAllByText('Noah Bell')).toHaveLength(1);
+    });
+
+    it.each([
+      ['with students', ROSTER],
+      ['whose students are all gone', { total: 0, rows: [] }],
+    ])('are gone for a teacher who has had a lesson, %s', async (_who, roster) => {
+      await renderDashboard({ lessons: [], roster, hasAnyLesson: true });
+
+      expect(screen.queryByTestId('new-studio')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('first-lesson')).not.toBeInTheDocument();
+      expect(heroGrid()).toBeInTheDocument();
+    });
   });
 
   it('gives each empty card one message and one action', async () => {
@@ -520,7 +535,7 @@ describe('TeacherDashboard', () => {
     expect(screen.queryByTestId('new-studio')).not.toBeInTheDocument();
     expect(within(heroGrid()).getByText('No lessons today')).toBeInTheDocument();
     expect(screen.getByText('The studio is still empty')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '+ Add student' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '+ Add student' })).toHaveLength(3);
     // 12 songs exist, none in learning: not "The library is empty" (#3754).
     expect(screen.getByText('No student is learning a song yet')).toBeInTheDocument();
     expect(screen.queryByText('The library is empty')).not.toBeInTheDocument();

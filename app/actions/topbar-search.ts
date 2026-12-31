@@ -25,7 +25,7 @@ export async function searchTopbar(input: unknown): Promise<TopbarSearchResults>
   const query = parsed.data;
   // Any signed-in profile; a refusal shows no results, as before.
   return runAction(
-    {},
+    { name: 'searchTopbar' },
     (caller) => search(caller, query),
     () => EMPTY
   );

@@ -48,10 +48,14 @@ async function audit(write: () => Promise<unknown>, event: string) {
   }
 }
 
-async function sendInvite(user: AuthedProfile['user'], inviteEmail: string): Promise<boolean> {
+async function sendInvite(
+  user: AuthedProfile['user'],
+  inviteEmail: string,
+  isTeacher: boolean
+): Promise<boolean> {
   const { error } = await inviteAccount(inviteEmail, {
     redirectTo: `${appBaseUrl()}/accept-invitation`,
-    metadata: await inviteMetadataFor(createAdminClient(), user.id),
+    metadata: await inviteMetadataFor(createAdminClient(), user.id, isTeacher),
   });
   if (error) log.error('Failed to send shadow invite', { error });
   return !error;
@@ -94,7 +98,7 @@ export async function setShadowInviteEmail({ user }: AuthedProfile, request: Req
     }
     await audit(() => logShadowInviteEmailSet(inviteEmail, user.id, userId), 'invite_email_set');
 
-    if (!(await sendInvite(user, inviteEmail))) {
+    if (!(await sendInvite(user, inviteEmail, updated.is_teacher))) {
       return refuse('Invite email saved but sending failed', 502);
     }
     await audit(() => logShadowInviteSent(inviteEmail, user.id, userId), 'shadow_invite_sent');

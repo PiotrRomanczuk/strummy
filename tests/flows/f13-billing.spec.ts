@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { test, expect } from '../fixtures';
+import { createPerson, signInAsPerson, type Person } from '../helpers/people';
 import { purgeAccountsByToken } from '../helpers/purge';
 import { adminClient } from '../helpers/seed-ids';
 
@@ -10,14 +11,11 @@ import { adminClient } from '../helpers/seed-ids';
  * configured here, so invoices are `skipped`.
  *
  * A teacher and a student of its own: the loop changes the teacher's billing
- * settings, and `billing.spec.ts` changes those of the shared role account.
+ * settings. The teacher is an admin too, because only an admin runs billing.
  */
 const RUN = Date.now();
-// Built at runtime from the run id; not a credential.
-const PASSPHRASE = ['FlowBill', String(RUN), 'Aa1!'].join('-');
 const PACKAGE = `Flow Package ${RUN}`;
 const TRANSFER = `Flow account ${RUN}`;
-type Person = { email: string; id: string };
 
 test.describe('F13 billing', { tag: ['@flow'] }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -26,32 +24,6 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
   let student: Person;
   let lessonIds: string[] = [];
 
-  const createPerson = async (label: string, roles: Record<string, boolean>): Promise<Person> => {
-    const db = adminClient();
-    const email = `e2e.flowbill.${label}.${RUN}@dev.local`;
-    const { data, error } = await db.auth.admin.createUser({
-      email,
-      password: PASSPHRASE,
-      email_confirm: true,
-      user_metadata: { full_name: `Flow Bill ${label} ${RUN}` },
-    });
-    if (error || !data.user) throw new Error(`createUser(${label}): ${error?.message}`);
-    const { data: profile, error: profileError } = await db
-      .from('profiles')
-      .update({ is_student: false, ...roles, is_development: false, onboarding_completed: true })
-      .eq('user_id', data.user.id)
-      .select('id')
-      .single();
-    if (profileError) throw new Error(`profile(${label}): ${profileError.message}`);
-    return { email, id: profile.id };
-  };
-  const signIn = async (page: Page, person: Person) => {
-    await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('signin-email').fill(person.email);
-    await page.getByTestId('signin-password').fill(PASSPHRASE);
-    await page.getByTestId('signin-button').click();
-    await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
-  };
   const openBillingTab = async (page: Page) => {
     await page.goto(`/dashboard/users/${student.id}`);
     await page.getByRole('tab', { name: 'Billing' }).click();
@@ -70,8 +42,8 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
     );
 
   test.beforeAll(async () => {
-    teacher = await createPerson('teacher', { is_teacher: true });
-    student = await createPerson('student', { is_student: true });
+    teacher = await createPerson('flowbill.teacher', RUN, { is_teacher: true, is_admin: true });
+    student = await createPerson('flowbill.student', RUN, { is_student: true });
     // Three lessons that already took place and wait for the teacher's answer.
     const { data, error } = await adminClient()
       .from('lessons')
@@ -101,7 +73,7 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
   });
 
   test('F13.1 teacher sets the price list and where to send a transfer', async ({ page }) => {
-    await signIn(page, teacher);
+    await signInAsPerson(page, teacher);
     await page.goto('/dashboard/settings?tab=billing');
     await page
       .getByRole('button', { name: /new package/i })
@@ -123,7 +95,7 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
   });
 
   test('F13.2 teacher sells the package and records the payment', async ({ page }) => {
-    await signIn(page, teacher);
+    await signInAsPerson(page, teacher);
     await openBillingTab(page);
     await expectBalance(page, 0);
     await sellPackage(page);
@@ -135,7 +107,7 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
   });
 
   test('F13.3 each lesson held takes one, also below zero', async ({ page }) => {
-    await signIn(page, teacher);
+    await signInAsPerson(page, teacher);
     await page.goto('/dashboard/calendar');
     for (const id of lessonIds) {
       const awaiting = page
@@ -152,7 +124,7 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
   });
 
   test('F13.4 student sees the same balance, what to pay and where', async ({ page }) => {
-    await signIn(page, student);
+    await signInAsPerson(page, student);
     await page.goto('/dashboard/billing');
     await expectBalance(page, -1);
     await expect(page.getByTestId('student-billing-balance')).toHaveText('1 lesson to pay for');

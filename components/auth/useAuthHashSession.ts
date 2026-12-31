@@ -6,10 +6,10 @@ import type { SessionUser } from '@/lib/auth/session-user';
 
 /** supabase-js can hang on navigator.locks contention; stop waiting after this (ms). */
 export const HASH_SESSION_TIMEOUT_MS = 5000;
-const TIMED_OUT = Symbol('timed-out');
+export const TIMED_OUT = Symbol('timed-out');
 
 /** Resolves to TIMED_OUT instead of waiting forever for `promise`. */
-function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
+export function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   return Promise.race([
     promise,
     new Promise<typeof TIMED_OUT>((resolve) =>

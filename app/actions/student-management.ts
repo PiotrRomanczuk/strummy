@@ -12,7 +12,7 @@ const refused = (error: string) => ({
 /** A teacher adds a placeholder (shadow) student. No caller in the UI today. */
 export async function createStudentProfile(email: string, firstName: string, lastName: string) {
   return runAction(
-    { roles: ['teacher'], write: true },
+    { name: 'createStudentProfile', roles: ['teacher'], write: true },
     () => createShadowStudent(email, firstName, lastName),
     refused
   );

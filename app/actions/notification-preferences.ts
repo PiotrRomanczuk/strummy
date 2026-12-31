@@ -30,7 +30,11 @@ const refused = (error: string) => ({ success: false as const, error });
 export async function getUserNotificationPreferences(
   profileId: string
 ): Promise<ActionResult<NotificationPreference[]>> {
-  return runAction({}, (caller) => readPreferences(caller, profileId), refused);
+  return runAction(
+    { name: 'getUserNotificationPreferences' },
+    (caller) => readPreferences(caller, profileId),
+    refused
+  );
 }
 
 async function readPreferences(
@@ -73,7 +77,11 @@ export async function updateNotificationPreference(
   type: NotificationType,
   enabled: boolean
 ): Promise<ActionResult> {
-  return runAction({ write: true }, (caller) => setOne(caller, profileId, type, enabled), refused);
+  return runAction(
+    { name: 'updateNotificationPreference', write: true },
+    (caller) => setOne(caller, profileId, type, enabled),
+    refused
+  );
 }
 
 async function setOne(
@@ -117,7 +125,11 @@ export async function updateAllNotificationPreferences(
   profileId: string,
   enabled: boolean
 ): Promise<ActionResult> {
-  return runAction({ write: true }, (caller) => setAll(caller, profileId, enabled), refused);
+  return runAction(
+    { name: 'updateAllNotificationPreferences', write: true },
+    (caller) => setAll(caller, profileId, enabled),
+    refused
+  );
 }
 
 async function setAll(

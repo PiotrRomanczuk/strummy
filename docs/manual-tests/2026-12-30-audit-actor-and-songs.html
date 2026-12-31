@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audit log: songs, and the person behind a server write</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1d1d1f;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin-top: 2rem;
+      }
+      pre {
+        background: #f4f4f6;
+        padding: 0.8rem;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #d5d5da;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161618;
+          color: #eee;
+        }
+        pre {
+          background: #242428;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Audit log: songs, and the person behind a server write</h1>
+    <p><strong>Date</strong>: 2026-12-30 · OpenProject #4315, #4326</p>
+
+    <h2>What was done</h2>
+    <ul>
+      <li>
+        <strong>Songs are in the audit log.</strong> Adding, changing and removing a song writes who
+        did it and what changed. Saving without a change writes nothing.
+      </li>
+      <li>
+        <strong>A server write names the person.</strong> When an admin invites, adds or deactivates
+        somebody, the app writes with its service key, and the log used to say "system". The app now
+        tells the database who asked, and the log shows that person.
+      </li>
+      <li>
+        The database believes that name only from the service key. Sent by a browser or an API
+        client, it is ignored.
+      </li>
+      <li>
+        Jobs and webhooks still show as "system", which is correct. So does deleting a sign-in
+        account, which another service does.
+      </li>
+    </ul>
+
+    <h2>How to test it</h2>
+    <ol>
+      <li>
+        Prerequisite: both migrations of this change on the database the app uses, then
+        <code>npm run dev</code>.
+      </li>
+      <li>As a teacher, open a song you added, change its notes and save.</li>
+      <li>
+        As admin, open the dashboard and look at the "Audit log" card. Expected: "<em
+          >teacher's name</em
+        >
+        updated song <em>title</em>".
+      </li>
+      <li>As the teacher, remove a song. Expected on the card: "deleted song <em>title</em>".</li>
+      <li>
+        As admin, add a shadow student or deactivate a test user. Expected: the row shows the
+        admin's name, not "system".
+      </li>
+      <li>Save a song without changing anything. Expected: no new row.</li>
+    </ol>
+
+    <h2>What was run</h2>
+    <table>
+      <tr>
+        <th>Check</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>Unit and integration suites, types, lint ratchet, gates, structure</td>
+        <td>pass</td>
+      </tr>
+      <tr>
+        <td>Both migrations classified by <code>migrate-db.sh classify</code></td>
+        <td>additive</td>
+      </tr>
+      <tr>
+        <td>Triggers, actor, forged header, two teachers, student, visitor</td>
+        <td>
+          <code>audit-songs-and-actor.rls.test.ts</code>, run by CI on a throwaway database (RLS
+          policies)
+        </td>
+      </tr>
+      <tr>
+        <td>Steps 2 to 6 by hand</td>
+        <td>not run before the pull request: they need the migrations on the dev database</td>
+      </tr>
+    </table>
+  </body>
+</html>
