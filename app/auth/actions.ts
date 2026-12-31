@@ -24,6 +24,8 @@ import {
   logSignupSuccess,
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
+import { sendPasswordLink } from '@/lib/auth/accounts';
+import { RESET_PASSWORD_PATH } from '@/lib/auth/recovery-session';
 import { createLogger } from '@/lib/logger';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
@@ -232,7 +234,6 @@ export async function resetPassword(email: string) {
 
   if (!rateLimit.allowed) return rateLimitError('password reset', rateLimit);
 
-  const supabase = await createClient();
   const headersList = await headers();
   const origin = headersList.get('origin') || process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -243,11 +244,11 @@ export async function resetPassword(email: string) {
     return { error: 'Configuration error: Could not determine site origin' };
   }
 
-  // Plain /auth/callback: GoTrue matches redirect URLs exactly, so a `?next=`
-  // query is rejected. The callback recognises the recovery session itself.
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback`,
-  });
+  // Straight to the form, which reads the session from the link: the mail is
+  // often opened on another device. While the address is not on the auth
+  // server's allow-list the link lands on the site URL, and
+  // `RecoveryLinkForwarder` takes it to the form.
+  const { error } = await sendPasswordLink(email, `${origin}${RESET_PASSWORD_PATH}`);
 
   if (error) {
     log.error('Password reset failed', error, { action: 'resetPassword' });

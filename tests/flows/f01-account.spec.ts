@@ -112,16 +112,29 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
       // GoTrue redirects only to origins on its allow-list (localhost:3000 on the
       // dev stack) and falls back to its site URL for any other, while the app
-      // under test may run elsewhere (port 3200 on the runner). Take the PKCE
-      // code from the redirect and hand it to this app's callback, with no
-      // `next`: the session alone must lead to the new-password form. Same
-      // browser context as the request, which set the code-verifier cookie.
+      // under test may run elsewhere (port 3200 on the runner). Take the
+      // fragment from the redirect to this app, in a context that did not ask
+      // for the mail: a phone. It lands on the home page, as it does while the
+      // form is not on the allow-list, and must be taken to the form.
       const verified = await fetch(link!, { redirect: 'manual' });
       const location = verified.headers.get('location') ?? '';
-      const code = new URL(location, 'http://gotrue.invalid').searchParams.get('code');
-      expect(code, `GoTrue verify redirected with a code (status ${verified.status})`).toBeTruthy();
-      await page.goto(`/auth/callback?code=${encodeURIComponent(code!)}`);
+      const { hash } = new URL(location, 'http://gotrue.invalid');
+      expect(hash, `GoTrue redirected with a session (status ${verified.status})`).toContain(
+        'type=recovery'
+      );
+      await page.context().clearCookies();
+      await page.goto(`/${hash}`);
       await expect(page).toHaveURL(/\/reset-password/, { timeout: 30_000 });
+      await expect(page.getByLabel('New Password', { exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
+
+      // The mail opened once more, now used up: this browser goes on with the form.
+      const again = await fetch(link!, { redirect: 'manual' });
+      const used = new URL(again.headers.get('location') ?? '', 'http://gotrue.invalid').hash;
+      expect(used).toContain('otp_expired');
+      await page.goto('about:blank');
+      await page.goto(`/reset-password${used}`);
       await page.getByLabel('New Password', { exact: true }).fill(NEW_PASSPHRASE);
       await page.getByLabel('Confirm Password', { exact: true }).fill(NEW_PASSPHRASE);
       await page.locator('form button[type="submit"]').click();

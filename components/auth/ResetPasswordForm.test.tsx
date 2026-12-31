@@ -16,12 +16,14 @@ jest.mock('@/app/actions/profile-settings', () => ({
 // session check would attempt a real network getUser() and never leave 'loading'.
 const mockSetSession = jest.fn();
 const mockGetUser = jest.fn();
+const mockGetSession = jest.fn();
 
 jest.mock('@/lib/supabase/client', () => ({
   createClient: jest.fn(() => ({
     auth: {
       setSession: mockSetSession,
       getUser: mockGetUser,
+      getSession: mockGetSession,
       updateUser: mockUpdateUser,
     },
   })),
@@ -29,6 +31,14 @@ jest.mock('@/lib/supabase/client', () => ({
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+
+/** An access token of one session, as far as the browser reads it. */
+const tokenOf = (sessionId: string) =>
+  `h.${btoa(JSON.stringify({ session_id: sessionId })).replace(/=+$/, '')}.s`;
+const signedInWith = (sessionId: string) =>
+  mockGetSession.mockResolvedValue({ data: { session: { access_token: tokenOf(sessionId) } } });
+const USED_UP =
+  '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid';
 
 const setHash = (hash: string) => {
   window.location.hash = hash;
@@ -43,7 +53,9 @@ const renderForm = async () => {
 describe('ResetPasswordForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     setHash('');
+    signedInWith('an-ordinary-sign-in');
     // Default: an existing (PKCE cookie) session, the normal in-app path.
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mockSetSession.mockResolvedValue({ data: {}, error: null });
@@ -254,12 +266,8 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should disable submit button while submitting', async () => {
-      mockUpdateUser.mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ data: { user: { id: '123' } }, error: null }), 100)
-          )
-      );
+      // Never answers: a late answer would land in another test.
+      mockUpdateUser.mockReturnValueOnce(new Promise(() => {}));
 
       await renderForm();
 
@@ -281,12 +289,8 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should show loading state while submitting', async () => {
-      mockUpdateUser.mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ data: { user: { id: '123' } }, error: null }), 100)
-          )
-      );
+      // Never answers: a late answer would land in another test.
+      mockUpdateUser.mockReturnValueOnce(new Promise(() => {}));
 
       await renderForm();
 
@@ -469,6 +473,31 @@ describe('ResetPasswordForm', () => {
 
       expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    });
+
+    describe('the mail opened again in the browser the link signed in', () => {
+      const openedOnce = async () => {
+        setHash(`#access_token=${tokenOf('from-link')}&refresh_token=ref&type=recovery`);
+        const { unmount } = render(<ResetPasswordForm />);
+        await screen.findByLabelText(/^new password$/i);
+        unmount();
+      };
+
+      it('goes back to the form', async () => {
+        await openedOnce();
+        signedInWith('from-link');
+        setHash(USED_UP);
+        await renderForm();
+        expect(screen.queryByTestId('reset-link-error')).not.toBeInTheDocument();
+      });
+
+      it('stays an error once somebody else signed in there', async () => {
+        await openedOnce();
+        signedInWith('somebody-else');
+        setHash(USED_UP);
+        render(<ResetPasswordForm />);
+        expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
+      });
     });
 
     it('shows an actionable error when there is no session at all', async () => {
