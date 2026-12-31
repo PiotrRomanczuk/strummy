@@ -107,7 +107,8 @@ export async function POST(request: Request, { params }: Params) {
 
     try {
       if (body.data.text) {
-        await saveLessonDraft(supabase, parsed.id, body.data.text);
+        // With `send`, the text is saved once the send is claimed.
+        if (!body.data.send) await saveLessonDraft(supabase, parsed.id, body.data.text);
       } else {
         const saved = await loadLessonMessage(supabase, parsed.id);
         if (!saved?.text || body.data.regenerate) {
@@ -126,7 +127,7 @@ export async function POST(request: Request, { params }: Params) {
         const message = await loadLessonMessage(supabase, parsed.id);
         return NextResponse.json({ summary: message?.text ?? '', sent: false });
       }
-      const sent = await sendLessonSummary(supabase, parsed.id);
+      const sent = await sendLessonSummary(supabase, parsed.id, body.data.text);
       if (!sent.ok)
         return NextResponse.json(
           { error: sent.message, code: sent.code },

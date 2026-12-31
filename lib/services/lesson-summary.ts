@@ -146,21 +146,27 @@ const notifyStudent = (lesson: SummaryLesson, summary: string) =>
   });
 
 /**
- * E-mails (and in-app notifies) the draft, or the last sent text again, as a
- * lesson_recap. The send is claimed first, so a double click mails once.
+ * E-mails (and in-app notifies) `newText`, else the draft, else the last sent text
+ * again, as a lesson_recap. The send is claimed first, so a double click mails once
+ * and a refused send changes nothing; then `newText` is kept as the draft.
  */
 export async function sendLessonSummary(
   supabase: SupabaseClient,
-  lessonId: string
+  lessonId: string,
+  newText?: string
 ): Promise<SummaryResult> {
   const lesson = await loadSummaryLesson(supabase, lessonId);
   if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
-  const text = (await loadLessonMessage(supabase, lessonId))?.text;
+  const text = newText ?? (await loadLessonMessage(supabase, lessonId))?.text;
   if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
 
   const claim = await claimSummarySend(supabase, lessonId, text);
   if (!claim) return ALREADY_SENT;
-  const result = await notifyStudent(lesson, text).catch(async (error: unknown) => {
+  const deliver = async () => {
+    if (newText) await saveLessonDraft(supabase, lessonId, newText);
+    return notifyStudent(lesson, text);
+  };
+  const result = await deliver().catch(async (error: unknown) => {
     await claim.release();
     throw error;
   });

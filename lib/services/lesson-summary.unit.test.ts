@@ -29,6 +29,7 @@ const LESSON = {
  * Every read resolves through maybeSingle/await; writes are recorded per table.
  * The lesson keeps its updates, and an update whose filters no longer fit the row
  * changes nothing. `publishError`: the update that puts the text on the lesson fails.
+ * The draft row is `lesson_summary_drafts` of the lesson; an upsert replaces it.
  */
 function fakeClient(lesson: Partial<typeof LESSON> = {}, publishError: Error | null = null) {
   const row: Record<string, unknown> = { ...LESSON, ...lesson };
@@ -40,7 +41,13 @@ function fakeClient(lesson: Partial<typeof LESSON> = {}, publishError: Error | n
   const client = {
     from(table: string) {
       const single =
-        table === 'lessons' ? { ...row } : table === 'profiles' ? { first_name: 'Ania' } : null;
+        table === 'lessons'
+          ? { ...row }
+          : table === 'profiles'
+            ? { first_name: 'Ania' }
+            : table === 'lesson_summary_drafts'
+              ? row.lesson_summary_drafts
+              : null;
       const result = {
         data: (table === 'lesson_songs' ? [] : single) as unknown,
         error: null as Error | null,
@@ -53,6 +60,10 @@ function fakeClient(lesson: Partial<typeof LESSON> = {}, publishError: Error | n
       };
       const write = () => {
         if (!patch) return;
+        if (table === 'lesson_summary_drafts') {
+          updates[table] = patch;
+          return;
+        }
         if (publishError && 'summary' in patch) {
           result.error = publishError;
           return;
@@ -79,8 +90,9 @@ function fakeClient(lesson: Partial<typeof LESSON> = {}, publishError: Error | n
           inserts[table] = row;
           return { error: null };
         },
-        upsert: async (row: Record<string, unknown>) => {
-          drafts.push({ table, ...row });
+        upsert: async (values: Record<string, unknown>) => {
+          drafts.push({ table, ...values });
+          row.lesson_summary_drafts = { body: values.body, updated_at: new Date().toISOString() };
           return { error: null };
         },
         update: (values: Record<string, unknown>) => {
@@ -165,13 +177,14 @@ describe('sendLessonSummary', () => {
   const draft = { body: 'Szkic', updated_at: '2026-10-28T17:00:00Z' };
 
   it.each([
-    ['the draft', { summary: 'Wysłane wcześniej', lesson_summary_drafts: draft }, 'Szkic'],
+    ['the draft', { summary: 'Wysłane wcześniej', lesson_summary_drafts: draft }, 'Szkic', 1],
     [
       'the last text again when there is no draft',
       { summary: 'Wysłane wcześniej' },
       'Wysłane wcześniej',
+      0,
     ],
-  ])('sends %s, then keeps it on the lesson', async (_what, lesson, text) => {
+  ])('sends %s, then keeps it on the lesson', async (_what, lesson, text, removed) => {
     mockSend.mockResolvedValue({ success: true });
     const { supabase, updates, deleted } = fakeClient(lesson);
 
@@ -183,7 +196,7 @@ describe('sendLessonSummary', () => {
     expect(mockSend.mock.calls[0][0].templateData.summary).toBe(text);
     expect(updates.lessons.summary).toBe(text);
     expect(updates.lessons.summary_sent_at).toBe(updates.lessons.summary_generated_at);
-    expect(deleted).toEqual(['lesson_summary_drafts']);
+    expect(deleted).toHaveLength(removed);
   });
 
   // A mail cannot be taken back: "not sent" would invite the teacher to send it twice.
@@ -276,6 +289,56 @@ describe('sendLessonSummary', () => {
       const result = await sendLessonSummary(supabase, 'l1');
       expect(result).toMatchObject(mails ? { ok: true, sent: true } : { code: 'already_sent' });
       expect(mockSend).toHaveBeenCalledTimes(mails);
+    });
+  });
+
+  describe('with a text from the editor', () => {
+    const justSent = () => {
+      const at = new Date().toISOString();
+      return { summary: 'Szkic', summary_generated_at: at, summary_sent_at: at };
+    };
+
+    it('sends that text, not the saved draft, and removes it as a draft', async () => {
+      mockSend.mockResolvedValue({ success: true });
+      const { supabase, updates, drafts, deleted } = fakeClient({ lesson_summary_drafts: draft });
+      await sendLessonSummary(supabase, 'l1', 'Poprawiony');
+      expect(mockSend.mock.calls[0][0].templateData.summary).toBe('Poprawiony');
+      expect(drafts).toEqual([
+        { table: 'lesson_summary_drafts', lesson_id: 'l1', body: 'Poprawiony' },
+      ]);
+      expect(updates.lessons.summary).toBe('Poprawiony');
+      expect(deleted).toEqual(['lesson_summary_drafts']);
+    });
+
+    it.each([
+      ['the text that just went out', justSent(), 'Szkic'],
+      [
+        'another text while a send is under way',
+        { summary_sent_at: new Date().toISOString() },
+        'Druga wersja',
+      ],
+    ])('refuses %s and saves nothing', async (_what, lesson, text) => {
+      const { supabase, updates, drafts } = fakeClient(lesson);
+      await expect(sendLessonSummary(supabase, 'l1', text)).resolves.toMatchObject({
+        code: 'already_sent',
+      });
+      expect([drafts, updates]).toEqual([[], {}]);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('keeps a draft saved while the mail was going out', async () => {
+      const { supabase, updates, deleted } = fakeClient();
+      mockSend.mockImplementation(async () => {
+        await supabase.from('lesson_summary_drafts').upsert({ lesson_id: 'l1', body: 'Nowszy' });
+        return { success: true };
+      });
+      await expect(sendLessonSummary(supabase, 'l1', 'Szkic')).resolves.toMatchObject({
+        sent: true,
+      });
+      expect(updates.lessons.summary).toBe('Szkic');
+      expect(deleted).toEqual([]);
+      // Written again, so that the database stamps it after the send.
+      expect(updates.lesson_summary_drafts).toEqual({ body: 'Nowszy' });
     });
   });
 

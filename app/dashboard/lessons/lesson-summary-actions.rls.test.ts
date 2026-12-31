@@ -191,6 +191,29 @@ describeIfRls('post-lesson message actions on the real database', () => {
 
       await expect(sendLessonSummaryAction(lessonId, MESSAGE)).resolves.toEqual(refused);
       expect(sendMail).toHaveBeenCalledTimes(1);
+      // The refused send left no draft: the teacher sees the message as sent.
+      expect(await draft()).toBeNull();
+      expect(await getLessonDetail(lessonId)).toMatchObject({
+        summary: MESSAGE,
+        isSummaryDraft: false,
+      });
+    });
+
+    it('keeps a text saved while the first one was being mailed as the next draft', async () => {
+      sendMail.mockImplementation(async () => {
+        await saveLessonSummaryAction(lessonId, 'Druga wersja');
+        return { messageId: 'test' };
+      });
+
+      await expect(sendLessonSummaryAction(lessonId, MESSAGE)).resolves.toMatchObject({
+        sent: true,
+      });
+
+      expect((await lessonRow()).summary).toBe(MESSAGE);
+      expect(await getLessonDetail(lessonId)).toMatchObject({
+        summary: 'Druga wersja',
+        isSummaryDraft: true,
+      });
     });
 
     it('sends the parent a copy that says whose lesson it was', async () => {
