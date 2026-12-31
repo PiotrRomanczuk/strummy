@@ -8,7 +8,7 @@ import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import {
   checkAccountLockout,
-  incrementFailedAttempts,
+  recordFailedAttempt,
   resetFailedAttempts,
 } from '@/lib/auth/account-lockout';
 import { updateLastSignIn } from '@/app/actions/account';
@@ -58,14 +58,15 @@ function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: Rat
 
 /**
  * What a refused sign-in answers. Only a wrong password counts towards the
- * account lock: an auth server that is down, or the right password for an
- * address not confirmed yet, would otherwise lock the person out for 30 minutes.
+ * account lock (per address and place, like the rate limit): an auth server that
+ * is down, or the right password for an address not confirmed yet, would
+ * otherwise lock the person out for 30 minutes.
  */
-async function signInRefusal(email: string, message: string) {
+async function signInRefusal(email: string, identifier: string, message: string) {
   logSigninFailure(email, message);
 
   if (message === 'Invalid login credentials') {
-    await incrementFailedAttempts(email);
+    await recordFailedAttempt(identifier);
     return {
       error:
         'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
@@ -96,7 +97,7 @@ export async function signIn(email: string, password: string) {
   }
 
   // Account lockout check
-  const lockout = await checkAccountLockout(email);
+  const lockout = await checkAccountLockout(identifier);
   if (lockout.locked) {
     logSigninLocked(email);
     const minutes = Math.ceil((lockout.retryAfterMs ?? 0) / 60000);
@@ -112,10 +113,10 @@ export async function signIn(email: string, password: string) {
     password,
   });
 
-  if (error) return signInRefusal(email, error.message);
+  if (error) return signInRefusal(email, identifier, error.message);
 
   if (data.user) {
-    await resetFailedAttempts(email);
+    await resetFailedAttempts(identifier);
     await updateLastSignIn(data.user.id);
     logSigninSuccess(email, data.user.id);
 

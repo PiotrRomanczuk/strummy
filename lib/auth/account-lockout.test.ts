@@ -1,186 +1,121 @@
 import {
-	checkAccountLockout,
-	incrementFailedAttempts,
-	resetFailedAttempts,
-	MAX_FAILED_ATTEMPTS,
-	LOCKOUT_DURATION_MS,
+  checkAccountLockout,
+  FAILED_SIGN_IN,
+  lockedUntil,
+  LOCKOUT_DURATION_MS,
+  MAX_FAILED_ATTEMPTS,
+  recordFailedAttempt,
+  resetFailedAttempts,
 } from './account-lockout';
 
-const mockSelect = jest.fn();
-const mockUpdate = jest.fn();
-const mockEq = jest.fn();
-const mockSingle = jest.fn();
+/*
+ * What the answers of the database mean. That the counter holds on the real
+ * database, per address and place: `sign-in-limits.rls.test.ts`.
+ */
+const PLACE = 'test@example.com:192.168.1.1';
+const MINUTE = 60_000;
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+const mockLimit = jest.fn();
+const mockInsert = jest.fn();
+const mockDeleted = jest.fn();
+const mockFilter = jest.fn();
 
 jest.mock('@/lib/supabase/admin', () => ({
-	createAdminClient: () => ({
-		from: jest.fn(() => ({
-			select: mockSelect,
-			update: mockUpdate,
-		})),
-	}),
+  createAdminClient: () => ({
+    from: () => {
+      const query = {
+        eq: (...args: unknown[]) => (mockFilter(...args), query),
+        gt: () => query,
+        order: () => query,
+        limit: mockLimit,
+        then: (resolve: (answer: unknown) => void) => resolve(mockDeleted()),
+      };
+      return { select: () => query, delete: () => query, insert: mockInsert };
+    },
+  }),
 }));
 
-// Build fluent chain mocks
-function setupSelectChain(data: Record<string, unknown> | null, error: unknown = null) {
-	mockSingle.mockReturnValue(Promise.resolve({ data, error }));
-	mockEq.mockReturnValue({ single: mockSingle });
-	mockSelect.mockReturnValue({ eq: mockEq });
-}
+const mockError = jest.fn();
+jest.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: (...args: unknown[]) => mockError(...args) }),
+}));
 
-/** `written`: the rows each `.select()` after an update answers with; the last one repeats. */
-function setupUpdateChain(written: Array<Array<{ id: string }>> = [[{ id: 'p1' }]]) {
-	const updateEq = jest.fn();
-	let write = 0;
-	const chain = {
-		eq: updateEq,
-		is: updateEq,
-		select: async () => ({ data: written[Math.min(write++, written.length - 1)], error: null }),
-		then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
-	};
-	updateEq.mockReturnValue(chain);
-	mockUpdate.mockReturnValue(chain);
-	return updateEq;
-}
+const failures = (...ages: number[]) =>
+  mockLimit.mockResolvedValue({ data: ages.map((a) => ({ attempted_at: ago(a) })), error: null });
 
-describe('account-lockout', () => {
-	beforeEach(() => {
-		jest.clearAllMocks();
-	});
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockInsert.mockResolvedValue({ error: null });
+  mockDeleted.mockReturnValue({ error: null });
+});
 
-	describe('constants', () => {
-		it('should have MAX_FAILED_ATTEMPTS = 5', () => {
-			expect(MAX_FAILED_ATTEMPTS).toBe(5);
-		});
+it('closes after 5 wrong passwords in 30 minutes', () => {
+  expect([MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MS]).toEqual([5, 30 * MINUTE]);
+});
 
-		it('should have LOCKOUT_DURATION_MS = 30 minutes', () => {
-			expect(LOCKOUT_DURATION_MS).toBe(30 * 60 * 1000);
-		});
-	});
+describe('lockedUntil', () => {
+  it('is null below the limit', () => {
+    expect(lockedUntil([])).toBeNull();
+    expect(lockedUntil(Array(MAX_FAILED_ATTEMPTS - 1).fill(ago(0)))).toBeNull();
+  });
 
-	describe('checkAccountLockout', () => {
-		it('should return not locked when no profile found', async () => {
-			setupSelectChain(null, { message: 'not found' });
+  it('is the moment the fifth newest leaves the window, however many came before it', () => {
+    const times = [1, 2, 3, 4, 5, 6].map((minutes) => ago(minutes * MINUTE));
+    expect(lockedUntil(times)).toBe(Date.parse(times[4]) + LOCKOUT_DURATION_MS);
+  });
+});
 
-			const result = await checkAccountLockout('test@example.com');
-			expect(result.locked).toBe(false);
-		});
+describe('checkAccountLockout', () => {
+  it('reads the wrong passwords of this address and place only', async () => {
+    failures();
+    await expect(checkAccountLockout(PLACE)).resolves.toEqual({ locked: false });
+    expect(mockFilter.mock.calls).toEqual([
+      ['identifier', PLACE],
+      ['operation', FAILED_SIGN_IN],
+    ]);
+  });
 
-		it('should return not locked when locked_until is null', async () => {
-			setupSelectChain({ locked_until: null });
+  it('is locked at the limit, and says for how long', async () => {
+    failures(0, 0, 0, 0, 10 * MINUTE);
+    const { locked, retryAfterMs } = await checkAccountLockout(PLACE);
+    expect(locked).toBe(true);
+    expect(retryAfterMs).toBeGreaterThan(19 * MINUTE);
+    expect(retryAfterMs).toBeLessThanOrEqual(20 * MINUTE);
+  });
 
-			const result = await checkAccountLockout('test@example.com');
-			expect(result.locked).toBe(false);
-		});
+  it('is not locked once the deciding one is too old', async () => {
+    failures(0, 0, 0, 0, LOCKOUT_DURATION_MS);
+    await expect(checkAccountLockout(PLACE)).resolves.toEqual({ locked: false });
+  });
 
-		it('should return locked when locked_until is in the future', async () => {
-			const futureTime = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-			setupSelectChain({ locked_until: futureTime });
+  it('locks nobody when the counter cannot be read, and logs it', async () => {
+    mockLimit.mockResolvedValue({ data: null, error: { message: 'timed out' } });
+    await expect(checkAccountLockout(PLACE)).resolves.toEqual({ locked: false });
+    expect(mockError).toHaveBeenCalledTimes(1);
+  });
+});
 
-			const result = await checkAccountLockout('test@example.com');
-			expect(result.locked).toBe(true);
-			expect(result.retryAfterMs).toBeGreaterThan(0);
-		});
+describe('recordFailedAttempt and resetFailedAttempts', () => {
+  it('writes one row, on the clock of the database', async () => {
+    await recordFailedAttempt(PLACE);
+    expect(mockInsert.mock.calls).toEqual([[{ identifier: PLACE, operation: FAILED_SIGN_IN }]]);
+  });
 
-		it('should reset attempts when lock has expired', async () => {
-			const pastTime = new Date(Date.now() - 1000).toISOString();
-			setupSelectChain({ locked_until: pastTime });
-			setupUpdateChain();
+  it('clears the wrong passwords of this address and place, not its other limits', async () => {
+    await resetFailedAttempts(PLACE);
+    expect(mockFilter.mock.calls).toEqual([
+      ['identifier', PLACE],
+      ['operation', FAILED_SIGN_IN],
+    ]);
+  });
 
-			const result = await checkAccountLockout('test@example.com');
-			expect(result.locked).toBe(false);
-		});
-	});
-
-	describe('incrementFailedAttempts', () => {
-		it('should not throw when profile not found', async () => {
-			setupSelectChain(null, { message: 'not found' });
-
-			await expect(incrementFailedAttempts('test@example.com')).resolves.not.toThrow();
-		});
-
-		it('should increment the count', async () => {
-			setupSelectChain({ failed_login_attempts: 2 });
-			const updateEq = setupUpdateChain();
-
-			await incrementFailedAttempts('test@example.com');
-
-			expect(mockUpdate).toHaveBeenCalledWith(
-				expect.objectContaining({ failed_login_attempts: 3 })
-			);
-			expect(updateEq).toHaveBeenCalled();
-		});
-
-		it('should set locked_until when reaching max attempts', async () => {
-			const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
-			setupSelectChain({ failed_login_attempts: MAX_FAILED_ATTEMPTS - 1 });
-			setupUpdateChain();
-
-			await incrementFailedAttempts('test@example.com');
-
-			expect(mockUpdate).toHaveBeenCalledWith(
-				expect.objectContaining({
-					failed_login_attempts: MAX_FAILED_ATTEMPTS,
-					locked_until: expect.any(String),
-				})
-			);
-			// The lock is worth a log line; whose account it was is not (backend rule 25).
-			const logged = JSON.stringify(consoleSpy.mock.calls);
-			expect(logged).toContain('Account locked');
-			expect(logged).not.toContain('test@example.com');
-			consoleSpy.mockRestore();
-		});
-
-		it('counts on the new number when another attempt was counted in between', async () => {
-			setupSelectChain({ failed_login_attempts: 2 });
-			mockSingle
-				.mockResolvedValueOnce({ data: { failed_login_attempts: 2 }, error: null })
-				.mockResolvedValueOnce({ data: { failed_login_attempts: 3 }, error: null });
-			const updateEq = setupUpdateChain([[], [{ id: 'p1' }]]);
-
-			await incrementFailedAttempts('test@example.com');
-
-			expect(mockUpdate.mock.calls).toEqual([
-				[{ failed_login_attempts: 3 }],
-				[{ failed_login_attempts: 4 }],
-			]);
-			expect(updateEq).toHaveBeenCalledWith('failed_login_attempts', 2);
-			expect(updateEq).toHaveBeenCalledWith('failed_login_attempts', 3);
-		});
-
-		it('locks again when an old lock has run out but was never cleared', async () => {
-			const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
-			const lockedUntil = new Date(Date.now() - 1000).toISOString();
-			setupSelectChain({ failed_login_attempts: MAX_FAILED_ATTEMPTS, locked_until: lockedUntil });
-			setupUpdateChain();
-
-			await incrementFailedAttempts('test@example.com');
-
-			const [written] = mockUpdate.mock.calls[0] as [{ locked_until: string }];
-			expect(Date.parse(written.locked_until)).toBeGreaterThan(Date.now());
-			consoleSpy.mockRestore();
-		});
-
-		it('does not repeat for ever when the write never goes through', async () => {
-			setupSelectChain({ failed_login_attempts: 1 });
-			setupUpdateChain([[]]);
-
-			await incrementFailedAttempts('test@example.com');
-
-			expect(mockUpdate).toHaveBeenCalledTimes(MAX_FAILED_ATTEMPTS + 1);
-		});
-	});
-
-	describe('resetFailedAttempts', () => {
-		it('should reset count and lock', async () => {
-			const updateEq = setupUpdateChain();
-
-			await resetFailedAttempts('test@example.com');
-
-			expect(mockUpdate).toHaveBeenCalledWith({
-				failed_login_attempts: 0,
-				locked_until: null,
-			});
-			expect(updateEq).toHaveBeenCalled();
-		});
-	});
+  it('only logs a failed write, without the address', async () => {
+    mockInsert.mockResolvedValue({ error: { message: 'timed out' } });
+    mockDeleted.mockReturnValue({ error: { message: 'timed out' } });
+    await recordFailedAttempt(PLACE);
+    await resetFailedAttempts(PLACE);
+    expect(mockError).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(mockError.mock.calls)).not.toContain('test@example.com');
+  });
 });

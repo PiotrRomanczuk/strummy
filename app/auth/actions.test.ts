@@ -10,7 +10,7 @@ import { signIn, signUp, resendVerificationEmail, resetPassword } from './action
 import { checkAuthRateLimit, clearAllAuthRateLimits } from '@/lib/auth/rate-limiter';
 import {
   checkAccountLockout,
-  incrementFailedAttempts,
+  recordFailedAttempt,
   resetFailedAttempts,
 } from '@/lib/auth/account-lockout';
 
@@ -96,7 +96,7 @@ jest.mock('@/lib/auth/rate-limiter', () => ({
 // Mock account lockout
 jest.mock('@/lib/auth/account-lockout', () => ({
   checkAccountLockout: jest.fn().mockResolvedValue({ locked: false }),
-  incrementFailedAttempts: jest.fn().mockResolvedValue(undefined),
+  recordFailedAttempt: jest.fn().mockResolvedValue(undefined),
   resetFailedAttempts: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -116,6 +116,8 @@ describe('Auth Actions', () => {
   describe('signIn', () => {
     const email = 'test@example.com';
     const password = 'password123';
+    /** What the lock counts by: this address from this place. */
+    const PLACE = `${email}:192.168.1.1`;
 
     beforeEach(() => {
       mockSignInWithPassword.mockResolvedValue({
@@ -161,7 +163,7 @@ describe('Auth Actions', () => {
 
     it('should check account lockout', async () => {
       await signIn(email, password);
-      expect(checkAccountLockout).toHaveBeenCalledWith(email);
+      expect(checkAccountLockout).toHaveBeenCalledWith(PLACE);
     });
 
     it('should block when account is locked', async () => {
@@ -183,7 +185,7 @@ describe('Auth Actions', () => {
       });
 
       await signIn(email, password);
-      expect(incrementFailedAttempts).toHaveBeenCalledWith(email);
+      expect(recordFailedAttempt).toHaveBeenCalledWith(PLACE);
     });
 
     // An outage or an unconfirmed address used to count as a failed attempt:
@@ -199,7 +201,7 @@ describe('Auth Actions', () => {
       const result = await signIn(email, password);
 
       expect(result.error).toBeTruthy();
-      expect(incrementFailedAttempts).not.toHaveBeenCalled();
+      expect(recordFailedAttempt).not.toHaveBeenCalled();
       expect(resetFailedAttempts).not.toHaveBeenCalled();
     });
 
@@ -217,7 +219,7 @@ describe('Auth Actions', () => {
 
     it('should reset failed attempts on success', async () => {
       await signIn(email, password);
-      expect(resetFailedAttempts).toHaveBeenCalledWith(email);
+      expect(resetFailedAttempts).toHaveBeenCalledWith(PLACE);
     });
 
     it('should show friendly message for invalid credentials', async () => {
