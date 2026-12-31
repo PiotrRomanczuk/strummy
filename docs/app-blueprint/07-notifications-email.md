@@ -42,6 +42,7 @@ skipped, not bounced.
   worked on) and enqueue into `notification_queue` (recap delayed +1h at priority 5; cancel/
   reschedule immediate at priority 8).
 - `tr_notify_song_mastery` — on `lesson_songs` → `mastered`; includes running mastered-song count.
+  In-app only, and only when the student's account is open and the type is switched on.
 - `tr_notify_student_welcome` — on `profiles` insert with `is_student` and not shadow, **and** on
   shadow→real claim (`is_shadow` true→false); priority 7.
 - `get_pending_notifications(batch_size)` — batch-claims due queue rows joined to profile email,
