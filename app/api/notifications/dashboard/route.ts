@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { NextResponse } from 'next/server';
 import { startOfDay, endOfDay } from 'date-fns';
 import { logger } from '@/lib/logger';
@@ -19,9 +20,7 @@ export async function GET() {
   try {
     const supabase = await createClient();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

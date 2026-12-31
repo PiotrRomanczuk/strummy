@@ -102,7 +102,7 @@ describeIfRls('demo accounts and the shared data', () => {
     courseIds.push(
       await seedRow('theoretical_courses', {
         title: `RLS course ${tag}`,
-        created_by: fx.teacherA.id,
+        created_by: demoId,
       })
     );
     for (const student of [fx.studentA1, fx.studentB1]) {
@@ -203,6 +203,18 @@ describeIfRls('demo accounts and the shared data', () => {
         .insert({ course_id: courseIds[0], profile_id: studentId, granted_by: demoId });
     expect((await grant(fx.studentB1.id)).error).toBeNull();
     expect((await grant(fx.studentA1.id)).error?.message).toMatch(DEMO_REFUSED);
+  });
+
+  // The course is the demo teacher's own: what refuses is the guard, not "not your course".
+  it('a demo teacher adds no course and no chapter, also to their own course', async () => {
+    const course = await demo
+      .from('theoretical_courses')
+      .insert({ title: `RLS demo course ${tag}`, created_by: demoId });
+    expect(course.error?.message).toMatch(DEMO_REFUSED);
+    const chapter = await demo
+      .from('theoretical_lessons')
+      .insert({ course_id: courseIds[0], title: `RLS demo chapter ${tag}` });
+    expect(chapter.error?.message).toMatch(DEMO_REFUSED);
   });
 
   it('a demo account edits its contact details, not its role or demo mark', async () => {

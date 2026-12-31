@@ -60,6 +60,7 @@ const config: Config = {
   // database error that carries no message, and a failed write the database
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
+    'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
     'app/actions/billing-corrections.ts',
     'app/actions/billing-invoices.ts',
@@ -85,6 +86,7 @@ const config: Config = {
     'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/assignment-lesson.ts',
     'lib/services/next-lesson-days.ts',
+    'lib/services/theory-course-students.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
@@ -138,6 +140,13 @@ const config: Config = {
       lines: 100,
       statements: 100,
     },
+    // Uncovered branch: a caller without a profile.
+    './lib/services/theory-course-students.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
     // Uncovered: the log line of a failed read.
     './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
     // Uncovered: the log line for a failed notice.
@@ -146,6 +155,8 @@ const config: Config = {
       functions: 100,
       lines: 90,
     },
+    // Uncovered: a query that throws instead of answering, and a failed star write.
+    './app/actions/ai-history.ts': { branches: 75, functions: 100, lines: 81, statements: 81 },
     './app/actions/lesson-attendance.ts': {
       branches: 90,
       functions: 100,

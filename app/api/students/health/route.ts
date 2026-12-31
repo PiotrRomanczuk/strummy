@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { NextResponse } from 'next/server';
 import { calculateHealthScore, HealthFactors, HealthStatus } from '@/lib/utils/studentHealth';
 import { getTeacherStudentIds } from '@/lib/services/teacher-students';
@@ -21,9 +22,7 @@ export async function GET() {
     const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -6,7 +6,8 @@
  * Reads NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY from .env.local.
  * --commit against anything but localhost also needs --remote. Without
  * --publish a new course and new chapters are drafts: the owner reads them and
- * publishes in the app. Re-running updates chapters by title, never deletes.
+ * publishes in the app. --starter marks the course as the shared starter course.
+ * Re-running updates chapters by title, never deletes.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,6 +30,7 @@ interface Options {
   commit: boolean;
   remote: boolean;
   publish: boolean;
+  starter: boolean;
 }
 
 export function parseArgs(argv: string[]): Options | null {
@@ -36,7 +38,13 @@ export function parseArgs(argv: string[]): Options | null {
   const owner = index >= 0 ? argv[index + 1] : undefined;
   const commit = argv.includes('--commit');
   if (!owner || commit === argv.includes('--dry-run')) return null;
-  return { owner, commit, remote: argv.includes('--remote'), publish: argv.includes('--publish') };
+  return {
+    owner,
+    commit,
+    remote: argv.includes('--remote'),
+    publish: argv.includes('--publish'),
+    starter: argv.includes('--starter'),
+  };
 }
 
 export function readChapters(dir: string) {
@@ -119,6 +127,14 @@ async function writeCourse(
   return id;
 }
 
+async function markStarter(db: SupabaseClient, courseId: string) {
+  const { error } = await db
+    .from('theoretical_courses')
+    .update({ is_starter: true })
+    .eq('id', courseId);
+  if (error) throw new Error(`mark as starter: ${error.message}`);
+}
+
 async function importCourse(
   db: SupabaseClient,
   course: CourseSource,
@@ -140,6 +156,7 @@ async function importCourse(
 
   const id = await writeCourse(db, course, found, ownerId, options.publish);
   await writeChapters(db, id, actions, options.publish);
+  if (options.starter) await markStarter(db, id);
   const state = options.publish ? 'published' : 'new ones are drafts';
   console.log(`  written: course ${id}, ${actions.length} chapters (${state})`);
 }
@@ -149,7 +166,7 @@ export async function runImport(courses: CourseSource[]): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   if (!options) {
     console.error(
-      'Usage: … --owner <teacher e-mail> (--dry-run | --commit) [--remote] [--publish]'
+      'Usage: … --owner <teacher e-mail> (--dry-run | --commit) [--remote] [--publish] [--starter]'
     );
     process.exit(2);
   }

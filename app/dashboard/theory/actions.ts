@@ -7,6 +7,9 @@ import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { TheoryCourseInputSchema, TheoryLessonInputSchema } from '@/schemas/TheoryLessonSchema';
 import { logger } from '@/lib/logger';
 
+/** The policies let only the author or an admin through: no row changed means not theirs. */
+const NOT_THE_AUTHOR = { success: false, error: 'Only the author can change this course' };
+
 // ============================================================================
 // COURSES
 // ============================================================================
@@ -19,11 +22,12 @@ export async function getTheoryCourses() {
     .select(
       `
       id, title, description, cover_image_url, level,
-      is_published, sort_order, created_at,
+      is_published, is_starter, sort_order, created_at,
       theoretical_lessons(id)
     `
     )
     .is('deleted_at', null)
+    .order('is_starter', { ascending: false })
     .order('sort_order', { ascending: true });
 
   if (error) {
@@ -147,21 +151,28 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
   };
   if (publishedAt) updateData.published_at = publishedAt;
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('theoretical_courses')
     .update(updateData)
-    .eq('id', courseId);
+    .eq('id', courseId)
+    .select('id');
 
   if (error) {
     logger.error('[updateTheoryCourse] Error:', error);
     return { success: false, error: error.message };
   }
+  if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath('/dashboard/theory');
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };
 }
 
+/**
+ * Switched off in the app (`IS_COURSE_DELETE_ENABLED`): the read policies hide a
+ * deleted row, so the database refuses this update to the author too, with or
+ * without `.select()`. `deleteTheoryLesson` has the same limit.
+ */
 export async function deleteTheoryCourse(courseId: string) {
   const { isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
@@ -169,15 +180,17 @@ export async function deleteTheoryCourse(courseId: string) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('theoretical_courses')
     .update({ deleted_at: new Date().toISOString() })
-    .eq('id', courseId);
+    .eq('id', courseId)
+    .select('id');
 
   if (error) {
     logger.error('[deleteTheoryCourse] Error:', error);
     return { success: false, error: error.message };
   }
+  if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath('/dashboard/theory');
   return { success: true };
@@ -282,15 +295,17 @@ export async function updateTheoryLesson(lessonId: string, courseId: string, inp
   };
   if (publishedAt) updateData.published_at = publishedAt;
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('theoretical_lessons')
     .update(updateData)
-    .eq('id', lessonId);
+    .eq('id', lessonId)
+    .select('id');
 
   if (error) {
     logger.error('[updateTheoryLesson] Error:', error);
     return { success: false, error: error.message };
   }
+  if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   revalidatePath(`/dashboard/theory/${courseId}/${lessonId}`);
@@ -304,15 +319,17 @@ export async function deleteTheoryLesson(lessonId: string, courseId: string) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('theoretical_lessons')
     .update({ deleted_at: new Date().toISOString() })
-    .eq('id', lessonId);
+    .eq('id', lessonId)
+    .select('id');
 
   if (error) {
     logger.error('[deleteTheoryLesson] Error:', error);
     return { success: false, error: error.message };
   }
+  if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };
@@ -369,7 +386,7 @@ export async function grantCourseAccess(courseId: string, userIds: string[]) {
 
   const { error } = await supabase
     .from('theoretical_course_access')
-    .upsert(rows, { onConflict: 'course_id,profile_id' });
+    .upsert(rows, { onConflict: 'course_id,profile_id', ignoreDuplicates: true });
 
   if (error) {
     logger.error('[grantCourseAccess] Error:', error);
@@ -387,16 +404,18 @@ export async function revokeCourseAccess(courseId: string, userId: string) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: revoked, error } = await supabase
     .from('theoretical_course_access')
     .delete()
     .eq('course_id', courseId)
-    .eq('profile_id', userId);
+    .eq('profile_id', userId)
+    .select('id');
 
   if (error) {
     logger.error('[revokeCourseAccess] Error:', error);
     return { success: false, error: error.message };
   }
+  if (revoked.length === 0) return { success: false, error: 'No access to revoke' };
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };

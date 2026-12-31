@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { productionErrorResponse } from '@/lib/api/production-error-response';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -13,9 +14,7 @@ export type TeacherGate = { ok: true; ctx: TeacherContext } | { ok: false; respo
 
 export async function requireTeacher(): Promise<TeacherGate> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return { ok: false, response: productionErrorResponse('unauthorized') };
   }

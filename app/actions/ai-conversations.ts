@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation, assertNotTestAccount } from '@/lib/auth/test-account-guard';
 import type {
@@ -17,8 +18,7 @@ const DEFAULT_PAGE_SIZE = 20;
 // ── Helpers ──────────────────────────────────────────────────────
 
 async function getAuthUserId(): Promise<string> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error('Unauthorized');
   return user.id;
 }
