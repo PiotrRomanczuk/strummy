@@ -176,6 +176,8 @@ export interface NotificationResult {
   skipped?: boolean;
   /** The person gets nothing, by mail or in the app: a deactivated or deleted account. */
   isWithheld?: boolean;
+  /** The parent's copy went to the queue for a later attempt: they have not been told yet. */
+  isParentCopyQueued?: boolean;
 }
 
 // ============================================================================

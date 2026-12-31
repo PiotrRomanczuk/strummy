@@ -193,7 +193,10 @@ describe('sendNotification parent copy', () => {
   it("queues only the copy when the parent's preference cannot be read", async () => {
     unreadable = PARENT;
 
-    expect((await sendNotification(cancelled())).success).toBe(true);
+    expect(await sendNotification(cancelled())).toEqual({
+      success: true,
+      isParentCopyQueued: true,
+    });
     expect(inAppFor(STUDENT)).toHaveLength(1);
     expect(inAppFor(PARENT)).toHaveLength(0);
     expect(mockQueue).toHaveBeenCalledTimes(1);
@@ -203,6 +206,23 @@ describe('sendNotification parent copy', () => {
         templateData: expect.objectContaining({ guardianFor: 'Emma' }),
       })
     );
+  });
+
+  it('a queued copy alone, to a child without an address, is not a delivery', async () => {
+    unreadable = PARENT;
+    profiles[STUDENT].email = null;
+
+    expect(await sendNotification(cancelled())).toMatchObject({
+      success: true,
+      skipped: true,
+      isParentCopyQueued: true,
+    });
+
+    mockQueue.mockResolvedValue({ success: false, error: 'Failed to queue notification' });
+    expect(await sendNotification(cancelled())).toMatchObject({
+      success: false,
+      errorCode: 'no_email_address',
+    });
   });
 
   it('does not report a student mail that failed to send as sent', async () => {

@@ -574,6 +574,10 @@ describe('notification-service', () => {
 
       expect(mockSupabase.update).toHaveBeenCalledWith({ status: 'cancelled' });
       expect(mockSupabase.eq).toHaveBeenCalledWith('notification_type', 'lesson_recap');
+      expect(mockSupabase.eq).not.toHaveBeenCalledWith('recipient_profile_id', expect.anything());
+
+      await cancelPendingQueueEntries('lesson', 'lesson-1', 'lesson_recap', 'student-1');
+      expect(mockSupabase.eq).toHaveBeenCalledWith('recipient_profile_id', 'student-1');
     });
 
     it('does not throw when the update fails or the client is missing', async () => {
@@ -626,12 +630,12 @@ describe('notification-service', () => {
       expect(mockSupabase.insert).not.toHaveBeenCalled();
     });
 
-    it('acceptsNotification answers no', async () => {
+    it('acceptsNotification answers yes: its callers have no queue to try again', async () => {
       mockSupabase.single
         .mockResolvedValueOnce({ data: { is_active: true, deleted_at: null }, error: null })
         .mockResolvedValueOnce(timeout);
 
-      expect(await acceptsNotification('user-123', 'theory_question_asked')).toBe(false);
+      expect(await acceptsNotification('user-123', 'theory_question_asked')).toBe(true);
     });
   });
 });

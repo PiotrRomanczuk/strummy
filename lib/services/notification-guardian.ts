@@ -76,7 +76,8 @@ async function findParent(
  * `guardianFor`, obeys the student e-mail switch like any student mail.
  *
  * When the parent's preference cannot be read, the student's own is already out,
- * so only the copy goes to the queue for a later attempt.
+ * so only the copy goes to the queue for a later attempt. That result says
+ * `skipped`: queued is not told.
  */
 export async function sendParentCopy(
   params: SendNotificationParams,
@@ -101,7 +102,9 @@ export async function sendParentCopy(
       },
     };
     const result = await send(copy);
-    return result.errorCode === 'preference_unreadable' ? await queueNotification(copy) : result;
+    if (result.errorCode !== 'preference_unreadable') return result;
+    const queued = await queueNotification(copy);
+    return queued.success ? { ...queued, skipped: true, isParentCopyQueued: true } : queued;
   } catch (error) {
     log.error('Failed to send the parent copy', {
       error,
@@ -117,13 +120,17 @@ export async function sendParentCopy(
  * child with no address of their own whose parent got the message was
  * notified, so the queue must not retry (and re-send to the parent). Every
  * other student failure (SMTP error, rate limit, missing profile, log write
- * error) is returned unchanged — the student's mail never left.
+ * error) is returned unchanged — the student's mail never left. A copy that only
+ * reached the queue is passed on as such, so nobody takes it for a delivered one.
  */
 export function combineWithParentCopy(
   student: NotificationResult,
   parent: NotificationResult | null
 ): NotificationResult {
-  if (student.success || !parent?.success) return student;
+  if (!parent?.success) return student;
+  if (student.success) {
+    return parent.isParentCopyQueued ? { ...student, isParentCopyQueued: true } : student;
+  }
   if (student.errorCode !== 'no_email_address') return student;
   return { ...parent, success: true };
 }

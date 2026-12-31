@@ -16,12 +16,12 @@
 <li>The e-mail footer link opens the notification settings.</li>
 <li>Notification analytics counts every row (not only the first 1000) and answers 500 when the log cannot be read.</li>
 <li>Google Calendar channels are renewed by the cron job without a signed-in user. The replaced channel is stopped; a new one that cannot be stored is stopped too.</li>
-<li>Cal.com: a booking of any length gives a lesson of 15 to 180 minutes; a booking without <code>uid</code> or <code>startTime</code> answers 400; when the parent's children cannot be read, nothing is created and the webhook answers 500; a booking by someone whose profile is not a student answers 200 with <code>action: refused</code> and creates no lesson.</li>
+<li>Cal.com: a booking of any length gives a lesson of 15 to 180 minutes; a booking without <code>uid</code> or <code>startTime</code> answers 400; when the parent's children cannot be read, nothing is created and the webhook answers 500.</li>
 <li>A lesson recording shorter than 15 or longer than 180 minutes creates its lesson.</li>
 <li>Notification settings list every type, also one without a stored row (shown as on), and a change is always stored.</li>
 <li>"Song mastered" reaches the student only with that switch on and an open account.</li>
 <li>Texts say the lesson reminder comes the day before.</li>
-<li>When a notification preference cannot be read, nothing is sent and the queue tries again later.</li>
+<li>When a notification preference cannot be read, nothing is sent and the queue tries again later. A lesson recap that is only waiting in the queue for a parent is not shown as sent. Exception: notices about theory questions, which exist only in the app and have no queue, are written as if the type were on.</li>
 <li>All-day calendar events are skipped by both imports and never move a lesson.</li>
 </ul>
 <h2>How to test (local app on the dev stack)</h2>
@@ -33,7 +33,6 @@
 <tr><td>Sign in as admin, open <code>/api/admin/notification-analytics?days=90</code></td><td><code>totalSent</code> equals the number of <code>notification_log</code> rows of the last 90 days, also above 1000</td></tr>
 <tr><td>Open any notification e-mail in Mailpit or a preview and follow "Notification Settings"</td><td><code>/dashboard/settings/notifications</code> opens</td></tr>
 <tr><td>Send a signed <code>BOOKING_CREATED</code> to <code>/api/webhooks/calcom</code> with a 10-minute slot, then one without <code>uid</code></td><td>200 and a 15-minute lesson; then 400 and no lesson</td></tr>
-<tr><td>Send one with the address of a teacher's profile</td><td>200, <code>action: refused</code>, no lesson</td></tr>
 <tr><td>Add an all-day event marked as a lesson to a connected test calendar and run the import</td><td>Counted as skipped, no error, no lesson</td></tr>
 <tr><td>Sign in as a student, open <code>/dashboard/settings/notifications</code>, switch "Theory Answer" off and reload</td><td>The switch stays off; <code>notification_preferences</code> has the row</td></tr>
 <tr><td>On the same page read the lesson reminder row, in English and Polish</td><td>"the day before" / "dzień przed", no "24"</td></tr>

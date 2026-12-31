@@ -167,7 +167,9 @@ export async function sendLessonSummary(
   if (!result.success)
     return { ok: false, code: 'send_failed', message: result.error ?? 'Notification failed' };
   // The completed-lesson trigger queued a generic recap; the summary replaces it.
-  await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap');
+  // A parent's copy of the summary itself may have just joined the queue: that one stays.
+  const onlyFor = result.isParentCopyQueued ? lesson.student_id : undefined;
+  await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap', onlyFor);
   const sent = !result.skipped;
   if (sent) {
     // The message is out: failing now would read as "not sent" and invite a second mail.

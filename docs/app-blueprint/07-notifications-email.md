@@ -71,7 +71,9 @@ skipped, not bounced.
    (`lib/services/notification-helpers.ts`) → `email | in_app | both`. Default: email only for
    `student_welcome` + `lesson_recap`; in-app for the other 15.
    A preference that cannot be read fails the attempt instead of counting as "on": the queue row
-   stays `pending` for a later drain; a parent copy or a completion notice joins the queue.
+   stays `pending` for a later drain; a parent copy or a completion notice joins the queue
+   (`alwaysInApp` travels with it). A recap that only reached the queue is not shown as sent.
+   Theory question notices are in-app only and have no queue: there it counts as "on".
 4. **Student email kill switch** — unless `STUDENT_EMAILS_ENABLED=true`, student emails are
    downgraded to in-app and logged as skipped (`original_channel` preserved in the log).
 5. **Deliverable-email chokepoint** — `getDeliverableEmail()` (`lib/email/recipient.ts`) is wired

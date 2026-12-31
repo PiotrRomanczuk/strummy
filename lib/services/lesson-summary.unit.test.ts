@@ -7,9 +7,10 @@ jest.mock('@/lib/ai/providers/text-output', () => ({
   generateTextOutput: (...args: unknown[]) => mockGenerate(...args),
 }));
 const mockSend = jest.fn();
+const mockCancel = jest.fn();
 jest.mock('@/lib/services/notification-service', () => ({
   sendNotification: (...args: unknown[]) => mockSend(...args),
-  cancelPendingQueueEntries: jest.fn(),
+  cancelPendingQueueEntries: (...args: unknown[]) => mockCancel(...args),
 }));
 
 const LESSON = {
@@ -174,6 +175,18 @@ describe('sendLessonSummary', () => {
       sent: true,
     });
     expect(deleted).toEqual([]);
+  });
+
+  it("cancels only the student's queued recap when the parent's copy joined the queue", async () => {
+    mockSend.mockResolvedValue({ success: true });
+    await sendLessonSummary(fakeClient({ lesson_summary_drafts: draft }).supabase, 'l1');
+    mockSend.mockResolvedValue({ success: true, isParentCopyQueued: true });
+    await sendLessonSummary(fakeClient({ lesson_summary_drafts: draft }).supabase, 'l1');
+
+    expect(mockCancel.mock.calls).toEqual([
+      ['lesson', 'l1', 'lesson_recap', undefined],
+      ['lesson', 'l1', 'lesson_recap', 's1'],
+    ]);
   });
 
   it('leaves the draft alone when the notification failed', async () => {

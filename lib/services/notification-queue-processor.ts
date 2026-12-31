@@ -23,6 +23,7 @@ import {
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
 import { isAlreadyDelivered } from '@/lib/notifications/queue-dedup';
+import { unpackTemplateData } from '@/lib/notifications/queue-notification';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
 import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
@@ -114,7 +115,7 @@ export async function processQueuedNotifications(
         const result = await sendNotification({
           type: notification.notification_type as NotificationType,
           recipientUserId: notification.recipient_profile_id,
-          templateData: notification.template_data as Record<string, unknown>,
+          ...unpackTemplateData(notification.template_data),
           entityType: notification.entity_type || undefined,
           entityId: notification.entity_id || undefined,
           priority: notification.priority,

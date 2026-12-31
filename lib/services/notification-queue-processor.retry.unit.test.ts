@@ -406,6 +406,21 @@ describe('processQueuedNotifications', () => {
     expect(calls.map(([params]) => params.isGuardianCopy)).toEqual([true, false, false]);
   });
 
+  it('hands alwaysInApp back to the send, and keeps it out of the template', async () => {
+    db.claimed = {
+      data: [queued({ template_data: { summary: 'x', alwaysInApp: true } }), queued()],
+      error: null,
+    };
+    (sendNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await processQueuedNotifications();
+
+    expect((sendNotification as jest.Mock).mock.calls.map(([params]) => params)).toEqual([
+      expect.objectContaining({ alwaysInApp: true, templateData: { summary: 'x' } }),
+      expect.objectContaining({ alwaysInApp: false, templateData: {} }),
+    ]);
+  });
+
   it('marks a row failed when sending throws', async () => {
     db.claimed = { data: [queued()], error: null };
     (sendNotification as jest.Mock).mockRejectedValueOnce(new Error('boom'));

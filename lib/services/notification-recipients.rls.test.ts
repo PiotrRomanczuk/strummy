@@ -49,6 +49,7 @@ jest.mock('@/lib/email/smtp-client', () => ({
 jest.mock('@/lib/notifications/queue-notification', () => {
   const real = jest.requireActual('@/lib/notifications/queue-notification');
   return {
+    ...real,
     // Top priority, so that the drain below claims exactly these rows.
     queueNotification: async (params: { recipientUserId: string }) =>
       mockOurs.has(params.recipientUserId)

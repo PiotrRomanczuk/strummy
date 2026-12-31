@@ -432,12 +432,14 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
 export { queueNotification } from '@/lib/notifications/queue-notification';
 
 /**
- * Cancel pending queued notifications for a specific entity
+ * Cancel pending queued notifications for a specific entity, optionally of one
+ * type and for one recipient only
  */
 export async function cancelPendingQueueEntries(
   entityType: string,
   entityId: string,
-  notificationType?: NotificationType
+  notificationType?: NotificationType,
+  recipientProfileId?: string
 ): Promise<void> {
   try {
     const supabase = createAdminClient();
@@ -451,6 +453,9 @@ export async function cancelPendingQueueEntries(
 
     if (notificationType) {
       query = query.eq('notification_type', notificationType);
+    }
+    if (recipientProfileId) {
+      query = query.eq('recipient_profile_id', recipientProfileId);
     }
 
     const { error } = await query;
@@ -486,8 +491,9 @@ export async function acceptsNotification(
     .maybeSingle();
   if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
   if (!data || withheldReason(data)) return false;
-  // An unreadable preference is logged there; the row is not written without an answer.
-  return checkUserPreference(profileId, notificationType).catch(() => false);
+  // Unreadable (logged there) counts as "on" here, unlike in sendNotification: these
+  // notices have no queue to try again, and an unwanted inbox row costs less than a lost one.
+  return checkUserPreference(profileId, notificationType).catch(() => true);
 }
 
 const PREFERENCE_UNREADABLE = 'Notification preference could not be read';
