@@ -22,11 +22,12 @@ export async function getTheoryCourses() {
     .select(
       `
       id, title, description, cover_image_url, level,
-      is_published, sort_order, created_at,
+      is_published, is_starter, sort_order, created_at,
       theoretical_lessons(id)
     `
     )
     .is('deleted_at', null)
+    .order('is_starter', { ascending: false })
     .order('sort_order', { ascending: true });
 
   if (error) {
@@ -385,7 +386,7 @@ export async function grantCourseAccess(courseId: string, userIds: string[]) {
 
   const { error } = await supabase
     .from('theoretical_course_access')
-    .upsert(rows, { onConflict: 'course_id,profile_id' });
+    .upsert(rows, { onConflict: 'course_id,profile_id', ignoreDuplicates: true });
 
   if (error) {
     logger.error('[grantCourseAccess] Error:', error);
@@ -403,16 +404,18 @@ export async function revokeCourseAccess(courseId: string, userId: string) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: revoked, error } = await supabase
     .from('theoretical_course_access')
     .delete()
     .eq('course_id', courseId)
-    .eq('profile_id', userId);
+    .eq('profile_id', userId)
+    .select('id');
 
   if (error) {
     logger.error('[revokeCourseAccess] Error:', error);
     return { success: false, error: error.message };
   }
+  if (revoked.length === 0) return { success: false, error: 'No access to revoke' };
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };

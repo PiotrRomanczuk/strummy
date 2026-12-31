@@ -11,3 +11,17 @@ export function mayEditCourse(
 ): boolean {
   return isAdmin || (isTeacher && profileId !== null && course.created_by === profileId);
 }
+
+/**
+ * Who gives a course to students, sees their progress and answers them: whoever
+ * may edit it, and for the published starter course every teacher, for the
+ * students they teach. The database decides (`runs_theory_course_for`).
+ */
+export function mayGiveCourse(
+  caller: Caller,
+  course: { created_by: string | null; is_starter: boolean; is_published: boolean }
+): boolean {
+  return (
+    mayEditCourse(caller, course) || (caller.isTeacher && course.is_starter && course.is_published)
+  );
+}

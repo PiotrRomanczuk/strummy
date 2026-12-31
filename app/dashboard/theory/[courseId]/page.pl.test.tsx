@@ -12,10 +12,16 @@ import CourseDetailPage from './page';
 
 const mockGetCourse = jest.fn();
 const mockRoles = jest.fn();
+const mockStudents = jest.fn();
+const mockAccess = jest.fn();
+const mockTaught = jest.fn();
+jest.mock('@/lib/services/theory-course-students', () => ({
+  onlyTaughtBy: (teacherId: string, students: unknown[]) => mockTaught(teacherId, students),
+}));
 jest.mock('@/app/dashboard/theory/actions', () => ({
   getTheoryCourse: (id: string) => mockGetCourse(id),
-  getCourseAccess: jest.fn(async () => []),
-  getStudentsList: jest.fn(async () => []),
+  getCourseAccess: () => mockAccess(),
+  getStudentsList: () => mockStudents(),
   grantCourseAccess: jest.fn(),
   revokeCourseAccess: jest.fn(),
   updateTheoryCourse: jest.fn(),
@@ -51,6 +57,7 @@ const course = (lessonCount: number, isPublished: boolean, level = 'beginner') =
   description: null,
   level,
   is_published: isPublished,
+  is_starter: false,
   created_by: 'author',
   lessons: Array.from({ length: lessonCount }, (_, i) => ({
     id: `l-${i}`,
@@ -86,6 +93,9 @@ beforeEach(() => {
   mockOutline.mockResolvedValue([]);
   mockProgressRows.mockResolvedValue([]);
   mockCourseQuestions.mockResolvedValue([]);
+  mockStudents.mockResolvedValue([]);
+  mockAccess.mockResolvedValue([]);
+  mockTaught.mockResolvedValue([]);
 });
 afterEach(() => __setMockLocale('en'));
 
@@ -203,6 +213,60 @@ describe('course detail page (pl)', () => {
     expect(screen.queryByText('Dostęp uczniów')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Więcej działań' })).not.toBeInTheDocument();
+  });
+
+  it("tells a teacher that somebody else's course is only for reading", async () => {
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'other' });
+    mockGetCourse.mockResolvedValue(course(2, true));
+    await renderPage();
+    expect(
+      screen.getByText('Kurs innego nauczyciela: możesz go czytać, ale nie zmieniać.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Startowy')).not.toBeInTheDocument();
+  });
+
+  it('lets a teacher give the starter course to the students they teach, without editing it', async () => {
+    const all = [
+      { id: 's-1', full_name: 'Anna Kowalska', email: 'a@example.com' },
+      { id: 's-2', full_name: 'Jan Dawny', email: 'j@example.com' },
+    ];
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'other' });
+    mockGetCourse.mockResolvedValue({ ...course(2, true), is_starter: true });
+    mockStudents.mockResolvedValue(all);
+    mockTaught.mockResolvedValue([all[0]]);
+    await renderPage();
+    expect(mockTaught).toHaveBeenCalledWith('other', all);
+    expect(screen.getByText('Startowy')).toBeInTheDocument();
+    expect(
+      screen.getByText('Gotowy kurs, który możesz dać swoim uczniom. Treści nie da się zmienić.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Dostęp uczniów')).toBeInTheDocument();
+    expect(screen.getByText('Pytania uczniów')).toBeInTheDocument();
+    expect(mockProgressRows).toHaveBeenCalledWith(['l-0', 'l-1']);
+    expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Więcej działań' })).not.toBeInTheDocument();
+  });
+
+  it('leaves a teacher who also takes the starter course out of their own list', async () => {
+    const row = (id: string, name: string) => ({
+      id: `a-${id}`,
+      profile_id: id,
+      granted_at: '2026-12-31',
+      user: { id, full_name: name, email: `${id}@example.com` },
+    });
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'other' });
+    mockGetCourse.mockResolvedValue({ ...course(2, true), is_starter: true });
+    mockAccess.mockResolvedValue([row('other', 'Ola Ucząca'), row('s-1', 'Anna Kowalska')]);
+    await renderPage();
+    expect(screen.getByText('Anna Kowalska')).toBeInTheDocument();
+    expect(screen.queryByText('Ola Ucząca')).not.toBeInTheDocument();
+  });
+
+  it('says so when the teacher has no students to give the starter course to', async () => {
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'other' });
+    mockGetCourse.mockResolvedValue({ ...course(2, true), is_starter: true });
+    await renderPage();
+    expect(screen.getByText('Nie masz jeszcze uczniów.')).toBeInTheDocument();
   });
 
   it("shows an admin the questions of somebody else's course", async () => {

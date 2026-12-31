@@ -42,35 +42,68 @@ async function chapterOf(lessonId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('theoretical_lessons')
-    .select('title, course:theoretical_courses!inner(id, created_by)')
+    .select('title, course:theoretical_courses!inner(id, created_by, is_starter)')
     .eq('id', lessonId)
     .maybeSingle();
   if (error) log.error('chapter lookup for a notice failed', { code: error.code });
   return data as unknown as {
     title: string;
-    course: { id: string; created_by: string };
+    course: { id: string; created_by: string; is_starter: boolean };
   } | null;
 }
 
-/** Tells the course author that the signed-in student asked under a chapter. */
+/**
+ * Who answers the signed-in student: the author, and under the starter course the
+ * teachers who teach the student now. The author again when there is nobody: a
+ * link outlives a teacher's deactivated account, so the account is checked too.
+ */
+async function whoAnswers(
+  course: { created_by: string; is_starter: boolean },
+  studentId: string
+): Promise<string[]> {
+  if (!course.is_starter) return [course.created_by];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('teacher_students')
+    .select('teacher_id')
+    .eq('student_id', studentId);
+  const linked = (data ?? []).map((row) => row.teacher_id).filter((id) => id !== null);
+  const active = await supabase
+    .from('profiles')
+    .select('id')
+    .in('id', linked)
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .or('is_teacher.eq.true,is_admin.eq.true');
+  const failure = error ?? active.error;
+  if (failure) log.error('teacher lookup for a notice failed', { code: failure.code });
+  const teachers = (active.data ?? []).map((teacher) => teacher.id);
+  return teachers.length > 0 ? teachers : [course.created_by];
+}
+
+/** Tells whoever answers the signed-in student that they asked under a chapter. */
 export async function notifyQuestionAsked(
   lessonId: string,
   questionId: string,
   studentId: string
 ): Promise<void> {
   const chapter = await chapterOf(lessonId);
-  if (!chapter || chapter.course.created_by === studentId) return;
+  if (!chapter) return;
+  const recipients = await whoAnswers(chapter.course, studentId);
   const supabase = await createClient();
   const { data: me } = await supabase
     .from('profiles')
     .select('full_name')
     .eq('id', studentId)
     .maybeSingle();
-  await notify('theory_question_asked', chapter.course.created_by, questionId, {
+  const content = {
     studentName: me?.full_name ?? undefined,
     lessonTitle: chapter.title,
     courseId: chapter.course.id,
-  });
+  };
+  for (const recipient of recipients.filter((id) => id !== studentId)) {
+    await notify('theory_question_asked', recipient, questionId, content);
+  }
 }
 
 /** Tells the student that their question has an answer. */
