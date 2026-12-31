@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Background jobs report their failures</h1>
-<p>2026-12-31. No migration, no UI change, so there are no screenshots.</p>
+<p>2026-12-31. Two additive migrations (mastery notice, notification switches). The only UI change is wording and more rows on the notification settings page; no browser was used, so there are no screenshots.</p>
 <h2>What works now</h2>
 <ul>
 <li>A job that could not read its data or could not do part of its work finishes the rest, then answers <code>success: false</code> with a short count or fixed text. The dispatcher records that run as failed. Nothing already sent is sent again.</li>
@@ -18,6 +18,10 @@
 <li>Google Calendar channels are renewed by the cron job without a signed-in user. The replaced channel is stopped; a new one that cannot be stored is stopped too.</li>
 <li>Cal.com: a booking of any length gives a lesson of 15 to 180 minutes; a booking without <code>uid</code> or <code>startTime</code> answers 400; when the parent's children cannot be read, nothing is created and the webhook answers 500; a booking by someone whose profile is not a student answers 200 with <code>action: refused</code> and creates no lesson.</li>
 <li>A lesson recording shorter than 15 or longer than 180 minutes creates its lesson.</li>
+<li>Notification settings list every type, also one without a stored row (shown as on), and a change is always stored.</li>
+<li>"Song mastered" reaches the student only with that switch on and an open account.</li>
+<li>Texts say the lesson reminder comes the day before.</li>
+<li>When a notification preference cannot be read, nothing is sent and the queue tries again later.</li>
 <li>All-day calendar events are skipped by both imports and never move a lesson.</li>
 </ul>
 <h2>How to test (local app on the dev stack)</h2>
@@ -31,6 +35,9 @@
 <tr><td>Send a signed <code>BOOKING_CREATED</code> to <code>/api/webhooks/calcom</code> with a 10-minute slot, then one without <code>uid</code></td><td>200 and a 15-minute lesson; then 400 and no lesson</td></tr>
 <tr><td>Send one with the address of a teacher's profile</td><td>200, <code>action: refused</code>, no lesson</td></tr>
 <tr><td>Add an all-day event marked as a lesson to a connected test calendar and run the import</td><td>Counted as skipped, no error, no lesson</td></tr>
+<tr><td>Sign in as a student, open <code>/dashboard/settings/notifications</code>, switch "Theory Answer" off and reload</td><td>The switch stays off; <code>notification_preferences</code> has the row</td></tr>
+<tr><td>On the same page read the lesson reminder row, in English and Polish</td><td>"the day before" / "dzień przed", no "24"</td></tr>
+<tr><td>Switch "Song Mastery" off as the student; as the teacher mark a lesson song mastered; then switch it on and mark another</td><td>No notice for the first song, one for the second; both songs are mastered</td></tr>
 </table>
 <h2>Automated checks</h2>
 <p>Jest (<code>lib</code>, <code>app/api</code>): 482 suites passed. Typecheck, ESLint on changed files, structure, lint and gate ratchets: passed. RLS suites: 16 of 17 passed; <code>daily-jobs.rls.test.ts</code> counts every mail of the run, and the shared dev queue holds pending rows of other accounts, so its mail count is higher. Its delivery timeline passes, and with the count limited to the suite's own student both cases passed.</p>

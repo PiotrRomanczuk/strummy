@@ -28,6 +28,7 @@ import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
 import { checkUserPreference, sendNotification } from './notification-service';
+import { isQueuedParentCopy } from './notification-guardian';
 import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
 import { logger } from '@/lib/logger';
 
@@ -117,7 +118,15 @@ export async function processQueuedNotifications(
           entityType: notification.entity_type || undefined,
           entityId: notification.entity_id || undefined,
           priority: notification.priority,
+          isGuardianCopy: isQueuedParentCopy(notification),
         });
+
+        // Nobody was told. The row stays pending, and a later drain takes it
+        // again once its claim has expired (claim_pending_notifications).
+        if (result.errorCode === 'preference_unreadable') {
+          failed++;
+          continue;
+        }
 
         // Update queue status
         await supabase

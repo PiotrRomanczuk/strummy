@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { queueNotification } from '@/lib/notifications/queue-notification';
 import {
   generateInAppContent,
   lessonMoment,
@@ -27,6 +28,14 @@ export const PARENT_COPY_TYPES: ReadonlySet<NotificationType> = new Set<Notifica
   'credits_low',
   'package_expiring',
 ]);
+
+/** Is this queue row a parent's copy that `sendParentCopy` put off? */
+export function isQueuedParentCopy(row: {
+  notification_type: NotificationType;
+  template_data: Record<string, unknown> | null;
+}): boolean {
+  return PARENT_COPY_TYPES.has(row.notification_type) && 'guardianFor' in (row.template_data ?? {});
+}
 
 type Send = (params: SendNotificationParams) => Promise<NotificationResult>;
 
@@ -65,6 +74,9 @@ async function findParent(
  * log row (`retryFailedNotifications`), so it never re-creates the copy; a
  * failed parent mail is retried as its own row and, because it carries
  * `guardianFor`, obeys the student e-mail switch like any student mail.
+ *
+ * When the parent's preference cannot be read, the student's own is already out,
+ * so only the copy goes to the queue for a later attempt.
  */
 export async function sendParentCopy(
   params: SendNotificationParams,
@@ -78,7 +90,7 @@ export async function sendParentCopy(
 
     const childName =
       (params.templateData.studentName as string | undefined) ?? parent.childName ?? '';
-    return await send({
+    const copy: SendNotificationParams = {
       ...params,
       recipientUserId: parent.parentId,
       isGuardianCopy: true,
@@ -87,7 +99,9 @@ export async function sendParentCopy(
         studentName: parent.parentName ?? childName,
         guardianFor: childName,
       },
-    });
+    };
+    const result = await send(copy);
+    return result.errorCode === 'preference_unreadable' ? await queueNotification(copy) : result;
   } catch (error) {
     log.error('Failed to send the parent copy', {
       error,

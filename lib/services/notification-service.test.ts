@@ -1,4 +1,5 @@
 import {
+  acceptsNotification,
   sendNotification,
   queueNotification,
   checkUserPreference,
@@ -469,7 +470,7 @@ describe('notification-service', () => {
     it('should default to true when no preference exists', async () => {
       mockSupabase.single.mockResolvedValueOnce({
         data: null,
-        error: { message: 'Not found' },
+        error: null,
       });
 
       const result = await checkUserPreference('user-123', 'lesson_reminder_24h');
@@ -590,12 +591,47 @@ describe('notification-service', () => {
   });
 
   describe('checkUserPreference — failure', () => {
-    it('defaults to enabled when the lookup throws', async () => {
+    const UNREADABLE = 'Notification preference could not be read';
+    const timeout = { data: null, error: { code: '57014', message: 'statement timeout' } };
+
+    it('rejects when the lookup throws or answers an error', async () => {
       (createAdminClient as jest.Mock).mockImplementationOnce(() => {
         throw new Error('no client');
       });
+      await expect(checkUserPreference('user-123', 'lesson_recap')).rejects.toThrow(UNREADABLE);
 
-      expect(await checkUserPreference('user-123', 'lesson_recap')).toBe(true);
+      mockSupabase.single.mockResolvedValueOnce(timeout);
+      await expect(checkUserPreference('user-123', 'lesson_recap')).rejects.toThrow(UNREADABLE);
+    });
+
+    it('fails the attempt: no mail, no in-app row, no log row', async () => {
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: mockRecipient, error: null })
+        .mockResolvedValueOnce(timeout);
+
+      const result = await sendNotification({
+        type: 'lesson_recap',
+        recipientUserId: 'user-123',
+        templateData: {},
+        alwaysInApp: true,
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: UNREADABLE,
+        errorCode: 'preference_unreadable',
+      });
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+      expect(mockCreateInAppNotification).not.toHaveBeenCalled();
+      expect(mockSupabase.insert).not.toHaveBeenCalled();
+    });
+
+    it('acceptsNotification answers no', async () => {
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: { is_active: true, deleted_at: null }, error: null })
+        .mockResolvedValueOnce(timeout);
+
+      expect(await acceptsNotification('user-123', 'theory_question_asked')).toBe(false);
     });
   });
 });

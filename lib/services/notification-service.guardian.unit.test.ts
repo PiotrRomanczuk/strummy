@@ -13,6 +13,13 @@ const STUDENT = 'student-1';
 const PARENT = 'parent-1';
 
 let profiles: Record<string, Record<string, unknown>>;
+/** Whose preference the database fails to answer for. */
+let unreadable: string | null;
+
+const mockQueue = jest.fn();
+jest.mock('@/lib/notifications/queue-notification', () => ({
+  queueNotification: (...args: unknown[]) => mockQueue(...args),
+}));
 
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }),
@@ -37,6 +44,10 @@ jest.mock('@/lib/supabase/admin', () => ({
         },
         maybeSingle: async () => ({
           data: table === 'profiles' ? (profiles[filters.id as string] ?? null) : null,
+          error:
+            table === 'notification_preferences' && filters.profile_id === unreadable
+              ? { code: '57014' }
+              : null,
         }),
       };
       return chain;
@@ -110,6 +121,8 @@ beforeEach(() => {
   delete process.env.STUDENT_EMAIL_TYPES;
   mockCreateInApp.mockResolvedValue({ id: 'in-app-1' });
   sendMail.mockResolvedValue({});
+  mockQueue.mockResolvedValue({ success: true, logId: 'queue-1' });
+  unreadable = null;
   profiles = {
     [STUDENT]: {
       ...recipient(STUDENT, 'kid@example.com', true),
@@ -164,6 +177,32 @@ describe('sendNotification parent copy', () => {
 
     expect(mailedTo()).toEqual(['mum@example.com']);
     expect(result.success).toBe(true);
+  });
+
+  it("waits for the next attempt when the student's preference cannot be read", async () => {
+    unreadable = STUDENT;
+
+    expect(await sendNotification(cancelled())).toMatchObject({
+      success: false,
+      errorCode: 'preference_unreadable',
+    });
+    expect(mockCreateInApp).not.toHaveBeenCalled();
+    expect(mockQueue).not.toHaveBeenCalled();
+  });
+
+  it("queues only the copy when the parent's preference cannot be read", async () => {
+    unreadable = PARENT;
+
+    expect((await sendNotification(cancelled())).success).toBe(true);
+    expect(inAppFor(STUDENT)).toHaveLength(1);
+    expect(inAppFor(PARENT)).toHaveLength(0);
+    expect(mockQueue).toHaveBeenCalledTimes(1);
+    expect(mockQueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientUserId: PARENT,
+        templateData: expect.objectContaining({ guardianFor: 'Emma' }),
+      })
+    );
   });
 
   it('does not report a student mail that failed to send as sent', async () => {

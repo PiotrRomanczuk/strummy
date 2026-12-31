@@ -204,6 +204,15 @@ describe('retryFailedNotifications', () => {
     expect(result).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
   });
 
+  it('tries again later when the preference cannot be read', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (checkUserPreference as jest.Mock).mockRejectedValueOnce(new Error('unreadable'));
+
+    expect(await retryFailedNotifications()).toMatchObject({ retried: 0, failed: 1 });
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+    expect(updateNotificationRetry).toHaveBeenCalledWith('log-1', 'failed', 1, 'unreadable');
+  });
+
   it('still retries an ordinary non-student mail while student e-mails are disabled', async () => {
     (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
 
@@ -367,6 +376,34 @@ describe('processQueuedNotifications', () => {
 
     expect(await processQueuedNotifications(10)).toEqual({ processed: 1, failed: 1 });
     expect(queueStatuses()).toEqual(['sent', 'failed']);
+  });
+
+  it('leaves a row pending when the preference could not be read', async () => {
+    db.claimed = { data: [queued(), queued({ id: 'q-2' })], error: null };
+    (sendNotification as jest.Mock)
+      .mockResolvedValueOnce({ success: false, errorCode: 'preference_unreadable' })
+      .mockResolvedValueOnce({ success: true });
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 1, failed: 1 });
+    expect(queueStatuses()).toEqual(['sent']);
+  });
+
+  it("sends a queued parent's copy as one, a payer's notice as an ordinary mail", async () => {
+    const template_data = { guardianFor: 'Emma' };
+    db.claimed = {
+      data: [
+        queued({ template_data }),
+        queued({ template_data, notification_type: 'payment_requested', entity_id: null }),
+        queued(),
+      ],
+      error: null,
+    };
+    (sendNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await processQueuedNotifications();
+
+    const calls = (sendNotification as jest.Mock).mock.calls;
+    expect(calls.map(([params]) => params.isGuardianCopy)).toEqual([true, false, false]);
   });
 
   it('marks a row failed when sending throws', async () => {

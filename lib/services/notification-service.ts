@@ -63,6 +63,8 @@ export async function sendNotification(
   const result = await sendToRecipient(params);
   // Nobody is notified about somebody who has left, the parent included.
   if (result.isWithheld) return result;
+  // Nothing went out: the next attempt sends both, so the parent is not told twice.
+  if (result.errorCode === 'preference_unreadable') return result;
   const parentCopy = await sendParentCopy(params, sendToRecipient);
   return combineWithParentCopy(result, parentCopy);
 }
@@ -137,7 +139,15 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
         : DEFAULT_LOCALE;
 
     // 2. Check user preferences
-    const preferenceEnabled = await checkUserPreference(recipientUserId, type);
+    const preferenceEnabled = await checkUserPreference(recipientUserId, type).catch(() => null);
+
+    if (preferenceEnabled === null) {
+      return {
+        success: false,
+        error: PREFERENCE_UNREADABLE,
+        errorCode: 'preference_unreadable',
+      };
+    }
 
     if (!preferenceEnabled) {
       // Log as skipped
@@ -476,11 +486,17 @@ export async function acceptsNotification(
     .maybeSingle();
   if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
   if (!data || withheldReason(data)) return false;
-  return checkUserPreference(profileId, notificationType);
+  // An unreadable preference is logged there; the row is not written without an answer.
+  return checkUserPreference(profileId, notificationType).catch(() => false);
 }
 
+const PREFERENCE_UNREADABLE = 'Notification preference could not be read';
+
 /**
- * Check if user has enabled a specific notification type
+ * Check if user has enabled a specific notification type. No row means enabled.
+ *
+ * @throws when the preference cannot be read: "not switched off" and "could not
+ * look" must not end the same way. The caller leaves the attempt for later.
  */
 export async function checkUserPreference(
   userId: string,
@@ -494,21 +510,17 @@ export async function checkUserPreference(
       .select('enabled')
       .eq('profile_id', userId)
       .eq('notification_type', notificationType)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      // If no preference found, default to enabled
-      return true;
-    }
+    if (error) throw new Error(`preference lookup failed (${error.code})`);
 
-    return data.enabled;
+    return data?.enabled ?? true;
   } catch (error) {
     logError(
       'checkUserPreference error',
       error instanceof Error ? error : new Error('Unknown error'),
       { profile_id: userId, notification_type: notificationType }
     );
-    // Default to enabled on error
-    return true;
+    throw new Error(PREFERENCE_UNREADABLE);
   }
 }
