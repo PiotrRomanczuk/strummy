@@ -379,8 +379,8 @@ export interface NotificationTypeInfo {
 
 export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeInfo> = {
   lesson_reminder_24h: {
-    label: '24h Lesson Reminders',
-    description: 'Get reminded 24 hours before your scheduled lesson',
+    label: 'Lesson Reminders',
+    description: 'Get reminded the day before your scheduled lesson',
     defaultEnabled: true,
     category: 'lessons',
   },

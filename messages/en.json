@@ -2098,7 +2098,7 @@
     },
     "types": {
       "lesson_reminder_24h": {
-        "label": "24h lesson reminders",
+        "label": "Lesson reminders (the day before)",
         "description": "A reminder the day before your scheduled lesson."
       },
       "lesson_recap": {
@@ -3336,8 +3336,8 @@
     "notifPrefsCategoryDigestsDescription": "Daily and weekly summary emails",
     "notifPrefsCategorySystemName": "System",
     "notifPrefsCategorySystemDescription": "Important system alerts and warnings",
-    "notifPrefsTypeLessonReminder24hLabel": "24h Lesson Reminders",
-    "notifPrefsTypeLessonReminder24hDescription": "Get reminded 24 hours before your scheduled lesson",
+    "notifPrefsTypeLessonReminder24hLabel": "Lesson Reminders",
+    "notifPrefsTypeLessonReminder24hDescription": "Get reminded the day before your scheduled lesson",
     "notifPrefsTypeLessonRecapLabel": "Lesson Recaps",
     "notifPrefsTypeLessonRecapDescription": "Receive a summary after each completed lesson",
     "notifPrefsTypeLessonCancelledLabel": "Lesson Cancellations",

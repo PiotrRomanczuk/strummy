@@ -1,7 +1,7 @@
 /**
  * Lesson Reminder Email Template
  *
- * Sent 24 hours before a scheduled lesson.
+ * Sent the day before a scheduled lesson (24 to 48 hours ahead, see reminder-window.ts).
  */
 
 import {

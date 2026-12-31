@@ -2098,7 +2098,7 @@
     },
     "types": {
       "lesson_reminder_24h": {
-        "label": "Przypomnienia o lekcji (24 h wcześniej)",
+        "label": "Przypomnienia o lekcji (dzień wcześniej)",
         "description": "Przypomnienie dzień przed zaplanowaną lekcją."
       },
       "lesson_recap": {
@@ -3348,8 +3348,8 @@
     "notifPrefsCategoryDigestsDescription": "Codzienne i tygodniowe podsumowania e-mail",
     "notifPrefsCategorySystemName": "System",
     "notifPrefsCategorySystemDescription": "Ważne alerty i ostrzeżenia systemowe",
-    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji (24h)",
-    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie 24 godziny przed zaplanowaną lekcją",
+    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji",
+    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie dzień przed zaplanowaną lekcją",
     "notifPrefsTypeLessonRecapLabel": "Podsumowania lekcji",
     "notifPrefsTypeLessonRecapDescription": "Otrzymuj podsumowanie po każdej zakończonej lekcji",
     "notifPrefsTypeLessonCancelledLabel": "Odwołania lekcji",
