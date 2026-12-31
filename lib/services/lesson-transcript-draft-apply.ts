@@ -26,7 +26,7 @@ type Outcome =
   | { outcome: 'not_found' | 'not_ready' }
   | { outcome: 'applied'; new_songs: number; assignment_id: string | null; student_id: string };
 
-/** Fixed texts: the card translates them (lesson-draft-error.helpers.ts). */
+/** Fixed texts: the card translates them (lesson-summary-error.helpers.ts). */
 const MESSAGES = {
   not_found: 'Lesson not found',
   not_ready: 'No draft ready to apply (missing or already applied)',

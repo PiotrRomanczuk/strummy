@@ -22,7 +22,7 @@ import {
   DRAFT_FIELD,
   DRAFT_SECTION_LABEL,
 } from './transcript-draft.styles';
-import { draftErrorKey } from './lesson-draft-error.helpers';
+import { draftErrorKey } from './lesson-summary-error.helpers';
 import { useTranscriptDraftSelection } from './useTranscriptDraftSelection';
 
 type Props = { lessonId: string; draft: ResolvedLessonDraft; today: string };

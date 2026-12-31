@@ -1,9 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  buildSummaryUserMessage,
   polishDate,
-  POST_LESSON_SUMMARY_PROMPT,
   POST_LESSON_SUMMARY_PROMPT_VERSION,
   type SummaryPromptInput,
 } from '@/lib/ai/agents/post-lesson-summary-prompt';
@@ -20,6 +18,7 @@ import {
   loadSummaryLesson,
   type SummaryLesson,
 } from '@/lib/services/lesson-summary-input';
+import { askSummaryModel } from '@/lib/services/lesson-summary-model';
 import { buildTemplateSummary } from '@/lib/services/lesson-summary-template';
 import { cancelPendingQueueEntries, sendNotification } from '@/lib/services/notification-service';
 
@@ -82,27 +81,6 @@ async function offerTemplateSummary(
   return { ok: true, summary: await saveTemplateSummary(supabase, lessonId, input) };
 }
 
-type ModelAnswer = { summary: string; error: string | null };
-
-async function askModel(model: string, input: SummaryPromptInput): Promise<ModelAnswer> {
-  try {
-    const { generateTextOutput } = await import('@/lib/ai/providers/text-output');
-    const result = await generateTextOutput({
-      model,
-      systemPrompt: POST_LESSON_SUMMARY_PROMPT,
-      userMessage: buildSummaryUserMessage(input),
-      reasoningEffort: 'low',
-    });
-    const summary = result.text.trim();
-    return {
-      summary,
-      error: summary ? null : `Empty answer (${result.finishReason ?? 'unknown'})`,
-    };
-  } catch (e) {
-    return { summary: '', error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
 export async function generateLessonSummary(
   supabase: SupabaseClient,
   lessonId: string,
@@ -117,7 +95,7 @@ export async function generateLessonSummary(
   if (!hasMaterial(input)) return EMPTY;
 
   const model = summaryModel();
-  const { summary, error } = await askModel(model, input);
+  const { summary, error } = await askSummaryModel(model, input);
 
   await supabase.from('ai_generations').insert({
     profile_id: actorProfileId,
