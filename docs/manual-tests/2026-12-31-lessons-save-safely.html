@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>2026-12-31 Lessons save safely</title></head><body>
+<p>2026-12-31</p>
+<h1>Saving a lesson: songs and Google Calendar</h1>
+<h2>What works now</h2>
+<ul>
+<li>Editing a lesson: if the new songs cannot be saved, the old ones stay and the form says so. Saving again is safe.</li>
+<li>Creating a lesson: if its songs cannot be saved, the lesson is created once and a warning is shown (API: 201 with <code>warnings</code>).</li>
+<li>Cancelling a lesson (form, API or "did not take place") removes its Google event; restoring it creates a new one.</li>
+<li>If Google Calendar cannot be updated on create or edit, the lesson is saved and a warning is shown.</li>
+</ul>
+<h2>Manual steps (dev database, a test teacher account with Google connected)</h2>
+<ol>
+<li>Create a lesson for tomorrow with one song. Expected: lesson page, song listed, event in the calendar.</li>
+<li>Edit it, set the status to Cancelled, save. Expected: the event disappears from the calendar.</li>
+<li>Edit it, set the status back to Scheduled, save. Expected: a new event at the lesson time.</li>
+<li>Revoke the app's access in the Google account, then edit the title and save. Expected: the lesson is saved and the warning "Google Calendar was not updated" appears.</li>
+</ol>
+<h2>What was run</h2>
+<p>Automated only: unit tests and database suites with Google replaced by a fake. No browser run and no real Google account, so there are no screenshots. Steps 1 to 4 are still to be done by hand.</p>
+</body></html>
