@@ -11,7 +11,7 @@ import { lessonTextareaClass } from './lesson-detail.styles';
 const isFailure = (result: unknown): boolean =>
   typeof result === 'object' && result !== null && 'error' in result;
 
-/** Note of one song at this lesson: a textarea saved on blur (staff) or plain text (student). */
+/** Note of one song at this lesson: an autosaved textarea (staff) or plain text (student). */
 export const MobileSongNote = ({
   lessonId,
   songId,

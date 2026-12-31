@@ -357,7 +357,7 @@
     "quickAssignFailed": "Nie udało się zadać {count, plural, one {# utworu} other {# utworów}}.",
     "notesSavedAt": "✓ Zapisano {time}",
     "notesSaving": "Zapisywanie…",
-    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "notesAutosaveHint": "Zapisuje się w trakcie pisania i po wyjściu z pola.",
     "songKey": "tonacja {key}",
     "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",

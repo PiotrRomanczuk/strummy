@@ -357,7 +357,7 @@
     "quickAssignFailed": "Could not assign {count, plural, one {# song} other {# songs}}.",
     "notesSavedAt": "✓ Saved {time}",
     "notesSaving": "Saving…",
-    "notesAutosaveHint": "Saves when you leave the field.",
+    "notesAutosaveHint": "Saves as you type and when you leave the field.",
     "songKey": "key {key}",
     "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",

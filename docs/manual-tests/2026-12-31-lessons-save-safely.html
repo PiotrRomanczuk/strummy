@@ -11,6 +11,8 @@
 <li>Applying a transcript draft writes the lesson, songs, homework and skills together. If one part cannot be saved, nothing changes and the draft can be applied again.</li>
 <li>A draft without a note for a song or a skill keeps the note already stored there.</li>
 <li>The lesson summary is mailed once when "Send" is asked for twice at the same time or again within a minute with the same text. A corrected text can be sent at once.</li>
+<li>A failed read of lessons, of the student's repertoire or of recent lessons shows the error state with a retry, not an empty list.</li>
+<li>Lesson notes and song notes save 1.5 s after typing stops, when the field is left and when it is removed from the page; closing the tab asks first while something is not saved. A failed save is not repeated by itself.</li>
 </ul>
 <h2>Manual steps (dev database, a test teacher account with Google connected)</h2>
 <ol>
@@ -21,7 +23,10 @@
 <li>Give a skill a note, then apply a transcript draft that changes the skill's status without a note. Expected: new status, same note.</li>
 <li>Open one lesson in two tabs and press "Send" for the summary in both within a few seconds. Expected: one e-mail; the second tab says the summary was just sent.</li>
 <li>Change the summary text and send again. Expected: a second e-mail with the new text.</li>
+<li>Type in the lesson notes and stay in the field. Expected: "Saved" with the time about 1.5 s later.</li>
+<li>Go offline, type, wait, then close the tab. Expected: "Could not save notes" and the browser asks before closing. Back online, leave the field: saved.</li>
+<li>Repeat steps 8 and 9 on a song note, on a 375 px wide screen too.</li>
 </ol>
 <h2>What was run</h2>
-<p>Automated only: unit tests and database suites with Google, the mail server and the AI model replaced by fakes. No browser run and no real Google account, so there are no screenshots. Steps 1 to 7 are still to be done by hand.</p>
+<p>Automated only: unit tests and database suites with Google, the mail server and the AI model replaced by fakes. No browser run and no real Google account, so there are no screenshots. All manual steps are still to be done by hand.</p>
 </body></html>
