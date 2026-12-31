@@ -3610,8 +3610,8 @@
       "demoNote": "Pełna pracownia z czwórką uczniów, semestrem notatek z lekcji i aktywnymi zadaniami. Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
     },
     "form": {
-      "heading": "Przydałoby się to w Twojej pracowni?",
-      "lede": "Zostaw kontakt, a odezwę się osobiście. Dwa pola są obowiązkowe, reszta pomaga mi zrozumieć, dla kogo to buduję.",
+      "heading": "Umów 20 minut",
+      "lede": "Zostaw kontakt i napisz, kiedy Ci pasuje. Potwierdzę termin i wyślę link do rozmowy wideo.",
       "name": "Imię i nazwisko",
       "namePlaceholder": "Anna Kowalska",
       "email": "E-mail",
@@ -3619,14 +3619,9 @@
       "phone": "Telefon",
       "optional": "opcjonalnie",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Gdzie uczysz?",
-        "placeholder": "Wybierz jedno",
-        "private": "Prywatnie, własni uczniowie",
-        "school": "W szkole muzycznej",
-        "online": "Tylko online",
-        "mixed": "Po trochu"
-      },
+      "time": "Kiedy Ci pasuje?",
+      "timePlaceholder": "np. wtorek po 18 albo sobota rano",
+      "more": "Opowiedz więcej",
       "students": {
         "label": "Ilu masz uczniów?",
         "placeholder": "Wybierz jedno",
@@ -3639,16 +3634,15 @@
         "label": "Co zjada Ci teraz najwięcej czasu?",
         "placeholder": "Dopytywanie kto co ćwiczył, przepisywanie tego samego zadania, szukanie notatek sprzed miesiąca…"
       },
-      "consent": "Możesz do mnie pisać w sprawie Strummy",
       "retry": "Wyślij ponownie",
       "honeypot": "Strona WWW",
-      "submit": "Wyślij",
+      "submit": "Umów pokaz",
       "submitting": "Wysyłam…",
-      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz <beta>notę o becie</beta>."
+      "privacy": "Użyję tych danych tylko po to, żeby się z Tobą umówić. Żadnej listy mailingowej. Zobacz <beta>notę o becie</beta>."
     },
     "success": {
-      "heading": "Dziękuję — wiadomość dotarła",
-      "body": "Czytam każde takie zgłoszenie osobiście i odpiszę na podany adres. W międzyczasie demo pracowni zostaje otwarte.",
+      "heading": "Dziękuję.",
+      "body": "Odezwę się, żeby potwierdzić termin.",
       "backToDemo": "Wróć do demo"
     },
     "banner": {
@@ -3662,6 +3656,7 @@
       "emailInvalid": "Podaj poprawny adres e-mail",
       "emailTooLong": "Ten adres e-mail jest za długi",
       "phoneTooLong": "Ten numer telefonu jest za długi",
+      "timeTooLong": "Zmieść się proszę w 200 znakach",
       "painTooLong": "Zmieść się proszę w 1000 znaków",
       "sourceTooLong": "Nieprawidłowe źródło",
       "generic": "Sprawdź proszę formularz i spróbuj ponownie"

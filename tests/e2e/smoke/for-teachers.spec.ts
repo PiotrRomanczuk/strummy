@@ -55,6 +55,8 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
 
     await page.getByTestId('lead-name').fill('Anna Kowalska');
     await page.getByTestId('lead-email').fill(uniqueEmail());
+    await page.getByTestId('lead-time').fill('Tuesday after 6 pm');
+    await page.getByTestId('lead-more').click();
     await page.getByTestId('lead-pain').fill('E2E run — safe to delete.');
     await page.getByTestId('lead-submit').click();
 

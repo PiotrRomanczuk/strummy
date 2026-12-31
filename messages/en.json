@@ -3610,8 +3610,8 @@
       "demoNote": "A full studio with four students, a term of lesson notes and live assignments. Nothing you do in there touches anyone's real data."
     },
     "form": {
-      "heading": "Would this help in your studio?",
-      "lede": "Leave your details and I will get back to you personally. Two fields are required, the rest just help me understand who I am building for.",
+      "heading": "Book 20 minutes",
+      "lede": "Leave your contact details and write when it suits you. I will confirm the time and send a video call link.",
       "name": "Name",
       "namePlaceholder": "Anna Kowalska",
       "email": "Email",
@@ -3619,14 +3619,9 @@
       "phone": "Phone",
       "optional": "optional",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Where do you teach?",
-        "placeholder": "Choose one",
-        "private": "Privately, my own students",
-        "school": "At a music school",
-        "online": "Online only",
-        "mixed": "A mix"
-      },
+      "time": "When suits you?",
+      "timePlaceholder": "e.g. Tue after 6 pm or Sat morning",
+      "more": "Tell me more",
       "students": {
         "label": "How many students?",
         "placeholder": "Choose one",
@@ -3639,16 +3634,15 @@
         "label": "What eats the most time right now?",
         "placeholder": "Chasing who practised what, rewriting the same assignment, finding last month's notes…"
       },
-      "consent": "You can email me about Strummy",
       "retry": "Send again",
       "honeypot": "Website",
-      "submit": "Send",
+      "submit": "Book a showing",
       "submitting": "Sending…",
-      "privacy": "Only used to reply to you. No list, no sharing — see <beta>the beta notice</beta>."
+      "privacy": "I will only use these details to arrange a time with you. No mailing list. See <beta>the beta notice</beta>."
     },
     "success": {
-      "heading": "Thank you — it arrived",
-      "body": "I read every one of these myself and will reply to the address you gave. In the meantime the demo studio stays open.",
+      "heading": "Thank you.",
+      "body": "I will get in touch to confirm the time.",
       "backToDemo": "Back to the demo"
     },
     "banner": {
@@ -3662,6 +3656,7 @@
       "emailInvalid": "Please enter a valid email address",
       "emailTooLong": "That email address is too long",
       "phoneTooLong": "That phone number is too long",
+      "timeTooLong": "Please keep this within 200 characters",
       "painTooLong": "Please keep this under 1000 characters",
       "sourceTooLong": "Invalid source",
       "generic": "Please check the form and try again"
