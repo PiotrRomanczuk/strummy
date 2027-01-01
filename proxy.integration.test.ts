@@ -5,8 +5,8 @@
  * and in which language. The proxy, the Supabase client and Next's request and
  * response are real; only the network behind the client is scripted, because an
  * auth server that is down or a profile that cannot be read are not states a
- * real stack can be put in on demand. Real sessions: proxy.rls.test.ts.
- * The /dashboard/admin gate is not covered here.
+ * real stack can be put in on demand. Real sessions and the
+ * /dashboard/admin gate: proxy.admin-gate.rls.test.ts.
  */
 jest.mock('next/server', () => jest.requireActual('next/server'));
 // jest.config.integration.ts swaps the client for a stub; this suite needs the real one.
