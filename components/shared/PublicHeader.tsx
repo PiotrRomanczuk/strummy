@@ -47,6 +47,7 @@ export const PublicHeader = ({
 }: PublicHeaderProps) => {
   const t = useTranslations('PublicHeader');
   const button = `${BUTTON} ${BUTTON_TONES[tone]}`;
+  const isCrowded = !isSignedIn && showSignIn && showDemo;
 
   return (
     <header
@@ -61,7 +62,8 @@ export const PublicHeader = ({
         <span className="flex size-6 items-center justify-center rounded-[7px] bg-[var(--gold)]">
           <PickMark size={18} stroke="var(--on-accent)" />
         </span>
-        Strummy
+        {/* With two ways in there is no room for the name on a narrow phone. */}
+        <span className={isCrowded ? 'max-[399px]:sr-only' : undefined}>Strummy</span>
       </Link>
 
       <nav className="ml-auto flex items-center gap-1.5 md:gap-4">
