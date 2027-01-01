@@ -8509,8 +8509,8 @@ export type Database = {
         | "payment_received"
         | "credits_low"
         | "package_expiring"
-        | "possible_duplicate_student"
         | "song_request_submitted"
+        | "possible_duplicate_student"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -8819,8 +8819,8 @@ export const Constants = {
         "payment_received",
         "credits_low",
         "package_expiring",
-        "possible_duplicate_student",
         "song_request_submitted",
+        "possible_duplicate_student",
       ],
       song_progress_status: [
         "to_learn",

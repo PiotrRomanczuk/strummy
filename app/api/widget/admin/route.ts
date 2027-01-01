@@ -19,10 +19,10 @@ export async function GET(request: NextRequest) {
   return withApiAuth(request, { allowApiKey: true, requiredRole: 'admin' }, readWidget);
 }
 
-async function readWidget(authed: ApiAuthed) {
+async function readWidget(authed: ApiAuthed, request: Request) {
   try {
     // An admin is not owner-scoped: a key request reads with the service client.
-    const { supabase } = await apiReadClient(authed);
+    const { supabase } = await apiReadClient(authed, request);
     const [profile, stats, upcomingLessons, topTeachers] = await Promise.all([
       supabase.from('profiles').select('full_name').eq('id', authed.profileId).single(),
       getWidgetAdminStats(supabase),

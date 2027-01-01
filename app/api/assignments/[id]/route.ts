@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { profileId, roles } = authed;
     try {
       const { id } = await params;
-      const { supabase } = await apiReadClient(authed);
+      const { supabase } = await apiReadClient(authed, request);
       const result = await getAssignmentHandler(supabase, id, profileId, roles);
 
       return NextResponse.json(result.data ? result.data : { error: result.error }, {
@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
 
       const { id } = await params;
-      const { supabase } = await apiReadClient(authed);
+      const { supabase } = await apiReadClient(authed, request);
       const body = await request.json();
       const input = AssignmentUpdateSchema.parse({ ...body, id });
 
@@ -86,7 +86,7 @@ export async function DELETE(
       }
 
       const { id } = await params;
-      const { supabase } = await apiReadClient(authed);
+      const { supabase } = await apiReadClient(authed, request);
       const result = await deleteAssignmentHandler(supabase, id, profileId, roles);
 
       return NextResponse.json(result.data ? result.data : { error: result.error }, {

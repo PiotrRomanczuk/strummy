@@ -5,19 +5,17 @@ import {
   dbErrorResponse,
   validationErrorResponse,
 } from '@/lib/api/error-response';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { withApiAuth, type ApiAuthedHandler } from '@/lib/auth/withApiAuth';
 import { createLogger } from '@/lib/logger';
 import { summariseLessonAnalytics } from '@/lib/services/lesson-analytics';
 import { fetchAnalyticsLessons } from '@/lib/services/lesson-analytics-query';
-import { createTypedClient } from '@/lib/supabase/typed-server';
 import { LessonAnalyticsQuerySchema } from '@/schemas/LessonAnalyticsSchema';
 
 const log = createLogger('LessonAnalytics');
 
-const answer = async (
-  request: NextRequest,
-  { profileId, roles }: Parameters<ApiAuthedHandler>[0]
-) => {
+const answer = async (request: NextRequest, authed: Parameters<ApiAuthedHandler>[0]) => {
+  const { profileId, roles } = authed;
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const parsed = LessonAnalyticsQuerySchema.safeParse(params);
   if (!parsed.success) return validationErrorResponse(parsed.error);
@@ -30,7 +28,8 @@ const answer = async (
     else return apiErrorResponse('Forbidden', 403);
   }
 
-  const { rows, error } = await fetchAnalyticsLessons(await createTypedClient(), scope);
+  const { supabase } = await apiReadClient(authed, request);
+  const { rows, error } = await fetchAnalyticsLessons(supabase, scope);
   if (error) return dbErrorResponse(error, 'Lesson analytics query failed');
 
   return NextResponse.json({

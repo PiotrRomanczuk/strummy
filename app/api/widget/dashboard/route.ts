@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       // The widget is called with an API key (no session); every query below
       // is limited to profileId explicitly, so the service client is safe and
       // is what makes the widget see anything at all (#3735).
-      const { supabase } = await apiReadClient(authed);
+      const { supabase } = await apiReadClient(authed, request);
 
       // Roles are already resolved (RLS-safe) by withApiAuth via
       // loadAuthedProfile — no need to re-query profiles for them. We still

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       const parsed = parseId(id, 'Lesson');
       if (!parsed.ok) return parsed.response;
       // API key: service client limited to the caller's own lessons (#3735).
-      const { supabase, ownerScope } = await apiReadClient(authed);
+      const { supabase, ownerScope } = await apiReadClient(authed, request);
 
       let query = supabase
         .from('lessons')
