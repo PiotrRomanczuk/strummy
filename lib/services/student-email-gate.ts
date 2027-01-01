@@ -1,4 +1,8 @@
-import { LESSON_CHANGE_TYPES } from '@/lib/notifications/lesson-change';
+/** A lesson cancelled or moved. The lessons triggers write the in-app notice: the pipeline only mails these. */
+export const LESSON_CHANGE_TYPES: ReadonlySet<string> = new Set([
+  'lesson_cancelled',
+  'lesson_rescheduled',
+]);
 
 /** Mail to whoever pays for the lessons: family mail also when the payer is a parent, who is no student. */
 const PAYER_TYPES: ReadonlySet<string> = new Set(['payment_requested', 'payment_reminder']);

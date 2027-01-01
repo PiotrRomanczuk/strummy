@@ -3,11 +3,11 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { createLogger } from '@/lib/logger';
-import { isStudentEmailEnabled } from '@/lib/services/student-email-gate';
+import { isStudentEmailEnabled, LESSON_CHANGE_TYPES } from '@/lib/services/student-email-gate';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Database } from '@/types/database.types';
 
-import { isSameTime, lessonChange, LESSON_CHANGE_TYPES, type LessonState } from './lesson-change';
+import { isSameTime, lessonChange, type LessonState } from './lesson-change';
 import { queueNotification } from './queue-notification';
 
 const log = createLogger('lesson-change-mail');

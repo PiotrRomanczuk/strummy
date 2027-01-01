@@ -38,8 +38,11 @@ import type {
   NotificationResult,
 } from '@/types/notifications';
 import type { Json } from '@/types/database.types';
-import { LESSON_CHANGE_TYPES } from '@/lib/notifications/lesson-change';
-import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
+import {
+  isStudentEmailEnabled,
+  isStudentSideMail,
+  LESSON_CHANGE_TYPES,
+} from './student-email-gate';
 import {
   combineWithParentCopy,
   guardianInAppContent,

@@ -14,12 +14,6 @@ export type LessonChange =
   | { type: 'lesson_cancelled'; templateData: { lessonAt: string } }
   | { type: 'lesson_rescheduled'; templateData: { oldAt: string; newAt: string } };
 
-/** Types whose in-app notice the lessons triggers write: the pipeline only mails them. */
-export const LESSON_CHANGE_TYPES: ReadonlySet<string> = new Set([
-  'lesson_cancelled',
-  'lesson_rescheduled',
-]);
-
 export const isSameTime = (a: string, b: string): boolean => Date.parse(a) === Date.parse(b);
 
 const isAhead = (at: string, now: number): boolean => Date.parse(at) > now;

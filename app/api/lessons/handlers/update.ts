@@ -3,8 +3,7 @@ import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
-import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { queueLessonChangeMail } from '@/lib/notifications/lesson-change-mail';
+import { followLessonUpdate } from '@/lib/notifications/lesson-follow-up';
 import { lessonBefore } from '../lesson-status';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
@@ -89,7 +88,6 @@ export async function updateLessonHandler(
         .single();
       if (result.error) return updateFailure(result.error);
       data = result.data;
-      await queueLessonChangeMail(data, before);
     } else {
       const result = await supabase.from('lessons').select().eq('id', id).single();
       if (result.error) return updateFailure(result.error);
@@ -108,8 +106,8 @@ export async function updateLessonHandler(
         scheduled_at: updateData.scheduled_at as string | undefined,
         notes: updateData.notes as string | null | undefined,
       };
-      const previousStatus = updateData.status ? before?.status : undefined;
-      const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
+      const isStatusSet = Boolean(updateData.status);
+      const calendar = await followLessonUpdate(supabase, data, updates, before, isStatusSet);
       if (calendar.failed) warnings.push('calendar_not_updated');
     }
 

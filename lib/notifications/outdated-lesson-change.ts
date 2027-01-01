@@ -1,8 +1,9 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { LESSON_CHANGE_TYPES } from '@/lib/services/student-email-gate';
 import type { Database } from '@/types/database.types';
 
-import { isSameTime, LESSON_CHANGE_TYPES } from './lesson-change';
+import { isSameTime } from './lesson-change';
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 

@@ -2,9 +2,10 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
 import { createLogger } from '@/lib/logger';
 import type { Database } from '@/types/database.types';
+
+import { getTeacherStudentIds } from './teacher-student-check';
 
 const log = createLogger('possible-duplicate-student');
 

@@ -14,7 +14,7 @@ import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
-import { findPossibleDuplicate } from '@/lib/services/possible-duplicate-student';
+import { findPossibleDuplicate } from '@/lib/access/possible-duplicate-student';
 import { BILLING_KEYS } from '@/lib/services/teacher-student-edit';
 import { Constants, type Database } from '@/types/database.types';
 import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';

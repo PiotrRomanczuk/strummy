@@ -4,6 +4,7 @@
  * answer of POST /api/users. On the real database; no mail is involved.
  */
 import { POST } from '@/app/api/users/route';
+import { findPossibleDuplicate } from '@/lib/access/possible-duplicate-student';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   actAs,
@@ -14,7 +15,6 @@ import {
 } from '@/lib/testing/rls';
 
 import { processCalcomBookingPayload, type CalcomBookingPayload } from './calcom';
-import { findPossibleDuplicate } from './possible-duplicate-student';
 
 const TAG = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const NAME = `Żaneta Duplikat ${TAG}`;

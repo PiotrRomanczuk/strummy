@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { findPossibleDuplicate } from '@/lib/access/possible-duplicate-student';
 import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { createLogger } from '@/lib/logger';
 import type { createAdminClient } from '@/lib/supabase/admin';
@@ -7,7 +8,6 @@ import type { createAdminClient } from '@/lib/supabase/admin';
 import { createInAppNotification } from './in-app-notification-service';
 import { generateInAppContent, getPriorityForType } from './notification-in-app-content';
 import { acceptsNotification } from './notification-service';
-import { findPossibleDuplicate } from './possible-duplicate-student';
 
 const log = createLogger('calcom');
 const TYPE = 'possible_duplicate_student';

@@ -86,6 +86,14 @@ describe('getNotificationSubject (locale)', () => {
     ).toBe('Zadanie wkrótce mija termin: Skale durowe');
   });
 
+  it.each([
+    ['lesson_cancelled', 'Lekcja odwołana', 'Lesson Cancelled'],
+    ['lesson_rescheduled', 'Zmiana terminu lekcji', 'Lesson Rescheduled'],
+  ] as const)('writes the subject of %s in both languages', (type, pl, en) => {
+    expect(getNotificationSubject(type, {}, 'pl')).toBe(pl);
+    expect(getNotificationSubject(type, {}, 'en')).toBe(en);
+  });
+
   it('falls back to English for notification types not yet ported to Polish', () => {
     expect(getNotificationSubject('calendar_conflict_alert', {}, 'pl')).toBe(
       'Calendar Conflict Detected'

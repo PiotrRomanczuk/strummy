@@ -1,8 +1,4 @@
-import { getNotificationSubject } from '@/lib/services/notification-helpers';
-
 import { renderLessonChange } from './lesson-change';
-
-jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 
 // A summer and a winter day: both are written in Warsaw time.
 const SUMMER = '2035-07-11T14:05:00+00:00';
@@ -38,10 +34,4 @@ describe('a moved lesson', () => {
     );
     expect(html).not.toMatch(/>Teacher<|null/);
   });
-});
-
-it('has a subject in both languages', () => {
-  expect(getNotificationSubject('lesson_cancelled', {}, 'pl')).toBe('Lekcja odwołana');
-  expect(getNotificationSubject('lesson_rescheduled', {}, 'pl')).toBe('Zmiana terminu lekcji');
-  expect(getNotificationSubject('lesson_cancelled', {}, 'en')).toBe('Lesson Cancelled');
 });
