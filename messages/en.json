@@ -4337,7 +4337,7 @@
     "errorInvalidCredentials": "Invalid email or password. If you haven't set a password yet, please use \"Forgot password?\" to create one.",
     "errorEmailNotConfirmed": "Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.",
     "errorRateLimited": "Too many attempts. Please try again in {minutes, plural, one {# minute} other {# minutes}}.",
-    "errorLocked": "Account temporarily locked due to too many failed attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "errorLocked": "Account temporarily locked due to too many failed attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or use “Forgot password?”: the link we send signs you in right away.",
     "errorTryAgain": "Something went wrong. Try again in a moment.",
     "errorUnexpected": "An unexpected error occurred",
     "forgotEyebrow": "Reset password",
