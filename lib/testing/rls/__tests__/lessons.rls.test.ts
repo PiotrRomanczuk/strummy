@@ -5,7 +5,14 @@
  * Supabase via the two-teacher harness (auth → JWT → RLS path).
  */
 
-import { createRlsUser, describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import {
+  createRlsUser,
+  describeIfRls,
+  seedRow,
+  seedTwoTeachers,
+  updateRow,
+  type TwoTeacherFixture,
+} from '../index';
 import {
   getLessonsHandler,
   updateLessonHandler,
@@ -66,22 +73,6 @@ describeIfRls('lessons RLS — teacher isolation + student own-only', () => {
     expect(data).toBeNull();
   });
 
-  it('soft-deleted lessons are hidden from their teacher', async () => {
-    await fx.service
-      .from('lessons')
-      .update({ deleted_at: new Date().toISOString() })
-      .eq('id', fx.lessonA.id);
-    const { data } = await fx.teacherA.client
-      .from('lessons')
-      .select('id')
-      .eq('id', fx.lessonA.id)
-      .is('deleted_at', null)
-      .maybeSingle();
-    expect(data).toBeNull();
-    // restore so other assertions/order independence holds
-    await fx.service.from('lessons').update({ deleted_at: null }).eq('id', fx.lessonA.id);
-  });
-
   /**
    * Regression tests for a confirmed IDOR: /api/lessons GET used the admin
    * (service-role) client with no app-side filter, so any authenticated user
@@ -104,6 +95,32 @@ describeIfRls('lessons RLS — teacher isolation + student own-only', () => {
       const ids = (result.lessons as { id: string }[]).map((l) => l.id);
       expect(ids).toContain(fx.lessonA.id);
       expect(ids).not.toContain(fx.lessonB.id);
+    });
+
+    // The read policy shows a deleted lesson to its teacher; the list is what hides it.
+    it('a deleted lesson leaves the list of its teacher and its student', async () => {
+      const id = await seedRow(fx.service, 'lessons', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: 'RLS deleted lesson',
+        scheduled_at: '2030-04-01T10:00:00Z',
+      });
+      const listed = async () => {
+        const answers = [
+          await getLessonsHandler(fx.teacherA.client, fx.teacherA, teacherProfile, {}),
+          await getLessonsHandler(fx.studentA1.client, fx.studentA1, studentProfile, {}),
+        ];
+        return answers.map(({ status, lessons }) => ({
+          status,
+          isListed: (lessons as { id: string }[]).some((lesson) => lesson.id === id),
+        }));
+      };
+
+      const shown = { status: 200, isListed: true };
+      expect(await listed()).toEqual([shown, shown]);
+      await updateRow(fx.service, 'lessons', id, { deleted_at: new Date().toISOString() });
+      const hidden = { status: 200, isListed: false };
+      expect(await listed()).toEqual([hidden, hidden]);
     });
   });
 
