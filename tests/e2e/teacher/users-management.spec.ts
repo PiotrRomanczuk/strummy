@@ -83,28 +83,46 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
   });
 
   test('A6.1 teacher filters by status tab, not by role', async ({ page }) => {
-    await page.goto(`/dashboard/users?search=${encodeURIComponent(studentEmail())}`);
-    await page.waitForLoadState('networkidle');
+    // Two of its own, each with an explicit status: a new profile is "archived" by
+    // default, so on a fresh stack the shared student is on both tabs.
+    const db = adminClient();
+    const run = Date.now();
+    const ids: string[] = [];
+    try {
+      for (const status of ['active', 'archived']) {
+        const { studentId } = await seedOwnStudent(`Flow Status ${status} ${run}`);
+        ids.push(studentId);
+        const { error } = await db
+          .from('profiles')
+          .update({ student_status: status })
+          .eq('id', studentId);
+        expect(error).toBeNull();
+      }
+      await page.goto(`/dashboard/users?search=${run}`);
+      await page.waitForLoadState('networkidle');
 
-    // A teacher's list holds only their students, so the role filter is admin-only.
-    await expect(page.locator('input[name="search"]')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('select[name="role"]')).toHaveCount(0);
+      // A teacher's list holds only their students, so the role filter is admin-only.
+      await expect(page.locator('input[name="search"]')).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('select[name="role"]')).toHaveCount(0);
 
-    const activeTab = page.getByRole('button', { name: /^(Aktywni|Active)\b/ });
-    const archivedTab = page.getByRole('button', { name: /^(Zarchiwizowani|Archived)\b/ });
-    await expect(activeTab).toHaveAttribute('aria-pressed', 'true');
-    // Deactivating people is admin-only, so a teacher has no "inactive" tab.
-    await expect(page.getByRole('button', { name: /^(Nieaktywni|Inactive)\b/ })).toHaveCount(0);
+      const activeTab = page.getByRole('button', { name: /^(Aktywni|Active)\b/ });
+      const archivedTab = page.getByRole('button', { name: /^(Zarchiwizowani|Archived)\b/ });
+      await expect(activeTab).toHaveAttribute('aria-pressed', 'true');
+      // Deactivating people is admin-only, so a teacher has no "inactive" tab.
+      await expect(page.getByRole('button', { name: /^(Nieaktywni|Inactive)\b/ })).toHaveCount(0);
 
-    const activeStudent = page
-      .locator(`a[href="/dashboard/users/${STUDENT_ID}"]`)
-      .filter({ visible: true });
-    await expect(activeStudent).toHaveCount(1, { timeout: 10_000 });
+      const row = (id: string) =>
+        page.locator(`a[href="/dashboard/users/${id}"]`).filter({ visible: true });
+      await expect(row(ids[0])).toHaveCount(1, { timeout: 10_000 });
 
-    await archivedTab.click();
-    await expect(page).toHaveURL(/studentStatus=archived/);
-    await expect(archivedTab).toHaveAttribute('aria-pressed', 'true');
-    await expect(activeStudent).toHaveCount(0);
+      await archivedTab.click();
+      await expect(page).toHaveURL(/studentStatus=archived/);
+      await expect(archivedTab).toHaveAttribute('aria-pressed', 'true');
+      await expect(row(ids[1])).toHaveCount(1, { timeout: 10_000 });
+      await expect(row(ids[0])).toHaveCount(0);
+    } finally {
+      for (const id of ids) await deleteOwnStudent(id);
+    }
   });
 
   test('A6.2 student detail page renders profile', async ({ page }) => {
