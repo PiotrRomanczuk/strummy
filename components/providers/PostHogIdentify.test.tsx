@@ -6,6 +6,7 @@ import { render } from '@testing-library/react';
 import posthog from 'posthog-js';
 
 import { PostHogIdentify } from './PostHogIdentify';
+import { PostHogPageView } from './PostHogPageView';
 import { PostHogProvider } from './PostHogProvider';
 
 jest.mock('posthog-js', () => {
@@ -16,6 +17,7 @@ jest.mock('posthog-js', () => {
     }),
     identify: jest.fn(),
     reset: jest.fn(),
+    capture: jest.fn(),
   };
   return { __esModule: true, default: client };
 });
@@ -24,11 +26,17 @@ jest.mock('posthog-js/react', () => ({
   usePostHog: () => jest.requireMock('posthog-js').default,
 }));
 
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const client = posthog as unknown as { __loaded: boolean };
 
 const renderAs = (userId: string | null) =>
   render(
     <PostHogProvider>
+      <PostHogPageView />
       <PostHogIdentify userId={userId} isAdmin={false} isTeacher isStudent={false} />
     </PostHogProvider>
   );
@@ -73,5 +81,6 @@ describe('PostHogIdentify', () => {
 
     expect(posthog.identify).not.toHaveBeenCalled();
     expect(posthog.reset).not.toHaveBeenCalled();
+    expect(posthog.capture).not.toHaveBeenCalled();
   });
 });
