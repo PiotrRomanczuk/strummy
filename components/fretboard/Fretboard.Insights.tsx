@@ -41,8 +41,9 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
       >
         {t('diatonic.heading', { key: fb.noteName(fb.key) })}
       </h2>
+      {/* Seven chords in one row need 340px, more than a phone's card has. */}
       {chords.length > 0 ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+        <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
           {chords.map((chord) => (
             <button
               key={chord.roman}

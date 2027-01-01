@@ -35,6 +35,13 @@ describe('chords of the key', () => {
     expect(screen.getByTestId('fb-mode-chord')).toHaveAttribute('data-active', 'true');
   });
 
+  it('lays the seven chords in rows on a phone, so the page does not grow wider', () => {
+    open('key=A&scale=major');
+    const row = screen.getByTestId('fb-diatonic-I').parentElement;
+    expect(row).toHaveClass('grid-cols-4', 'sm:grid-cols-7');
+    expect(row?.style.gridTemplateColumns).toBe('');
+  });
+
   it('says why there are none for a pentatonic scale and for a chord', () => {
     open('key=A&scale=pentatonic_minor');
     expect(screen.getByTestId('fb-diatonic')).toHaveTextContent('no seven-degree harmonisation');

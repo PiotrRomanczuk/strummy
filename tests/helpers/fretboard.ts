@@ -71,13 +71,6 @@ export async function inFretboardSettings(page: Page, act: () => Promise<void>):
 }
 
 /**
- * On a 320px screen the seven chords of a key push the page wider than the
- * screen, and touches then miss their target: a spec that picks a seven-note
- * scale cannot pass there until that is fixed.
- */
-export const CHORDS_OVERFLOW = 'The chords of a key do not fit a 320px screen (OpenProject #4208)';
-
-/**
  * Open the free public tool at `/fretboard` — the same board, no account.
  * Never call `loginAs` before this: the point of the page is that a stranger
  * can use it, and a signed-in session hides the very links under test.

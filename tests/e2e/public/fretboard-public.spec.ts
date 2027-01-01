@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures';
 import {
   cell,
-  CHORDS_OVERFLOW,
   inFretboardSettings,
   noteChips,
   openPublicFretboard,
@@ -47,7 +46,6 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('is the whole tool, not a teaser: nothing is gated', async ({ page }) => {
-    test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
     // The full board.
     await expect(page.locator('[data-testid^="fb-cell-"]')).toHaveCount(TOTAL_CELLS);
     await expect(cell(page, HIGH_E, 5)).toHaveAttribute('data-marker', 'root');
