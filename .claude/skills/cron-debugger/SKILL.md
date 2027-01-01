@@ -9,7 +9,7 @@ description: Inspect and troubleshoot cron job execution in Strummy. Use when a 
 
 Inspect, test, and troubleshoot the 12 cron jobs in Strummy. Supports four actions: list (overview), test (invoke locally), history (recent executions), and diagnose (root-cause analysis for failures).
 
-**Cron architecture**: Jobs run from Vercel cron (`vercel.json`); `process-notification-queue` is also drained every 10 minutes by a systemd user timer on `uwh` (`scripts/ops/notification-queue/`, once installed — see its README). There is no GitHub Actions cron workflow. A dispatcher (`/api/cron/dispatcher`) orchestrates daily jobs into a single Vercel cron invocation to work within the Hobby plan limit.
+**Cron architecture**: Jobs run from Vercel cron (`vercel.json`); a systemd user timer on `uwh` is meant to drain `process-notification-queue` every 10 minutes too (`scripts/ops/notification-queue/`); on 2027-01-01 it was not installed, so check `systemctl --user list-timers` first. There is no GitHub Actions cron workflow. A dispatcher (`/api/cron/dispatcher`) orchestrates daily jobs into a single Vercel cron invocation to work within the Hobby plan limit.
 
 ## Usage
 

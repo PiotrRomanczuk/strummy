@@ -106,8 +106,8 @@ admins (#870).
    hourly trigger (GitHub Actions `schedule:` was deliberately switched off). Which?
 2. ~~**E-mail delivery in tests.**~~ Decided 2026-10-12: non-production environments send through
    the dev stack's Mailpit (`SMTP_HOST=192.168.1.75`, port 55325) with `STUDENT_EMAILS_ENABLED=true`
-   and no `GMAIL_*`. The four mail steps guard on it and skip otherwise. **Still to do by the
-   owner: set it in `~/.strummy-e2e/.env.local` on `uwh` and in the Mac's `.env.local`.**
+   and no `GMAIL_*`. The four mail steps guard on it and skip otherwise. Set in both
+   `.env.local` files (`uwh`, the Mac) on 2027-01-01.
 3. **Parent portal** stays out of scope until there are users — confirm, or add a flow.
 4. ~~**Daily activity report / panel.**~~ Decided 2026-10-12: deferred until the first users. When
    it comes, it is an admin page `/dashboard/admin/activity` built from `auth_events`,
