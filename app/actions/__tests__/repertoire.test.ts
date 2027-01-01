@@ -317,7 +317,11 @@ describe('assignSongToStudentsAction', () => {
     const qb = createMockQueryBuilder(null);
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
-    const result = await assignSongToStudentsAction({ ...validInput, due_date: null, goal_text: '' });
+    const result = await assignSongToStudentsAction({
+      ...validInput,
+      due_date: null,
+      goal_text: '',
+    });
     expect(result).toEqual({ success: true, assignedCount: 0 });
     expect(qb.update).not.toHaveBeenCalled();
   });
