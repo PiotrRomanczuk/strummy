@@ -70,7 +70,7 @@ describe('Google Calendar OAuth (Journey 5)', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: {
             access_token: 'access-abc',
             refresh_token: 'refresh-xyz',
@@ -93,7 +93,7 @@ describe('Google Calendar OAuth (Journey 5)', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({ data: null, error: { message: 'Not found' } }),
+        maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
       };
       (createClient as jest.Mock).mockResolvedValue(mockSupabase);
       await expect(getGoogleClient('user-1')).rejects.toThrow('Google integration not found');
@@ -106,7 +106,7 @@ describe('Google Calendar OAuth (Journey 5)', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: { access_token: 'token', refresh_token: 'refresh', expires_at: 9999999999999 },
           error: null,
         }),
