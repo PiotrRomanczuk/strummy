@@ -95,7 +95,6 @@ def main():
         )
 
     out = {
-        "student": "Mateusz Fiuczek",
         "lessons": [{"date": d, "songs": s} for d, s in lessons.items()],
         "total_songs": sum(len(s) for s in lessons.values()),
         "total_lessons": len(lessons),

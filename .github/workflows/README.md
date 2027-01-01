@@ -91,9 +91,11 @@ Triggers: manual dispatch, push to `main`, PRs (jobs are gated — see below).
   `main`, so stacked PRs work) are allowed to be on dev already.
 - **test-data-report** (`Test-data hygiene report`, advisory, ungated):
   read-only sweep of `StudentProduction` for QA/test-account drift —
-  dev-flagged profiles (should be zero), plus-alias emails, duplicate lesson
-  bookings, duplicate `song_of_the_week` rows. Never deletes, never fails the
-  build; findings land in the job summary for a human to act on.
+  dev-flagged profiles (reported as critical), plus-alias emails, duplicate
+  lesson bookings, duplicate `song_of_the_week` rows. Counts only, because logs
+  and summaries of a public repository are public. Never deletes; a finding
+  does not fail the build, a database that does not answer does. The counts
+  land in the job summary for a human to act on.
 - **migrations-replay**: replays `supabase/migrations` into a throwaway
   database and diffs the result against dev — catches schema changes applied
   by hand and never filed as a migration. Ungated.

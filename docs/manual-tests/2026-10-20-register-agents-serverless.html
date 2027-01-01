@@ -15,7 +15,7 @@
 <li>Po wdrożeniu na <code>main</code> wziąć lekcję z transkryptem (karta „Transkrypcja” na stronie lekcji) i w panelu kliknąć „Szkic z nagrania”, albo z klucza API nauczyciela:
 <pre>curl -sS -X POST "https://strummy.online/api/lessons/&lt;lessonId&gt;/transcript-draft" \
   -H @~/.config/strummy/curl-auth-header -H "Content-Type: application/json" \
-  --data '{"aliases":["Quentin"]}' -w '\nHTTP %{http_code}\n'</pre></li>
+  --data '{"aliases":["&lt;alias ucznia&gt;"]}' -w '\nHTTP %{http_code}\n'</pre></li>
 <li>Oczekiwane: brak komunikatu <em>Agent not found</em>. Odpowiedź <code>200</code> ze szkicem, albo <code>502</code> z błędem modelu (saldo OpenRouter, model) — to osobny problem konfiguracji, nie rejestracji.</li>
 <li>Edge case: piosenki → „Wyodrębnij akordy” (agent <code>song-chord-extraction</code>) na produkcji działa tą samą ścieżką; sprawdzić, że nie zwraca <em>Agent not found</em>.</li>
 </ol>
