@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>2027-01-01 teacher cards, deletion reminder, status history, leads, homework steps</title></head>
+<body><h1>Teacher cards, deletion reminder, status history, leads and homework steps</h1><p><b>Date:</b> 2027-01-01</p>
+<h2>What works now</h2>
+<ul>
+<li>Lessons, homework, billing and theory read a teacher through the view <code>teacher_cards</code> (name, e-mail, colour).</li>
+<li>The admins get one mail a day while account deletion requests are due within 7 days or past their 30 days. Nothing is deleted automatically.</li>
+<li>An automatic change of a student's status and its history entry are stored together or not at all.</li>
+<li>A lead keeps the details it has when the same address writes again; blanks are filled in.</li>
+<li>A tick on a missing homework or step answers 404.</li>
+</ul>
+<h2>Manual steps (dev stack)</h2>
+<table border="1" cellpadding="6"><tr><th>Area</th><th>Steps</th><th>Expected</th></tr>
+<tr><td>Teacher name</td><td>Sign in as the student; open the home screen, a lesson, a homework, a theory course</td><td>The teacher's name is shown as before</td></tr>
+<tr><td>Teacher name, other roles</td><td>Open the lessons list as a teacher and as an admin; open a child as a parent</td><td>Names as before in all three</td></tr>
+<tr><td>Deletion reminder</td><td>Run the dispatcher on a stack where a request is older than 23 days, mail going to a test inbox; run it again</td><td>One mail with two counts and a link to the list of requests; the second run reports <code>already_sent</code></td></tr>
+<tr><td>Leads</td><td>Send the teacher sign-up form twice with one address and another name the second time</td><td>One lead with the first name; fields blank before are filled in</td></tr>
+</table>
+<h2>Automated checks</h2>
+<p>Jest suites beside the changed files and RLS suites on the dev stack: <code>teacher-cards</code>, <code>student-reads-own-teacher</code>, <code>deletion-request-reminder</code>, <code>student-activity-service</code>, <code>teacher-leads</code>, <code>checklist-tick</code>. No browser run was made for this report.</p>
+</body></html>
