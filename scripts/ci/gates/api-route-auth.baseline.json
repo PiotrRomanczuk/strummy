@@ -24,7 +24,6 @@
     "app/api/oauth2/callback/route.ts",
     "app/api/spotify/callback/route.ts",
     "app/api/students/health/route.ts",
-    "app/api/teachers/performance/route.ts",
     "app/api/users/[id]/route.ts"
   ]
 }
