@@ -44,6 +44,8 @@ describe('resolveScriptDb', () => {
 describe.each([
   'scripts/database/seeding/import-content-plan.ts',
   'scripts/drive/sync-drive-videos.ts',
+  'scripts/database/inspect-db.ts',
+  'scripts/database/seeding/seed-songs.ts',
 ])('%s', (file) => {
   const source = readFileSync(join(__dirname, '..', '..', file), 'utf8');
 
