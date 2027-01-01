@@ -113,7 +113,6 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
   'scripts/database/seeding/demo/seed-demo.ts':
     'seeds the demo cohort, which lives on production on purpose; refuses a local address instead',
   'scripts/database/seeding/seed-songs.ts': LOCAL_DEFAULT,
-  'scripts/database/seeding/test/seed-test-user.ts': SERVICE_ROLE,
   'scripts/database/utils/export-seed-data.ts':
     'reads tables to write seed files; not guarded yet; classified in the task tracker (3037)',
   'scripts/import/whatsapp/seed.py': SERVICE_ROLE,
@@ -144,6 +143,8 @@ export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
   'scripts/ci/deploy-check.sh': 'checks that the variable is set; connects to nothing',
   'scripts/database/script-db-target.test.ts':
     'feeds the resolver made-up values; connects to nothing',
+  'scripts/database/seeding/test/seed-test-user.test.ts':
+    'runs the script with made-up addresses and a stubbed client; connects to nothing',
   'scripts/setup/setup-env.sh': 'writes a .env.local template; connects to nothing',
   'scripts/test-stack/e2e-env.sh':
     "writes the test stack's env file; refuses one that still holds a production address",

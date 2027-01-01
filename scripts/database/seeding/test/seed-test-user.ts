@@ -4,6 +4,7 @@ dotenv.config();
 import fs from 'fs';
 import path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { assertNotProductionUrl } from '../../../../lib/testing/rls/env';
 
 // Load .env.local explicitly if present
 const envLocalPath = path.resolve(process.cwd(), '.env.local');
@@ -27,6 +28,8 @@ const E2E_TEST_EMAIL =
 const E2E_TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || 'E2Epassword123!';
 
 async function main() {
+	// No test accounts on production: checked before a service-role client exists.
+	assertNotProductionUrl(SUPABASE_URL, 'seed:test-user');
 	const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 	// Try to create user (if exists, we'll continue)
