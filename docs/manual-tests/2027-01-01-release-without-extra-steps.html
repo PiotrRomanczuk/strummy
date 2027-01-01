@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A release needs no extra step by hand</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f3f3f1;
+        border-radius: 4px;
+        padding: 0.1em 0.35em;
+      }
+      pre {
+        padding: 0.8rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+        padding: 0.45rem 0.6rem;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e6;
+        }
+        code,
+        pre {
+          background: #262626;
+        }
+        th,
+        td {
+          border-color: #3a3a3a;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>A release needs no extra step by hand</h1>
+    <p><strong>Date</strong>: 2027-01-01 · <strong>Scope</strong>: release tooling, no app code</p>
+
+    <h2>What was done</h2>
+    <ul>
+      <li>
+        <strong>The limit of 10 pending migrations no longer stops a release.</strong> A push to
+        <code>main</code> with more than 10 files used to ask the owner for approval and then refuse
+        to run, so it had to be started again by hand with a higher number. Files that came with the
+        push itself no longer count. A backlog that no push explains is still refused, now already
+        in the plan, before anybody is asked.
+      </li>
+      <li>
+        <strong>The daily jobs run on the copy of production before a release.</strong> The suite on
+        StrummyTest starts the dispatcher once and fails when any job ends with an error or the run
+        takes longer than the minute production allows. Until now the first run on data of that
+        shape was the one on production.
+      </li>
+      <li>
+        The documents say how a release goes today: what Vercel does not wait for yet, and that the
+        test mail settings are in place.
+      </li>
+    </ul>
+
+    <h2>How to test it</h2>
+    <p>The limit, without a database (a stand-in answers for <code>docker</code>):</p>
+    <pre>npx jest scripts/e2e-remote/migrate-db.limit --coverage=false</pre>
+    <table>
+      <thead>
+        <tr>
+          <th>Situation</th>
+          <th>Expected</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>12 files, all from this push</td>
+          <td>plan passes, 12 applied</td>
+          <td>passed</td>
+        </tr>
+        <tr>
+          <td>11 files and no push (schedule, by hand)</td>
+          <td>refused in the plan, no approval asked</td>
+          <td>passed</td>
+        </tr>
+        <tr>
+          <td>10 waiting files and 12 from this push</td>
+          <td>22 applied</td>
+          <td>passed</td>
+        </tr>
+        <tr>
+          <td>23 waiting files and 1 from this push</td>
+          <td>refused</td>
+          <td>passed</td>
+        </tr>
+        <tr>
+          <td>the commit before the push cannot be read</td>
+          <td>every file counts, refused</td>
+          <td>passed</td>
+        </tr>
+        <tr>
+          <td>number given by hand</td>
+          <td>accepted</td>
+          <td>passed</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The script was then broken on purpose (no limit, the push ignored, its base not fetched, no
+      check in the plan): each time at least one of these tests failed.
+    </p>
+
+    <p>
+      The daily jobs: <code>gh workflow run e2e-test.yml --ref dev</code> after this is on
+      <code>test</code>; the spec is <code>tests/e2e/test-stack/daily-jobs.spec.ts</code> and is
+      skipped everywhere else. Checked beforehand against a stand-in server:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>The dispatcher answers</th>
+          <th>The spec</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>every job succeeded</td>
+          <td>passes, deletes the history of the run</td>
+        </tr>
+        <tr>
+          <td>one job failed</td>
+          <td>fails and names the job with its error</td>
+        </tr>
+        <tr>
+          <td>another run is in progress</td>
+          <td>fails: “another run was in progress”</td>
+        </tr>
+        <tr>
+          <td>the run took 61 seconds</td>
+          <td>fails: more than production allows</td>
+        </tr>
+        <tr>
+          <td>401</td>
+          <td>fails</td>
+        </tr>
+        <tr>
+          <td>no test mailbox configured</td>
+          <td>fails before the jobs are started</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Worth a look</h2>
+    <ul>
+      <li>
+        On the next push to <code>test</code> and to <code>main</code>: the run of
+        <code>Deploy DB</code> applies all files of the push without <code>max_pending</code>.
+      </li>
+      <li>Destructive files still wait for the owner before production. Nothing changed there.</li>
+    </ul>
+  </body>
+</html>

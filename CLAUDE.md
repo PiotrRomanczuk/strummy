@@ -242,7 +242,11 @@ branch uses, the `test` → `main` gate, releases and hotfixes:
   **"DB ready for production"** (`deploy-db.yml`) is required in Vercel
   (Settings → Build and Deployment → Deployment Checks). A production build is
   then aliased to `strummy.online` only after its migrations are applied.
-  _Verified 2026-11-13: production deployments are built from `main`._
+  _Verified 2026-11-13: production deployments are built from `main`.
+  2027-01-01: the check is **not** required there yet. That release went live as
+  soon as it was built, before its migrations were approved, and pages that need
+  them failed meanwhile. Until it is: approve the `production-db` run while
+  Vercel is still building (about 5 minutes)._
 - Vercel crons run on production deployments only (`vercel.json`: the daily
   dispatcher, which also drains the notification queue). A server timer is
   meant to drain it every 10 minutes (`scripts/ops/notification-queue/`); it
