@@ -13,9 +13,9 @@
  * ## Running this suite
  * Needs RLS_TEST_DB_URL (`lib/testing/rls/catalog.ts`); it only reads. It is
  * skipped, with the reason in its title, when that is unset, or when the
- * database has no record of the migration in `strummy_ops.applied_migrations`
- * — a PR's CI runs against the shared dev database before its migration is
- * applied there, and a check of a state nobody has applied yet proves nothing.
+ * database keeps `strummy_ops.applied_migrations` and the migration is not in
+ * it: a check of a state nobody has applied yet proves nothing. A fresh stack
+ * (rls-hosted.yml) has no such table and every migration, so there it runs.
  */
 
 import { isMigrationApplied, querySync, readRlsDbUrl } from '../catalog';
