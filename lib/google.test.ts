@@ -423,6 +423,18 @@ describe('Google Library', () => {
         eventId: 'event-123',
       });
     });
+
+    it.each([404, 410])('does not retry an event that is already gone (%s)', async (code) => {
+      const gone = Object.assign(new Error('Resource has been deleted'), { code });
+      const mockDelete = jest.fn().mockRejectedValue(gone);
+      (google.calendar as unknown as jest.Mock).mockReturnValue({
+        events: { delete: mockDelete },
+      });
+
+      await expect(deleteGoogleCalendarEvent('user-123', 'event-123')).rejects.toBe(gone);
+
+      expect(mockDelete).toHaveBeenCalledTimes(1);
+    }, 15_000);
   });
 
   describe('stopCalendarWatch', () => {

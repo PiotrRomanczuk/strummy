@@ -400,20 +400,12 @@ export async function deleteGoogleCalendarEvent(
   const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
-  await withRetry(
-    async () => {
-      await calendar.events.delete({
-        calendarId: 'primary',
-        eventId: googleEventId,
-      });
-    },
-    {
-      ...AI_PROVIDER_RETRY_CONFIG,
-      retryableErrors: [
-        ...(AI_PROVIDER_RETRY_CONFIG.retryableErrors || []),
-        '410', // Gone - event already deleted
-        '404', // Not found - event doesn't exist
-      ],
-    }
-  );
+  // 404 and 410 mean the event is already gone: not in the retry list, the
+  // caller gets the answer at once.
+  await withRetry(async () => {
+    await calendar.events.delete({
+      calendarId: 'primary',
+      eventId: googleEventId,
+    });
+  }, AI_PROVIDER_RETRY_CONFIG);
 }
