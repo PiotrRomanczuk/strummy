@@ -18,6 +18,9 @@ export interface SupabaseQueryBuilder {
 /**
  * Apply sorting and pagination to a Supabase query builder.
  *
+ * Rows that are equal by `sortBy` (fifty songs of one level) come back in any order Postgres likes, a different one
+ * per page: a row could show on two pages and another on none. The id settles every tie.
+ *
  * @param query - A Supabase query builder (must have `.order()` and `.range()`)
  * @param sortBy - Column name to sort by
  * @param sortOrder - 'asc' or 'desc'
@@ -35,5 +38,8 @@ export function applySortAndPagination<T extends SupabaseQueryBuilder>(
   const ascending = sortOrder === 'asc';
   const offset = (page - 1) * limit;
   // Supabase's `.order()` and `.range()` return the same builder type
-  return query.order(sortBy, { ascending }).range(offset, offset + limit - 1) as T;
+  return query
+    .order(sortBy, { ascending })
+    .order('id', { ascending: true })
+    .range(offset, offset + limit - 1) as T;
 }

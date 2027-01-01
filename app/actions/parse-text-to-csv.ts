@@ -2,6 +2,7 @@
 
 import { getAIProvider, isAIError } from '@/lib/ai';
 import { DEFAULT_AI_MODEL } from '@/lib/ai-models';
+import { guardDemoAI } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import type { CsvSongRow } from '@/schemas/CsvSongImportSchema';
 
@@ -35,10 +36,12 @@ Output ONLY the JSON array, no markdown, no explanation.`;
 export async function parseTextToCsvRows(
   text: string
 ): Promise<{ success: boolean; rows?: CsvSongRow[]; error?: string }> {
-  const { user, isTeacher, isAdmin } = await getUserWithRolesSSR();
+  const { user, isTeacher, isAdmin, isDevelopment } = await getUserWithRolesSSR();
   if (!user || (!isTeacher && !isAdmin)) {
     return { success: false, error: 'Unauthorized' };
   }
+  const demo = guardDemoAI(isDevelopment);
+  if (demo) return demo;
 
   if (!text.trim()) {
     return { success: false, error: 'Text is empty' };

@@ -1,0 +1,4 @@
+{
+  "count": 2,
+  "items": ["components/lab/tabs/LabTabList.tsx", "components/lab/tabs/LabTabTracks.tsx"]
+}

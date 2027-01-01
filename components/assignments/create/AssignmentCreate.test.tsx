@@ -11,7 +11,8 @@
  */
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { renderWithIntl } from '@/lib/testing/intl-test-utils';
+import userEvent from '@testing-library/user-event';
+import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { createAssignmentAction, updateAssignmentAction } from '@/app/actions/assignment-edit';
 
@@ -26,7 +27,33 @@ jest.mock('@/app/actions/assignment-edit', () => ({
   updateAssignmentAction: jest.fn(),
 }));
 jest.mock('@/app/actions/ai', () => ({ generateAssignmentStream: jest.fn() }));
-jest.mock('@/app/actions/assignment-templates', () => ({ saveAssignmentAsTemplate: jest.fn() }));
+jest.mock('@/app/actions/assignment-templates', () => ({
+  saveAssignmentAsTemplate: jest.fn().mockResolvedValue({ templateId: 'tpl-1' }),
+}));
+
+// The song picker opens in a Radix popover. Its positioning work in jsdom made
+// each test that picks a song take ~8 s locally and time out (15 s) on CI.
+// This file tests the form, not the popover (SongSelect has its own tests),
+// so render the popover inline: the trigger toggles the content.
+jest.mock('@/components/ui/popover', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  type RootProps = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    children: React.ReactNode;
+  };
+  const Ctx = React.createContext<RootProps | null>(null);
+  return {
+    Popover: (props: RootProps) =>
+      React.createElement(Ctx.Provider, { value: props }, props.children),
+    PopoverTrigger: ({ children }: { children: React.ReactElement<{ onClick?: () => void }> }) => {
+      const root = React.useContext(Ctx)!;
+      return React.cloneElement(children, { onClick: () => root.onOpenChange(!root.open) });
+    },
+    PopoverContent: ({ children }: { children: React.ReactNode }) =>
+      React.useContext(Ctx)?.open ? React.createElement('div', { role: 'dialog' }, children) : null,
+  };
+});
 
 const mockStart = jest.fn();
 jest.mock('@/hooks/useAIStream', () => ({
@@ -56,6 +83,19 @@ const studentPill = (name: string) =>
     name: (accessibleName) => accessibleName === name,
   });
 
+/** Opens the searchable song picker and chooses the only song. */
+const pickSong = () => {
+  fireEvent.click(screen.getByLabelText(/^Song \/ drill/));
+  fireEvent.click(screen.getByRole('option', { name: /Wonderwall/ }));
+};
+
+beforeAll(() => {
+  window.HTMLElement.prototype.hasPointerCapture = () => false;
+  window.HTMLElement.prototype.setPointerCapture = () => undefined;
+  window.HTMLElement.prototype.releasePointerCapture = () => undefined;
+  window.HTMLElement.prototype.scrollIntoView = () => undefined;
+});
+
 const sendButton = () => screen.getByRole('button', { name: 'Send assignment' });
 
 beforeEach(() => jest.clearAllMocks());
@@ -73,7 +113,7 @@ describe('AssignmentCreate — AI wiring', () => {
     expect(btn).toBeDisabled();
 
     fireEvent.click(studentPill('Emma'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
+    pickSong();
 
     expect(btn).toBeEnabled();
     fireEvent.click(btn);
@@ -88,8 +128,9 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
       screen.getByRole('heading', { level: 1, name: /^New\s+assignment\s*\.$/ })
     ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Student' })).toBeInTheDocument();
-    const song = screen.getByLabelText(/^Song \/ drill/);
-    expect(within(song).getByRole('option', { name: 'Wonderwall — Oasis' })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/^Song \/ drill/));
+    expect(screen.getByPlaceholderText(/^Search 1 songs/)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Wonderwall/ })).toBeInTheDocument();
     expect(screen.getByLabelText('Task description')).toBeInTheDocument();
     expect(screen.getByLabelText('Due date')).toBeInTheDocument();
     expect(screen.getByLabelText('Daily target')).toBeInTheDocument();
@@ -102,7 +143,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
 
   it('keeps the extras section (custom title, checklist, drill) collapsed on create', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
-    const extras = screen.getByRole('button', { name: /Title, checklist & drills/ });
+    const extras = screen.getByRole('button', { name: /Expand/ });
     expect(extras).toHaveAttribute('aria-expanded', 'false');
     // Hidden rather than unmounted, so the title still belongs to the form.
     expect(document.querySelector('#assignment-title')).not.toBeVisible();
@@ -118,7 +159,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     );
     fireEvent.submit(container.querySelector('form')!);
 
-    expect(await screen.findByText('Choose a student.')).toBeInTheDocument();
+    expect(await screen.findByText('Choose at least one student.')).toBeInTheDocument();
     expect(screen.getByText('Pick a song or describe the task.')).toBeInTheDocument();
     expect(createAssignmentAction).not.toHaveBeenCalled();
     // Focus jumps to the first invalid field.
@@ -130,7 +171,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
+    pickSong();
     fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2026-04-30' } });
     fireEvent.click(sendButton());
 
@@ -173,7 +214,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
 
     fireEvent.click(studentPill('Emma'));
     fireEvent.click(studentPill('Liam'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
+    pickSong();
     fireEvent.click(sendButton());
 
     await waitFor(() => expect(createAssignmentAction).toHaveBeenCalledTimes(2));
@@ -185,15 +226,17 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
   });
 
   it('stops the batch at the first failure and reports it', async () => {
-    (createAssignmentAction as jest.Mock).mockResolvedValueOnce({ error: 'Emma is archived.' });
+    (createAssignmentAction as jest.Mock).mockResolvedValueOnce({ error: 'not_your_student' });
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
     fireEvent.click(studentPill('Liam'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
+    pickSong();
     fireEvent.click(sendButton());
 
-    expect(await screen.findByText('Emma is archived.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You can only assign work to your own students.')
+    ).toBeInTheDocument();
     expect(createAssignmentAction).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -203,8 +246,9 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
-    fireEvent.change(screen.getByLabelText('Daily target'), { target: { value: '15' } });
+    pickSong();
+    await userEvent.click(screen.getByLabelText('Daily target'));
+    await userEvent.click(await screen.findByRole('option', { name: '15 min/day' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Video' }));
     fireEvent.click(sendButton());
 
@@ -215,15 +259,59 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
   });
 
   it('surfaces a server error without navigating', async () => {
-    (createAssignmentAction as jest.Mock).mockResolvedValue({ error: 'Something went wrong.' });
+    (createAssignmentAction as jest.Mock).mockResolvedValue({ error: 'failed' });
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
-    fireEvent.change(screen.getByLabelText(/^Song \/ drill/), { target: { value: 'g1' } });
+    pickSong();
     fireEvent.click(sendButton());
 
-    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    expect(await screen.findByText('Saving failed. Please try again.')).toBeInTheDocument();
+    expect(screen.getByText('Could not save the assignment.')).toBeInTheDocument();
+    // The form keeps what was typed.
+    expect(screen.getByLabelText('Due date')).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('flags an empty checklist step and does not submit', async () => {
+    renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
+    fireEvent.click(studentPill('Emma'));
+    pickSong();
+    fireEvent.click(screen.getByRole('button', { name: /Expand/ }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add checklist item' }));
+    fireEvent.click(sendButton());
+
+    expect(await screen.findByText('Enter the step text or remove the item.')).toBeInTheDocument();
+    expect(createAssignmentAction).not.toHaveBeenCalled();
+  });
+
+  it('shows the due date in Polish and a step / chord summary in the preview', () => {
+    renderPolish(
+      <AssignmentCreate
+        mode="edit"
+        students={students}
+        songs={songs}
+        initial={{
+          assignmentId: 'a1',
+          studentId: 's1',
+          title: 'Zadanie',
+          description: null,
+          dueDate: '2026-12-13T00:00:00.000Z',
+          songId: 'g1',
+          checklist: [{ id: 'c1', text: 'Lewa reka', done: false }],
+          chordIds: ['Em7', 'G'],
+        }}
+      />
+    );
+    expect(screen.getByText('13 grudnia 2026')).toBeInTheDocument();
+    expect(screen.getByText('1 krok · 2 akordy · zgłoszenie własne')).toBeInTheDocument();
+    expect(screen.getByText('Dla: Emma Stone')).toBeInTheDocument();
+  });
+
+  it('counts the description characters', () => {
+    renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
+    fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'abcd' } });
+    expect(screen.getByText('4 / 2000')).toBeInTheDocument();
   });
 
   it('edit mode pre-fills fields and submits via updateAssignmentAction', async () => {
@@ -255,7 +343,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     expect(screen.getByDisplayValue('Existing assignment')).toBeVisible();
     expect(screen.getByLabelText('Due date')).toHaveValue('2026-04-30');
     // Seeded from `initial`: the target select and the submission toggle.
-    expect(screen.getByLabelText('Daily target')).toHaveValue('20');
+    expect(screen.getByLabelText('Daily target')).toHaveTextContent('20 min/day');
     expect(screen.getByRole('radio', { name: 'Audio recording' })).toHaveAttribute(
       'aria-checked',
       'true'

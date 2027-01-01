@@ -2,59 +2,34 @@
 
 import { useTranslations } from 'next-intl';
 
-type Section = { label: string; populated: number; total: number };
+import {
+  SONG_FORM_SECTIONS,
+  formatSongFormCount,
+  type SongFormCounts,
+} from './song-form-sections.helpers';
 
-const cardStyle: React.CSSProperties = {
-  background: 'var(--card)',
-  border: '1px solid var(--rule)',
-  borderRadius: 'var(--radius-lg, 14px)',
-  padding: '16px 20px',
-  marginTop: 14,
-};
-
-/** Per-section field-completion summary, mirroring the mockup's sidebar tracker. */
-export const SongFormCompletionTracker = ({ sections }: { sections: Section[] }) => {
+/** "Ukończenie": one row per section, fed by the same counts as the section tags. */
+export const SongFormCompletionTracker = ({ counts }: { counts: SongFormCounts }) => {
   const t = useTranslations('Songs');
 
   return (
-    <div style={cardStyle}>
-      <div
-        style={{
-          color: 'var(--ink-4)',
-          fontSize: 11,
-          textTransform: 'uppercase',
-          letterSpacing: '.14em',
-          fontWeight: 500,
-          marginBottom: 10,
-        }}
-      >
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="mb-2 font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
         {t('formCompletionTitle')}
       </div>
-      <div>
-        {sections.map((s) => (
-          <div
-            key={s.label}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              padding: '6px 0',
-              borderBottom: '1px solid var(--rule)',
-              fontSize: 12,
-            }}
-          >
-            <span style={{ color: 'var(--ink-2)' }}>{s.label}</span>
+      <ul>
+        {SONG_FORM_SECTIONS.map((s) => (
+          <li key={s.id} className="flex justify-between py-1 text-[13px]">
+            <span>{t(s.titleKey)}</span>
             <span
-              style={{
-                fontFamily: 'var(--mono)',
-                color: s.populated === s.total ? 'var(--success)' : 'var(--ink-4)',
-              }}
+              data-testid={`song-completion-${s.id}`}
+              className={`font-mono ${counts[s.id] === s.total ? 'text-success' : 'text-muted-foreground'}`}
             >
-              {s.populated}/{s.total}
-              {s.populated === s.total ? ' ✓' : ''}
+              {formatSongFormCount(counts[s.id], s.total)}
             </span>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };

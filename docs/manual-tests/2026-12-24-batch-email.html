@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: what the notification mails say, and unsubscribing</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: what the notification mails say, and unsubscribing</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 7 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1741</td>
+        <td>
+          The mail a student gets after a lesson showed "Temat: Your Recent Lesson" for a lesson
+          without a title, an English preview in the inbox, stage codes such as "slow_tempo", and
+          the word "null" for a song without an author. In the parent's copy the button led to the
+          lesson page, which a parent cannot open. Now the topic is left out when there is none, the
+          preview and the stages are in the language of the mail, a missing author is not printed,
+          and the parent's button opens the family dashboard. A lesson after midnight in Warsaw is
+          dated by its own day.
+        </td>
+        <td>
+          15 of the 25 tests were red on the old code. Undoing each part of the mail fix on its own
+          (9 changes) turns at least one test red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1742</td>
+        <td>
+          Opening an unsubscribe link while signed out used to end on an error page and the e-mails
+          kept coming. With another person signed in on that computer, or when the setting had never
+          been saved, the page said "unsubscribed" and nothing was stored.
+        </td>
+        <td>
+          New real-database suite
+          <code>app/api/notifications/unsubscribe/route.rls.test.ts</code> (7 tests): signed out,
+          someone else signed in, signed in as the recipient, no stored setting, clicked twice,
+          forged token, account gone.
+        </td>
+      </tr>
+      <tr>
+        <td>#1819</td>
+        <td>
+          Analytics no longer records the part of a page address after <code>#</code>. The rest of
+          the address is recorded as before.
+        </td>
+        <td>
+          A test runs the installed library on a page with a <code>#</code> in its address and looks
+          at every event, the visitor's data and the browser's storage. It is red without the new
+          settings.
+        </td>
+      </tr>
+      <tr>
+        <td>#1797</td>
+        <td>
+          Every notification e-mail now has an "unsubscribe from emails of this kind" link in its
+          footer, in the language of the mail. The link opens a page that names the kind of mail and
+          asks; nothing changes until the button is pressed. It works without signing in.
+        </td>
+        <td>
+          Every notification type carries exactly one link, for its recipient and its type; none
+          without a recipient.
+        </td>
+      </tr>
+      <tr>
+        <td>#1785</td>
+        <td>
+          Names, titles and notes appear in e-mails exactly as they were typed. Characters such as
+          <code>&amp;</code>, quotes and angle brackets are part of the text now; before, some of
+          them went missing or changed how a mail looked.
+        </td>
+        <td>
+          One new test renders every notification type and every other mail with unusual and with
+          ordinary values, such as <code>Żaneta "Żaba" O'Connor &amp; Synowie</code>. A template
+          added later is covered by it, or the test names it as missing.
+        </td>
+      </tr>
+      <tr>
+        <td>#1826</td>
+        <td>Two homework mails said the wrong thing.</td>
+        <td>
+          New tests read both mails as text, in both languages, with and without a name or a date.
+        </td>
+      </tr>
+      <tr>
+        <td>#1791</td>
+        <td>
+          Four places write to people without going through the shared send function, so #1734 did
+          not reach them. They now ask the same questions. Admin mail (alerts and the daily summary)
+          skips demo, deactivated and deleted admins. Theory questions and the Drive scan no longer
+          notify a closed account. A failed mail is not sent again once the person has switched its
+          type off. A failed mail that is due is tried now, also when fifty older ones are still
+          waiting for their turn; before, it had to wait for them. Builds on #1734; until that
+          merges, this PR shows its changes too.
+        </td>
+        <td>
+          New suite on a real database, only SMTP faked:
+          <code>notification-callers.rls.test.ts</code>; one more case in the theory suite
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>The unsubscribe link from a mail, signed out</td>
+        <td>Open it, do not press anything</td>
+        <td>A page names the kind of mail and asks; the setting is unchanged</td>
+      </tr>
+      <tr>
+        <td>The same page</td>
+        <td>Press the button, then open the link again</td>
+        <td>Confirmation; the second visit says the same and changes nothing</td>
+      </tr>
+      <tr>
+        <td>The same link with one character of the token changed</td>
+        <td>Open it</td>
+        <td>A message that the link is not valid; no setting is changed</td>
+      </tr>
+      <tr>
+        <td>Recap of a lesson without a title and with a song without an author</td>
+        <td>Render the mail in PL and EN</td>
+        <td>No placeholder title, no "null"; stages in the language of the mail</td>
+      </tr>
+      <tr>
+        <td>Student name with &amp; and quotes</td>
+        <td>Render any mail</td>
+        <td>The name appears exactly as typed</td>
+      </tr>
+      <tr>
+        <td>Student completes homework</td>
+        <td>Look at the teacher's mail in the dev mailbox</td>
+        <td>It says which student finished what, and links to the homework</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

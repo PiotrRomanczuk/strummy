@@ -12,11 +12,15 @@ import {
   ListMusic,
   Bell,
   Zap,
-  ShieldCheck,
+  BarChart3,
+  FlaskConical,
+  Repeat,
+  Inbox,
   type LucideIcon,
 } from 'lucide-react';
 
 import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isRouteEnabled } from '@/lib/config/modules';
 
 export interface MenuItem {
   id: string;
@@ -67,7 +71,7 @@ const CORE_LOOP_HIDDEN_ITEMS = [
 
 // Admin-flavoured; not part of the teaching loop, so hidden from teachers —
 // but an admin with nowhere to read the logs is an admin with no logs.
-const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'data-quality'];
+const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'repertoire-stats', 'teacher-leads'];
 
 // AI surfaces are gated on the master switch, not the static list above, so the
 // sidebar items and the in-form generators toggle in lockstep.
@@ -78,17 +82,21 @@ const AI_ITEMS = ['ai', 'ai-chat'];
 // toggle together off SHOW_PRACTICE_FEATURES.
 const PRACTICE_ITEMS = ['practice'];
 
-function hideNonCore(groups: MenuGroup[], { isAdmin = false } = {}): MenuGroup[] {
+function hideNonCore(
+  groups: MenuGroup[],
+  { isAdmin = false, hasPrivateData = false } = {}
+): MenuGroup[] {
   const hidden = [
     ...CORE_LOOP_HIDDEN_ITEMS,
     ...(isAdmin ? [] : ADMIN_ONLY_ITEMS),
+    ...(isAdmin && hasPrivateData ? [] : ['lab']),
     ...(SHOW_AI_FEATURES ? [] : AI_ITEMS),
     ...(SHOW_PRACTICE_FEATURES ? [] : PRACTICE_ITEMS),
   ];
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((item) => !hidden.includes(item.id)),
+      items: g.items.filter((item) => !hidden.includes(item.id) && isRouteEnabled(item.path)),
     }))
     .filter((g) => g.items.length > 0);
 }
@@ -100,6 +108,7 @@ function getTeacherGroups(): MenuGroup[] {
       items: [
         { id: 'lessons', label: 'Lessons', icon: BookOpen, path: '/dashboard/lessons' },
         { id: 'songs', label: 'Songs', icon: Music, path: '/dashboard/songs' },
+        { id: 'exercises', label: 'Exercises', icon: Repeat, path: '/dashboard/exercises' },
         {
           id: 'assignments',
           label: 'Assignments',
@@ -115,6 +124,13 @@ function getTeacherGroups(): MenuGroup[] {
         // Claude Design `SidebarNav` labels this entry "Students" (the page it
         // opens is retitled to match).
         { id: 'students', label: 'Students', icon: Users, path: '/dashboard/users' },
+        // Teachers who filled in the public `/for-teachers` form (#1214).
+        {
+          id: 'teacher-leads',
+          label: 'Teacher Leads',
+          icon: Inbox,
+          path: '/dashboard/admin/teacher-leads',
+        },
       ],
     },
     {
@@ -128,11 +144,13 @@ function getTeacherGroups(): MenuGroup[] {
           path: '/dashboard/admin/import-logs',
         },
         {
-          id: 'data-quality',
-          label: 'Data Quality',
-          icon: ShieldCheck,
-          path: '/dashboard/admin/data-quality',
+          id: 'repertoire-stats',
+          label: 'Repertoire Stats',
+          icon: BarChart3,
+          path: '/dashboard/admin/repertoire-stats',
         },
+        // Local-only: the private data hub exists on the owner's Mac, never on Vercel.
+        { id: 'lab', label: 'Lab', icon: FlaskConical, path: '/dashboard/admin/lab' },
       ],
     },
     {
@@ -207,9 +225,7 @@ function getStudentGroups(): MenuGroup[] {
     },
     {
       label: 'Progress',
-      items: [
-        { id: 'practice', label: 'Practice Log', icon: Guitar, path: '/dashboard/practice' },
-      ],
+      items: [{ id: 'practice', label: 'Practice Log', icon: Guitar, path: '/dashboard/practice' }],
     },
   ];
 }
@@ -220,10 +236,18 @@ interface RoleFlags {
   isStudent: boolean;
   isParent?: boolean;
   isDemoAccount?: boolean;
+  /** The private data hub is on this machine (local dev on the owner's Mac only). */
+  hasPrivateData?: boolean;
 }
 
-export function getMenuGroups({ isAdmin, isTeacher, isStudent, isParent }: RoleFlags): MenuGroup[] {
-  if (isAdmin || isTeacher) return hideNonCore(getTeacherGroups(), { isAdmin });
+export function getMenuGroups({
+  isAdmin,
+  isTeacher,
+  isStudent,
+  isParent,
+  hasPrivateData,
+}: RoleFlags): MenuGroup[] {
+  if (isAdmin || isTeacher) return hideNonCore(getTeacherGroups(), { isAdmin, hasPrivateData });
   if (isStudent) return hideNonCore(getStudentGroups());
   // A parent's entire surface is the family dashboard (with `?child=` switching
   // between children), reached via the sidebar's standing Dashboard link. They
@@ -234,4 +258,24 @@ export function getMenuGroups({ isAdmin, isTeacher, isStudent, isParent }: RoleF
   // role-less fall-through below, which means onboarding never finished.
   if (isParent) return [];
   return [];
+}
+
+/**
+ * Items pinned to the phone bottom bar (design v2 1l/1m), by menu-item id.
+ * "Panel" (`home`) is added by the sidebar helpers, so it leads every role.
+ * Everything else a role can reach lives in the bar's "More" sheet.
+ */
+const MOBILE_PRIMARY_IDS = {
+  staff: ['home', 'lessons', 'songs', 'students'],
+  student: ['home', 'my-lessons', 'my-assignments', 'repertoire'],
+} as const;
+
+export function getMobilePrimaryIds({
+  isAdmin,
+  isTeacher,
+  isStudent,
+}: Pick<RoleFlags, 'isAdmin' | 'isTeacher' | 'isStudent'>): readonly string[] {
+  if (isAdmin || isTeacher) return MOBILE_PRIMARY_IDS.staff;
+  if (isStudent) return MOBILE_PRIMARY_IDS.student;
+  return ['home'];
 }

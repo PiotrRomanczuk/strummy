@@ -87,8 +87,10 @@ export async function getStudentHomeActivity(
       .limit(limit),
     supabase
       .from('song_status_history')
-      .select('id, new_status, changed_at, songs:song_id(title)')
+      // Inner: a stage of a song that was deleted has no name to show, and must not use up the limit.
+      .select('id, new_status, changed_at, songs:song_id!inner(title)')
       .eq('student_id', studentId)
+      .is('songs.deleted_at', null)
       .order('changed_at', { ascending: false })
       .limit(limit),
     supabase
@@ -116,7 +118,7 @@ export async function getStudentHomeActivity(
       kind: r.new_status === 'mastered' ? ('mastered' as const) : ('stage' as const),
       at: r.changed_at,
       actor: null,
-      object: one(r.songs as { title: string }[] | null)?.title ?? '—',
+      object: one(r.songs as { title: string }[])?.title ?? '—',
       stage: r.new_status,
     })),
     ...(practice.data ?? []).map((r) => ({

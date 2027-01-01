@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Import z kalendarza tylko dla własnych uczniów</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Import z kalendarza tylko dla własnych uczniów</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>fix/calendar-import-own-students</code> (na
+      <code>fix/unlinked-student-admin-assigns</code>) · <strong>Zadanie:</strong> OpenProject #4092
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        Import wydarzeń Google Calendar (import zbiorczy, webhook Google, codzienny cron) tworzy
+        lekcję tylko wtedy, gdy nauczyciel ma aktywną współpracę z uczniem, albo gdy uczeń jest
+        nowym profilem utworzonym przez ten sam import (z nieznanego adresu). Nowy uczeń jest od
+        razu przypisany nauczycielowi.
+      </li>
+      <li>
+        Wydarzenie z uczniem innego nauczyciela, byłym uczniem lub uczniem bez nauczyciela jest
+        pomijane ze stałym powodem „The student is not yours — an admin assigns them to a teacher”.
+        Nie powstaje lekcja ani współpraca. Log zawiera identyfikatory, nie adresy e-mail.
+      </li>
+      <li>
+        Po zakończeniu współpracy lekcja nie przesuwa się już razem z wydarzeniem; odwołane lub
+        usunięte wydarzenie nadal odwołuje lekcję.
+      </li>
+      <li>
+        Administrator (także administrator, który uczy) importuje dla każdego ucznia; lekcja zakłada
+        współpracę jak dotąd. Kod rezerwacji Cal.com bez zmian.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev)</h2>
+    <table>
+      <tr>
+        <th>Krok</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Nauczyciel: import zbiorczy, wydarzenie z własnym uczniem</td>
+        <td>Lekcja zaimportowana</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel: wydarzenie z adresem, którego nie zna żaden profil</td>
+        <td>Nowy uczeń na liście nauczyciela, lekcja zaimportowana</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel: wydarzenie z uczniem innego nauczyciela lub byłym uczniem</td>
+        <td>Wydarzenie pominięte z powodem „not yours”, brak lekcji, brak współpracy</td>
+      </tr>
+      <tr>
+        <td>Po zakończonej współpracy: przesunięcie wydarzenia w Google</td>
+        <td>Termin lekcji bez zmian</td>
+      </tr>
+      <tr>
+        <td>Po zakończonej współpracy: usunięcie wydarzenia w Google</td>
+        <td>Lekcja odwołana</td>
+      </tr>
+      <tr>
+        <td>Administrator: import wydarzenia z uczniem bez nauczyciela</td>
+        <td>Lekcja zaimportowana, uczeń przypisany administratorowi</td>
+      </tr>
+    </table>
+
+    <h2>Sprawdzone automatycznie</h2>
+    <ul>
+      <li>
+        <code>npm run test:rls</code> na dev: nowy
+        <code>lib/services/google-calendar-sync.rls.test.ts</code>
+        (dwóch nauczycieli: uczeń innego nauczyciela, bez nauczyciela, były uczeń, własny uczeń,
+        nowy adres, przesunięcie i odwołanie po zakończeniu, administrator, który uczy) oraz
+        dotychczasowy pakiet synchronizacji Google: zielone. Bez poprawki 5 z 7 nowych testów nie
+        przechodzi.
+      </li>
+      <li>
+        Testy jednostkowe <code>resolveImportStudent</code>, <code>applyLessonChange</code>,
+        synchronizacji i strumienia importu zbiorczego; pokrycie linii zmienionych plików
+        <code>lib/</code>: 100%. <code>typecheck</code>, <code>eslint</code>,
+        <code>check:lint-baseline</code>, <code>check:structure</code>: bez błędów.
+      </li>
+    </ul>
+
+    <h2>Znane uwagi</h2>
+    <ul>
+      <li>
+        Odwołanie lekcji po zakończonej współpracy zostaje dozwolone (zmiana statusu), choć w
+        aplikacji nauczyciel może wtedy tylko usunąć lekcję. Do decyzji, czy import ma ją raczej
+        usuwać.
+      </li>
+      <li>Rezerwacje Cal.com nie są objęte tą zmianą (decyzja właściciela w toku).</li>
+    </ul>
+  </body>
+</html>

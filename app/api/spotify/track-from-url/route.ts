@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getTrack } from '@/lib/spotify';
 import { SpotifyApiTrack } from '@/types/spotify';
-import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 /**
@@ -36,47 +36,39 @@ function extractTrackId(url: string): string | null {
 
 /**
  * GET /api/spotify/track-from-url?url=...
- * Fetch track details from a Spotify URL
+ * Fetch track details from a Spotify URL. Admin and teacher.
  */
 export async function GET(request: Request) {
-  // Require authenticated user
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, async () => {
+    const { searchParams } = new URL(request.url);
+    const url = searchParams.get('url');
 
-  const { searchParams } = new URL(request.url);
-  const url = searchParams.get('url');
+    if (!url) {
+      return NextResponse.json({ error: 'URL parameter is required' }, { status: 400 });
+    }
 
-  if (!url) {
-    return NextResponse.json({ error: 'URL parameter is required' }, { status: 400 });
-  }
+    const trackId = extractTrackId(url);
+    if (!trackId) {
+      return NextResponse.json({ error: 'Invalid Spotify URL or track ID' }, { status: 400 });
+    }
 
-  const trackId = extractTrackId(url);
-  if (!trackId) {
-    return NextResponse.json({ error: 'Invalid Spotify URL or track ID' }, { status: 400 });
-  }
+    try {
+      const track = (await getTrack(trackId)) as SpotifyApiTrack;
 
-  try {
-    const track = await getTrack(trackId) as SpotifyApiTrack;
+      const result = {
+        id: track.id,
+        name: track.name,
+        artist: track.artists[0].name,
+        album: track.album.name,
+        url: track.external_urls.spotify,
+        image: track.album.images[0]?.url || '',
+        release_date: track.album.release_date,
+      };
 
-    const result = {
-      id: track.id,
-      name: track.name,
-      artist: track.artists[0].name,
-      album: track.album.name,
-      url: track.external_urls.spotify,
-      image: track.album.images[0]?.url || '',
-      release_date: track.album.release_date,
-    };
-
-    return NextResponse.json({ track: result });
-  } catch (error) {
-    logger.error('Spotify Track Fetch Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch track from Spotify' },
-      { status: 500 }
-    );
-  }
+      return NextResponse.json({ track: result });
+    } catch (error) {
+      logger.error('Spotify Track Fetch Error:', error);
+      return NextResponse.json({ error: 'Failed to fetch track from Spotify' }, { status: 500 });
+    }
+  });
 }

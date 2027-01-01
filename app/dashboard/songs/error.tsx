@@ -1,26 +1,13 @@
 'use client';
 
-import { Music } from 'lucide-react';
-import { DashboardErrorState } from '@/components/dashboard/DashboardErrorState';
+import { RouteError } from '@/components/shared/RouteError';
 
-/**
- * Error boundary for songs routes
- */
 export default function SongsError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
-  return (
-    <DashboardErrorState
-      error={error}
-      reset={reset}
-      logTag="Songs"
-      icon={Music}
-      title="Error loading songs"
-      description="We couldn't load the songs. Please try again."
-    />
-  );
+  return <RouteError error={error} retry={retry} place="songs" />;
 }

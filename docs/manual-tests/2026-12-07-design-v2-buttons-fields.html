@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Design v2: buttons and form fields (#2792, part 1/3)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Design v2: buttons and form fields (#2792, part 1 of 3)</h1>
+    <p>
+      Branch <code>feature/design-v2-primitives-buttons-fields</code>, base <code>origin/dev</code>.
+      Mockup: <code>Strummy v2 - System komponentów</code>, options 1b (buttons), 1c (fields), 1n
+      (dark).
+    </p>
+
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        <code>components/ui/button.tsx</code>: new look, new <code>loading</code> prop (disabled,
+        <code>aria-busy</code>, spinner), new variant <code>destructive-outline</code>.
+      </li>
+      <li>
+        <code>input</code>, <code>textarea</code>, <code>select</code>: 44 px fields (textarea min
+        96 px), 8 px radius, gold focus ring, red border on <code>aria-invalid</code>.
+      </li>
+      <li>
+        <code>checkbox</code> 18 px (ink when checked, gold in dark), <code>switch</code> 38x22
+        (green when on).
+      </li>
+      <li>
+        <code>label.tsx</code>: mono caps field label (default), <code>variant="plain"</code> for
+        the old look; new <code>FieldMessage</code> (hint or error text under a field, linked with
+        <code>aria-describedby</code>).
+      </li>
+      <li>
+        <code>app/globals.css</code>: token <code>--gold-ink</code> (#8a6410 light, #ffd183 dark)
+        exposed as Tailwind <code>text-gold-ink</code>; #c89523 stays an accent.
+      </li>
+    </ul>
+
+    <h2>Mapping</h2>
+    <table>
+      <tr>
+        <th>Code</th>
+        <th>Mockup</th>
+      </tr>
+      <tr>
+        <td>Button <code>default</code></td>
+        <td>1b .btn (ink; gold in dark, 1n)</td>
+      </tr>
+      <tr>
+        <td><code>secondary</code>, <code>outline</code></td>
+        <td>1b .btn.sec</td>
+      </tr>
+      <tr>
+        <td><code>ghost</code></td>
+        <td>1b .btn.gh</td>
+      </tr>
+      <tr>
+        <td><code>destructive</code></td>
+        <td>1b .btn.dngf (filled)</td>
+      </tr>
+      <tr>
+        <td><code>destructive-outline</code> (new)</td>
+        <td>1b .btn.dng</td>
+      </tr>
+      <tr>
+        <td><code>link</code></td>
+        <td>1b .lnk (gold-ink)</td>
+      </tr>
+      <tr>
+        <td>size <code>sm</code> / <code>default</code> / <code>lg</code></td>
+        <td>1b .s 32 / 40 / .l 48 px</td>
+      </tr>
+      <tr>
+        <td><code>loading</code></td>
+        <td>1b disabled + spinner</td>
+      </tr>
+      <tr>
+        <td>Input, Select trigger, Textarea</td>
+        <td>1c .inp (+ .sel, .ta), error = .inp.err + .hint.bad</td>
+      </tr>
+      <tr>
+        <td>Label, FieldMessage</td>
+        <td>1c .lbl, .hint</td>
+      </tr>
+      <tr>
+        <td>Checkbox, Switch</td>
+        <td>1c .chk, .sw</td>
+      </tr>
+    </table>
+
+    <h2>How to test manually</h2>
+    <ol>
+      <li>
+        Open any form (sign-in, song form, lesson form) in light and dark theme: primary button is
+        ink in light and gold in dark; secondary has an outline.
+      </li>
+      <li>Tab through the fields: gold focus ring, fields are 44 px high.</li>
+      <li>
+        Submit an invalid field: red border; with <code>FieldMessage tone="error"</code> the message
+        appears under it.
+      </li>
+      <li>A button with <code>loading</code> shows a spinner and cannot be clicked twice.</li>
+      <li>
+        Check labels next to checkboxes and switches: they now use mono caps unless
+        <code>variant="plain"</code> (see notes).
+      </li>
+    </ol>
+
+    <h2>Tests</h2>
+    <p>
+      <code>components/ui/button.test.tsx</code>, <code>components/ui/field.test.tsx</code>: 21 new
+      tests (all variants and sizes, loading, error with <code>aria-describedby</code>, hint). Whole
+      Jest suite: 578 suites, 7702 passed. Lint, typecheck, <code>check:structure</code>,
+      <code>check:lint-baseline</code> green.
+    </p>
+
+    <h2>Notes</h2>
+    <p>
+      No screenshots: the dev server would not start in the worktree (Turbopack rejects the
+      symlinked <code>node_modules</code>).
+    </p>
+
+    <h2>Poprawki po recenzji</h2>
+    <ul>
+      <li>
+        <code>Label</code>: the default variant is now <code>plain</code> (identical to the
+        pre-v2 label), so labels beside Checkbox, Switch and RadioGroup (TeacherLeadForm.Fields,
+        TheoryLessonForm, NotificationPreferences and the rest) look as before. The mono-caps field
+        label is opt-in: <code>variant="field"</code>. No call-site changed.
+      </li>
+      <li>
+        <code>Input</code>: <code>text-base md:text-sm</code> (16 px on a phone, no iOS focus zoom;
+        14 px from md). <code>Textarea</code> already had this. <code>Select</code> trigger is a
+        button, not a text field, so iOS does not zoom it; left at 14 px.
+      </li>
+      <li>
+        Test manually: open a public lead form on a phone width, focus a field (no zoom), check the
+        consent text beside the checkbox is sentence-case, not mono caps.
+      </li>
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Design v2: stany pusto i ładowanie</title>
+    <style>
+      body {
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1a1613;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-top: 28px;
+      }
+      code {
+        background: #f3ede0;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #e6dccb;
+        padding: 6px 8px;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Design v2: stany „pusto" i „ładowanie" (OpenProject #2793, część b)</h1>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>components/shared/EmptyState.tsx</code> przepisany na opcję 1f: znak (domyślnie ♪ w
+        złotym kółku), tytuł szeryfowy, jedno zdanie, jedno działanie (ciemny przycisk).
+        Dotychczasowe propsy bez zmian. Nowy wariant <code>variant="filtered"</code> +
+        <code>onClearFilters</code>: mały tytuł, bez znaku, przycisk „Wyczyść filtry".
+      </li>
+      <li>
+        <code>components/ui/skeleton-screens.tsx</code>: <code>ListSkeleton</code>,
+        <code>CardGridSkeleton</code>, <code>DetailSkeleton</code>, <code>CalendarSkeleton</code> z
+        <code>role="status"</code>, <code>aria-busy</code> i ukrytym tekstem „Ładowanie"
+        (tłumaczony).
+      </li>
+      <li>
+        Wszystkie <code>app/dashboard/**/loading.tsx</code> (oprócz <code>admin/debug</code>, który
+        już ma własny szkielet) używają szkieletów zamiast napisu „Loading..." i stylów inline.
+      </li>
+      <li>
+        Teksty: <code>EmptyState.clearFilters</code>, <code>Loading.label</code> w
+        <code>messages/pl.json</code> i <code>en.json</code>. Kolory z tokenów
+        <code>.theme-strummy</code>, więc tryb ciemny (1n) działa sam.
+      </li>
+    </ul>
+
+    <h2>Jak zobaczyć</h2>
+    <ol>
+      <li>
+        <b>Szkielet:</b> w Chrome DevTools, zakładka Network, ustaw „Slow 3G" i wejdź w menu na
+        <code>/dashboard/lessons</code>, <code>/dashboard/songs</code>,
+        <code>/dashboard/users</code>, <code>/dashboard/calendar</code> albo
+        <code>/dashboard</code>. Zamiast „Loading..." widać kształt listy, siatki lub kalendarza.
+        Czytnik ekranu odczyta „Ładowanie".
+      </li>
+      <li>
+        <b>Pusty stan:</b> w repo komponent <code>shared/EmptyState</code> nie jest jeszcze podpięty
+        do stron (strony używają lokalnych <code>EmptyState</code> w <code>LessonsList</code> i
+        <code>SongsList</code>), więc na żywo go nie widać. Sprawdza go test jednostkowy; podpięcie
+        do list to osobne zadanie.
+      </li>
+      <li>Tryb ciemny: przełącz motyw i powtórz punkt 1.</li>
+    </ol>
+
+    <h2>Testy</h2>
+    <p>
+      <code>npm test</code>: 579 zestawów, 7714 testów zielone. Lint, typecheck,
+      <code>check:lint-baseline</code> i <code>check:structure</code> bez nowych ostrzeżeń.
+    </p>
+  </body>
+</html>

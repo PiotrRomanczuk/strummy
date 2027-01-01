@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Dane nabywców: ten sam zakres odczytu co reszta rozliczeń</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+  </style>
+  <h1>Dane nabywców: ten sam zakres odczytu co reszta rozliczeń (OpenProject #2142)</h1>
+  <p>
+    2026-12-25 · gałąź <code>fix/billing-customers-row-scope</code> · migracja
+    <code>20261225090000</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Wiersz <code>billing_customers</code> widzi jego właściciel, admin, nauczyciel tego ucznia i
+    nauczyciel, który sprzedał karnet opłacany przez tę osobę. Ekrany wyglądają tak samo.
+  </p>
+  <h2>Sprawdzone</h2>
+  <p>
+    Na bazie dev, na zalogowanych kontach dwóch nauczycieli, ucznia i rodzica:
+    <code>lib/testing/rls/__tests__/billing.rls.test.ts</code>. Przed migracją dwa testy były
+    czerwone.
+  </p>
+  <h2>Krok ręczny</h2>
+  <p>
+    Przy włączonym inFakt: uczeń → Rozliczenia. Karta „Dane do faktury” pokazuje, że dane są
+    zapisane, tak jak przed zmianą. Nie przeklikano: na dev inFakt jest wyłączony.
+  </p>
+</html>

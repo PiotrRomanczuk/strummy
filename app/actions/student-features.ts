@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
+import { ACTION_FORBIDDEN, runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { STUDENT_FEATURES } from '@/lib/config/student-features';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 
@@ -16,20 +16,31 @@ const InputSchema = z.object({
   feature: z.enum(STUDENT_FEATURES),
   isEnabled: z.boolean(),
 });
+type FeatureInput = z.infer<typeof InputSchema>;
 
+/**
+ * Turn one feature on or off for a student. Staff only, and only for a student
+ * the caller may manage (checked first, so a refused caller gets an error
+ * instead of a delete that matches no rows); the caller's own client writes,
+ * so `student_feature_access` RLS says the same again.
+ */
 export async function setStudentFeature(input: unknown): Promise<{ error?: string }> {
   const parsed = InputSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid input' };
+  const data = parsed.data;
+  return runAction({ roles: ['admin', 'teacher'], write: true }, (caller) =>
+    saveFeature(caller, data)
+  );
+}
 
-  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  if (!user) return { error: 'Unauthorized' };
-  if (!isAdmin && !isTeacher) return { error: 'Forbidden' };
-
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-
-  const { studentId, feature, isEnabled } = parsed.data;
+async function saveFeature(
+  { profileId, isAdmin }: ActionCaller,
+  { studentId, feature, isEnabled }: FeatureInput
+): Promise<{ error?: string }> {
   const supabase = await createClient();
+  if (!(await canActOnStudent(supabase, { profileId, isAdmin }, studentId))) {
+    return { error: ACTION_FORBIDDEN };
+  }
   const table = supabase.from('student_feature_access');
   const { error } = isEnabled
     ? await table.upsert(

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { AVATAR_COLORS } from '@/schemas/StudentIntakeSchema';
 import type {
@@ -9,7 +10,11 @@ import type {
   StudentFieldErrors,
   StudentFormValues,
 } from './student-fields.shared';
-import { studentIntakePayload, trimmedOrUndefined } from './student-fields.helpers';
+import {
+  studentIntakePayload,
+  trimmedOrUndefined,
+  validateStudentIntake,
+} from './student-fields.helpers';
 
 const DEFAULT_VALUES: StudentFormValues = {
   fullName: '',
@@ -32,6 +37,7 @@ const DEFAULT_VALUES: StudentFormValues = {
 /** Owns the full "Add student" form state, validation, and submit. */
 export function useCreateStudentForm() {
   const router = useRouter();
+  const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(DEFAULT_VALUES);
   const [errors, setErrors] = useState<StudentFieldErrors>({});
   const [error, setError] = useState('');
@@ -58,12 +64,10 @@ export function useCreateStudentForm() {
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      const nextErrors: StudentFieldErrors = {};
-      if (!values.fullName.trim()) nextErrors.fullName = 'Full name is required.';
-      if (!values.skillLevel) nextErrors.skillLevel = 'Level is required.';
+      const nextErrors = validateStudentIntake(values, t);
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors);
-        setError('Please fix the highlighted fields.');
+        setError(t('createFormErrorFix'));
         return;
       }
       setError('');
@@ -74,18 +78,39 @@ export function useCreateStudentForm() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(buildPayload(values)),
           });
-          const body = (await res.json()) as { id?: string; error?: string };
-          if (!res.ok) throw new Error(body.error ?? 'Failed to create student');
+          const body = (await res.json()) as {
+            id?: string;
+            error?: string;
+            linkError?: string;
+          };
+          // Someone already has this address: another card for it could not be claimed.
+          if (res.status === 409) {
+            setErrors({ studentEmail: t('createFormErrorEmailTaken') });
+            setError(t('createFormErrorFix'));
+            return;
+          }
+          if (!res.ok) throw new Error(body.error ?? 'create failed');
+          // Created but not linked: the teacher could not open the profile.
+          if (body.linkError) throw new Error(body.linkError);
           router.push(`/dashboard/users/${body.id}`);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'Failed to create student');
+        } catch {
+          // The API's own text is English and not for display; show the Polish one.
+          setError(t('createFormErrorSaveFailed'));
         }
       });
     },
-    [values, buildPayload, router]
+    [values, buildPayload, router, t]
   );
 
   const previewName = useMemo(() => values.fullName.trim(), [values.fullName]);
 
-  return { values, errors, error, isPending, setField, handleSubmit, previewName };
+  return {
+    values,
+    errors,
+    error,
+    isPending,
+    setField,
+    handleSubmit,
+    previewName,
+  };
 }

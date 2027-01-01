@@ -13,6 +13,7 @@ import {
   createCardSection,
   createSubsectionHeading,
   createListBox,
+  escapeHtml,
 } from './base-template';
 import type { TeacherDailySummaryData } from '@/types/notifications';
 
@@ -22,7 +23,7 @@ function renderStatTile(value: number, label: string): string {
   return `
     <td style="width: 33%; vertical-align: top; padding: 0 5px;">
       <div class="card" style="border: 1px solid #e2dfda; border-radius: 4px; padding: 18px 8px; text-align: center;">
-        <div class="text-primary" style="font-family: ${SERIF}; font-size: 34px; font-weight: 400; color: #201f1d; font-variant-numeric: tabular-nums; line-height: 1;">${value}</div>
+        <div class="text-primary" style="font-family: ${SERIF}; font-size: 34px; font-weight: 400; color: #201f1d; font-variant-numeric: tabular-nums; line-height: 1;">${escapeHtml(value)}</div>
         <div class="text-muted" style="font-family: ${SERIF}; font-size: 10px; letter-spacing: 0.16em; color: #85806f; text-transform: uppercase; margin-top: 9px;">${label}</div>
       </div>
     </td>
@@ -44,11 +45,11 @@ export function generateTeacherDailySummaryHtml(data: TeacherDailySummaryData): 
       (lesson, index) => `
     <tr style="${index !== upcomingLessons.length - 1 ? 'border-bottom: 1px solid #eceae4;' : ''}">
       <td style="padding: 12px 0; font-family: ${SERIF};">
-        <div class="text-primary" style="color: #201f1d; font-weight: 600; font-size: 15px;">${lesson.time}</div>
-        <div class="text-secondary" style="color: #4f4b45; font-size: 14px; margin-top: 4px;">${lesson.studentName}</div>
+        <div class="text-primary" style="color: #201f1d; font-weight: 600; font-size: 15px;">${escapeHtml(lesson.time)}</div>
+        <div class="text-secondary" style="color: #4f4b45; font-size: 14px; margin-top: 4px;">${escapeHtml(lesson.studentName)}</div>
       </td>
       <td style="text-align: right; padding: 12px 0; font-family: ${SERIF};">
-        <div class="text-muted" style="color: #85806f; font-size: 14px;">${lesson.title || 'Regular Lesson'}</div>
+        <div class="text-muted" style="color: #85806f; font-size: 14px;">${escapeHtml(lesson.title || 'Regular Lesson')}</div>
       </td>
     </tr>
   `

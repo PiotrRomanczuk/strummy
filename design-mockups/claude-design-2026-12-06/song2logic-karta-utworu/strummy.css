@@ -1,0 +1,78 @@
+/* Strummy tokens for the card mock — copied from the repo's app/design-tokens.css (2026-11-23), light + dark. */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+.theme-strummy {
+  --ivory: #f6f2ea;
+  --paper: #fbf8f1;
+  --card: #ffffff;
+  --ink: #1a1613;
+  --ink-2: #2a2420;
+  --ink-3: #4a4037;
+  --ink-4: #8a7e70;
+  --ink-5: #c7bdaf;
+  --rule: #e6dccb;
+  --rule-2: #efe7d6;
+  --gold: #c89523;
+  --gold-2: #b17f12;
+  --gold-ink: #8a6209;
+  --gold-dim: #e9c874;
+  --gold-tint: #fbf1d3;
+  --success: #3a7d3a;
+  --danger: #b84a3a;
+  --info: #3a5a7d;
+  --on-accent: #ffffff;
+  /* part colours: one lightness and chroma, hue per kind of part */
+  --p-intro: oklch(0.62 0.02 70);
+  --p-verse: oklch(0.58 0.08 210);
+  --p-chorus: var(--gold);
+  --p-bridge: oklch(0.58 0.08 320);
+  --p-solo: oklch(0.58 0.1 35);
+  --p-outro: oklch(0.62 0.02 70);
+  --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Geist', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(26, 22, 19, 0.04), 0 1px 1px rgba(26, 22, 19, 0.03);
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.theme-strummy.theme-dark {
+  --ivory: #15110e;
+  --paper: #1a1612;
+  --card: #221c17;
+  --ink: #f5efe4;
+  --ink-2: #e6decd;
+  --ink-3: #b5a995;
+  --ink-4: #7a6e5e;
+  --ink-5: #40372d;
+  --rule: #2e2620;
+  --rule-2: #362c24;
+  --gold: #e7b64a;
+  --gold-2: #f0c968;
+  --gold-ink: #f0c968;
+  --gold-dim: #8a6a1e;
+  --gold-tint: #3a2d14;
+  --success: #7ac47a;
+  --danger: #e8806e;
+  --info: #8ab0d8;
+  --on-accent: #15110e;
+  --p-intro: oklch(0.6 0.02 70);
+  --p-verse: oklch(0.7 0.08 210);
+  --p-bridge: oklch(0.7 0.08 320);
+  --p-solo: oklch(0.7 0.1 35);
+  --p-outro: oklch(0.6 0.02 70);
+}
+body { margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+:where(.theme-strummy) button { font: inherit; color: inherit; }
+.theme-strummy :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* layout guards for the card page: grid tracks may shrink below their content; parts wrap on a phone */
+.theme-strummy .page, .theme-strummy .card { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .theme-strummy .parts { flex-wrap: wrap; row-gap: 6px; }
+  .theme-strummy .part { flex: 1 1 28% !important; }
+}

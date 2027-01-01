@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strummy — Podsumowanie lekcji (PDF A4)</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet data-dc-atomics>
+        <meta name="design_doc_mode" content="canvas" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&amp;display=swap" rel="stylesheet" />
+        <style>
+          body{margin:0;background:#e9e3d6;font-family:'Geist',-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#1a1613}
+          a{color:#b17f12}
+          a:hover{color:#1a1613}
+          .dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(26,22,19,.08)}
+          .dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+          .dv-tid{font:600 10px 'Geist Mono',ui-monospace,monospace;padding:3px 7px;background:#1a1613;color:#fff;border-radius:4px;text-decoration:none}
+          .dv-tname{font:600 14px/1.2 'Geist',system-ui,sans-serif;color:#1a1613}
+          .dv-note{max-width:900px;margin:0 0 24px;font:13px/1.55 'Geist',system-ui,sans-serif;color:#4a4037}
+          .dv-opts{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+          .dv-opt{flex:none;display:flex;flex-direction:column;gap:9px}
+          .dv-oid{font:600 10.5px 'Geist Mono',ui-monospace,monospace;padding:3px 7px;background:rgba(26,22,19,.08);color:#1a1613;border-radius:5px;text-decoration:none}
+          .dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 12px/1.3 'Geist',system-ui,sans-serif;color:#4a4037}
+          .dv-card{background:#fff;border-radius:2px;box-shadow:0 20px 60px rgba(26,22,19,.16),0 0 0 1px rgba(26,22,19,.06);overflow:hidden}
+          .dv-next{margin:24px 0 0;font:12px/1.5 'Geist',system-ui,sans-serif;color:#4a4037}
+
+          .pg{width:794px;height:1123px;box-sizing:border-box;background:#fbf8f1;color:#1a1613;display:flex;flex-direction:column;position:relative}
+          .serif{font-family:'Fraunces','Iowan Old Style',Georgia,serif}
+          .mono{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
+          .logo{height:22px;display:block}
+          .eyebrow{font:500 11px/1.3 'Geist Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#8a7e70}
+          .kick{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+          .kn{font:500 11px 'Geist Mono',monospace;color:#b17f12;letter-spacing:.08em}
+          .kl{font:500 11px 'Geist Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#8a7e70}
+          .kr{flex:1;height:1px;background:#e6dccb}
+          .pill{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:#fbf1d3;color:#8a5f00;border:1px solid #f0e2b8;white-space:nowrap}
+          .body{font-size:15px;line-height:1.55;color:#2a2420;text-wrap:pretty}
+          .muted{color:#4a4037}
+          .box{width:16px;height:16px;flex:none;border:1.5px solid #8a7e70;border-radius:3px;margin-top:2px;background:#fff}
+          .chk{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;color:#2a2420}
+          .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:14px;border-top:1px solid #e6dccb}
+          .foot-l{font-size:14px;color:#2a2420}
+          .foot-r{font:500 11px 'Geist Mono',monospace;letter-spacing:.1em;color:#8a7e70}
+          .meter{display:flex;gap:4px}
+          .dot{width:9px;height:9px;border-radius:50%;background:#efe7d6;border:1px solid #e6dccb}
+          .dot.on{background:#c89523;border-color:#c89523}
+
+          .a-pg{padding:56px 64px 44px}
+          .a-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+          .a-title{font-family:'Fraunces',Georgia,serif;font-size:40px;font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:0}
+          .a-sub{margin:10px 0 30px;font-size:15px;color:#4a4037}
+          .a-sec{margin-bottom:26px}
+          .a-song{padding:12px 0;border-bottom:1px solid #efe7d6;display:flex;flex-direction:column;gap:5px}
+          .a-song-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+          .a-name{display:flex;align-items:baseline;gap:10px;min-width:0}
+          .a-stitle{font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:500}
+          .a-artist{font-size:14px;color:#8a7e70}
+          .a-meta{display:flex;flex-wrap:wrap;gap:18px;font:500 12px 'Geist Mono',monospace;color:#4a4037}
+          .a-note{font-size:14px;line-height:1.45;color:#4a4037}
+          .a-list{display:flex;flex-direction:column;gap:10px}
+          .a-skill{display:grid;grid-template-columns:200px 60px minmax(0,1fr);gap:14px;align-items:center;font-size:14px;color:#2a2420;padding:4px 0}
+
+          .b-pg{display:grid;grid-template-columns:240px minmax(0,1fr)}
+          .b-side{background:#f6f2ea;border-right:1px solid #e6dccb;padding:52px 26px 40px;display:flex;flex-direction:column;gap:30px}
+          .b-main{padding:52px 48px 40px;display:flex;flex-direction:column}
+          .b-big{font-family:'Fraunces',Georgia,serif;font-size:24px;line-height:1.15;margin-top:8px}
+          .b-tempo{font:500 30px/1 'Geist Mono',monospace;margin-top:10px;letter-spacing:-.02em}
+          .b-small{font-size:13px;line-height:1.4;color:#4a4037;margin-top:6px}
+          .b-chords{display:grid;grid-template-columns:1fr 1fr;gap:16px 8px;margin-top:12px}
+          .b-title{font-family:'Fraunces',Georgia,serif;font-size:32px;font-weight:400;letter-spacing:-.02em;line-height:1.1;margin:10px 0 18px}
+          .b-sec{margin-top:26px}
+          .b-song{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-bottom:1px solid #efe7d6}
+          .b-song-l{display:flex;flex-direction:column;gap:3px;min-width:0}
+          .b-stitle{font-family:'Fraunces',Georgia,serif;font-size:17px;font-weight:500}
+          .b-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
+          .b-day{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 11px 'Geist Mono',monospace;color:#8a7e70}
+          .b-daybox{width:100%;height:34px;border:1.5px solid #c7bdaf;border-radius:6px;background:#fff}
+
+          .cd{display:flex;flex-direction:column;align-items:center;gap:4px}
+          .cd-name{font:600 14px 'Geist Mono',monospace;color:#1a1613}
+          .cd-top{display:grid;grid-template-columns:repeat(6,13px);font:500 10px/1 'Geist Mono',monospace;color:#4a4037;text-align:center}
+          .cd-grid{display:grid;grid-template-columns:repeat(6,13px);border-top:3px solid #1a1613}
+          .cd-c{height:17px;border-bottom:1px solid #8a7e70;background:linear-gradient(#4a4037,#4a4037) center/1px 100% no-repeat}
+          .cd-c.cd-dot{background:radial-gradient(circle,#1a1613 4.5px,transparent 5px),linear-gradient(#4a4037,#4a4037) center/1px 100% no-repeat}
+
+          .c-pg{padding:52px 60px 42px}
+          .c-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+          .c-quote{position:relative;padding:4px 0 0 46px;margin-bottom:28px}
+          .c-mark{position:absolute;left:0;top:-14px;font-family:'Fraunces',Georgia,serif;font-size:72px;line-height:1;color:#c89523}
+          .c-qtext{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:21px;line-height:1.45;color:#1a1613;text-wrap:pretty;margin:0}
+          .c-sign{margin-top:12px;font:500 11px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a7e70}
+          .c-songs{display:flex;flex-direction:column;gap:10px}
+          .c-card{background:#fff;border:1px solid #e6dccb;border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+          .c-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+          .c-stitle{font-family:'Fraunces',Georgia,serif;font-size:18px;font-weight:500}
+          .c-tempo{font:500 12px 'Geist Mono',monospace;color:#4a4037;white-space:nowrap}
+          .c-stage{display:flex;align-items:center;gap:12px}
+          .c-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;width:210px}
+          .seg{height:6px;border-radius:3px;background:#efe7d6}
+          .seg.on{background:#c89523}
+          .c-stagel{font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#8a5f00}
+          .c-chips{display:flex;flex-wrap:wrap;gap:6px}
+          .chip{font:500 13px 'Geist Mono',monospace;padding:3px 9px;border:1px solid #e6dccb;border-radius:6px;background:#fbf8f1;color:#1a1613}
+          .c-note{font-size:14px;line-height:1.45;color:#4a4037}
+          .ph{height:96px;margin-top:14px;border:1px solid #e6dccb;border-radius:10px;background:repeating-linear-gradient(135deg,#efe7d6 0 8px,#f6f2ea 8px 16px);display:flex;align-items:center;justify-content:center;font:500 12px 'Geist Mono',monospace;color:#4a4037;text-align:center;padding:0 24px}
+          .c-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px;margin-top:24px}
+          .c-num{font:600 13px 'Geist Mono',monospace;color:#b17f12;width:16px;flex:none;margin-top:1px}
+          .c-item{display:flex;gap:10px;font-size:14px;line-height:1.45;color:#2a2420;margin-bottom:8px}
+          .c-skill{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+          .c-skill-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#2a2420}
+
+          .s-pg{padding:52px 60px 0}
+          .s-head{display:flex;justify-content:space-between;align-items:center}
+          .s-kick{font:600 12px 'Geist Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#b17f12;margin-top:34px}
+          .s-name{font-family:'Fraunces',Georgia,serif;font-size:68px;font-weight:400;letter-spacing:-.03em;line-height:1;margin:8px 0 8px}
+          .s-date{font-size:15px;color:#4a4037}
+          .s-sum{margin:20px 0 0;max-width:620px}
+          .s-list{margin-top:26px;display:flex;flex-direction:column;border-bottom:1px solid #e6dccb}
+          .s-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:4px 14px;padding:16px 0 14px;border-top:1px solid #e6dccb}
+          .s-num{font:500 28px/1 'Geist Mono',monospace;color:#c89523;padding-top:5px}
+          .s-title{font-family:'Fraunces',Georgia,serif;font-size:34px;line-height:1.05;letter-spacing:-.02em}
+          .s-right{display:flex;flex-direction:column;gap:7px;align-items:flex-end;padding-top:5px}
+          .s-tech{font:500 12px 'Geist Mono',monospace;color:#4a4037;white-space:nowrap}
+          .s-note{grid-column:2 / 4;font-size:14px;line-height:1.45;color:#4a4037}
+          .s-cut{margin:auto -60px 0;border-top:2px dashed #c7bdaf;background:#fff;padding:16px 60px 40px}
+          .s-cut-label{display:flex;justify-content:space-between;font:500 10px 'Geist Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#8a7e70;margin-bottom:14px}
+          .s-cut-grid{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:28px}
+          .s-next{border-left:1px solid #e6dccb;padding-left:22px}
+          .s-next-big{font-family:'Fraunces',Georgia,serif;font-size:24px;line-height:1.15;margin-top:8px}
+
+          .w-pg{padding:52px 56px 40px}
+          .w-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+          .w-title{font-family:'Fraunces',Georgia,serif;font-size:36px;font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:6px 0 10px}
+          .w-sub{font-size:15px;line-height:1.5;color:#2a2420;margin:0 0 22px;max-width:640px}
+          .w-grid{display:grid;grid-template-columns:minmax(0,1fr) repeat(6,62px);border-top:1.5px solid #1a1613}
+          .w-hl{font:500 11px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#4a4037;padding:10px 0;border-bottom:1px solid #e6dccb}
+          .w-h{font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#4a4037;padding:10px 0;text-align:center;border-bottom:1px solid #e6dccb;border-left:1px solid #efe7d6}
+          .w-task{padding:12px 12px 12px 0;border-bottom:1px solid #e6dccb;font-size:14px;line-height:1.35;color:#2a2420}
+          .w-goal{display:block;font:500 11px 'Geist Mono',monospace;color:#b17f12;margin-top:4px}
+          .w-cell{border-bottom:1px solid #e6dccb;border-left:1px solid #efe7d6;display:flex;align-items:center;justify-content:center}
+          .w-col{flex-direction:column;gap:5px}
+          .w-box{width:20px;height:20px;border:1.5px solid #8a7e70;border-radius:4px;background:#fff}
+          .w-bpm{font:500 12px 'Geist Mono',monospace;color:#c7bdaf}
+          .w-line{display:block;width:40px;height:12px;border-bottom:1px solid #8a7e70}
+          .w-bottom{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:36px;margin-top:28px}
+          .w-song{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid #efe7d6;font-size:14px}
+          .w-sign{margin-top:30px;border-bottom:1px solid #8a7e70;height:34px}
+          .w-signl{font:500 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a7e70;margin-top:6px}
+
+          .g-pg{padding:52px 56px 40px}
+          .g-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+          .g-title{font-family:'Fraunces',Georgia,serif;font-size:36px;font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:0 0 6px}
+          .g-board{margin-top:20px;background:#fff;border:1px solid #e6dccb;border-radius:10px;padding:16px 18px 12px}
+          .g-row{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center}
+          .g-name{font-family:'Fraunces',Georgia,serif;font-size:16px;font-weight:500;line-height:1.2;padding-right:12px}
+          .g-art{display:block;font:400 12px 'Geist',sans-serif;color:#8a7e70;margin-top:2px}
+          .g-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-left:6px solid #1a1613}
+          .g-c{height:50px;border-right:2px solid #c7bdaf;background:linear-gradient(#8a7e70,#8a7e70) center/100% 1.5px no-repeat;display:flex;align-items:center;justify-content:center}
+          .g-dot{width:30px;height:30px;border-radius:50%;background:#c89523;color:#fff;font:600 13px 'Geist Mono',monospace;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #fff}
+          .g-none{display:none}
+          .g-labels{display:grid;grid-template-columns:176px repeat(6,minmax(0,1fr));margin-top:8px}
+          .g-lab{font:500 10px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#8a7e70;text-align:center}
+          .g-cap{font-size:13px;color:#4a4037;margin-top:10px}
+          .g-cols{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:34px;margin-top:26px}
+
+          .p-pg{padding:52px 60px 40px}
+          .p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+          .p-title{font-family:'Fraunces',Georgia,serif;font-size:38px;font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:6px 0 8px}
+          .p-sub{font-size:15px;color:#4a4037;margin:0}
+          .p-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 24px}
+          .p-stat{background:#fff;border:1px solid #e6dccb;border-radius:10px;padding:14px 16px}
+          .p-num{font-family:'Fraunces',Georgia,serif;font-size:40px;line-height:1;letter-spacing:-.02em}
+          .p-lab{font-size:13px;line-height:1.35;color:#4a4037;margin-top:8px}
+          .p-sec{margin-top:24px}
+          .p-song{display:grid;grid-template-columns:minmax(0,1fr) 180px 120px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid #efe7d6}
+          .p-sname{font-size:14px;color:#2a2420}
+          .p-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+
+          .k-pg{padding:52px 56px 40px}
+          .k-title{font-family:'Fraunces',Georgia,serif;font-size:48px;font-weight:400;letter-spacing:-.03em;line-height:1;margin:6px 0 0}
+          .k-artist{font-size:16px;color:#8a7e70;margin-top:6px}
+          .k-facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px}
+          .k-fact{display:flex;flex-direction:column;gap:3px;padding:8px 12px;border:1px solid #e6dccb;border-radius:8px;background:#fff}
+          .k-fl{font:500 10px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8a7e70}
+          .k-fv{font:500 15px 'Geist Mono',monospace;color:#1a1613}
+          .k-strum{display:flex;gap:6px}
+          .k-sb{width:40px;height:46px;border-radius:8px;border:1px solid #e6dccb;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+          .k-sb.k-d{background:#fbf1d3;border-color:#f0e2b8}
+          .k-arrow{font-size:18px;line-height:1;color:#4a4037}
+          .k-sl{font:500 11px 'Geist Mono',monospace;color:#8a7e70}
+          .k-block{margin-top:22px}
+          .k-map{display:flex;flex-direction:column;border-top:1px solid #e6dccb}
+          .k-sec{display:grid;grid-template-columns:110px minmax(0,1fr) 200px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid #e6dccb}
+          .k-secn{font:500 11px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#4a4037}
+          .k-bars{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+          .k-bar{min-width:58px;padding:7px 8px;border:1px solid #e6dccb;border-radius:6px;background:#fff;font:600 14px 'Geist Mono',monospace;text-align:center;box-sizing:border-box}
+          .k-rep{font:500 12px 'Geist Mono',monospace;color:#b17f12;margin-left:6px}
+          .k-snote{font-size:13px;line-height:1.35;color:#4a4037}
+          .k-chords{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+          .k-row2{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:30px}
+
+          .tb-sys{margin-bottom:20px}
+          .tb-grid{display:grid;grid-template-columns:24px repeat(16,minmax(0,1fr))}
+          .tb-chord{font:600 13px 'Geist Mono',monospace;color:#b17f12;height:20px;white-space:nowrap;padding-left:4px}
+          .tb-lab{font:500 12px 'Geist Mono',monospace;color:#8a7e70;height:22px;display:flex;align-items:center}
+          .tb-c{height:22px;background:linear-gradient(#8a7e70,#8a7e70) center/100% 1px no-repeat;display:flex;align-items:center;justify-content:center}
+          .tb-c.tb-bl{border-left:1.5px solid #1a1613}
+          .tb-c.tb-br{border-right:1.5px solid #1a1613}
+          .tb-n{background:#fbf8f1;padding:0 3px;font:600 14px/1 'Geist Mono',monospace;color:#1a1613}
+          .tb-e{display:none}
+          .tb-cnt{font:500 10px 'Geist Mono',monospace;color:#c7bdaf;text-align:center;padding-top:5px}
+          .tb-legend{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+
+          .sp-pg{padding:52px 60px 40px}
+          .sp-verse{margin-top:16px}
+          .sp-vl{font:500 11px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a7e70;margin-bottom:6px}
+          .sp-line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
+          .sp-chunk{display:inline-flex;flex-direction:column}
+          .sp-ch{font:600 14px 'Geist Mono',monospace;color:#b17f12;height:18px;white-space:pre}
+          .sp-tx{font-family:'Fraunces',Georgia,serif;font-size:20px;line-height:1.3;white-space:pre;color:#1a1613}
+          .sp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+        </style>
+      </helmet>
+
+      <section class="dv-turn" id="t3">
+        <div class="dv-thd">
+          <a class="dv-tid" href="#t3">3</a>
+          <span class="dv-tname">Trzecia runda — strona o jednym utworze: akordy, tabulatura, śpiewnik</span>
+        </div>
+        <p class="dv-note">Wszystkie warianty zostają jako szablony do wyboru przy każdej lekcji (decyzja 2026-12-02). Strony z tej rundy można dołączyć za podsumowaniem z rund 1–2. <a class="dv-oid" href="#3a">3a</a> karta utworu: mapa części z akordami, bicie, chwyty, uwagi z lekcji — bez tekstu. <a class="dv-oid" href="#3b">3b</a> tabulatura ćwiczenia z lekcji (własne arpeggio na akordach zwrotki, nie transkrypcja nagrania). <a class="dv-oid" href="#3c">3c</a> śpiewnik: tekst z akordami — przykład na pieśni z domeny publicznej; tekstów chronionych piosenek PDF nie powinien drukować bez licencji.</p>
+        <div class="dv-opts">
+
+          <div class="dv-opt" id="3a">
+            <div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>Karta utworu — mapa części z akordami i uwagami z lekcji, bicie, wszystkie chwyty</div>
+            <div class="dv-card">
+              <div class="pg k-pg" data-screen-label="3a Karta utworu">
+                <div class="g-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Karta utworu · {{ lesson.student }} · lekcja {{ lesson.number }}</span>
+                </div>
+                <h1 class="k-title">{{ card.title }}</h1>
+                <div class="k-artist">{{ card.artist }}</div>
+                <div class="k-facts">
+                  <sc-for list="{{ card.facts }}" as="f" hint-placeholder-count="5"><div class="k-fact"><span class="k-fl">{{ f.l }}</span><span class="k-fv">{{ f.v }}</span></div></sc-for>
+                </div>
+                <div class="kick"><span class="kl">Bicie · D DU UDU</span><span class="kr"></span></div>
+                <div class="k-strum">
+                  <sc-for list="{{ card.strum }}" as="b" hint-placeholder-count="6"><div class="{{ b.cls }}"><span class="k-arrow">{{ b.a }}</span><span class="k-sl">{{ b.l }}</span></div></sc-for>
+                </div>
+                <div class="k-block">
+                  <div class="kick"><span class="kl">Mapa utworu</span><span class="kr"></span></div>
+                  <div class="k-map">
+                    <sc-for list="{{ card.sections }}" as="s" hint-placeholder-count="4">
+                      <div class="k-sec">
+                        <span class="k-secn">{{ s.name }}</span>
+                        <div class="k-bars"><sc-for list="{{ s.bars }}" as="c"><span class="k-bar">{{ c }}</span></sc-for><span class="k-rep">{{ s.rep }}</span></div>
+                        <span class="k-snote">{{ s.note }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <div class="k-block">
+                  <div class="kick"><span class="kl">Chwyty · z kapodastrem na 2. progu</span><span class="kr"></span></div>
+                  <div class="k-chords">
+                    <sc-for list="{{ card.diagrams }}" as="c" hint-placeholder-count="6">
+                      <div class="cd">
+                        <span class="cd-name">{{ c.name }}</span>
+                        <div class="cd-top"><sc-for list="{{ c.top }}" as="t"><span>{{ t }}</span></sc-for></div>
+                        <div class="cd-grid"><sc-for list="{{ c.cells }}" as="x"><span class="{{ x }}"></span></sc-for></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <div class="k-block">
+                  <div class="kick"><span class="kl">Uwagi z lekcji</span><span class="kr"></span></div>
+                  <sc-for list="{{ card.notes }}" as="h" hint-placeholder-count="3">
+                    <div class="c-item"><span class="c-num">{{ h.n }}</span><span>{{ h.text }}</span></div>
+                  </sc-for>
+                </div>
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="3b">
+            <div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a>Tabulatura — ćwiczenie z lekcji zapisane tak, jak gra się je na gitarze</div>
+            <div class="dv-card">
+              <div class="pg k-pg" data-screen-label="3b Tabulatura">
+                <div class="g-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Tabulatura · {{ lesson.student }} · lekcja {{ lesson.number }}</span>
+                </div>
+                <span class="eyebrow">Ćwiczenie z lekcji · {{ card.title }}</span>
+                <h1 class="w-title">{{ tab.title }}</h1>
+                <p class="a-sub" style="margin:0">{{ tab.sub }}</p>
+                <div class="tb-legend">
+                  <sc-for list="{{ tab.facts }}" as="f" hint-placeholder-count="4"><div class="k-fact"><span class="k-fl">{{ f.l }}</span><span class="k-fv">{{ f.v }}</span></div></sc-for>
+                </div>
+                <sc-for list="{{ tab.systems }}" as="sy" hint-placeholder-count="2">
+                  <div class="tb-sys">
+                    <div class="tb-grid"><span></span><sc-for list="{{ sy.chords }}" as="c"><span class="tb-chord">{{ c }}</span></sc-for></div>
+                    <sc-for list="{{ sy.rows }}" as="r">
+                      <div class="tb-grid"><span class="tb-lab">{{ r.label }}</span><sc-for list="{{ r.cells }}" as="c"><span class="{{ c.cls }}"><span class="{{ c.ncls }}">{{ c.v }}</span></span></sc-for></div>
+                    </sc-for>
+                    <div class="tb-grid"><span></span><sc-for list="{{ tab.count }}" as="n"><span class="tb-cnt">{{ n }}</span></sc-for></div>
+                  </div>
+                </sc-for>
+                <div class="k-row2 k-block">
+                  <div>
+                    <div class="kick"><span class="kl">Jak ćwiczyć</span><span class="kr"></span></div>
+                    <sc-for list="{{ tab.notes }}" as="h" hint-placeholder-count="3">
+                      <div class="c-item"><span class="c-num">{{ h.n }}</span><span>{{ h.text }}</span></div>
+                    </sc-for>
+                  </div>
+                  <div>
+                    <div class="kick"><span class="kl">Potem bicie</span><span class="kr"></span></div>
+                    <div class="k-strum">
+                      <sc-for list="{{ card.strum }}" as="b" hint-placeholder-count="6"><div class="{{ b.cls }}"><span class="k-arrow">{{ b.a }}</span><span class="k-sl">{{ b.l }}</span></div></sc-for>
+                    </div>
+                    <div class="b-small">Te same akordy, bicie D DU UDU.</div>
+                  </div>
+                </div>
+                <div class="ph">klatka z ekranu lekcji · tabulatura z lekcji, jeśli była na ekranie</div>
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="3c">
+            <div class="dv-olabel"><a class="dv-oid" href="#3c">3c</a>Śpiewnik — tekst z akordami nad sylabami, chwyty i uwagi (przykład: pieśń z domeny publicznej)</div>
+            <div class="dv-card">
+              <div class="pg sp-pg" data-screen-label="3c Śpiewnik">
+                <div class="g-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Śpiewnik · {{ lesson.student }} · lekcja {{ lesson.number }}</span>
+                </div>
+                <h1 class="k-title">{{ sheet.title }}</h1>
+                <div class="k-artist">{{ sheet.byline }}</div>
+                <div class="k-facts">
+                  <sc-for list="{{ sheet.facts }}" as="f" hint-placeholder-count="4"><div class="k-fact"><span class="k-fl">{{ f.l }}</span><span class="k-fv">{{ f.v }}</span></div></sc-for>
+                  <div class="k-fact"><span class="k-fl">Bicie na 3</span><span class="k-strum"><sc-for list="{{ sheet.strum }}" as="b"><span class="k-fv">{{ b }}</span></sc-for></span></div>
+                </div>
+                <sc-for list="{{ sheet.verses }}" as="v" hint-placeholder-count="2">
+                  <div class="sp-verse">
+                    <div class="sp-vl">{{ v.label }}</div>
+                    <sc-for list="{{ v.lines }}" as="ln">
+                      <div class="sp-line"><sc-for list="{{ ln.chunks }}" as="ck"><span class="sp-chunk"><span class="sp-ch">{{ ck.c }}</span><span class="sp-tx">{{ ck.t }}</span></span></sc-for></div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+                <div class="k-block">
+                  <div class="kick"><span class="kl">Chwyty</span><span class="kr"></span></div>
+                  <div class="k-chords">
+                    <sc-for list="{{ sheet.diagrams }}" as="c" hint-placeholder-count="6">
+                      <div class="cd">
+                        <span class="cd-name">{{ c.name }}</span>
+                        <div class="cd-top"><sc-for list="{{ c.top }}" as="t"><span>{{ t }}</span></sc-for></div>
+                        <div class="cd-grid"><sc-for list="{{ c.cells }}" as="x"><span class="{{ x }}"></span></sc-for></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <div class="k-block">
+                  <div class="kick"><span class="kl">Uwagi z lekcji</span><span class="kr"></span></div>
+                  <sc-for list="{{ sheet.notes }}" as="h" hint-placeholder-count="2">
+                    <div class="c-item"><span class="c-num">{{ h.n }}</span><span>{{ h.text }}</span></div>
+                  </sc-for>
+                </div>
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="dv-next">Dalej: „<a class="dv-oid" href="#3a">3a</a> jako druga strona po <a class="dv-oid" href="#1a">1a</a>” · „tabulatura riffu zamiast arpeggio w <a class="dv-oid" href="#3b">3b</a>” · „<a class="dv-oid" href="#3c">3c</a> w dwóch kolumnach na długie piosenki”</p>
+      </section>
+
+      <section class="dv-turn" id="t2">
+        <div class="dv-thd">
+          <a class="dv-tid" href="#t2">2</a>
+          <span class="dv-tname">Druga runda — inne metafory i inny czytelnik</span>
+        </div>
+        <p class="dv-note">Te same dane co w rundzie 1. <a class="dv-oid" href="#2a">2a</a> setlista z paskiem do odcięcia, <a class="dv-oid" href="#2b">2b</a> plan ćwiczeń na dni do następnej lekcji (dzienniczek do wypełnienia), <a class="dv-oid" href="#2c">2c</a> etap nauki utworów pokazany na gryfie, <a class="dv-oid" href="#2d">2d</a> raport dla rodzica: postępy prostym językiem, jak pomóc w domu, pakiet lekcji.</p>
+        <div class="dv-opts">
+
+          <div class="dv-opt" id="2a">
+            <div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Setlista — utwory jak na koncercie, na dole pasek do odcięcia nad pulpit</div>
+            <div class="dv-card">
+              <div class="pg s-pg" data-screen-label="2a Setlista">
+                <div class="s-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Lekcja {{ lesson.number }} · {{ lesson.dateShort }}</span>
+                </div>
+                <div class="s-kick">Setlista z lekcji</div>
+                <div class="s-name">{{ lesson.student }}</div>
+                <div class="s-date">{{ lesson.dateLong }} · {{ lesson.time }} · z {{ lesson.teacherWith }}</div>
+                <p class="body s-sum">{{ lesson.summary }}</p>
+                <div class="s-list">
+                  <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3">
+                    <div class="s-item">
+                      <span class="s-num">{{ s.num }}</span>
+                      <div>
+                        <div class="s-title">{{ s.title }}</div>
+                        <div class="a-artist">{{ s.artist }}</div>
+                      </div>
+                      <div class="s-right">
+                        <span class="pill">{{ s.statusLabel }}</span>
+                        <span class="s-tech">{{ s.tempo }} · {{ s.capo }}</span>
+                        <span class="s-tech">{{ s.chordsText }}</span>
+                      </div>
+                      <div class="s-note">{{ s.note }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div class="s-cut">
+                  <div class="s-cut-label"><span>Odetnij i powieś nad pulpitem</span><span>{{ lesson.student }} · tydzień do {{ lesson.nextShort }}</span></div>
+                  <div class="s-cut-grid">
+                    <div class="a-list">
+                      <sc-for list="{{ homework }}" as="h" hint-placeholder-count="4">
+                        <div class="chk"><span class="box"></span><span>{{ h.text }}</span></div>
+                      </sc-for>
+                    </div>
+                    <div class="s-next">
+                      <div class="eyebrow">Następna lekcja</div>
+                      <div class="s-next-big">{{ lesson.nextDay }}</div>
+                      <div class="b-small mono">{{ lesson.nextTime }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="2b">
+            <div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Plan tygodnia — dzienniczek ćwiczeń na dni do następnej lekcji, z podpisem rodzica</div>
+            <div class="dv-card">
+              <div class="pg w-pg" data-screen-label="2b Plan tygodnia">
+                <div class="w-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">{{ lesson.student }} · lekcja {{ lesson.number }}</span>
+                </div>
+                <span class="eyebrow">Plan ćwiczeń</span>
+                <h1 class="w-title">{{ week.range }}</h1>
+                <p class="w-sub">{{ lesson.shortSummary }}</p>
+                <div class="w-grid">
+                  <span class="w-hl">Zadanie</span>
+                  <sc-for list="{{ week.days }}" as="d" hint-placeholder-count="6"><span class="w-h">{{ d }}</span></sc-for>
+                  <sc-for list="{{ week.rows }}" as="r" hint-placeholder-count="4">
+                    <div class="w-task">{{ r.text }}<span class="w-goal">{{ r.goal }}</span></div>
+                    <sc-for list="{{ week.days }}" as="d"><div class="w-cell"><span class="w-box"></span></div></sc-for>
+                  </sc-for>
+                  <div class="w-task">Tempo zwrotki „Wonderwall”<span class="w-goal">wpisz, ile wyszło (szare = cel)</span></div>
+                  <sc-for list="{{ week.tempo }}" as="t" hint-placeholder-count="6"><div class="w-cell w-col"><span class="w-bpm">{{ t }}</span><span class="w-line"></span></div></sc-for>
+                </div>
+                <div class="w-bottom">
+                  <div>
+                    <div class="kick"><span class="kl">Utwory</span><span class="kr"></span></div>
+                    <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3">
+                      <div class="w-song"><span>{{ s.title }} <span class="a-artist">· {{ s.artist }}</span></span><span class="pill">{{ s.statusLabel }}</span></div>
+                    </sc-for>
+                  </div>
+                  <div>
+                    <div class="eyebrow">Następna lekcja</div>
+                    <div class="b-big">{{ lesson.nextDay }}</div>
+                    <div class="b-small mono">{{ lesson.nextTime }}</div>
+                    <div class="w-sign"></div>
+                    <div class="w-signl">Podpis rodzica</div>
+                  </div>
+                </div>
+                <div class="foot">
+                  <span class="foot-l muted">Przynieś tę kartkę na lekcję.</span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="2c">
+            <div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Gryf — każdy utwór to struna, kropka stoi na progu etapu nauki</div>
+            <div class="dv-card">
+              <div class="pg g-pg" data-screen-label="2c Gryf">
+                <div class="g-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Lekcja {{ lesson.number }} · {{ lesson.dateShort }}</span>
+                </div>
+                <h1 class="g-title">Gdzie jesteś z utworami, {{ lesson.student }}</h1>
+                <p class="a-sub" style="margin:0">{{ lesson.dateLong }} · z {{ lesson.teacherWith }}</p>
+                <div class="g-board">
+                  <sc-for list="{{ fret.rows }}" as="r" hint-placeholder-count="3">
+                    <div class="g-row">
+                      <span class="g-name">{{ r.title }}<span class="g-art">{{ r.artist }}</span></span>
+                      <div class="g-cells">
+                        <sc-for list="{{ r.cells }}" as="c"><span class="g-c"><span class="{{ c.cls }}">{{ c.mark }}</span></span></sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div class="g-labels">
+                    <span></span>
+                    <sc-for list="{{ stages }}" as="l"><span class="g-lab">{{ l }}</span></sc-for>
+                  </div>
+                </div>
+                <div class="g-cap">Im dalej od siodła, tym bliżej „opanowana”. Na następnej lekcji przesuwamy kropki.</div>
+                <p class="body" style="margin:22px 0 0">{{ lesson.summary }}</p>
+                <div class="g-cols">
+                  <div>
+                    <div class="kick"><span class="kl">Na ten tydzień</span><span class="kr"></span></div>
+                    <div class="a-list">
+                      <sc-for list="{{ homework }}" as="h" hint-placeholder-count="4">
+                        <div class="chk"><span class="box"></span><span>{{ h.text }}</span></div>
+                      </sc-for>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="kick"><span class="kl">Akordy · Wonderwall</span><span class="kr"></span></div>
+                    <div class="b-chords">
+                      <sc-for list="{{ diagrams }}" as="c" hint-placeholder-count="4">
+                        <div class="cd">
+                          <span class="cd-name">{{ c.name }}</span>
+                          <div class="cd-top"><sc-for list="{{ c.top }}" as="t"><span>{{ t }}</span></sc-for></div>
+                          <div class="cd-grid"><sc-for list="{{ c.cells }}" as="x"><span class="{{ x }}"></span></sc-for></div>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="2d">
+            <div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Dla rodzica — postępy prostym językiem, jak pomóc w domu, cały repertuar</div>
+            <div class="dv-card">
+              <div class="pg p-pg" data-screen-label="2d Dla rodzica">
+                <div class="p-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Dla rodzica · {{ lesson.dateShort }}</span>
+                </div>
+                <span class="eyebrow">Po lekcji {{ lesson.number }}</span>
+                <h1 class="p-title">Jak idzie {{ lesson.studentDative }}</h1>
+                <p class="p-sub">{{ lesson.dateLong }} · gra na gitarze od {{ lesson.since }}</p>
+                <div class="p-stats">
+                  <sc-for list="{{ parent.stats }}" as="st" hint-placeholder-count="3">
+                    <div class="p-stat"><div class="p-num">{{ st.num }}</div><div class="p-lab">{{ st.label }}</div></div>
+                  </sc-for>
+                </div>
+                <div class="kick"><span class="kl">Co dziś</span><span class="kr"></span></div>
+                <p class="body" style="margin:0">{{ parent.summary }}</p>
+                <div class="p-sec">
+                  <div class="kick"><span class="kl">Jak pomóc w domu</span><span class="kr"></span></div>
+                  <sc-for list="{{ parent.tips }}" as="h" hint-placeholder-count="3">
+                    <div class="c-item"><span class="c-num">{{ h.n }}</span><span>{{ h.text }}</span></div>
+                  </sc-for>
+                </div>
+                <div class="p-sec">
+                  <div class="kick"><span class="kl">Repertuar · etap nauki</span><span class="kr"></span></div>
+                  <sc-for list="{{ parent.repertoire }}" as="s" hint-placeholder-count="5">
+                    <div class="p-song">
+                      <span class="p-sname">{{ s.title }} <span class="a-artist">· {{ s.artist }}</span></span>
+                      <div class="p-bar"><sc-for list="{{ s.stages }}" as="g"><span class="{{ g }}"></span></sc-for></div>
+                      <span class="c-stagel">{{ s.statusLabel }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">{{ parent.package }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="dv-next">Dalej: „pasek do odcięcia z <a class="dv-oid" href="#2a">2a</a> pod <a class="dv-oid" href="#1a">1a</a>” · „<a class="dv-oid" href="#2d">2d</a> jako druga strona PDF-a dla rodziców dzieci” · „gryf z <a class="dv-oid" href="#2c">2c</a> dla całego repertuaru”</p>
+      </section>
+
+      <section class="dv-turn" id="t1">
+        <div class="dv-thd">
+          <a class="dv-tid" href="#t1">1</a>
+          <span class="dv-tname">Podsumowanie lekcji — PDF A4 dla ucznia i rodzica</span>
+        </div>
+        <p class="dv-note">Założenia: jedna strona A4 (794 × 1123 px), do wydruku i do maila po lekcji. Treść z lekcji w Strummy po szkicu z nagrania: podsumowanie nauczyciela, utwory z etapem nauki, zadanie domowe, umiejętności, następna lekcja; w <a class="dv-oid" href="#1c">1c</a> także klatka z ekranu lekcji. Bez transkryptu. Wygląd aplikacji: kość słoniowa, atrament, jeden złoty akcent, Fraunces + Geist. Dane przykładowe.</p>
+        <div class="dv-opts">
+
+          <div class="dv-opt" id="1a">
+            <div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Notatnik — sekcje jedna pod drugą, jak karta lekcji w aplikacji</div>
+            <div class="dv-card">
+              <div class="pg a-pg" data-screen-label="1a Notatnik">
+                <div class="a-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">Lekcja {{ lesson.number }} · {{ lesson.dateShort }}</span>
+                </div>
+                <h1 class="a-title">Podsumowanie lekcji</h1>
+                <p class="a-sub">{{ lesson.student }} · {{ lesson.dateLong }} · {{ lesson.time }} · z {{ lesson.teacherWith }}</p>
+
+                <div class="a-sec">
+                  <div class="kick"><span class="kn">01</span><span class="kl">Z lekcji</span><span class="kr"></span></div>
+                  <p class="body" style="margin:0">{{ lesson.summary }}</p>
+                </div>
+
+                <div class="a-sec">
+                  <div class="kick"><span class="kn">02</span><span class="kl">Utwory</span><span class="kr"></span></div>
+                  <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3">
+                    <div class="a-song">
+                      <div class="a-song-top">
+                        <div class="a-name"><span class="a-stitle">{{ s.title }}</span><span class="a-artist">{{ s.artist }}</span></div>
+                        <span class="pill">{{ s.statusLabel }}</span>
+                      </div>
+                      <div class="a-meta"><span>{{ s.tempo }}</span><span>{{ s.capo }}</span><span>{{ s.chordsText }}</span></div>
+                      <div class="a-note">{{ s.note }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+
+                <div class="a-sec">
+                  <div class="kick"><span class="kn">03</span><span class="kl">Na ten tydzień</span><span class="kr"></span></div>
+                  <div class="a-list">
+                    <sc-for list="{{ homework }}" as="h" hint-placeholder-count="4">
+                      <div class="chk"><span class="box"></span><span>{{ h.text }}</span></div>
+                    </sc-for>
+                  </div>
+                </div>
+
+                <div class="a-sec">
+                  <div class="kick"><span class="kn">04</span><span class="kl">Umiejętności</span><span class="kr"></span></div>
+                  <sc-for list="{{ skills }}" as="k" hint-placeholder-count="3">
+                    <div class="a-skill">
+                      <span>{{ k.name }}</span>
+                      <span class="meter"><sc-for list="{{ k.dots }}" as="d"><span class="{{ d }}"></span></sc-for></span>
+                      <span class="muted">{{ k.levelLabel }}{{ k.noteSep }}{{ k.note }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="1b">
+            <div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Karta ucznia — boczna kolumna z tym, co ma być pod ręką przy gitarze</div>
+            <div class="dv-card">
+              <div class="pg b-pg" data-screen-label="1b Karta ucznia">
+                <aside class="b-side">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <div>
+                    <div class="eyebrow">Następna lekcja</div>
+                    <div class="b-big">{{ lesson.nextDay }}</div>
+                    <div class="b-small mono">{{ lesson.nextTime }}</div>
+                  </div>
+                  <div>
+                    <div class="eyebrow">Tempo na ten tydzień</div>
+                    <div class="b-tempo">{{ lesson.tempoGoal }}</div>
+                    <div class="b-small">{{ lesson.tempoGoalNote }}</div>
+                  </div>
+                  <div>
+                    <div class="eyebrow">Akordy · Wonderwall</div>
+                    <div class="b-chords">
+                      <sc-for list="{{ diagrams }}" as="c" hint-placeholder-count="4">
+                        <div class="cd">
+                          <span class="cd-name">{{ c.name }}</span>
+                          <div class="cd-top"><sc-for list="{{ c.top }}" as="t"><span>{{ t }}</span></sc-for></div>
+                          <div class="cd-grid"><sc-for list="{{ c.cells }}" as="x"><span class="{{ x }}"></span></sc-for></div>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <div class="b-small">Kapodaster na 2. progu — chwyty jak na rysunku.</div>
+                  </div>
+                </aside>
+                <main class="b-main">
+                  <span class="eyebrow">Lekcja {{ lesson.number }} · {{ lesson.dateLong }}</span>
+                  <h1 class="b-title">{{ lesson.student }}, oto co dziś zrobiliśmy</h1>
+                  <p class="body" style="margin:0">{{ lesson.summary }}</p>
+
+                  <div class="b-sec">
+                    <div class="kick"><span class="kl">Utwory</span><span class="kr"></span></div>
+                    <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3">
+                      <div class="b-song">
+                        <div class="b-song-l">
+                          <span class="b-stitle">{{ s.title }} <span class="a-artist">· {{ s.artist }}</span></span>
+                          <span class="a-note">{{ s.note }}</span>
+                        </div>
+                        <span class="pill">{{ s.statusLabel }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+
+                  <div class="b-sec">
+                    <div class="kick"><span class="kl">Na ten tydzień</span><span class="kr"></span></div>
+                    <div class="a-list">
+                      <sc-for list="{{ homework }}" as="h" hint-placeholder-count="4">
+                        <div class="chk"><span class="box"></span><span>{{ h.text }}</span></div>
+                      </sc-for>
+                    </div>
+                  </div>
+
+                  <div class="b-sec">
+                    <div class="kick"><span class="kl">Ćwiczyłam / ćwiczyłem</span><span class="kr"></span></div>
+                    <div class="b-days">
+                      <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+                        <div class="b-day"><span class="b-daybox"></span><span>{{ d }}</span></div>
+                      </sc-for>
+                    </div>
+                  </div>
+
+                  <div class="foot">
+                    <span class="foot-l muted">Pytania? Odpisz na maila z tym PDF-em.</span>
+                    <span class="foot-r">STRUMMY.ONLINE</span>
+                  </div>
+                </main>
+              </div>
+            </div>
+          </div>
+
+          <div class="dv-opt" id="1c">
+            <div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Zeszyt — list od nauczyciela, etap nauki każdego utworu, klatka z ekranu lekcji</div>
+            <div class="dv-card">
+              <div class="pg c-pg" data-screen-label="1c Zeszyt">
+                <div class="c-head">
+                  <img class="logo" src="assets/strummy-logo-light.svg" alt="Strummy" />
+                  <span class="eyebrow">{{ lesson.student }} · lekcja {{ lesson.number }} · {{ lesson.dateShort }}</span>
+                </div>
+
+                <div class="c-quote">
+                  <span class="c-mark">„</span>
+                  <p class="c-qtext">{{ lesson.summary }}</p>
+                  <div class="c-sign">— {{ lesson.teacher }}, po lekcji</div>
+                </div>
+
+                <div class="kick"><span class="kl">Utwory · etap nauki</span><span class="kr"></span></div>
+                <div class="c-songs">
+                  <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3">
+                    <div class="c-card">
+                      <div class="c-row">
+                        <span class="c-stitle">{{ s.title }} <span class="a-artist">· {{ s.artist }}</span></span>
+                        <span class="c-tempo">{{ s.tempo }} · {{ s.capo }}</span>
+                      </div>
+                      <div class="c-stage">
+                        <div class="c-bar"><sc-for list="{{ s.stages }}" as="g"><span class="{{ g }}"></span></sc-for></div>
+                        <span class="c-stagel">{{ s.stageText }}</span>
+                      </div>
+                      <div class="c-row">
+                        <span class="c-note">{{ s.note }}</span>
+                        <span class="c-chips"><sc-for list="{{ s.chords }}" as="ch"><span class="chip">{{ ch }}</span></sc-for></span>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+
+                <div class="ph">klatka z ekranu lekcji · tabulatura „Wonderwall”, kapodaster 2, 87 BPM · 18:12</div>
+
+                <div class="c-cols">
+                  <div>
+                    <div class="kick"><span class="kl">Na ten tydzień</span><span class="kr"></span></div>
+                    <sc-for list="{{ homework }}" as="h" hint-placeholder-count="4">
+                      <div class="c-item"><span class="c-num">{{ h.n }}</span><span>{{ h.text }}</span></div>
+                    </sc-for>
+                  </div>
+                  <div>
+                    <div class="kick"><span class="kl">Umiejętności</span><span class="kr"></span></div>
+                    <sc-for list="{{ skills }}" as="k" hint-placeholder-count="3">
+                      <div class="c-skill">
+                        <div class="c-skill-top"><span>{{ k.name }}</span><span class="meter"><sc-for list="{{ k.dots }}" as="d"><span class="{{ d }}"></span></sc-for></span></div>
+                        <span class="a-note">{{ k.levelLabel }}{{ k.noteSep }}{{ k.note }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+
+                <div class="foot">
+                  <span class="foot-l">Następna lekcja: <b>{{ lesson.next }}</b></span>
+                  <span class="foot-r">STRUMMY.ONLINE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="dv-next">Dalej: „<a class="dv-oid" href="#1a">1a</a> z boczną kolumną akordów z <a class="dv-oid" href="#1b">1b</a>” · „etap nauki z <a class="dv-oid" href="#1c">1c</a> w <a class="dv-oid" href="#1a">1a</a>” · „wersja dla rodzica: więcej o postępach, mniej akordów”</p>
+      </section>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props="{}">
+      class Component extends DCLogic {
+        renderVals() {
+          var STAGES = ['do nauki', 'rozpoczęta', 'wolne tempo', 'z pamięci', 'z nagraniem', 'opanowana'];
+          var SKILL_LEVELS = ['rozwijamy', 'idzie do przodu', 'pewnie', 'opanowane'];
+          var stageBar = function (stage) { return STAGES.map(function (_, i) { return i <= stage ? 'seg on' : 'seg'; }); };
+          var numbered = function (list) { return list.map(function (t, i) { return { n: String(i + 1), text: t }; }); };
+          var SHAPES = {
+            'Em7': [0, 2, 2, 0, 3, 3], 'G': [3, 2, 0, 0, 3, 3], 'Dsus4': [-1, -1, 0, 2, 3, 3], 'A7sus4': [-1, 0, 2, 0, 3, 0],
+            'C': [-1, 3, 2, 0, 1, 0], 'D': [-1, -1, 0, 2, 3, 2], 'G7': [3, 2, 0, 0, 0, 1], 'Em': [0, 2, 2, 0, 0, 0], 'D7': [-1, -1, 0, 2, 1, 2]
+          };
+          var diagram = function (name) {
+            var f = SHAPES[name]; var cells = [];
+            for (var row = 1; row <= 4; row++) {
+              for (var s = 0; s < 6; s++) cells.push(f[s] === row ? 'cd-c cd-dot' : 'cd-c');
+            }
+            return { name: name, cells: cells, top: f.map(function (x) { return x < 0 ? '×' : (x === 0 ? '○' : ''); }) };
+          };
+          var strum = function (pattern) {
+            return pattern.map(function (p) { return { cls: p === 'D' ? 'k-sb k-d' : 'k-sb', a: p === 'D' ? '↓' : '↑', l: p }; });
+          };
+          var rawSongs = [
+            { title: 'Wonderwall', artist: 'Oasis', stage: 2, tempo: '72 → 87 BPM', capo: 'kapodaster 2',
+              chords: ['Em7', 'G', 'Dsus4', 'A7sus4'], note: 'Zwrotka czysto. W refrenie zmiana C → D wchodzi za późno.' },
+            { title: 'Knockin’ on Heaven’s Door', artist: 'Bob Dylan', stage: 3, tempo: '68 BPM', capo: 'bez kapodastra',
+              chords: ['G', 'D', 'Am', 'C'], note: 'Cała piosenka z pamięci, bez zatrzymań.' },
+            { title: 'Riptide', artist: 'Vance Joy', stage: 1, tempo: 'bez metronomu', capo: 'kapodaster 1',
+              chords: ['Am', 'G', 'C'], note: 'Intro i pierwsza zwrotka; bicie D-DU-UDU.' }
+          ];
+          var songs = rawSongs.map(function (s, i) {
+            return Object.assign({}, s, {
+              num: '0' + (i + 1),
+              statusLabel: STAGES[s.stage],
+              stageText: 'etap ' + (s.stage + 1) + ' z 6 · ' + STAGES[s.stage],
+              stages: stageBar(s.stage),
+              chordsText: s.chords.join('  ')
+            });
+          });
+          var homework = numbered([
+            'Wonderwall: zwrotka z metronomem, 72 → 80 BPM, trzy razy dziennie.',
+            'Refren: sama zmiana C → D przez 2 minuty bez przerwy.',
+            'Knockin’ on Heaven’s Door: raz dziennie razem z nagraniem.',
+            'Riptide: intro powoli, aż palce same trafią.'
+          ]);
+          var skills = [
+            { name: 'Zmiany akordów w rytmie', level: 0, note: 'C → D za późno' },
+            { name: 'Gra z metronomem', level: 1, note: 'przy 80 BPM przyspiesza w refrenie' },
+            { name: 'Bicie D-DU-UDU', level: 3, note: '' }
+          ].map(function (k) {
+            return Object.assign({}, k, {
+              levelLabel: SKILL_LEVELS[k.level],
+              noteSep: k.note ? ' — ' : '',
+              dots: [0, 1, 2, 3].map(function (i) { return i <= k.level ? 'dot on' : 'dot'; })
+            });
+          });
+          var diagrams = ['Em7', 'G', 'Dsus4', 'A7sus4'].map(diagram);
+          var fret = {
+            rows: songs.map(function (s, i) {
+              return { title: s.title, artist: s.artist, cells: STAGES.map(function (_, j) {
+                return { cls: j === s.stage ? 'g-dot' : 'g-none', mark: String(i + 1) };
+              }) };
+            })
+          };
+          var week = {
+            range: '3–8 grudnia, do następnej lekcji',
+            days: ['czw 3', 'pt 4', 'sob 5', 'nd 6', 'pn 7', 'wt 8'],
+            rows: [
+              { text: 'Wonderwall — zwrotka z metronomem', goal: '72 → 80 BPM, 3 × dziennie' },
+              { text: 'Refren — sama zmiana C → D', goal: '2 min bez przerwy' },
+              { text: 'Knockin’ on Heaven’s Door z nagraniem', goal: 'raz dziennie' },
+              { text: 'Riptide — intro', goal: 'powoli, czysto' }
+            ],
+            tempo: ['72', '74', '76', '78', '80', '80']
+          };
+          var parent = {
+            stats: [
+              { num: '14', label: 'lekcji od 9 września' },
+              { num: '5', label: 'utworów gra w całości' },
+              { num: '3', label: 'utwory w nauce teraz' }
+            ],
+            summary: 'Zosia ćwiczy regularnie i to słychać: zwrotkę „Wonderwall” gra już czysto w równym tempie, a „Knockin’ on Heaven’s Door” zagrała dziś z pamięci od początku do końca. Teraz pracujemy nad płynną zmianą akordów w refrenie i nad graniem z metronomem.',
+            tips: numbered([
+              'Poproś, żeby zagrała Ci „Knockin’ on Heaven’s Door” — umie ją już z pamięci, a granie dla kogoś to najlepsza motywacja.',
+              'Kwadrans dziennie daje więcej niż godzina raz w tygodniu. Dobra pora to stała pora.',
+              'Metronom wystarczy darmowy z telefonu: w tym tygodniu 72–80 uderzeń na minutę.'
+            ]),
+            repertoire: [
+              { title: 'Horse with No Name', artist: 'America', stage: 5 },
+              { title: 'Stand by Me', artist: 'Ben E. King', stage: 5 },
+              { title: 'Knockin’ on Heaven’s Door', artist: 'Bob Dylan', stage: 3 },
+              { title: 'Wonderwall', artist: 'Oasis', stage: 2 },
+              { title: 'Riptide', artist: 'Vance Joy', stage: 1 }
+            ].map(function (s) { return Object.assign({}, s, { statusLabel: STAGES[s.stage], stages: stageBar(s.stage) }); }),
+            package: 'PAKIET 10 LEKCJI · ZOSTAŁY 3'
+          };
+          var card = {
+            title: 'Wonderwall', artist: 'Oasis',
+            facts: [
+              { l: 'Kapodaster', v: '2. próg' }, { l: 'Tonacja', v: 'F#m' }, { l: 'Tempo teraz', v: '72 BPM' },
+              { l: 'Cel', v: '87 BPM' }, { l: 'Etap', v: 'wolne tempo' }
+            ],
+            strum: strum(['D', 'D', 'U', 'U', 'D', 'U']),
+            sections: [
+              { name: 'Intro', bars: ['Em7', 'G', 'Dsus4', 'A7sus4'], rep: '× 2', note: 'Czysto.' },
+              { name: 'Zwrotka', bars: ['Em7', 'G', 'Dsus4', 'A7sus4'], rep: '× 4', note: '72 BPM czysto, cel 80.' },
+              { name: 'Przedrefren', bars: ['C', 'D', 'Em7'], rep: '× 3 → A7sus4', note: 'C → D za późno — ćwiczyć osobno.' },
+              { name: 'Refren', bars: ['C', 'Em7', 'G', 'Em7'], rep: '× 4', note: 'Na następnej lekcji.' }
+            ],
+            diagrams: ['Em7', 'G', 'Dsus4', 'A7sus4', 'C', 'D'].map(diagram),
+            notes: numbered([
+              'Przedrefren: ćwicz samą zmianę C → D — cztery uderzenia na C, cztery na D, bez zatrzymania.',
+              'W całej piosence palce 3 i 4 zostają na 3. progu strun H i e — zmieniasz tylko palce na basie.',
+              'Bicie równo, akcent na pierwszą ćwierćnutę taktu.'
+            ])
+          };
+          var PAT = {
+            'Em7': [[6, 0], [3, 0], [2, 3], [1, 3], [2, 3], [3, 0], [2, 3], [1, 3]],
+            'G': [[6, 3], [3, 0], [2, 3], [1, 3], [2, 3], [3, 0], [2, 3], [1, 3]],
+            'Dsus4': [[4, 0], [3, 2], [2, 3], [1, 3], [2, 3], [3, 2], [2, 3], [1, 3]],
+            'A7sus4': [[5, 0], [3, 0], [2, 3], [1, 0], [2, 3], [3, 0], [2, 3], [1, 0]]
+          };
+          var STRINGS = ['e', 'H', 'G', 'D', 'A', 'E'];
+          var system = function (a, b) {
+            var steps = PAT[a].concat(PAT[b]);
+            return {
+              chords: steps.map(function (_, i) { return i === 0 ? a : (i === 8 ? b : ''); }),
+              rows: STRINGS.map(function (label, si) {
+                return { label: label, cells: steps.map(function (st, i) {
+                  var cls = (i === 0 || i === 8) ? 'tb-c tb-bl' : (i === 15 ? 'tb-c tb-br' : 'tb-c');
+                  var hit = st[0] === si + 1;
+                  return { cls: cls, ncls: hit ? 'tb-n' : 'tb-e', v: hit ? String(st[1]) : '' };
+                }) };
+              })
+            };
+          };
+          var tab = {
+            title: 'Arpeggio na akordach zwrotki',
+            sub: 'Wonderwall · kapodaster na 2. progu, chwyty jak bez kapodastra',
+            facts: [
+              { l: 'Tempo', v: '60 → 72 BPM' }, { l: 'Metrum', v: '4/4, ósemki' },
+              { l: 'Kciuk', v: 'E · A · D' }, { l: 'Palce', v: 'G · H · e' }
+            ],
+            systems: [system('Em7', 'G'), system('Dsus4', 'A7sus4')],
+            count: ['1', 'i', '2', 'i', '3', 'i', '4', 'i', '1', 'i', '2', 'i', '3', 'i', '4', 'i'],
+            notes: numbered([
+              'Kciuk gra bas na pierwszą ósemkę taktu, reszta to palce na strunach G, H i e.',
+              'Zacznij od 60 BPM; po trzech czystych przejściach dodaj 4.',
+              'Palce 3 i 4 nie odrywają się od strun H i e przez całe ćwiczenie.'
+            ])
+          };
+          var ck = function (c, t) { return { c: c, t: t }; };
+          var sheet = {
+            title: 'Amazing Grace', byline: 'pieśń tradycyjna · słowa John Newton, 1779 · domena publiczna',
+            facts: [{ l: 'Tonacja', v: 'G' }, { l: 'Metrum', v: '3/4' }, { l: 'Tempo', v: '80 BPM' }],
+            strum: ['↓', '↓↑', '↓↑'],
+            verses: [
+              { label: 'Zwrotka 1', lines: [
+                { chunks: [ck('', 'A'), ck('G', 'mazing '), ck('G7', 'grace, how '), ck('C', 'sweet the '), ck('G', 'sound,')] },
+                { chunks: [ck('', 'That '), ck('G', 'saved a '), ck('Em', 'wretch like '), ck('D', 'me. '), ck('D7', ' ')] },
+                { chunks: [ck('', 'I '), ck('G', 'once was '), ck('G7', 'lost, but '), ck('C', 'now am '), ck('G', 'found,')] },
+                { chunks: [ck('', 'Was '), ck('Em', 'blind, but '), ck('D', 'now I '), ck('G', 'see.')] }
+              ] },
+              { label: 'Zwrotka 2', lines: [
+                { chunks: [ck('', '’Twas '), ck('G', 'grace that '), ck('G7', 'taught my '), ck('C', 'heart to '), ck('G', 'fear,')] },
+                { chunks: [ck('', 'And '), ck('G', 'grace my '), ck('Em', 'fears re'), ck('D', 'lieved; '), ck('D7', ' ')] },
+                { chunks: [ck('', 'How '), ck('G', 'precious '), ck('G7', 'did that '), ck('C', 'grace ap'), ck('G', 'pear')] },
+                { chunks: [ck('', 'The '), ck('Em', 'hour I '), ck('D', 'first be'), ck('G', 'lieved.')] }
+              ] }
+            ],
+            diagrams: ['G', 'G7', 'C', 'Em', 'D', 'D7'].map(diagram),
+            notes: numbered([
+              'G → G7: zamiast 3. progu na strunie e połóż palec 1 na 1. progu.',
+              'Na końcu każdej linii trzymaj akord przez cały takt — licz „raz, dwa, trzy”.'
+            ])
+          };
+          return {
+            lesson: {
+              number: '14', student: 'Zosia', studentDative: 'Zosi', teacher: 'Piotr', teacherWith: 'Piotrem', since: '9 września 2026',
+              dateShort: '2.12.2026', dateLong: 'środa, 2 grudnia 2026', time: '17:30–18:30',
+              next: 'środa, 9 grudnia · 17:30', nextDay: 'środa, 9 grudnia', nextTime: '17:30–18:30', nextShort: '9.12',
+              tempoGoal: '72 → 80', tempoGoalNote: 'BPM · Wonderwall, zwrotka. Co dwa dni +2.',
+              shortSummary: 'Zwrotka „Wonderwall” idzie czysto w 72 BPM, więc co dzień trochę szybciej. W refrenie ćwiczymy osobno zmianę C → D. Zaznaczaj kratkę po każdym zadaniu, a w ostatnim wierszu wpisz tempo, które wyszło.',
+              summary: 'Zosiu, świetna lekcja! Zwrotkę „Wonderwall” grasz już czysto w 72 BPM, więc w tym tygodniu podkręcamy metronom do 80. W refrenie zmiana C → D wchodzi za późno: ćwicz ją osobno, powoli, aż przestanie wymagać myślenia. „Knockin’ on Heaven’s Door” zagrałaś z pamięci od początku do końca — zostaje w repertuarze.'
+            },
+            songs: songs,
+            homework: homework,
+            skills: skills,
+            diagrams: diagrams,
+            stages: STAGES,
+            fret: fret,
+            week: week,
+            parent: parent,
+            card: card,
+            tab: tab,
+            sheet: sheet,
+            days: ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -26,6 +26,11 @@ describeIfRls('student_feature_access RLS', () => {
     fx = await seedTwoTeachers();
     student = await createSignedInRlsUser(fx.service, 'student', 'feature-a');
     otherStudent = await createSignedInRlsUser(fx.service, 'student', 'feature-b');
+    // Teacher A turns features on only for their own students (20261203200000); make `student` one.
+    const { error } = await fx.service
+      .from('teacher_student_links')
+      .insert({ teacher_id: fx.teacherA.id, student_id: student.id });
+    if (error) throw new Error(`link teacher A → student failed: ${error.message}`);
   }, 30_000);
 
   afterAll(async () => {
@@ -33,6 +38,10 @@ describeIfRls('student_feature_access RLS', () => {
       .from('student_feature_access')
       .delete()
       .in('student_id', [student.id, otherStudent.id]);
+    // Accounts made outside the fixture are not in cleanup(); delete them by id.
+    for (const user of [student, otherStudent]) {
+      if (user) await fx?.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 

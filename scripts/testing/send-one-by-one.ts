@@ -28,8 +28,20 @@ const SAMPLE_DATA: Record<string, Record<string, unknown>> = {
     lessonTitle: 'Advanced Fingerstyle Techniques',
     notes: 'Great progress today! Focus on keeping your thumb independent.',
     songs: [
-      { id: 'song-1', title: 'Blackbird', artist: 'The Beatles', status: 'In Progress', notes: 'Watch the timing on the bridge.' },
-      { id: 'song-2', title: 'Neon', artist: 'John Mayer', status: 'Learning', notes: 'Just the main riff for now.' },
+      {
+        id: 'song-1',
+        title: 'Blackbird',
+        artist: 'The Beatles',
+        status: 'In Progress',
+        notes: 'Watch the timing on the bridge.',
+      },
+      {
+        id: 'song-2',
+        title: 'Neon',
+        artist: 'John Mayer',
+        status: 'Learning',
+        notes: 'Just the main riff for now.',
+      },
       { id: 'song-3', title: 'Wonderwall', artist: 'Oasis', status: 'Mastered' },
     ],
   },
@@ -91,7 +103,6 @@ const SAMPLE_DATA: Record<string, Record<string, unknown>> = {
   student_welcome: {
     studentName: 'Piotr',
     teacherName: 'Guitar Teacher',
-    loginLink: '#',
     firstLessonDate: 'February 15, 2026 at 16:00',
   },
   trial_ending_reminder: {
@@ -121,7 +132,11 @@ const SAMPLE_DATA: Record<string, Record<string, unknown>> = {
     lessonsCompleted: 3,
     songsMastered: 1,
     practiceTime: 240,
-    highlights: ['Mastered "Blackbird"', 'Started learning barre chords', 'Improved picking speed by 20%'],
+    highlights: [
+      'Mastered "Blackbird"',
+      'Started learning barre chords',
+      'Improved picking speed by 20%',
+    ],
     upcomingLessons: [
       { date: 'February 12, 2026', title: 'Fingerstyle Patterns' },
       { date: 'February 14, 2026', title: 'Music Theory: Chord Progressions' },
@@ -145,8 +160,7 @@ const SAMPLE_DATA: Record<string, Record<string, unknown>> = {
     errorMessage: 'Connection to smtp.gmail.com:587 timed out after 30 seconds.',
     timestamp: new Date().toISOString(),
     affectedService: 'Email Notifications',
-    stackTrace:
-      'Error: Connection timeout\n  at SMTPClient.connect (lib/email/smtp-client.ts:42)',
+    stackTrace: 'Error: Connection timeout\n  at SMTPClient.connect (lib/email/smtp-client.ts:42)',
   },
 };
 
@@ -192,11 +206,7 @@ async function main() {
     const label = LABELS[type] || type;
 
     try {
-      const html = renderNotificationHtml(
-        type as NotificationType,
-        SAMPLE_DATA[type],
-        recipient
-      );
+      const html = renderNotificationHtml(type as NotificationType, SAMPLE_DATA[type], recipient);
 
       await transporter.sendMail({
         from: `"Strummy" <${process.env.GMAIL_USER}>`,

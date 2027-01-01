@@ -14,7 +14,7 @@ type Props = {
 
 const eyebrow = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.16em',
   color: 'var(--ink-4)',

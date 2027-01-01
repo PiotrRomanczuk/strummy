@@ -1,8 +1,4 @@
-import {
-  getTeacherDayLessons,
-  summariseDayLessons,
-  type DayLesson,
-} from '../teacher-dashboard-queries';
+import { getTeacherDayLessons, type DayLesson } from '../teacher-dashboard-queries';
 import { logger } from '@/lib/logger';
 
 const mockSelect = jest.fn();
@@ -164,25 +160,6 @@ describe('teacher-dashboard-queries', () => {
       mockOrder.mockResolvedValueOnce({ data: null, error: null });
       expect(await getTeacherDayLessons('t1', new Date('2026-07-20T12:00:00Z'))).toEqual([]);
       expect(logger.warn).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('summariseDayLessons', () => {
-    it('calculates counts and minutes at the default lesson length', () => {
-      const lesson = (id: string): DayLesson => ({
-        id,
-        scheduledAt: '2026-07-20T10:00:00Z',
-        status: 'SCHEDULED',
-        title: null,
-        studentId: 's1',
-        studentName: null,
-        studentEmail: null,
-        songs: [],
-      });
-      expect(summariseDayLessons([lesson('1'), lesson('2')])).toEqual({
-        count: 2,
-        totalMinutes: 90,
-      });
     });
   });
 });

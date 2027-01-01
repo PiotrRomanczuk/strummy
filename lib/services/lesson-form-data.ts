@@ -7,6 +7,10 @@ export type StudentOption = {
   email: string | null;
   /** `profiles.avatar_color`, for the pill picker's avatar. */
   color?: string | null;
+  /** `profiles.skill_level`; null when the student has none on record. */
+  level?: string | null;
+  /** Recurring slot from the student form (#3744): ISO weekday, "HH:MM", minutes. */
+  slot?: { day: number | null; time: string | null; minutes: number | null };
 };
 
 export type SongOption = {
@@ -17,6 +21,8 @@ export type SongOption = {
   level?: string | null;
   /** Musical key, shown as "Eagles · Bm" on the song cards. */
   musicalKey?: string | null;
+  /** `songs.category`; tells the exercises apart from the songs. */
+  category?: string | null;
 };
 
 export type LessonEditData = {
@@ -32,6 +38,9 @@ export type LessonEditData = {
   songIds: string[];
 };
 
+const STUDENT_OPTION_COLUMNS =
+  'id, full_name, email, avatar_color, skill_level, lesson_day_of_week, lesson_time_local, lesson_duration_minutes';
+
 /**
  * Students this teacher may pick when creating a lesson. Admins see every
  * student; teachers see only those in the `teacher_students` view (RLS-scoped).
@@ -46,7 +55,7 @@ export async function getStudentOptions(
   if (isAdmin) {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, email, avatar_color')
+      .select(STUDENT_OPTION_COLUMNS)
       .eq('is_student', true)
       .order('full_name', { ascending: true });
     if (error) {
@@ -65,7 +74,7 @@ export async function getStudentOptions(
   const ids = Array.from(new Set(pairs.map((p) => p.student_id))).filter(Boolean);
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, email, avatar_color')
+    .select(STUDENT_OPTION_COLUMNS)
     .in('id', ids)
     .order('full_name', { ascending: true });
   if (error) {
@@ -80,11 +89,21 @@ const toStudentOption = (row: {
   full_name: string | null;
   email: string | null;
   avatar_color?: string | null;
+  skill_level?: string | null;
+  lesson_day_of_week?: number | null;
+  lesson_time_local?: string | null;
+  lesson_duration_minutes?: number | null;
 }): StudentOption => ({
   id: row.id,
   name: row.full_name ?? null,
   email: row.email ?? null,
   color: row.avatar_color ?? null,
+  level: row.skill_level ?? null,
+  slot: {
+    day: row.lesson_day_of_week ?? null,
+    time: row.lesson_time_local ?? null,
+    minutes: row.lesson_duration_minutes ?? null,
+  },
 });
 
 /** All active songs (teachers/admins may read the full library via RLS). */
@@ -92,7 +111,7 @@ export async function getSongOptions(): Promise<SongOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('songs')
-    .select('id, title, author, level, key')
+    .select('id, title, author, level, key, category')
     .is('deleted_at', null)
     .order('title', { ascending: true });
   if (error) {
@@ -105,6 +124,7 @@ export async function getSongOptions(): Promise<SongOption[]> {
     author: (row.author as string) ?? null,
     level: (row.level as string | null) ?? null,
     musicalKey: (row.key as string | null) ?? null,
+    category: (row.category as string | null) ?? null,
   }));
 }
 

@@ -104,7 +104,7 @@ describe('GET /api/cron/cleanup-auth-events', () => {
     expect(body.deletedCount).toBe(0);
   });
 
-  it('returns 200 with success:false on a non-missing-table error', async () => {
+  it('returns 500 with success:false on a non-missing-table error', async () => {
     (createAdminClient as jest.Mock).mockReturnValue(
       mockDeleteQuery({
         data: null,
@@ -115,7 +115,7 @@ describe('GET /api/cron/cleanup-auth-events', () => {
     const res = await GET(makeRequest());
     const body = await res.json();
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(500);
     expect(body.success).toBe(false);
   });
 

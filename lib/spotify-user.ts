@@ -6,6 +6,7 @@
  */
 
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 
 const TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
 const PLAYER_ENDPOINT = 'https://api.spotify.com/v1/me/player/currently-playing';
@@ -64,7 +65,7 @@ export async function getUserAccessToken(): Promise<string> {
 
   const basic = getClientCredentialsBase64();
 
-  const response = await fetch(TOKEN_ENDPOINT, {
+  const response = await fetchWithTimeout(TOKEN_ENDPOINT, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${basic}`,
@@ -109,7 +110,7 @@ export async function getCurrentlyPlaying(): Promise<{
 } | null> {
   const accessToken = await getUserAccessToken();
 
-  const response = await fetch(PLAYER_ENDPOINT, {
+  const response = await fetchWithTimeout(PLAYER_ENDPOINT, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 

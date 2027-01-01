@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { Constants } from '@/types/database.types';
+
 /**
  * Ceiling for `songs.lyrics_with_chords`.
  *
@@ -21,36 +23,16 @@ import * as z from 'zod';
  */
 export const LYRICS_MAX_LENGTH = 100_000;
 
+/** Beats per minute the database takes for a song (`songs_tempo_check`). */
+export const TEMPO_MIN = 20;
+export const TEMPO_MAX = 300;
+
 // Common enums used across the application
 // Mirrors the `difficulty_level` Postgres enum, lowest to highest.
 export const DifficultyLevelEnum = z.enum(['starter', 'beginner', 'intermediate', 'advanced']);
 
-export const MusicKeyEnum = z.enum([
-  'C',
-  'C#',
-  'D',
-  'D#',
-  'E',
-  'F',
-  'F#',
-  'G',
-  'G#',
-  'A',
-  'A#',
-  'B',
-  'Cm',
-  'C#m',
-  'Dm',
-  'D#m',
-  'Em',
-  'Fm',
-  'F#m',
-  'Gm',
-  'G#m',
-  'Am',
-  'A#m',
-  'Bm',
-]);
+/** Every key the database can hold, flats included: a song imported in Bb has to survive an edit. */
+export const MusicKeyEnum = z.enum(Constants.public.Enums.music_key);
 
 export const FileTypeEnum = z.enum(['audio', 'video', 'pdf', 'image', 'document']);
 

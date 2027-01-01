@@ -15,12 +15,6 @@ export const chapter12: Chapter = {
           pitch: 'Jeden rzut oka na dzień z drugiego końca sali.',
         },
         {
-          title: 'Lekcje · lista i szczegół',
-          shot: 'd-lessons-selected',
-          see: 'Tabela lekcji (data, lekcja, uczeń, utwory, godzina, status) z filtrami statusów jako chipami z licznikami (Zaplanowana 6 · W trakcie 0 · Zakończona 34 · Odwołana 0). Kliknięty wiersz otwiera panel po prawej: „Hotel California w całości”, status, data, uczeń.',
-          why: 'Lista nie znika, gdy się czyta szczegół. Na telefonie ten sam wiersz otwiera osobny ekran.',
-        },
-        {
           title: 'Utwór na komputerze',
           shot: 'd-song-detail',
           see: 'Wonderwall: okładka, metryka, odtwarzacz z falą dźwięku, zakładki, karta akordów (Em7 · G · Dsus4 · A7sus4 z diagramami) i „Sekcje i przebieg”. Po prawej „Wykorzystanie” (7 uczniów, 12 lekcji, w bibliotece od lipca 2026) i „Szybkie przypisanie” do ucznia z terminem.',

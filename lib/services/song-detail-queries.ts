@@ -6,6 +6,8 @@ export type SongProgressStatus = 'to_learn' | 'started' | 'remembered' | 'with_a
 
 export type SongUsageStats = {
   assignedTo: number;
+  /** Of these, the ones past "to learn": `getSongLearners` lists only the first few. */
+  learning: number;
   usedInLessons: number;
   inLibrarySince: string | null;
   avgMastery: number;
@@ -125,6 +127,7 @@ export async function getSongUsageStats(songId: string): Promise<SongUsageStats>
 
   return {
     assignedTo: repertoireRows.length,
+    learning: repertoireRows.filter((row) => row.current_status !== 'to_learn').length,
     usedInLessons: lessonsResult.count ?? 0,
     inLibrarySince: songResult.data?.created_at ?? null,
     avgMastery,
@@ -175,10 +178,14 @@ export async function getSongLearners(songId: string, limit = 8): Promise<SongLe
  * `to_learn` row, so it would come back empty and the card would claim the
  * song was not in the student's repertoire at all.
  *
- * `sr_select_own` scopes this to the caller, so no student_id filter is needed
- * here (ADR-0001: RLS is the boundary, app code does not re-state it).
+ * The `student_id` filter is not a permission check: RLS also shows a teacher
+ * their pupils' rows and a parent their child's. For someone who is a student
+ * as well, the row found without it could be another person's.
  */
-export async function getViewerSongEntry(songId: string): Promise<ViewerSongEntry | null> {
+export async function getViewerSongEntry(
+  songId: string,
+  profileId: string
+): Promise<ViewerSongEntry | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -187,6 +194,7 @@ export async function getViewerSongEntry(songId: string): Promise<ViewerSongEntr
       'current_status, total_practice_minutes, practice_session_count, added_by_student, student_id'
     )
     .eq('song_id', songId)
+    .eq('student_id', profileId)
     .maybeSingle();
 
   if (error) {
@@ -210,10 +218,13 @@ export async function getViewerSongEntry(songId: string): Promise<ViewerSongEntr
  * Song ids already in the viewer's repertoire, for the library list — one
  * query for the whole page rather than one per row.
  */
-export async function getViewerRepertoireSongIds(): Promise<Set<string>> {
+export async function getViewerRepertoireSongIds(profileId: string): Promise<Set<string>> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase.from('student_repertoire').select('song_id');
+  const { data, error } = await supabase
+    .from('student_repertoire')
+    .select('song_id')
+    .eq('student_id', profileId);
 
   if (error) {
     logger.warn('[song-detail-queries] viewer repertoire ids error', {

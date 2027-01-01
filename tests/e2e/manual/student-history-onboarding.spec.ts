@@ -1,13 +1,12 @@
 import { randomUUID } from 'crypto';
 
 import { test, expect } from '../../fixtures';
-import { waitForEmail } from '../../helpers/mailpit';
 import { adminClient } from '../../helpers/seed-ids';
 
 /**
  * Manual: onboard a student who already has a lesson history, through the UI.
  *
- *  1. An admin adds the student with an e-mail address; the invite goes out with it.
+ *  1. An admin adds the student with an e-mail address.
  *  2. The songs of their past lessons are pasted into "Import songs": a row with a
  *     date becomes a song of that day's lesson, a row without one goes to the
  *     repertoire only.
@@ -16,8 +15,7 @@ import { adminClient } from '../../helpers/seed-ids';
  * import preview; this is the one that runs an import to the end.
  *
  * The person, the address and the songs are made up, and afterAll deletes them.
- * Dev stack only: adminClient() refuses production, and the invite is read from the
- * stack's Mailpit, never from a real inbox.
+ * Dev stack only: adminClient() refuses production.
  *
  *   E2E_RUN_MANUAL=1 npx playwright test tests/e2e/manual/student-history-onboarding.spec.ts \
  *     --project="Desktop Chrome"
@@ -68,7 +66,6 @@ test.describe('Student with a lesson history — manual onboarding', () => {
 
   test('add the student, then import the lessons they already had', async ({ page, loginAs }) => {
     const db = adminClient();
-    const startedAt = Date.now();
     await loginAs('admin');
 
     await page.goto('/dashboard/users/new');
@@ -79,9 +76,6 @@ test.describe('Student with a lesson history — manual onboarding', () => {
     await page.getByRole('button', { name: 'Add student' }).first().click();
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 45_000 });
     const studentId = new URL(page.url()).pathname.split('/').pop()!;
-
-    const invite = await waitForEmail(EMAIL, 20_000, startedAt - 2_000);
-    expect(invite.Subject).toMatch(/invite|zaproszenie/i);
 
     await page.goto(`/dashboard/users/${studentId}/import`);
     await page.waitForLoadState('networkidle');

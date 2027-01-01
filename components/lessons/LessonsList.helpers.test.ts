@@ -70,33 +70,6 @@ describe('buildHref — pagination reset', () => {
   it('keeps the page when only the page changes', () => {
     expect(buildHref({ page: 3 }, { ...base, page: 5 })).toBe('/dashboard/lessons?page=3');
   });
-
-  it('keeps the page when the panel opens, so rows do not shift underneath', () => {
-    expect(buildHref({ selected: 'lesson-1' }, { ...base, page: 4 })).toBe(
-      '/dashboard/lessons?page=4&selected=lesson-1'
-    );
-  });
-
-  it('keeps the page when the panel closes', () => {
-    expect(buildHref({ selected: undefined }, { ...base, page: 4, selected: 'lesson-1' })).toBe(
-      '/dashboard/lessons?page=4'
-    );
-  });
-});
-
-describe('buildHref — panel', () => {
-  it('preserves every active filter when opening the panel', () => {
-    const current: LessonsListFilters = {
-      statuses: ['scheduled'],
-      sort: 'title_asc',
-      year: 2026,
-      flat: true,
-      page: 2,
-    };
-    expect(buildHref({ selected: 'abc' }, current)).toBe(
-      '/dashboard/lessons?status=scheduled&sort=title_asc&year=2026&page=2&selected=abc'
-    );
-  });
 });
 
 describe('toggleStatus', () => {

@@ -1,6 +1,8 @@
+import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { practiceTier, type HealthStatus } from '@/lib/services/student-health.helpers';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
+import { computeHealth, latestOf, type HealthStatus } from '@/lib/services/student-health.helpers';
 
 /**
  * Data for the Claude Design teacher dashboard's lower half and side column:
@@ -38,14 +40,18 @@ export type LibrarySong = {
   learners: number;
 };
 
-const DAY_MS = 86_400_000;
-
 const TIER_TO_STUDIO: Record<HealthStatus, StudioHealth> = {
   at_risk: 'at_risk',
   watch: 'needs_attention',
   on_track: 'good',
 };
-const healthOf = (days: number | null): StudioHealth => TIER_TO_STUDIO[practiceTier(days)];
+
+/** The dashboard still opens when the repertoire cannot be read. */
+const orNone = <T>(rows: Promise<T[]>): Promise<T[]> =>
+  rows.catch((error: Error) => {
+    logger.warn('[teacher-dashboard-studio] repertoire error', { error: error.message });
+    return [];
+  });
 
 async function studentIdsFor(teacherId: string): Promise<string[]> {
   const supabase = await createClient();
@@ -67,18 +73,31 @@ export async function getStudioRoster(
   const [profiles, repertoire, lessons] = await Promise.all([
     supabase
       .from('profiles')
-      .select('id, full_name, email, skill_level, avatar_color')
-      .in('id', ids),
-    supabase
-      .from('student_repertoire')
-      .select('student_id, current_status, last_practiced_at')
-      .in('student_id', ids),
+      .select(
+        'id, full_name, email, invite_email, skill_level, avatar_color, created_at, sessions:practice_sessions!practice_sessions_student_id_fkey(created_at)'
+      )
+      .in('id', ids)
+      .order('created_at', { referencedTable: 'sessions', ascending: false })
+      .limit(1, { referencedTable: 'sessions' }),
+    orNone(
+      fetchAllRows(
+        (from, to) =>
+          supabase
+            .from('student_repertoire')
+            .select('student_id, current_status, last_practiced_at, is_active')
+            .in('student_id', ids)
+            .order('id')
+            .range(from, to),
+        'studio roster'
+      )
+    ),
     supabase
       .from('lessons')
       .select('student_id, scheduled_at')
       .eq('teacher_id', teacherId)
       .in('student_id', ids)
       .is('deleted_at', null)
+      .neq('status', 'CANCELLED')
       .gte('scheduled_at', now.toISOString())
       .order('scheduled_at', { ascending: true }),
   ]);
@@ -86,23 +105,23 @@ export async function getStudioRoster(
     logger.warn('[studio-roster] profiles error', { error: profiles.error.message });
 
   const rows: StudioStudent[] = (profiles.data ?? []).map((p) => {
-    const reps = (repertoire.data ?? []).filter((r) => r.student_id === p.id);
-    const latest = reps.reduce<number | null>((max, r) => {
-      const t = r.last_practiced_at ? Date.parse(r.last_practiced_at as string) : NaN;
-      return Number.isFinite(t) && (max === null || t > max) ? t : max;
-    }, null);
-    const days = latest === null ? null : Math.floor((now.getTime() - latest) / DAY_MS);
-    const mastered = reps.filter((r) => r.current_status === 'mastered').length;
+    const reps = repertoire.filter((r) => r.student_id === p.id);
+    // The newest practice of any song, or of none: the log form does not ask for one.
+    const latest = latestOf(...reps.map((r) => r.last_practiced_at), p.sessions[0]?.created_at);
+    const { status, daysSincePractice } = computeHealth(latest, now, p.created_at);
+    // A deleted song keeps its row, switched off: its practice counts, the song does not.
+    const songs = reps.filter((r) => r.is_active);
+    const mastered = songs.filter((r) => r.current_status === 'mastered').length;
     return {
-      studentId: p.id as string,
-      name: (p.full_name as string | null) ?? null,
-      email: (p.email as string | null) ?? null,
-      color: (p.avatar_color as string | null) ?? null,
-      level: (p.skill_level as string | null) ?? null,
-      songs: reps.length,
-      masteredPct: reps.length ? Math.round((mastered / reps.length) * 100) : 0,
-      daysSincePractice: days,
-      health: healthOf(days),
+      studentId: p.id,
+      name: p.full_name,
+      email: shadowInviteAddress(p),
+      color: p.avatar_color,
+      level: p.skill_level,
+      songs: songs.length,
+      masteredPct: songs.length ? Math.round((mastered / songs.length) * 100) : 0,
+      daysSincePractice,
+      health: TIER_TO_STUDIO[status],
       nextLessonAt:
         ((lessons.data ?? []).find((l) => l.student_id === p.id)?.scheduled_at as string) ?? null,
     };
@@ -194,15 +213,23 @@ export async function getLibraryQuickAssign(
   const [total, reps] = await Promise.all([
     supabase.from('songs').select('id', { count: 'exact', head: true }).is('deleted_at', null),
     ids.length
-      ? supabase
-          .from('student_repertoire')
-          .select('song_id, songs(id, title, author, key, capo_fret)')
-          .in('student_id', ids)
-          .limit(1000)
-      : Promise.resolve({ data: [] as { song_id: string; songs: unknown }[] }),
+      ? orNone(
+          fetchAllRows<{ songs: unknown }>(
+            (from, to) =>
+              supabase
+                .from('student_repertoire')
+                .select('songs(id, title, author, key, capo_fret)')
+                .in('student_id', ids)
+                .eq('is_active', true)
+                .order('id')
+                .range(from, to),
+            'song library'
+          )
+        )
+      : [],
   ]);
   const bySong = new Map<string, LibrarySong>();
-  for (const r of reps.data ?? []) {
+  for (const r of reps) {
     const s = (Array.isArray(r.songs) ? r.songs[0] : r.songs) as {
       id: string;
       title: string;

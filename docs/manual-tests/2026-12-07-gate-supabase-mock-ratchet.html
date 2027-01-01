@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Bramka: licznik mocków klienta Supabase (#3034)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 8px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>
+      Bramka CI: liczba plik&oacute;w testowych mockuj&#261;cych klienta Supabase nie mo&#380;e
+      ro&#347;&#263; (#3034)
+    </h1>
+    <p>
+      Zmiana tylko w narz&#281;dziach CI, bez kodu aplikacji. Ga&#322;&#261;&#378;
+      <code>chore/gate-supabase-mock-ratchet</code>, baza <code>origin/dev</code>.
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>scripts/ci/check-gates.mjs</code>: runner. Wczytuje ka&#380;dy
+        <code>scripts/ci/gates/*.gate.mjs</code>, por&oacute;wnuje liczb&#281; narusze&#324; z
+        <code>&lt;id&gt;.baseline.json</code> (<code>{count, items}</code>). Wi&#281;cej ni&#380; w
+        bazie = b&#322;&#261;d (kod 1) i lista nowych plik&oacute;w. Opcje:
+        <code>--gate &lt;id&gt;</code>, <code>--json</code>, <code>--update-baseline</code> (tylko
+        obni&#380;a albo tworzy brakuj&#261;cy).
+      </li>
+      <li>
+        <code>scripts/ci/gates/supabase-mock.gate.mjs</code>: pliki testowe
+        (<code>*.test|spec.ts(x)</code>, <code>__tests__/</code>, <code>__mocks__/</code>,
+        <code>jest.setup*</code>) z
+        <code>jest.mock / doMock / unstable_mockModule</code> wskazuj&#261;cym
+        <code>lib/supabase</code> (alias <code>@/</code> i &#347;cie&#380;ki wzgl&#281;dne
+        rozwi&#261;zywane od katalogu pliku). Jeden wpis na plik.
+      </li>
+      <li>
+        <code>scripts/ci/gates/supabase-mock.baseline.json</code>: 182 pliki (stan
+        <code>origin/dev</code>).
+      </li>
+      <li>
+        <code>package.json</code>: <code>check:gates</code>; <code>ci.yml</code>: krok
+        &bdquo;Backend gates ratchet&rdquo; po &bdquo;Lint warning ratchet&rdquo;;
+        <code>scripts/ci/README.md</code>: sekcja o bramkach.
+      </li>
+      <li>
+        Test: <code>lib/testing/ci/check-gates.unit.test.ts</code> (poza <code>scripts/</code>, bo
+        <code>testMatch</code> nie obejmuje <code>scripts/ci</code>).
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzi&#263; r&#281;cznie</h2>
+    <pre>
+node scripts/ci/check-gates.mjs
+# ok   supabase-mock: 182 -> 182
+
+npx jest lib/testing/ci/check-gates.unit.test.ts
+# Tests: 6 passed
+
+# symulacja naruszenia: dopisz do dowolnego nowego pliku testowego mock klienta, git add, uruchom ponownie
+node scripts/ci/check-gates.mjs
+# FAIL supabase-mock: 182 -> 183 ... new: &lt;plik&gt;   (kod wyj&#347;cia 1)</pre>
+
+    <h2>Wyniki</h2>
+    <p>
+      Uruchomione 2026-12-07: <code>check-gates</code> ok 182 -> 182; jest 6/6; eslint czysty;
+      <code>check:structure:strict</code> bez nowych znalezisk. Zobacz raport ko&#324;cowy sesji:
+      wyj&#347;cia <code>check-gates</code>, jest, eslint i
+      <code>check:structure:strict</code> (sekcja poni&#380;ej uzupe&#322;niona po uruchomieniu).
+    </p>
+    <ul id="results">
+      <li>
+        Baza: 182 pliki. Test jednostkowy: 6 przypadk&oacute;w (r&oacute;wny licznik, nowy plik,
+        &#347;cie&#380;ka wzgl&#281;dna, fa&#322;szywe trafienia, jeden wpis na plik, obni&#380;enie
+        bez podniesienia).
+      </li>
+    </ul>
+
+    <h2>Poza zakresem</h2>
+    <p>
+      Nie naprawiono ani nie usuni&#281;to &#380;adnego istniej&#261;cego mocka;
+      <code>check-structure.sh</code>, <code>.lint-baseline.json</code> i
+      <code>.structure-baseline</code> bez zmian.
+    </p>
+  </body>
+</html>

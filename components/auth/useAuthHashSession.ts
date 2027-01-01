@@ -1,7 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+
+/** supabase-js can hang on navigator.locks contention; stop waiting after this (ms). */
+export const HASH_SESSION_TIMEOUT_MS = 5000;
+const TIMED_OUT = Symbol('timed-out');
+
+/** Resolves to TIMED_OUT instead of waiting forever for `promise`. */
+function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
+  return Promise.race([
+    promise,
+    new Promise<typeof TIMED_OUT>((resolve) =>
+      setTimeout(() => resolve(TIMED_OUT), HASH_SESSION_TIMEOUT_MS)
+    ),
+  ]);
+}
 
 export type AuthHashPhase = 'loading' | 'ready' | 'error';
 
@@ -16,6 +31,14 @@ type Options = {
   expiredMessage: string;
   /** Shown when there is no usable token and no existing session. */
   invalidMessage: string;
+  /**
+   * A mail link works once: its second click comes back as "expired" for
+   * somebody the first click has already signed in here. When this says yes
+   * about the person signed in, the page goes on with their session. Without
+   * it a dead link is always an error, because on a shared computer the person
+   * signed in need not be the one the link was for.
+   */
+  canResumeSession?: (user: User) => boolean;
 };
 
 type Result = { phase: AuthHashPhase; error: string | null };
@@ -39,6 +62,7 @@ export function useAuthHashSession({
   expectedTypes,
   expiredMessage,
   invalidMessage,
+  canResumeSession,
 }: Options): Result {
   const [phase, setPhase] = useState<AuthHashPhase>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -80,10 +104,16 @@ export function useAuthHashSession({
     const hashType = params.get('type');
 
     if (accessToken && refreshToken && hashType && expectedTypes.includes(hashType)) {
-      supabase.auth
-        .setSession({ access_token: accessToken, refresh_token: refreshToken })
-        .then(({ error: sessionError }) => {
-          if (sessionError) {
+      withTimeout(
+        supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+      )
+        .then((result) => {
+          // On a timeout show the form: updateUser reports a missing session itself.
+          if (result === TIMED_OUT) {
+            succeed();
+            return;
+          }
+          if (result.error) {
             fail(expiredMessage);
             return;
           }
@@ -98,22 +128,33 @@ export function useAuthHashSession({
 
     if (params.has('error') || params.has('error_code')) {
       const code = params.get('error_code') ?? params.get('error') ?? '';
+      // GoTrue's description is English and only checked for "expired"; it is never shown.
       const description = params.get('error_description')?.replace(/\+/g, ' ') ?? '';
       const isExpired = code === 'otp_expired' || description.toLowerCase().includes('expired');
+      const message = isExpired ? expiredMessage : invalidMessage;
       stripHash();
-      // Defer so the message cannot be swallowed by the same commit that
-      // replaced the URL.
-      Promise.resolve().then(() =>
-        fail(isExpired ? expiredMessage : description || invalidMessage)
-      );
-      return;
+      // Deferred either way, so the message cannot be swallowed by the same
+      // commit that replaced the URL.
+      const signedIn = canResumeSession ? withTimeout(supabase.auth.getUser()) : null;
+      Promise.resolve(signedIn)
+        .then((result) => {
+          const user = result && result !== TIMED_OUT ? result.data.user : null;
+          if (user && canResumeSession?.(user)) succeed();
+          else fail(message);
+        })
+        .catch(() => fail(message));
+      return () => {
+        cancelled = true;
+      };
     }
 
     // No usable hash. Either the PKCE flow already set a cookie session
     // (the normal in-app path), or the link is spent.
-    supabase.auth
-      .getUser()
-      .then(({ data: { user } }) => (user ? succeed() : fail(invalidMessage)))
+    withTimeout(supabase.auth.getUser())
+      .then((result) => {
+        if (result === TIMED_OUT || result.data.user) succeed();
+        else fail(invalidMessage);
+      })
       .catch(() => fail(invalidMessage));
 
     return () => {
@@ -122,7 +163,7 @@ export function useAuthHashSession({
     // expectedTypes is a literal array at both call sites; joined so a new array
     // identity per render does not re-run the exchange.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expectedTypes.join(','), expiredMessage, invalidMessage, initialHash]);
+  }, [expectedTypes.join(','), expiredMessage, invalidMessage, canResumeSession, initialHash]);
 
   return { phase, error };
 }

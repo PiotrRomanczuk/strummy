@@ -67,3 +67,24 @@ export {
 } from './roman-numeral';
 
 export { detectArchetypes, ARCHETYPES, type ProgressionArchetype } from './progression-archetypes';
+
+export {
+  STANDARD_TUNING_MIDI,
+  POSITION_WIDTH,
+  scaleWindow,
+  positionNotes,
+  rootToRootRun,
+  defaultPosition,
+  type FretWindow,
+  type PositionNote,
+} from './positions';
+
+export {
+  scaleIntervalLabels,
+  chordIntervalLabels,
+  prefersFlats,
+  spellNote,
+  type IntervalLabels,
+} from './spelling';
+
+export { nameNotes, NOTE_NAMINGS, type NoteNaming } from './note-naming';

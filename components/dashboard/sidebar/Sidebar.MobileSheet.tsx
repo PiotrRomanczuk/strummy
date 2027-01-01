@@ -74,7 +74,7 @@ export function SidebarMobileSheet({ roles, email, fullName, roleLabel }: Sideba
                 <p className="truncate font-serif text-base leading-tight font-semibold tracking-[-0.01em]">
                   Strummy
                 </p>
-                <p className="text-muted-foreground truncate font-mono text-[10px] uppercase tracking-[0.1em]">
+                <p className="text-muted-foreground truncate font-mono text-[11px] uppercase tracking-[0.1em]">
                   {roleLabel}
                 </p>
               </div>

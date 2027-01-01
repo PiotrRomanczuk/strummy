@@ -19,12 +19,16 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 
 // Mock Supabase client
 const mockInsert = jest.fn(() => Promise.resolve({ error: null }));
+let mockActive: { data: { id: string }[] | null; error: unknown } = { data: [], error: null };
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
     Promise.resolve({
       from: () => ({
         insert: (data: any) => mockInsert(data),
+        select: () => ({
+          eq: () => ({ eq: () => ({ gt: () => ({ limit: async () => mockActive }) }) }),
+        }),
       }),
     })
   ),
@@ -50,6 +54,7 @@ describe('enableCalendarWebhook', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockActive = { data: [], error: null };
     process.env.NEXT_PUBLIC_APP_URL = 'https://example.com';
   });
 
@@ -286,5 +291,28 @@ describe('enableCalendarWebhook', () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toBe('Unknown error');
+  });
+
+  it('does not register a second channel while one is still active', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ user: { id: teacherId }, isTeacher: true });
+    mockGetAppConfig.mockReturnValue({ apiUrl: 'https://example.com/' });
+    mockActive = { data: [{ id: 'sub-1' }], error: null };
+
+    const result = await enableCalendarWebhook();
+
+    expect(result).toEqual({ success: true });
+    expect(mockWatchCalendar).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('fails without registering when the active-channel read fails', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ user: { id: teacherId }, isTeacher: true });
+    mockGetAppConfig.mockReturnValue({ apiUrl: 'https://example.com/' });
+    mockActive = { data: null, error: new Error('read failed') };
+
+    const result = await enableCalendarWebhook();
+
+    expect(result).toEqual({ success: false, error: 'read failed' });
+    expect(mockWatchCalendar).not.toHaveBeenCalled();
   });
 });

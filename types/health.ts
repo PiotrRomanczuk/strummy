@@ -13,6 +13,42 @@ export interface ServiceCheck {
   checkedAt: string;
 }
 
+/** Stable identifier of a checked service — translate it, don't show `name`. */
+export type ServiceId =
+  | 'supabase_local'
+  | 'supabase_remote'
+  | 'spotify'
+  | 'google_calendar'
+  | 'google_drive'
+  | 'email_smtp'
+  | 'openrouter'
+  | 'ollama';
+
+/**
+ * What `message` says, as a key. `ok` = healthy with nothing to add;
+ * `unreachable` = any other failure (the raw text stays in `message`).
+ */
+export type HealthMessageCode =
+  | 'ok'
+  | 'not_configured'
+  | 'not_running_optional'
+  | 'models_available'
+  | 'circuit_open'
+  | 'timeout'
+  | 'http_error'
+  | 'unreachable'
+  | 'check_failed';
+
+/** Values for the message: `count` (models), `failures`, `ms` (timeout), `status` (HTTP). */
+export type HealthMessageParams = Partial<Record<'count' | 'failures' | 'ms' | 'status', number>>;
+
+/** A check as `/api/health` returns it: the checker's fields plus stable keys for the UI. */
+export interface IdentifiedServiceCheck extends ServiceCheck {
+  id: ServiceId;
+  messageCode: HealthMessageCode;
+  messageParams?: HealthMessageParams;
+}
+
 /**
  * How a cron route actually gets invoked.
  *
@@ -34,14 +70,14 @@ export interface CronJobStatus {
 export interface HealthResponse {
   overall: ServiceStatus;
   services: {
-    supabaseLocal: ServiceCheck;
-    supabaseRemote: ServiceCheck;
-    spotify: ServiceCheck;
-    googleCalendar: ServiceCheck;
-    googleDrive: ServiceCheck;
-    gmailSmtp: ServiceCheck;
-    openrouter: ServiceCheck;
-    ollama: ServiceCheck;
+    supabaseLocal: IdentifiedServiceCheck;
+    supabaseRemote: IdentifiedServiceCheck;
+    spotify: IdentifiedServiceCheck;
+    googleCalendar: IdentifiedServiceCheck;
+    googleDrive: IdentifiedServiceCheck;
+    gmailSmtp: IdentifiedServiceCheck;
+    openrouter: IdentifiedServiceCheck;
+    ollama: IdentifiedServiceCheck;
   };
   crons: CronJobStatus[];
   checkedAt: string;

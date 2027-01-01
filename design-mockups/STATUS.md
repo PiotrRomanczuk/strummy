@@ -1,8 +1,31 @@
 # Mockup → Production status
 
-**Date**: 2026-10-10 · **Updated**: 2026-10-11 (implementation pass on `feature/claude-design-fidelity`)
+**Date**: 2026-10-10 · **Updated**: 2026-10-11 (implementation pass on `feature/claude-design-fidelity`) · 2026-12-06 (full catalog, below)
 **Scope**: all 38 Claude Design exports (36 unique screens)
 **Evidence**: after: [`implementation-2026-10-10/`](implementation-2026-10-10/) (Claude Design left, the branch on the dev stack right) · before: [`audit-2026-10-10/`](audit-2026-10-10/) (production at `https://strummy.online`)
+
+## Full catalog (2026-12-06)
+
+Every design in the four Strummy-related Claude Design projects (Strummy, Email
+redesign, song2logic — Karta utworu, Classical) was downloaded to
+[`claude-design-2026-12-06/`](claude-design-2026-12-06/) and catalogued in
+[`claude-design-2026-12-06/CATALOG.md`](claude-design-2026-12-06/CATALOG.md)
+(data: `catalog.json`). That catalog supersedes the per-screen table below for
+anything added after 2026-10-11; each design links to the OpenProject Funkcje
+it belongs to.
+
+68 designs: 43 built as designed · 10 partly built · 9 not built · 6 not
+applicable (logo, ads, exploration directions, design system).
+
+Not built yet: lesson card and the "read aloud" list (three formats), live
+lesson on a tablet, settings Members and Branding, the empty teacher
+dashboard, and the end-of-lesson PDF (rounds 3 and v2). Partly built: auth
+"link sent", chord quiz, mobile landing and song list, settings (overview and
+Integrations), dashboard loading skeleton, the song card from Guitar Pro tabs,
+the learning map, the Classical design system.
+
+The v2 lesson PDF is not in the repo: it embeds bars from the private Guitar
+Pro library. It stays in Claude Design only.
 
 ## Implementation pass: `feature/claude-design-fidelity` (2026-10-10)
 

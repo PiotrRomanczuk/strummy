@@ -25,6 +25,9 @@ const config: Config = {
 
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    // Legacy alias: this config stubs the Supabase client, so "integration" here means
+    // modules wired together, not a real database. New tests that touch data use the
+    // RLS harness on the dev database (`npm run test:rls`, `docs/BACKEND_STANDARDS.md`).
     '^@supabase/supabase-js$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     '^@/lib/supabase$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
   },

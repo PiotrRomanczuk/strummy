@@ -5,7 +5,6 @@ type Filters = {
   search?: string;
   sort: 'newest' | 'oldest' | 'title';
   page: number;
-  selected?: string;
 };
 
 const base: Filters = { sort: 'newest', page: 1 };
@@ -56,30 +55,9 @@ describe('buildListHref', () => {
       expect(href({ page: 3 }, { ...base, page: 7 })).toBe('/dashboard/things?page=3');
     });
 
-    it('keeps the page when the detail panel opens', () => {
-      // Opening the panel does not change the list underneath, so sending the
-      // user back to page 1 would yank the rows out from under them.
-      expect(href({ selected: 'abc' }, { ...base, page: 4 })).toBe(
-        '/dashboard/things?page=4&selected=abc'
-      );
-    });
-
-    it('keeps the page when the detail panel closes', () => {
-      expect(href({ selected: undefined }, { ...base, page: 4, selected: 'abc' })).toBe(
-        '/dashboard/things?page=4'
-      );
-    });
-
     it('keeps page 1 out of the URL', () => {
       expect(href({ page: 1 }, { ...base, page: 5 })).toBe('/dashboard/things');
     });
-  });
-
-  it('preserves every other filter when the panel opens', () => {
-    const current: Filters = { ...base, status: 'active', search: 'x', sort: 'title', page: 2 };
-    expect(href({ selected: 'id-1' }, current)).toBe(
-      '/dashboard/things?status=active&search=x&sort=title&page=2&selected=id-1'
-    );
   });
 });
 

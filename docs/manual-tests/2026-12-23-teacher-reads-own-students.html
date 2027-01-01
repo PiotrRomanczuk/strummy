@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nauczyciel czyta tylko swoich uczniów</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Nauczyciel czyta tylko swoich uczniów</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>fix/teacher-reads-own-students</code> · <strong>PR:</strong> #1655 ·
+      <strong>Zadanie:</strong> OpenProject #1477
+    </p>
+
+    <h2>Co się zmienia dla użytkownika</h2>
+    <ul>
+      <li>
+        Nauczyciel widzi i czyta tylko swoich uczniów (obecnych i byłych) oraz rodziców tych
+        uczniów. Dotąd każdy nauczyciel czytał każdy profil.
+      </li>
+      <li>Admin nadal widzi wszystkich.</li>
+      <li>
+        Adres zaproszenia ucznia bez konta (cień) przez <code>PATCH /api/users</code> ustawia tylko
+        admin. Nauczyciel robi to akcją „Zaproś” w aplikacji, która sprawdza, że uczeń jest jego.
+      </li>
+      <li>
+        Błędy zapisu ucznia i zajętego adresu odpowiadają stałym tekstem. Treść błędu bazy ani
+        serwera poczty nie trafia do odpowiedzi (trafia do logu).
+      </li>
+      <li>
+        Nauczyciel dodający ucznia nie ustawia mu już rodzica (<code>parent_id</code>). Rodziców
+        łączy kod serwera.
+      </li>
+    </ul>
+
+    <h2>Migracja</h2>
+    <p><code>20261223150000_profiles_select_staff_own_students.sql</code>, bez usuwania danych:</p>
+    <ul>
+      <li>
+        nowa funkcja <code>staff_may_read_profile</code>: nauczyciel może czytać profil ucznia, z
+        którym ma powiązanie (aktywne lub zakończone), rodzica takiego ucznia oraz ucznia-cień
+        dodawanego w tej samej transakcji (żeby zapis ucznia zwracał dodany wiersz);
+      </li>
+      <li>
+        nowy indeks na parze nauczyciel–uczeń w powiązaniach (zwykłe indeksy obejmują tylko
+        aktywne);
+      </li>
+      <li>
+        polityka odczytu <code>profiles_select_staff</code> zastąpiona (admin: wszystko, nauczyciel:
+        wg funkcji) oraz <code>profiles_insert_staff</code> (teraz bez <code>parent_id</code>).
+      </li>
+    </ul>
+    <p>
+      Pytania „czy to mój uczeń teraz” (<code>teacher_teaches_student</code>,
+      <code>may_teach_student</code>, widok <code>teacher_students</code>) nadal wymagają aktywnego
+      powiązania i się nie zmieniają. Pozostałe polityki odczytu (własny profil, nauczyciel ucznia,
+      dziecko rodzica, reguła demo) bez zmian.
+    </p>
+
+    <h2>Sprawdzone automatycznie</h2>
+    <p>Wyniki zgłoszone przez sesję, która uruchomiła testy 2026-12-23 na bazie dev:</p>
+    <ul>
+      <li><code>typecheck</code>: bez błędów.</li>
+      <li>
+        Jednostkowe (<code>app/api/users</code>, <code>import-utils</code>,
+        <code>dashboard-actions</code>, <code>shadow-users</code>): 6 zestawów, 99 testów, wszystkie
+        przeszły.
+      </li>
+      <li>
+        RLS (<code>app/api/users/route.rls.test.ts</code>,
+        <code>profiles-staff-read.rls.test.ts</code>,
+        <code>app/dashboard/actions.rls.test.ts</code>): 3 zestawy, 50 testów przeszło, kontrola
+        pozostawionych wierszy czysta.
+      </li>
+      <li>
+        Wcześniejszy bieg 8 zestawów RLS (profiles-staff-read, core-tables, profiles,
+        policy-hygiene, teacher-student-links, definer-grants-policy-helpers, trasa users,
+        student-detail-queries): 96 testów przeszło.
+      </li>
+      <li>Pełny zestaw RLS i E2E uruchamia CI na PR.</li>
+    </ul>
+
+    <h2>Co pokrywają testy RLS</h2>
+    <table>
+      <tr>
+        <th>Kto</th>
+        <th>Co robi</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>czyta swojego ucznia (aktywne powiązanie)</td>
+        <td>widzi</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>czyta ucznia z zakończonym powiązaniem</td>
+        <td>widzi</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A i B</td>
+        <td>czytają ucznia wspólnego</td>
+        <td>obaj widzą</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>czyta rodzica swojego ucznia (także byłego), także w bloku rodzica na karcie ucznia</td>
+        <td>widzi</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>czyta lekcje z imieniem ucznia</td>
+        <td>imię jest</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>dodaje ucznia-cień</td>
+        <td>wiersz wraca z zapisu; potem widoczny przez powiązanie; po jego usunięciu znika</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>
+          czyta ucznia nauczyciela B, rodzica ucznia B, nauczyciela B, admina, ucznia bez
+          nauczyciela
+        </td>
+        <td>nie widzi</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>pobiera listę wszystkich profili</td>
+        <td>tylko on sam, jego uczniowie i ich rodzice</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>otwiera blok rodzica ucznia nauczyciela B</td>
+        <td>pusto</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>dodaje ucznia z ustawionym <code>parent_id</code></td>
+        <td>odmowa (42501); profil nauczyciela B nadal niewidoczny</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A</td>
+        <td>zmienia dane ucznia nauczyciela B</td>
+        <td>0 zmienionych wierszy, dane bez zmian</td>
+      </tr>
+      <tr>
+        <td>Admin; admin, który też uczy</td>
+        <td>czyta wszystkie profile</td>
+        <td>widzi wszystkich</td>
+      </tr>
+      <tr>
+        <td>Anonim</td>
+        <td>czyta profile</td>
+        <td>pusta lista, bez błędu</td>
+      </tr>
+      <tr>
+        <td>Uczeń</td>
+        <td>czyta profile; pyta funkcję o profil „dodawany”</td>
+        <td>siebie i swojego nauczyciela; funkcja zwraca fałsz</td>
+      </tr>
+      <tr>
+        <td>Rodzic</td>
+        <td>czyta profile</td>
+        <td>siebie i swoje dziecko</td>
+      </tr>
+      <tr>
+        <td>Trasa <code>/api/users</code></td>
+        <td>GET jako nauczyciele A i B, uczeń; PATCH jako nauczyciel i admin; POST z adresem</td>
+        <td>
+          każdy nauczyciel widzi tylko swoich; PATCH adresu zaproszenia tylko admin, zajęty adres
+          daje jedną odpowiedź (409); anonim 401, uczeń 403
+        </td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie (przeglądarka, baza dev)</h2>
+    <p>
+      <strong>Jeszcze niewykonane.</strong> Kroki dla właściciela; potrzebne dwa konta
+      nauczycielskie z różnymi uczniami i konto admina.
+    </p>
+    <table>
+      <tr>
+        <th>Krok w aplikacji</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Nauczyciel A: lista uczniów</td>
+        <td>tylko uczniowie A</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel B: otwiera kartę ucznia A z linku</td>
+        <td>„nie znaleziono”</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A: stara lekcja lub zadanie byłego ucznia</td>
+        <td>imię ucznia widoczne (nie puste)</td>
+      </tr>
+      <tr>
+        <td>Admin: lista użytkowników</td>
+        <td>wszyscy</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A: karta własnego ucznia bez konta, „Zaproś” z nowym adresem</td>
+        <td>zaproszenie wysłane</td>
+      </tr>
+    </table>
+
+    <h2>Znane ograniczenia i dalsze kroki</h2>
+    <ul>
+      <li>
+        Wydajność polityki (koszt dla dużych list) i imiona innych osób personelu w osadzonych
+        listach to osobne zadanie w trackerze.
+      </li>
+      <li>
+        Uczeń bez powiązania z nauczycielem jest niewidoczny dla nauczycieli, dopóki admin go nie
+        przypisze.
+      </li>
+      <li>
+        Odczyt ucznia dodawanego w tej samej transakcji jest przejściowy (dla kodu wdrożonego przed
+        migracją); do usunięcia w późniejszej migracji.
+      </li>
+    </ul>
+  </body>
+</html>

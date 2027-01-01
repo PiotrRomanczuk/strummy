@@ -24,7 +24,7 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 type Chain = {
-  select: () => Chain;
+  select: (columns: string, options?: unknown) => Chain;
   eq: (col: string, val: unknown) => Chain;
   is: (col: string, val: unknown) => Chain;
   order: (col: string, opts: unknown) => Chain;
@@ -35,13 +35,14 @@ type Chain = {
   /** Paging terminal — `getRecentLessons` uses range(), not limit(). */
   range: (from: number, to: number) => unknown;
   /**
-   * `getLessonsBreakdown` awaits the builder itself rather than a terminal
-   * like .limit()/.range(). The real PostgREST builder is a thenable, so
-   * mirror that here.
+   * `getLessonsBreakdown` awaits its count queries straight off the builder
+   * rather than a terminal like .limit()/.range(). The real PostgREST builder
+   * is a thenable, so mirror that here.
    */
   then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => unknown;
 };
 
+const mockSelect = jest.fn();
 const mockEq = jest.fn();
 const mockIs = jest.fn();
 const mockOrder = jest.fn();
@@ -50,17 +51,22 @@ const mockGte = jest.fn();
 const mockLt = jest.fn();
 const mockLimit = jest.fn();
 const mockRange = jest.fn();
-/** Result for queries awaited straight off the builder (`getLessonsBreakdown`). */
+/** Result for queries awaited straight off the builder, given the status they ask for. */
 const mockAwaited = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
     Promise.resolve({
       from: () => {
+        let status: unknown;
         const chain: Chain = {
-          select: () => chain,
+          select: (columns, options) => {
+            mockSelect(columns, options);
+            return chain;
+          },
           eq: (col, val) => {
             mockEq(col, val);
+            if (col === 'status') status = val;
             return chain;
           },
           is: (col, val) => {
@@ -85,7 +91,7 @@ jest.mock('@/lib/supabase/server', () => ({
           },
           limit: (n) => mockLimit(n),
           range: (from, to) => mockRange(from, to),
-          then: (resolve, reject) => Promise.resolve(mockAwaited()).then(resolve, reject),
+          then: (resolve, reject) => Promise.resolve(mockAwaited(status)).then(resolve, reject),
         };
         return chain;
       },
@@ -232,7 +238,7 @@ describe('getRecentLessons', () => {
     );
 
     expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: true });
+    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: true, nullsFirst: false });
     expect(mockIn).toHaveBeenCalledWith('status', ['SCHEDULED', 'COMPLETED']);
     expect(mockRange).toHaveBeenCalledWith(0, 9);
     expect(rows[0].studentName).toBe('Liam');
@@ -310,7 +316,7 @@ describe('getRecentLessons — sort resolution', () => {
     ['status_desc', 'status', false],
   ] as const)('orders by %s', async (sort, column, ascending) => {
     await getRecentLessons('t1', TEACHER_VIEWER, { sort });
-    expect(mockOrder).toHaveBeenCalledWith(column, { ascending });
+    expect(mockOrder).toHaveBeenCalledWith(column, { ascending, nullsFirst: false });
   });
 
   it('tiebreaks every non-date sort on scheduled_at', async () => {
@@ -461,10 +467,15 @@ describe('lessonStatusLabel', () => {
     expect(lessonStatusLabel('scheduled', t, past)).toBe('Overdue');
   });
 
-  it('falls back to the literal "Overdue" when the translation key is missing', () => {
+  it('has no English fallback: a missing key is a missing translation, not "Overdue"', () => {
     const past = new Date(Date.now() - 60_000).toISOString();
-    const tMissing = (key: string) => key; // simulates messages/en.json lacking statusOverdue
-    expect(lessonStatusLabel('scheduled', tMissing, past)).toBe('Overdue');
+    const tMissing = (key: string) => key;
+    expect(lessonStatusLabel('scheduled', tMissing, past)).toBe('statusOverdue');
+  });
+
+  it('tells the student their overdue lesson awaits confirmation', () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    expect(lessonStatusLabel('scheduled', t, past, true)).toBe('Awaiting confirmation');
   });
 });
 
@@ -558,21 +569,29 @@ describe('getLessonsBreakdown', () => {
     jest.clearAllMocks();
   });
 
-  it('counts statuses case-insensitively and scopes a teacher to their own lessons', async () => {
-    mockAwaited.mockResolvedValue({
-      data: [{ status: 'SCHEDULED' }, { status: 'scheduled' }, { status: 'COMPLETED' }],
+  /** What the database answers per status; a status left out has no lessons. */
+  const dbHas = (counts: Record<string, number>) =>
+    mockAwaited.mockImplementation((status: string) => ({
+      count: counts[status] ?? 0,
       error: null,
-    });
+    }));
+
+  it('lets the database count, fetches no rows, and scopes a teacher to their lessons', async () => {
+    dbHas({ SCHEDULED: 1204, COMPLETED: 1 });
 
     const result = await getLessonsBreakdown('t1', TEACHER_VIEWER);
 
+    expect(result).toEqual({ total: 1205, byStatus: { scheduled: 1204, completed: 1 } });
+    // One request returns at most 1000 rows, so the total must never come from rows.
+    for (const [, options] of mockSelect.mock.calls) {
+      expect(options).toEqual({ count: 'exact', head: true });
+    }
     expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
     expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
-    expect(result).toEqual({ total: 3, byStatus: { scheduled: 2, completed: 1 } });
   });
 
   it('scopes a student to the lessons they attend', async () => {
-    mockAwaited.mockResolvedValue({ data: [{ status: 'COMPLETED' }], error: null });
+    dbHas({ COMPLETED: 1 });
 
     const result = await getLessonsBreakdown('s1', STUDENT_VIEWER);
 
@@ -581,15 +600,15 @@ describe('getLessonsBreakdown', () => {
   });
 
   it('does not scope an admin to an owner column', async () => {
-    mockAwaited.mockResolvedValue({ data: [{ status: 'SCHEDULED' }], error: null });
+    dbHas({ SCHEDULED: 1 });
 
     await getLessonsBreakdown('a1', ADMIN_VIEWER);
 
-    expect(mockEq).not.toHaveBeenCalled();
+    expect([...new Set(mockEq.mock.calls.map(([column]) => column))]).toEqual(['status']);
   });
 
   it('bounds the query to the calendar year when a year filter is given', async () => {
-    mockAwaited.mockResolvedValue({ data: [], error: null });
+    dbHas({});
 
     await getLessonsBreakdown('t1', TEACHER_VIEWER, { year: 2026 });
 
@@ -597,27 +616,20 @@ describe('getLessonsBreakdown', () => {
     expect(mockLt).toHaveBeenCalledWith('scheduled_at', '2027-01-01T00:00:00.000Z');
   });
 
-  it('skips rows whose status is null or empty but still counts them in the total', async () => {
-    mockAwaited.mockResolvedValue({
-      data: [{ status: 'SCHEDULED' }, { status: null }, { status: '' }],
-      error: null,
-    });
+  it('is empty when there are no lessons, or no answer to a count', async () => {
+    dbHas({});
+    expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
 
-    // The total is the row count — the chips only omit the unlabelled rows.
-    expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({
-      total: 3,
-      byStatus: { scheduled: 1 },
-    });
-  });
-
-  it('treats a null data payload as an empty breakdown', async () => {
-    mockAwaited.mockResolvedValue({ data: null, error: null });
-
+    mockAwaited.mockReturnValue({ count: null, error: null });
     expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
   });
 
-  it('returns an empty breakdown and warns when the query errors', async () => {
-    mockAwaited.mockResolvedValue({ data: null, error: { message: 'boom', code: 'ERR' } });
+  it('returns an empty breakdown and warns when one of the counts fails', async () => {
+    mockAwaited.mockImplementation((status: string) =>
+      status === 'COMPLETED'
+        ? { count: null, error: { message: 'boom', code: 'ERR' } }
+        : { count: 5, error: null }
+    );
 
     expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
     expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] breakdown error', {

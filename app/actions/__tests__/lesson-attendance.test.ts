@@ -66,6 +66,11 @@ describe('confirmLessonAttendance', () => {
     expect(update).toHaveBeenCalledWith({ status: 'CANCELLED' });
   });
 
+  it('marks a missed lesson the teacher counts', async () => {
+    await confirmLessonAttendance(LESSON, 'not_held_billable');
+    expect(update).toHaveBeenCalledWith({ status: 'CANCELLED', absence_billable: true });
+  });
+
   it('only touches a lesson that is still unconfirmed and has already started', async () => {
     await confirmLessonAttendance(LESSON, 'held');
 

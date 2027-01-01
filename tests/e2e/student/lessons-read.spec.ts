@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { trackDerivedRows } from '../../helpers/derived-rows';
 import { adminClient, getStudentId, getAdminId } from '../../helpers/seed-ids';
 
 /**
@@ -26,6 +27,8 @@ let seededLessonSongId: string | null = null;
 // A lesson that belongs to a DIFFERENT student: the isolation test asserts the
 // signed-in student can neither list nor open it.
 let foreignLessonId: string | null = null;
+// Link and repertoire rows the lesson triggers write for students that outlive the spec.
+let removeDerivedRows: (() => Promise<void>) | null = null;
 const FOREIGN_TITLE = 'E2E Foreign Student Lesson';
 
 test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, () => {
@@ -35,6 +38,25 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
     // Use the admin-teacher here so this suite's lesson seed doesn't collide with
     // songs-read (teacher@example.com) on the per-(teacher,student) lesson number.
     TEACHER_ID = await getAdminId(db);
+
+    const { data: other } = await db
+      .from('profiles')
+      .select('id')
+      .eq('is_student', true)
+      .neq('id', STUDENT_ID)
+      .limit(1)
+      .single();
+    const { data: song } = await db
+      .from('songs')
+      .select('id, title')
+      .is('deleted_at', null)
+      .limit(1)
+      .single();
+    removeDerivedRows = await trackDerivedRows(db, {
+      teacherId: TEACHER_ID,
+      studentIds: other ? [STUDENT_ID, other.id] : [STUDENT_ID],
+      songIds: song ? [song.id as string] : [],
+    });
 
     // Remove any leftover E2E lessons from previous runs
     await db
@@ -56,12 +78,6 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
       .single();
     seededLessonId = lesson?.id ?? null;
 
-    const { data: song } = await db
-      .from('songs')
-      .select('id, title')
-      .is('deleted_at', null)
-      .limit(1)
-      .single();
     if (seededLessonId && song) {
       const { data: link } = await db
         .from('lesson_songs')
@@ -72,13 +88,6 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
       seededSongTitle = link ? (song.title as string) : null;
     }
 
-    const { data: other } = await db
-      .from('profiles')
-      .select('id')
-      .eq('is_student', true)
-      .neq('id', STUDENT_ID)
-      .limit(1)
-      .single();
     if (other) {
       await db.from('lessons').delete().eq('student_id', other.id).eq('title', FOREIGN_TITLE);
       const { data: foreign } = await db
@@ -101,6 +110,7 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
     if (seededLessonSongId) await db.from('lesson_songs').delete().eq('id', seededLessonSongId);
     if (seededLessonId) await db.from('lessons').delete().eq('id', seededLessonId);
     if (foreignLessonId) await db.from('lessons').delete().eq('id', foreignLessonId);
+    await removeDerivedRows?.();
   });
 
   test.beforeEach(async ({ page, loginAs }) => {

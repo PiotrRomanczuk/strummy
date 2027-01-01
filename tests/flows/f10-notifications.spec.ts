@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { runCron } from '../helpers/cron';
 import { isMailpitSmtpConfigured, MAILPIT_SMTP_REQUIRED, waitForEmail } from '../helpers/mailpit';
-import { adminClient, getStudentId, studentEmail } from '../helpers/seed-ids';
+import { adminClient, getStudentId, getTeacherId, studentEmail } from '../helpers/seed-ids';
 
 import type { Locator } from '@playwright/test';
 
@@ -160,9 +160,22 @@ test.describe('F10 notifications', { tag: ['@flow'] }, () => {
     test.setTimeout(90_000);
     // A queued reminder for the student, drained the way the dispatcher does
     // it; with STUDENT_EMAILS_ENABLED and SMTP pointed at the dev Mailpit the
-    // mail has to land there. The entity id is synthetic so cleanup is exact.
+    // mail has to land there. The lesson is real: a waiting reminder of a lesson
+    // that is gone is not sent. Far ahead, so no run of the reminder job takes it.
     const db = adminClient();
-    const entityId = crypto.randomUUID();
+    const { data: lesson, error: lessonError } = await db
+      .from('lessons')
+      .insert({
+        teacher_id: await getTeacherId(db),
+        student_id: studentId,
+        title: `E2E Flow F10.4 lesson ${Date.now()}`,
+        scheduled_at: '2031-03-12T10:00:00.000Z',
+        status: 'SCHEDULED',
+      })
+      .select('id')
+      .single();
+    expect(lessonError, `lesson seed failed: ${lessonError?.message}`).toBeNull();
+    const entityId = lesson!.id as string;
     const { data: queued, error } = await db
       .from('notification_queue')
       .insert({
@@ -200,7 +213,8 @@ test.describe('F10 notifications', { tag: ['@flow'] }, () => {
     } finally {
       await db.from('notification_log').delete().eq('entity_id', entityId);
       await db.from('in_app_notifications').delete().eq('entity_id', entityId);
-      await db.from('notification_queue').delete().eq('id', queued!.id);
+      await db.from('notification_queue').delete().eq('entity_id', entityId);
+      await db.from('lessons').delete().eq('id', entityId);
     }
   });
 });

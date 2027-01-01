@@ -10,5 +10,5 @@ get {
 }
 
 docs {
-  Domain teacher [orphan]. Auth user.
+  Domain teacher [orphan]. withApiAuth, role:teacher, own students only. 401 no session, 403 other roles.
 }

@@ -9,10 +9,11 @@ import type { AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
 type Props = {
   lessonId: string;
-  labels: { held: string; notHeld: string; failed: string };
+  /** `notHeldBillable` is there only when lessons are paid for in Strummy. */
+  labels: { held: string; notHeld: string; notHeldBillable?: string; failed: string };
 };
 
-/** The two answers for one past lesson. Refreshes the page data on success. */
+/** The answers for one past lesson. Refreshes the page data on success. */
 export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -31,9 +32,10 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap gap-1.5">
       <Button
         size="sm"
+        className="flex-1"
         disabled={isPending}
         onClick={() => answer('held')}
         data-testid="attendance-held"
@@ -43,16 +45,29 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
       <Button
         size="sm"
         variant="outline"
+        className="flex-1"
         disabled={isPending}
         onClick={() => answer('not_held')}
         data-testid="attendance-not-held"
       >
         {labels.notHeld}
       </Button>
+      {labels.notHeldBillable && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="w-full"
+          disabled={isPending}
+          onClick={() => answer('not_held_billable')}
+          data-testid="attendance-not-held-billable"
+        >
+          {labels.notHeldBillable}
+        </Button>
+      )}
       {hasFailed && (
-        <span role="alert" className="text-xs text-destructive">
+        <p role="alert" className="m-0 w-full text-[13px] text-[var(--danger)]">
           {labels.failed}
-        </span>
+        </p>
       )}
     </div>
   );

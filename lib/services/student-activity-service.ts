@@ -14,6 +14,7 @@
 // profiles — every query silently returned 0 rows and the whole
 // automatic status update was a no-op. Callers are cron routes only
 // (app/api/cron/dispatcher, app/api/cron/update-student-status).
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import type { Database } from '@/types/database.types';
@@ -35,14 +36,16 @@ interface StatusUpdateResult {
 
 /**
  * Updates student activity status based on lesson activity
- * Called by daily cron job at 2 AM UTC
+ * Called by daily cron job at 2 AM UTC, without arguments. The suite on a real
+ * database passes a client that sees only its own students.
  */
-export async function updateStudentActivityStatus(): Promise<StatusUpdateResult> {
+export async function updateStudentActivityStatus(
+  supabase: SupabaseClient = createAdminClient()
+): Promise<StatusUpdateResult> {
   logger.info('updateStudentActivityStatus: start', {
     cutoffDays: INACTIVITY_DAYS,
   });
 
-  const supabase = createAdminClient();
   const now = new Date();
   const cutoffDate = new Date(now);
   cutoffDate.setDate(cutoffDate.getDate() - INACTIVITY_DAYS);
@@ -87,28 +90,33 @@ export async function updateStudentActivityStatus(): Promise<StatusUpdateResult>
   for (const student of students) {
     result.processed++;
 
+    const oneLesson = () =>
+      supabase
+        .from('lessons')
+        .select('scheduled_at')
+        .eq('student_id', student.id)
+        .is('deleted_at', null)
+        .limit(1);
+
     // Get last completed lesson
-    const { data: lastCompleted } = await supabase
-      .from('lessons')
-      .select('scheduled_at')
-      .eq('student_id', student.id)
+    const { data: lastCompleted, error: lastCompletedError } = await oneLesson()
       .eq('status', 'COMPLETED')
-      .is('deleted_at', null)
       .order('scheduled_at', { ascending: false })
-      .limit(1)
-      .single();
+      .maybeSingle();
 
     // Get next scheduled lesson
-    const { data: nextScheduled } = await supabase
-      .from('lessons')
-      .select('scheduled_at')
-      .eq('student_id', student.id)
+    const { data: nextScheduled, error: nextScheduledError } = await oneLesson()
       .eq('status', 'SCHEDULED')
       .gte('scheduled_at', now.toISOString())
-      .is('deleted_at', null)
       .order('scheduled_at', { ascending: true })
-      .limit(1)
-      .single();
+      .maybeSingle();
+
+    // A failed read is not "no lessons": leave the status for the next run.
+    const readError = lastCompletedError ?? nextScheduledError;
+    if (readError) {
+      logger.error(`Failed to read lessons of student ${student.id}:`, readError);
+      continue;
+    }
 
     const hasRecentLesson = !!lastCompleted && new Date(lastCompleted.scheduled_at) >= cutoffDate;
     const hasFutureLesson = !!nextScheduled;
@@ -130,10 +138,8 @@ export async function updateStudentActivityStatus(): Promise<StatusUpdateResult>
 
     // Update if status changed
     if (newStatus !== student.student_status) {
-      await updateStudentStatus(supabase, student.id, student.student_status, newStatus, {
-        hasRecentLesson,
-        hasFutureLesson,
-      });
+      const activity = { hasRecentLesson, hasFutureLesson };
+      if (!(await updateStudentStatus(supabase, student, newStatus, activity))) continue;
 
       const studentInfo = {
         id: student.id,
@@ -161,29 +167,33 @@ export async function updateStudentActivityStatus(): Promise<StatusUpdateResult>
 }
 
 /**
- * Updates student status and logs to user_history
+ * Updates student status and logs to user_history. Returns whether the status
+ * changed: false when the write failed, or when somebody changed the status
+ * after this run read it.
  */
 async function updateStudentStatus(
   supabase: SupabaseClient,
-  studentId: string,
-  previousStatus: StudentStatus,
+  { id: studentId, student_status: previousStatus }: { id: string; student_status: StudentStatus },
   newStatus: StudentStatus,
   context: { hasRecentLesson: boolean; hasFutureLesson: boolean }
-) {
+): Promise<boolean> {
   // Update student_status
-  const { error: updateError } = await supabase
+  const { data: changed, error: updateError } = await supabase
     .from('profiles')
     .update({
       student_status: newStatus,
       status_changed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq('id', studentId);
+    .eq('id', studentId)
+    .eq('student_status', previousStatus)
+    .select('id');
 
   if (updateError) {
     logger.error(`Failed to update student ${studentId}:`, updateError);
-    return;
+    return false;
   }
+  if (!changed?.length) return false;
 
   // Log to user_history
   const { error: historyError } = await supabase.from('user_history').insert({
@@ -201,4 +211,5 @@ async function updateStudentStatus(
   if (historyError) {
     logger.error(`Failed to log history for student ${studentId}:`, historyError);
   }
+  return true;
 }

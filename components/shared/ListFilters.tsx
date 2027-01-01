@@ -39,7 +39,7 @@ const chipStyle = (isActive: boolean, color?: string): CSSProperties => ({
 
 const countStyle = (isActive: boolean, hasColor: boolean): CSSProperties => ({
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: isActive && !hasColor ? 'rgba(255,255,255,.6)' : 'var(--ink-4)',
 });
 
@@ -88,8 +88,11 @@ export const FilterChipRow = ({
   label,
   chips,
   align = 'start',
+  className,
 }: {
   label?: string;
+  /** Extra layout classes for the row (never colour). */
+  className?: string;
   chips: FilterChip[];
   /** `end` pushes the row to the right of the bar (used for sort). */
   align?: 'start' | 'end';
@@ -98,6 +101,7 @@ export const FilterChipRow = ({
 
   return (
     <div
+      className={className}
       style={{
         display: 'flex',
         gap: 8,
@@ -113,7 +117,7 @@ export const FilterChipRow = ({
           href={chip.href}
           role="button"
           aria-pressed={chip.isActive}
-          className={chip.isActive ? undefined : 'ui-chip'}
+          className={chip.isActive ? 'ui-tap' : 'ui-chip'}
           style={chipStyle(chip.isActive, chip.color)}
         >
           {chip.icon}

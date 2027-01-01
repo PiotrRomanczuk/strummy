@@ -53,3 +53,49 @@ describe('useNotificationPreferences — stale loads', () => {
     expect(result.current.isLoading).toBe(false);
   });
 });
+
+describe('useNotificationPreferences — failures', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockUpdate.mockReset();
+  });
+
+  it('flags a failed load without leaking the server text', async () => {
+    mockGet.mockResolvedValueOnce({ success: false, error: 'Failed to fetch' });
+    const { result } = renderHook(() => useNotificationPreferences('u1'));
+
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+  });
+
+  it('reverts the switch and flags it when saving is refused', async () => {
+    mockGet.mockResolvedValueOnce({ success: true, data: [pref(true)] });
+    mockUpdate.mockResolvedValueOnce({ success: false, error: 'nope' });
+    const { result } = renderHook(() => useNotificationPreferences('u1'));
+    await waitFor(() => expect(result.current.preferences).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.togglePreference('assignment_created' as never, false);
+    });
+
+    expect(result.current.preferences[0].enabled).toBe(true);
+    expect(result.current.saveFailed).toBe(true);
+  });
+
+  it('reverts the switch when the request throws, and clears the flag on the next change', async () => {
+    mockGet.mockResolvedValueOnce({ success: true, data: [pref(true)] });
+    mockUpdate.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ success: true });
+    const { result } = renderHook(() => useNotificationPreferences('u1'));
+    await waitFor(() => expect(result.current.preferences).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.togglePreference('assignment_created' as never, false);
+    });
+    expect(result.current.preferences[0].enabled).toBe(true);
+    expect(result.current.saveFailed).toBe(true);
+
+    await act(async () => {
+      await result.current.togglePreference('assignment_created' as never, false);
+    });
+    expect(result.current.saveFailed).toBe(false);
+  });
+});

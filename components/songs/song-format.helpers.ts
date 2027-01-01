@@ -1,5 +1,12 @@
 export { levelLabel } from '@/components/shared/level-label.helpers';
 
+/**
+ * The metre from `songs.time_signature` (the numerator only): compound metres (6, 9, 12) are counted in eighths
+ * ("6/8"), the rest in quarters ("4/4", "3/4").
+ */
+export const metreLabel = (beats: number): string =>
+  `${beats}/${[6, 9, 12].includes(beats) ? 8 : 4}`;
+
 export const msToClock = (ms: number | null): string => {
   if (ms == null || ms < 0) return '';
   const totalSeconds = Math.round(ms / 1000);

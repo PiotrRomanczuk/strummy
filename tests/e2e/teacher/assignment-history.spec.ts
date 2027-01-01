@@ -52,13 +52,17 @@ test.describe('Assignment detail — History timeline', { tag: ['@teacher', '@as
     await page.goto(`/dashboard/assignments/${assignmentId}`);
     await page.waitForLoadState('networkidle');
 
-    await page.getByRole('button', { name: /view history/i }).click();
+    // Design v2: "View history" sits in the "More" menu of the detail toolbar.
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: /view history/i }).click();
 
     const timeline = page.getByTestId('revision-history-list');
     await expect(timeline).toBeVisible({ timeout: 15_000 });
-    await expect(timeline.locator('> div')).toHaveCount(3);
+    // Design v2: the timeline is an <ol> of <li> entries.
+    await expect(timeline.getByRole('listitem')).toHaveCount(3);
     await expect(timeline).toContainText('Created');
-    await expect(timeline).toContainText('in progress');
-    await expect(timeline).toContainText('completed');
+    // Entries read "Status: <from> → <to>", newest first.
+    await expect(timeline).toContainText(/→ In progress/);
+    await expect(timeline).toContainText(/→ Completed/);
   });
 });

@@ -18,17 +18,7 @@ export const SongNotesCard = async ({ notes }: Props) => {
   return (
     <Card>
       <CardHeader eyebrow={t('notesEyebrow')} title={t('notesTitle')} />
-      <div
-        style={{
-          padding: '0 24px 22px',
-          fontFamily: 'var(--serif)',
-          fontSize: 15,
-          fontStyle: 'italic',
-          lineHeight: 1.5,
-          color: 'var(--ink-2)',
-          whiteSpace: 'pre-wrap',
-        }}
-      >
+      <div className="whitespace-pre-wrap px-5 pb-[22px] font-serif text-[15px] italic leading-normal text-[var(--ink-2)] md:px-6">
         {text}
       </div>
     </Card>

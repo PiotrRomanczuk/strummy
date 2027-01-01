@@ -108,10 +108,8 @@ test.describe('Student Songs (Read-Only)', { tag: ['@student', '@songs'] }, () =
 
   test('view song detail @mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    // The list row now opens the slide-in detail panel (see
-    // song-list-panel.spec.ts) rather than navigating straight to the full
-    // page — this test is about the full detail page itself, so it goes
-    // there directly.
+    // This test is about the detail page itself, so it goes there directly
+    // (the row link is covered by song-list-row.spec.ts).
     await page.goto(`/dashboard/songs/${seededSongId}`);
     await page.waitForLoadState('domcontentloaded');
 
@@ -151,13 +149,13 @@ test.describe('Student Songs (Read-Only)', { tag: ['@student', '@songs'] }, () =
     // `input[placeholder*="earch"]` selector used to pick up instead.
     const searchInput = page.locator('main').getByPlaceholder(/search by title/i);
     await expect(searchInput).toBeVisible({ timeout: 15_000 });
-    const seededRow = page.locator(`a[href*="selected=${seededSongId}"]`).first();
+    const seededRow = page.locator(`a[href="/dashboard/songs/${seededSongId}"]`).first();
 
     await searchInput.fill(SONG_TITLE);
     await expect(seededRow).toBeVisible({ timeout: 15_000 });
 
     await searchInput.fill('zz-no-song-matches-this-zz');
-    await expect(page.locator(`a[href*="selected=${seededSongId}"]`)).toHaveCount(0, {
+    await expect(page.locator(`a[href="/dashboard/songs/${seededSongId}"]`)).toHaveCount(0, {
       timeout: 15_000,
     });
   });

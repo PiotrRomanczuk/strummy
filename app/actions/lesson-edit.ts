@@ -15,6 +15,7 @@ import {
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 
 const log = createLogger('lesson-edit-actions');
 
@@ -22,16 +23,23 @@ export type LessonFormValues = {
   studentId?: string;
   studentEmail?: string;
   teacherId?: string;
-  title?: string;
-  notes?: string;
+  /** On update, null clears the field; left out, it stays as it is. */
+  title?: string | null;
+  notes?: string | null;
   scheduledAt: string;
   status?: LessonInput['status'];
   durationMinutes?: number;
   format?: LessonFormat;
   songIds?: string[];
+  /** On update: the songs the form was opened with, so that it changes only what was changed in it. */
+  openedSongIds?: string[];
 };
 
 type LessonActionResult = { lessonId: string } | { error: string; ambiguous?: boolean };
+
+/** Postgres insufficient_privilege: a row-level security policy refused the write. */
+const RLS_VIOLATION = '42501';
+const NOT_YOUR_STUDENT = 'You can only schedule lessons with your own students';
 
 const ALLOWED_UPDATE_FIELDS = [
   'title',
@@ -58,7 +66,9 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
     return { error: 'Teachers can only create lessons for themselves' };
   }
 
-  const resolved = await resolveStudent(values.studentId, values.studentEmail);
+  // A teacher's new student is linked to them before the lesson (an admin's lesson links itself).
+  const linkTeacherId = isAdmin ? undefined : profileId;
+  const resolved = await resolveStudent(values.studentId, values.studentEmail, linkTeacherId);
   if (!resolved.ok) return { error: resolved.error, ambiguous: resolved.ambiguous };
 
   const parsed = LessonInputSchema.safeParse({
@@ -79,8 +89,11 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
   // `insertLessonRecord` → `prepareLessonForDb` strips song_ids; songs are linked separately below.
   const { data, error } = await insertLessonRecord(supabase, parsed.data);
   if (error || !data) {
+    // The insert policy refuses a student the teacher has no active link with
+    // (may_teach_student); such a student is assigned by an admin.
+    if (error?.code === RLS_VIOLATION) return { error: NOT_YOUR_STUDENT };
     log.error('Failed to insert lesson', { error });
-    return { error: error?.message ?? 'Failed to create lesson' };
+    return { error: 'Failed to create lesson' };
   }
 
   if (values.songIds && values.songIds.length > 0) {
@@ -116,6 +129,10 @@ export async function updateLessonAction(
   }
 
   const supabase = await createClient();
+  // RLS refuses another teacher's lesson too; this makes the refusal explicit.
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    return { error: 'Lesson not found' };
+  }
   const dbData = prepareLessonForDb(parsed.data);
   const updateData = Object.fromEntries(
     Object.entries(dbData).filter(
@@ -132,17 +149,20 @@ export async function updateLessonAction(
   if (error || !data) {
     if (error?.code === 'PGRST116') return { error: 'Lesson not found' };
     log.error('Failed to update lesson', { error });
-    return { error: error?.message ?? 'Failed to update lesson' };
+    return { error: 'Failed to update lesson' };
   }
 
-  if (values.songIds) await handleLessonSongsUpdate(supabase, lessonId, values.songIds);
-  if (updateData.title || updateData.scheduled_at || updateData.notes !== undefined) {
-    await syncLessonUpdate(supabase, data, {
-      title: updateData.title as string | undefined,
-      scheduled_at: updateData.scheduled_at as string | undefined,
-      notes: updateData.notes as string | null | undefined,
-    });
+  if (values.songIds) {
+    await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds);
   }
+  // The form always sends the time, so every saved edit reaches the calendar;
+  // syncLessonUpdate sends only what changed and skips a lesson with no event.
+  await syncLessonUpdate(supabase, data, {
+    title: (updateData.title as string | null | undefined) ?? undefined,
+    scheduled_at: updateData.scheduled_at as string | undefined,
+    duration_minutes: updateData.duration_minutes as number | null | undefined,
+    notes: updateData.notes as string | null | undefined,
+  });
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);

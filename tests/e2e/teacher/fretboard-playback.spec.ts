@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures';
-import { cell, openFretboard, HIGH_E } from '../../helpers/fretboard';
+import { cell, openFretboard, HIGH_E, LOW_E } from '../../helpers/fretboard';
 
 /**
  * Fretboard Explorer — playback.
@@ -39,9 +39,10 @@ test.describe('Fretboard Explorer — playback', { tag: ['@teacher', '@fretboard
     await play.click();
     await expect(play).toHaveAttribute('data-playing', 'true');
     await expect(play).toContainText('Stop');
-    // The walk runs along the G string; its first A-pentatonic-minor tone is
-    // the open string, so that is where the pulse starts.
+    // The walk plays the E-shape position from the lowest root: A on the
+    // low E string, fret 5.
     await expect(page.locator(pulse).first()).toBeAttached();
+    await expect(cell(page, LOW_E, 5).locator('animate').first()).toBeAttached();
 
     await play.click();
     await expect(play).toHaveAttribute('data-playing', 'false');
@@ -55,7 +56,8 @@ test.describe('Fretboard Explorer — playback', { tag: ['@teacher', '@fretboard
     await play.click();
     await expect(play).toHaveAttribute('data-playing', 'true');
 
-    // Eight steps at 120 bpm is four seconds; it stops itself at the end.
+    // Root to root and back in the first box: 21 steps at 120 bpm, about ten
+    // seconds; it stops itself at the end.
     await expect(play).toHaveAttribute('data-playing', 'false', { timeout: 20_000 });
     await expect(page.locator(pulse)).toHaveCount(0);
     await expect(cell(page, HIGH_E, 5)).toHaveAttribute('data-marker', 'root');
@@ -125,7 +127,7 @@ test.describe('Fretboard Explorer — playback', { tag: ['@teacher', '@fretboard
     await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
 
     // Stop stays honest whatever changed underneath it. The walk also ends by
-    // itself after eight steps, so only press stop if it is still running —
+    // itself after 21 steps, so only press stop if it is still running —
     // pressing it after an auto-stop would start a second walk.
     if ((await play.getAttribute('data-playing')) === 'true') await play.click();
     await expect(play).toHaveAttribute('data-playing', 'false');

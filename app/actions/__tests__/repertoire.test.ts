@@ -1,12 +1,11 @@
 /**
- * Integration tests: Repertoire + Self-Rating server actions.
+ * Integration tests: Repertoire server actions.
  *
  * Covers auth checks, Zod validation, happy paths, edge cases (duplicate,
- * auto-timestamps, ownership), and DB error handling for all 7 exported
- * functions across repertoire.ts and self-rating.ts.
+ * auto-timestamps, ownership), and DB error handling for the exported
+ * functions in repertoire.ts.
  *
  * @see app/actions/repertoire.ts
- * @see app/actions/self-rating.ts
  */
 
 /* ---------- Mocks (BEFORE imports) ---------- */
@@ -22,6 +21,8 @@ jest.mock('next/cache', () => ({
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: jest.fn().mockResolvedValue({
     user: { id: '00000000-cccc-4000-a000-000000000003' },
+    // The caller's profile id, deliberately not the auth id (#1079).
+    profileId: '00000000-eeee-4000-a000-000000000009',
     isAdmin: false,
     isTeacher: false,
     isStudent: true,
@@ -61,12 +62,13 @@ import {
 // Pure predicate — lives outside the 'use server' module, which may only
 // export async functions.
 import { canStudentRemove } from '@/lib/services/repertoire.helpers';
-import { updateSelfRatingAction } from '@/app/actions/self-rating';
 
 /* ---------- Constants ---------- */
 
 const teacherCtx = createMockAuthContext('teacher');
 const studentCtx = createMockAuthContext('student');
+/** Matches the profileId the getUserWithRolesSSR mock returns. */
+const CALLER_PROFILE_ID = '00000000-eeee-4000-a000-000000000009';
 
 const REPERTOIRE_ID = '00000000-4444-4000-a000-000000000040';
 const SONG_ID = MOCK_DATA_IDS.song;
@@ -94,6 +96,7 @@ function withGt(
 function asTeacherOnce() {
   (getUserWithRolesSSR as jest.Mock).mockResolvedValueOnce({
     user: { id: teacherCtx.userId },
+    profileId: '00000000-eeee-4000-a000-000000000009',
     isAdmin: false,
     isTeacher: true,
     isStudent: false,
@@ -205,13 +208,13 @@ describe('addSongToRepertoireAction', () => {
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/users/${studentCtx.userId}`);
   });
 
-  it('defaults assigned_by to authenticated user id', async () => {
+  it("defaults assigned_by to the caller's profile id, not the auth id (FK → profiles)", async () => {
     const qb = createMockQueryBuilder({ id: REPERTOIRE_ID });
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
     await addSongToRepertoireAction(validInput);
     const insertArg = qb.insert.mock.calls[0][0];
-    expect(insertArg.assigned_by).toBe(teacherCtx.userId);
+    expect(insertArg.assigned_by).toBe(CALLER_PROFILE_ID);
   });
 
   it('returns friendly message on duplicate (code 23505)', async () => {
@@ -285,14 +288,14 @@ describe('assignSongToStudentsAction', () => {
           song_id: SONG_ID,
           due_date: '2026-10-31',
           goal_text: 'Learn the chorus',
-          assigned_by: teacherCtx.userId,
+          assigned_by: CALLER_PROFILE_ID,
         },
         {
           student_id: validInput.student_ids[1],
           song_id: SONG_ID,
           due_date: '2026-10-31',
           goal_text: 'Learn the chorus',
-          assigned_by: teacherCtx.userId,
+          assigned_by: CALLER_PROFILE_ID,
         },
       ],
       { onConflict: 'student_id,song_id', ignoreDuplicates: true }
@@ -437,7 +440,7 @@ describe('removeFromRepertoireAction', () => {
     const qb = createMockQueryBuilder({ student_id: studentCtx.userId });
     // Override delete terminal resolution to return no error
     qb.then = jest.fn((resolve: (v: unknown) => void) =>
-      resolve({ data: null, error: null, count: 0 })
+      resolve({ data: [{ student_id: studentCtx.userId }], error: null, count: 1 })
     );
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
@@ -448,28 +451,23 @@ describe('removeFromRepertoireAction', () => {
   });
 
   it('returns error on DB failure', async () => {
-    // First call (select) succeeds, second call (delete) fails
-    const selectQb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    const deleteQb = createMockQueryBuilder(null, { message: 'FK violation' });
-
-    let callCount = 0;
-    const client = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: teacherCtx.user },
-          error: null,
-        }),
-      },
-      from: jest.fn(() => {
-        callCount++;
-        // First from() call is select, second is delete
-        return callCount === 1 ? selectQb : deleteQb;
-      }),
-    };
-    (createClient as jest.Mock).mockResolvedValue(client);
+    buildClient(teacherCtx.user, {
+      student_repertoire: createMockQueryBuilder(null, { message: 'FK violation' }),
+    });
 
     const result = await removeFromRepertoireAction(REPERTOIRE_ID);
-    expect(result).toEqual({ error: 'FK violation' });
+    expect(result).toEqual({ error: 'Could not remove the song from the repertoire' });
+  });
+
+  it('reports not found when the database removed no row (RLS refusal)', async () => {
+    const qb = createMockQueryBuilder(null);
+    qb.then = jest.fn((resolve: (v: unknown) => void) => resolve({ data: [], error: null }));
+    buildClient(teacherCtx.user, { student_repertoire: qb });
+
+    const result = await removeFromRepertoireAction(REPERTOIRE_ID);
+
+    expect(result).toEqual({ error: 'Repertoire entry not found' });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 
@@ -654,111 +652,6 @@ describe('searchSongsForRepertoireAction', () => {
   });
 });
 
-describe('updateSelfRatingAction', () => {
-  it('returns Unauthorized when user is null', async () => {
-    buildClient(null, {});
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 3);
-    expect(result).toEqual({ error: 'Unauthorized' });
-  });
-
-  it('rejects invalid rating (out of 1-5 range)', async () => {
-    buildClient(studentCtx.user, {});
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 0);
-    expect('error' in result).toBe(true);
-  });
-
-  it('rejects non-integer rating', async () => {
-    buildClient(studentCtx.user, {});
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 3.5);
-    expect('error' in result).toBe(true);
-  });
-
-  it('rejects invalid repertoireId (non-UUID)', async () => {
-    buildClient(studentCtx.user, {});
-    const result = await updateSelfRatingAction('bad-id', 3);
-    expect('error' in result).toBe(true);
-  });
-
-  it('blocks rating another student repertoire entry', async () => {
-    // Entry belongs to teacher, but authenticated as student
-    const qb = createMockQueryBuilder({ student_id: teacherCtx.userId });
-    buildClient(studentCtx.user, { student_repertoire: qb });
-
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 4);
-    expect(result).toEqual({
-      error: 'You can only rate your own repertoire songs',
-    });
-  });
-
-  it('returns not found when entry does not exist', async () => {
-    const qb = createMockQueryBuilder(null, { message: 'no rows' });
-    buildClient(studentCtx.user, { student_repertoire: qb });
-
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 3);
-    expect(result).toEqual({ error: 'Repertoire entry not found' });
-  });
-
-  it('updates self_rating and self_rating_updated_at on success', async () => {
-    // First call: select (ownership check), second call: update
-    const selectQb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    const updateQb = createMockQueryBuilder();
-    updateQb.then = jest.fn((resolve: (v: unknown) => void) =>
-      resolve({ data: null, error: null, count: 0 })
-    );
-
-    let callCount = 0;
-    const client = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: studentCtx.user },
-          error: null,
-        }),
-      },
-      from: jest.fn(() => {
-        callCount++;
-        return callCount === 1 ? selectQb : updateQb;
-      }),
-    };
-    (createClient as jest.Mock).mockResolvedValue(client);
-
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 5);
-    expect(result).toEqual({ success: true });
-    expect(updateQb.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        self_rating: 5,
-        self_rating_updated_at: expect.any(String),
-      })
-    );
-    expect(revalidatePath).toHaveBeenCalledWith('/dashboard/repertoire');
-    expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/users/${studentCtx.userId}`);
-  });
-
-  it('returns error on update DB failure', async () => {
-    const selectQb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    const updateQb = createMockQueryBuilder(null, {
-      message: 'permission denied',
-    });
-
-    let callCount = 0;
-    const client = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: studentCtx.user },
-          error: null,
-        }),
-      },
-      from: jest.fn(() => {
-        callCount++;
-        return callCount === 1 ? selectQb : updateQb;
-      }),
-    };
-    (createClient as jest.Mock).mockResolvedValue(client);
-
-    const result = await updateSelfRatingAction(REPERTOIRE_ID, 4);
-    expect(result).toEqual({ error: 'permission denied' });
-  });
-});
-
 /* ---------- getStudentSongProgressAction ---------- */
 
 describe('getStudentSongProgressAction', () => {
@@ -849,12 +742,34 @@ describe('repertoire write failures', () => {
     builder.eq = jest
       .fn()
       .mockReturnValueOnce(builder)
-      .mockResolvedValue({ error: { message: 'update denied' } });
+      .mockReturnValue({
+        select: () => Promise.resolve({ data: null, error: { message: 'update denied' } }),
+      });
     buildClient(studentCtx.user, { student_repertoire: builder });
 
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
 
-    expect(result).toEqual({ error: 'update denied' });
+    expect(result).toEqual({ error: 'Could not save the repertoire entry' });
+  });
+});
+
+describe('updateRepertoireEntryAction — a write the database refused', () => {
+  it.each([[[]], [null]])('reports a refusal when no row was updated (%p)', async (rows) => {
+    asTeacherOnce();
+    const builder = createMockQueryBuilder({
+      id: REPERTOIRE_ID,
+      student_id: studentCtx.userId,
+    });
+    builder.eq = jest
+      .fn()
+      .mockReturnValueOnce(builder)
+      .mockReturnValue({ select: () => Promise.resolve({ data: rows, error: null }) });
+    buildClient(studentCtx.user, { student_repertoire: builder });
+
+    const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
+
+    expect(result).toEqual({ error: 'You cannot change this repertoire entry' });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { isProductionRuntime } from '@/lib/config/runtime';
 import { getTrack, getAudioFeatures } from '@/lib/spotify';
 import type { SpotifyApiTrack } from '@/types/spotify';
 import {
@@ -23,14 +24,14 @@ interface PipelineStep {
 /**
  * GET /api/song/from-spotify/debug?url=...
  * Read-only pipeline debug — shows each step of converting a Spotify URL to a song draft.
- * Requires admin or teacher role. Does NOT insert into DB.
+ * Admin only, session only; answers 404 in a production build. Does NOT insert into DB.
  */
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
-    if (!roles.isAdmin && !roles.isTeacher) {
-      return NextResponse.json({ error: 'Admin or teacher role required' }, { status: 403 });
+  return withApiAuth(request, { requiredRole: 'admin' }, async () => {
+    // After the gate: a visitor gets 401 like on every other endpoint, an admin 404.
+    if (isProductionRuntime()) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-
     const { searchParams } = new URL(request.url);
     const url = searchParams.get('url');
 

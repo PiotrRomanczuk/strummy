@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { getTrack } from '@/lib/spotify';
 import type { SpotifyApiTrack } from '@/types/spotify';
 import { z } from 'zod';
-import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
+import {
+  songFieldsFromMatch,
+  songSourceFromTrack,
+  type MatchSongSource,
+} from '@/app/api/spotify/spotify-match.helpers';
 
 const ActionSchema = z.object({
   matchId: z.string().uuid(),
@@ -12,43 +17,15 @@ const ActionSchema = z.object({
   overrideSpotifyId: z.string().optional(),
 });
 
+/** Approve or reject one pending Spotify match. Admin only. */
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  return withApiAuth(request, { requiredRole: 'admin' }, ({ profileId }) =>
+    runMatchAction(request, profileId)
+  );
+}
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  // Check permissions
-  const { data: profile } = await supabase
-    // `profiles`, not the `user_overview` view: that view selects
-    // `profiles.id AS user_id` and never exposes the auth linkage, so
-    // filtering it by an auth id matched nothing and this guard 403'd
-    // every caller, admins included.
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile?.is_admin && !profile?.is_teacher) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-
-  // Check if user is a test/development account
-  const { data: devProfile } = await supabase
-    .from('profiles')
-    .select('is_development')
-    .eq('user_id', user.id)
-    .single();
-
-  if (devProfile?.is_development) {
-    return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-  }
+async function runMatchAction(request: Request, profileId: string) {
+  const supabase = await createTypedClient();
 
   try {
     const body = await request.json();
@@ -76,21 +53,12 @@ export async function POST(request: Request) {
     }
 
     if (action === 'approve') {
-      let spotifyData;
+      // The original matched Spotify data, or the alternative track that was selected
+      let spotifyData: MatchSongSource = match;
 
-      // If an alternative Spotify track was selected, fetch its data
       if (overrideSpotifyId) {
         try {
-          const trackData = (await getTrack(overrideSpotifyId)) as SpotifyApiTrack;
-
-          spotifyData = {
-            spotify_url: trackData.external_urls.spotify,
-            duration_ms: trackData.duration_ms,
-            release_year: trackData.album.release_date
-              ? parseInt(trackData.album.release_date.split('-')[0])
-              : null,
-            cover_image_url: trackData.album.images[0]?.url,
-          };
+          spotifyData = songSourceFromTrack((await getTrack(overrideSpotifyId)) as SpotifyApiTrack);
         } catch (error) {
           logger.error('Failed to fetch alternative Spotify track:', error);
           return NextResponse.json(
@@ -98,40 +66,19 @@ export async function POST(request: Request) {
             { status: 500 }
           );
         }
-      } else {
-        // Use the original matched Spotify data
-        spotifyData = {
-          spotify_url: match.spotify_url,
-          duration_ms: match.spotify_duration_ms,
-          release_year: match.spotify_release_date
-            ? parseInt(match.spotify_release_date.split('-')[0])
-            : null,
-          cover_image_url: match.spotify_cover_image_url,
-        };
       }
 
-      // Update the song with Spotify data
-      const updateData = {
-        spotify_link_url: spotifyData.spotify_url,
-        duration_ms: spotifyData.duration_ms,
-        release_year: spotifyData.release_year,
-        cover_image_url: spotifyData.cover_image_url,
-        updated_at: new Date().toISOString(),
-      };
-
+      // Update the song with Spotify data; fields the match lacks stay as they are
       const { error: updateError } = await supabase
         .from('songs')
-        .update(updateData)
+        .update({ ...songFieldsFromMatch(spotifyData), updated_at: new Date().toISOString() })
         .eq('id', match.song_id)
         .select()
         .single();
 
       if (updateError) {
         logger.error('❌ Update error:', updateError);
-        return NextResponse.json(
-          { error: `Failed to update song: ${updateError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to update song' }, { status: 500 });
       }
 
       // Mark match as approved
@@ -151,7 +98,7 @@ export async function POST(request: Request) {
         .from('spotify_matches')
         .update({
           status: 'approved',
-          reviewed_by: user.id,
+          reviewed_by: profileId, // FK → profiles, not the auth id (#1079)
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', matchId)
@@ -160,10 +107,7 @@ export async function POST(request: Request) {
 
       if (approveError) {
         logger.error('❌ Approve error:', approveError);
-        return NextResponse.json(
-          { error: `Failed to mark as approved: ${approveError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to mark as approved' }, { status: 500 });
       }
 
       return NextResponse.json({
@@ -171,13 +115,13 @@ export async function POST(request: Request) {
         action: 'approved',
         message: `Successfully updated "${match.songs.title}" with Spotify data`,
       });
-    } else if (action === 'reject') {
+    } else {
       // Mark match as rejected
       const { error: rejectError } = await supabase
         .from('spotify_matches')
         .update({
           status: 'rejected',
-          reviewed_by: user.id,
+          reviewed_by: profileId, // FK → profiles, not the auth id (#1079)
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', matchId)
@@ -186,10 +130,7 @@ export async function POST(request: Request) {
 
       if (rejectError) {
         logger.error('❌ Reject error:', rejectError);
-        return NextResponse.json(
-          { error: `Failed to mark as rejected: ${rejectError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to mark as rejected' }, { status: 500 });
       }
 
       return NextResponse.json({

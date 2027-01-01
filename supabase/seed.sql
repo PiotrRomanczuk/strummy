@@ -2,7 +2,8 @@
 -- Idempotent reseed: backfills a profile for every auth user (role flags by email)
 -- and restores the 438-song library. No raw auth.users inserts — those are
 -- GoTrue-managed; on a genuinely fresh stack, sign up to create the admin, then
--- adjust flags. Safe to re-run.
+-- adjust flags. Loaded by `supabase db reset`; not re-runnable on a populated
+-- database (the song COPY collides on primary keys).
 
 set session_replication_role = 'replica';  -- bypass triggers/RLS side effects during bulk load
 

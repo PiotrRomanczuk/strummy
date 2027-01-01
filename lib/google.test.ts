@@ -72,11 +72,12 @@ describe('Google Library', () => {
   describe('getGoogleOAuth2Client', () => {
     it('should create an OAuth2 client with correct credentials', () => {
       getGoogleOAuth2Client();
-      expect(google.auth.OAuth2).toHaveBeenCalledWith(
-        'mock-client-id',
-        'mock-client-secret',
-        'http://localhost:3000/api/oauth2/callback'
-      );
+      expect(google.auth.OAuth2).toHaveBeenCalledWith({
+        clientId: 'mock-client-id',
+        clientSecret: 'mock-client-secret',
+        redirectUri: 'http://localhost:3000/api/oauth2/callback',
+        transporterOptions: { timeout: 30_000 },
+      });
     });
 
     it('should throw error if credentials are missing', () => {
@@ -86,8 +87,8 @@ describe('Google Library', () => {
   });
 
   describe('getGoogleAuthUrl', () => {
-    it('should generate a valid auth URL', () => {
-      const url = getGoogleAuthUrl();
+    it('should generate a valid auth URL carrying the state', () => {
+      const url = getGoogleAuthUrl({ state: 'state-123' });
       expect(url).toBe('https://accounts.google.com/o/oauth2/v2/auth?mock=true');
 
       // Get the mock instance to check generateAuthUrl arguments
@@ -100,6 +101,7 @@ describe('Google Library', () => {
           'https://www.googleapis.com/auth/drive.file',
         ],
         prompt: 'consent',
+        state: 'state-123',
       });
     });
   });

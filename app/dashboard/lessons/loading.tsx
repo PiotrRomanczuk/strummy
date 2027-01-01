@@ -1,5 +1,5 @@
-import { ListPageSkeleton } from '@/components/ui/skeleton-screens';
+import { LessonsListSkeleton } from '@/components/lessons/LessonsList.Skeleton';
 
 export default function Loading() {
-  return <ListPageSkeleton />;
+  return <LessonsListSkeleton />;
 }

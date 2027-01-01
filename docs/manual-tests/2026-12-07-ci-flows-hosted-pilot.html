@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pilot: Core flows na runnerze GitHuba ze świeżą bazą</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+        --no: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+          --no: #ff7b72;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--no);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pilot: Core flows na runnerze GitHuba ze świeżą bazą</h1>
+    <p class="meta">
+      2026-12-07 · gałąź <code>chore/ci-flows-hosted-pilot</code> (od
+      <code>chore/ci-rls-hosted-pilot</code> 2c7d437b, PR #1336) · OpenProject #3061 · tylko CI: bez
+      zmian w aplikacji, testach, seedach i migracjach
+    </p>
+
+    <h2>Co się zmieniło</h2>
+    <ul>
+      <li>
+        Nowy workflow <code>.github/workflows/flows-hosted.yml</code>: przy każdym PR do
+        <code>dev</code>/<code>test</code>/<code>main</code> (i ręcznie) na darmowym
+        <code>ubuntu-latest</code> stawia ten sam jednorazowy stos Supabase co
+        <code>rls-hosted.yml</code> (porty 553xx, Mailpit), nakłada migracje, dosiewa cztery loginy
+        E2E (<code>scripts/test-stack/e2e-accounts.sql</code>, hasło losowe na przebieg, podane
+        Playwrightowi jako <code>TEST_*_PASSWORD</code>), buduje i uruchamia aplikację funkcjami
+        joba self-hosted (<code>scripts/e2e-remote/app-server.lib.sh</code>, port 3300) i puszcza
+        <code>npm run test:flows</code> z <code>playwright.remote.config.ts</code>, bez fail-fast,
+        ze ścisłym leak-checkiem.
+      </li>
+      <li>
+        Poczta aplikacji idzie do Mailpita stosu, <code>STUDENT_EMAILS_ENABLED=true</code>: cztery
+        kroki z dostarczeniem maila (F03.4, F04.5, F05.6, F10.4) działają tu, a na self-hosted są
+        pomijane. <code>TZ=Europe/Warsaw</code> daje przeglądarce zegar runnera self-hosted.
+      </li>
+      <li>
+        Podsumowanie joba: wiersz na każdy flow (passed / failed / flaky / skipped, nazwy
+        nieudanych) i sekundy na etap. Przy porażce raport Playwrighta, zrzuty, wideo i
+        <code>server.log</code> zostają 3 dni. Job <code>flows</code> w <code>e2e.yml</code> bez
+        zmian.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        PR #1337 → Checks → „Core flows (hosted pilot)” → Summary: tabela flowów i czasów. Przy
+        czerwonym przebiegu: Artifacts → <code>flows-hosted-report</code>.
+      </li>
+      <li>
+        Lokalnie:
+        <pre>
+npm run check:workflow-runners
+npx prettier --check .github/workflows/flows-hosted.yml .github/workflows/README.md
+npm run check:structure:strict</pre>
+        Oczekiwane: <code>OK: 27 runs-on values in 9 workflow files…</code>, „All matched files use
+        Prettier code style!”, „Structure clean — no new findings”.
+      </li>
+    </ol>
+
+    <h2>Wyniki (2026-12-07)</h2>
+    <table>
+      <tr>
+        <th>Flow</th>
+        <th>Hosted, 02b1cbd3 (przebieg 47785011831)</th>
+        <th>Hosted, 8ced6d90 z <code>TZ</code> (przebieg 47786902819)</th>
+        <th>Self-hosted „Core flows”, 02b1cbd3 (przebieg 47785011646)</th>
+      </tr>
+      <tr>
+        <td>F01 konto</td>
+        <td class="ok">6/6</td>
+        <td class="ok">6/6</td>
+        <td class="ok">6/6</td>
+      </tr>
+      <tr>
+        <td>F02 zaproszenie ucznia</td>
+        <td class="no">1/5: F02.2 czerwony, F02.3–F02.5 nie ruszyły (tryb serial)</td>
+        <td class="no">1/5: jak obok</td>
+        <td class="ok">5/5</td>
+      </tr>
+      <tr>
+        <td>F03 lekcja</td>
+        <td class="no">3/4: F03.4 czerwony</td>
+        <td class="no">3/4: F03.4 czerwony</td>
+        <td class="ok">3/4, F03.4 pominięty</td>
+      </tr>
+      <tr>
+        <td>F04 treść lekcji</td>
+        <td class="no">4/5: F04.5 czerwony (status nie zapisany)</td>
+        <td class="no">4/5: F04.5 czerwony (dalej: brak przycisku)</td>
+        <td class="ok">4/5, F04.5 pominięty</td>
+      </tr>
+      <tr>
+        <td>F05 zadanie domowe</td>
+        <td class="ok">6/6 (z mailem F05.6)</td>
+        <td class="ok">6/6</td>
+        <td class="ok">5/6, F05.6 pominięty</td>
+      </tr>
+      <tr>
+        <td>F06–F09, F11, F12</td>
+        <td class="ok">24/24</td>
+        <td class="ok">24/24</td>
+        <td class="ok">24/24</td>
+      </tr>
+      <tr>
+        <td>F10 powiadomienia</td>
+        <td class="ok">4/4 (z mailem F10.4)</td>
+        <td class="ok">4/4</td>
+        <td class="ok">3/4, F10.4 pominięty</td>
+      </tr>
+      <tr>
+        <td><strong>Razem (54)</strong></td>
+        <td>48 ✓ · 3 ✗ · 3 nie ruszyły · leak-check czysty</td>
+        <td>48 ✓ · 3 ✗ · 3 nie ruszyły · leak-check czysty</td>
+        <td>50 ✓ · 4 pominięte</td>
+      </tr>
+    </table>
+
+    <h2>Dlaczego trzy kroki są czerwone</h2>
+    <p>
+      Wszystkie trzy to kroki, których job self-hosted nie wykonuje albo wykonuje na starszej
+      konfiguracji. Pilot ich nie naprawia: poprawka jest w specach albo w danych, a te pliki są
+      poza zakresem.
+    </p>
+    <ul>
+      <li>
+        <strong>F02.2</strong> (<code>f02-student-invite.spec.ts:105</code>): temat maila to
+        „Zaproszenie do Strummy”, spec oczekuje <code>/invite/i</code>. Temat zmienił ba9903de
+        (2026-12-03) w <code>supabase/config.toml</code>; świeży stos go czyta, stos dev wciąż
+        wysyła stary angielski temat. Po restarcie stosu dev F02.2 zczerwienieje także na
+        self-hosted. Przez tryb serial F02.3–F02.5 nie zostały tu sprawdzone.
+      </li>
+      <li>
+        <strong>F03.4</strong> (<code>f03-lesson.spec.ts:148</code>): przypomnienie dochodzi, ale
+        <code>notification_log</code> ma 2 wiersze <code>sent</code> dla lekcji, nie 1. Drugi to
+        kopia dla rodzica (<code>PARENT_COPY_TYPES</code> w
+        <code>lib/services/notification-guardian.ts</code>), bo <code>e2e-accounts.sql</code> łączy
+        <code>student@dev.local</code> z <code>parent@dev.local</code>. Spec liczy wiersze bez
+        filtra odbiorcy.
+      </li>
+      <li>
+        <strong>F04.5</strong> (<code>f04-lesson-content.spec.ts:157–173</code>): przebieg 1 —
+        status COMPLETED wybrany przed hydratacją formularza przepadł (serwer renderuje godzinę w
+        Europe/Warsaw, przeglądarka UTC: 12:00 vs 10:00, formularz renderuje się od nowa). Po
+        <code>TZ=Europe/Warsaw</code> lekcja zapisuje się jako COMPLETED, ale przycisku „Recap
+        email” nie ma: usunął go bc33324d (#948, 2026-10-21, zastąpiony kartą podsumowania lekcji).
+        Krok testuje nieistniejący już interfejs.
+      </li>
+    </ul>
+
+    <h2>Czas: hosted vs self-hosted</h2>
+    <table>
+      <tr>
+        <th>Etap</th>
+        <th>Hosted, 02b1cbd3 (bez cache Chromium)</th>
+        <th>Hosted, 8ced6d90 (cache)</th>
+        <th>Self-hosted, 02b1cbd3</th>
+      </tr>
+      <tr>
+        <td>Kolejka</td>
+        <td>4 s</td>
+        <td>4 s</td>
+        <td>9 s (na 8ced6d90: 5 min 11 s za jobem RLS)</td>
+      </tr>
+      <tr>
+        <td>checkout + Node + CLI</td>
+        <td>13 s</td>
+        <td>17 s</td>
+        <td>4 s</td>
+      </tr>
+      <tr>
+        <td><code>npm ci</code></td>
+        <td>31 s</td>
+        <td>31 s</td>
+        <td>0 (zależności na runnerze)</td>
+      </tr>
+      <tr>
+        <td>Chromium</td>
+        <td>23 s</td>
+        <td>17 s</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td>Stos: obrazy + start</td>
+        <td>62 s</td>
+        <td>52 s</td>
+        <td>0 (stos dev działa stale)</td>
+      </tr>
+      <tr>
+        <td>Migracje + seed</td>
+        <td>8 s</td>
+        <td>8 s</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><code>next build</code> + start</td>
+        <td>112 s + 3 s</td>
+        <td>106 s + 3 s</td>
+        <td>69 s</td>
+      </tr>
+      <tr>
+        <td>Testy</td>
+        <td>88 s (Playwright 1,4 min)</td>
+        <td>97 s (1,6 min)</td>
+        <td>62 s (57,7 s)</td>
+      </tr>
+      <tr>
+        <td>Cały job</td>
+        <td>5 min 46 s</td>
+        <td>5 min 37 s</td>
+        <td>2 min 25 s</td>
+      </tr>
+      <tr>
+        <td>Od pusha do wyniku</td>
+        <td><strong>5 min 50 s</strong></td>
+        <td><strong>5 min 41 s</strong></td>
+        <td><strong>2 min 34 s</strong> (gdy runner wolny)</td>
+      </tr>
+    </table>
+    <p>
+      Testy hosted trwają dłużej także dlatego, że wykonują więcej: kroki mailowe i ponowienia
+      trzech czerwonych kroków (retries 2, grupy serial powtarzają poprzednie kroki). Self-hosted na
+      8ced6d90 (przebieg 47786902914): 50 ✓ · 4 pominięte, testy 56,8 s, job 2 min 6 s, ale od pusha
+      do wyniku 7 min 24 s, bo czekał 5 min 11 s na jedyny runner zajęty jobem RLS.
+    </p>
+
+    <h2>Bezpieczeństwo i koszt</h2>
+    <ul>
+      <li>
+        Sekrety: żadnych, także <code>vars</code>. Klucze stosu powstają w jobie i są maskowane;
+        hasło loginów i <code>CRON_SECRET</code> są losowe na przebieg i maskowane. Klucze firm
+        trzecich (OpenRouter, Spotify, Google, inFakt, Sentry, Resend, Gmail) nieustawione; żaden
+        nie był potrzebny do builda ani startu. Żaden adres sieci domowej.
+      </li>
+      <li>
+        Uprawnienia: <code>contents: read</code>, <code>persist-credentials: false</code>, akcje
+        przypięte do SHA, CLI 2.122.1, tylko <code>pull_request</code>, nigdy
+        <code>pull_request_target</code>; PR-y z forków mogą go uruchamiać.
+      </li>
+      <li>
+        Koszt: repo publiczne, <code>ubuntu-latest</code> darmowy. Jeden job, limit 25 min, starsze
+        przebiegi PR anulowane. Ok. 5,7 min runnera na przebieg; pilot: 3 przebiegi (dwa pomiarowe i
+        jeden po commicie tego raportu), ok. 17 min, 0 zł.
+      </li>
+    </ul>
+
+    <h2>Otwarte</h2>
+    <ul>
+      <li>
+        Trzy stare kroki mailowe (F02.2, F03.4, F04.5) do poprawy w specach — osobne zadanie. Do
+        tego czasu job hosted jest czerwony, a F02.3–F02.5 niesprawdzone na świeżej bazie.
+      </li>
+      <li>Stos dev działa na konfiguracji GoTrue sprzed ba9903de (angielski temat zaproszenia).</li>
+      <li>
+        W <code>server.log</code> świeżego stosu 14 razy
+        <code
+          >[admin-platform] query error: Could not find a relationship between 'teacher_students'
+          and 'profiles'</code
+        >
+        (<code>lib/services/admin-platform-queries.ts:76</code>: widok
+        <code>teacher_students</code> z podpowiedzią klucza <code>lessons_teacher_id_fkey</code>).
+        Testy tego nie łapią; do sprawdzenia, czy na dev jest tak samo.
+      </li>
+      <li>
+        Formularz lekcji renderuje godzinę inaczej na serwerze (Europe/Warsaw) i w przeglądarce
+        spoza tej strefy, więc hydratacja go przerysowuje. Dotyczy użytkowników poza Polską.
+      </li>
+      <li>Czy pilot zastąpi job self-hosted: decyzja właściciela po pilocie.</li>
+    </ul>
+  </body>
+</html>

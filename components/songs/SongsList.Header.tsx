@@ -15,9 +15,14 @@ const SORT_PAIRS: Record<SortableCol, readonly [SongsListSort, SongsListSort]> =
   added: ['oldest', 'newest'],
 };
 
-const sortable = (col: SortableCol, label: string, filters: SongsListFilters): DataListColumn => {
+const sortable = (
+  col: SortableCol,
+  label: string,
+  filters: SongsListFilters,
+  align?: DataListColumn['align']
+): DataListColumn => {
   const { next, direction } = resolveSortLink(SORT_PAIRS[col], filters.sort);
-  return { label, sort: { href: buildHref({ sort: next }, filters), direction } };
+  return { label, align, sort: { href: buildHref({ sort: next }, filters), direction } };
 };
 
 /**
@@ -32,16 +37,19 @@ export const songsColumns = (
   filters: SongsListFilters,
   hasAction: boolean
 ): DataListColumn[] => {
+  // A student's list is plain rows with no header strip (`DataList hideHeader`):
+  // the title track and the pick control are all the template has.
+  if (hasAction) return [sortable('title', t('colTitle'), filters), { label: '' }];
   const columns: DataListColumn[] = [
     sortable('title', t('colTitle'), filters),
     sortable('author', t('colAuthor'), filters),
     sortable('level', t('colLevel'), filters),
-    sortable('key', t('colKey'), filters),
-    { label: t('colLearning') },
-    { label: t('colMastery') },
-    sortable('added', t('colAdded'), filters),
+    sortable('key', t('listV2.colKeyShort'), filters, 'center'),
   ];
-  // Trailing blank cell keeps the header aligned with the action column.
-  if (hasAction) columns.push({ label: '' });
+  columns.push(
+    { label: t('colLearning'), align: 'right' },
+    { label: t('colMastery'), align: 'right' },
+    sortable('added', t('colAdded'), filters, 'right')
+  );
   return columns;
 };

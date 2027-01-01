@@ -19,8 +19,7 @@ import type { Page } from '@playwright/test';
 export const MD_BREAKPOINT = 768;
 
 /**
- * Where `.ui-datalist-desktop` cells stop rendering and `ListDetailPanel`
- * becomes a bottom sheet with a full-screen backdrop.
+ * Where `.ui-datalist-desktop` cells stop rendering.
  * @see app/design-tokens.css — `@media (max-width: 860px)`
  */
 export const DATALIST_DESKTOP_MIN = 861;

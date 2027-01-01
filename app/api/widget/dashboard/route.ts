@@ -4,13 +4,17 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { createClient } from '@/lib/supabase';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ profileId, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
+    const { profileId, roles } = authed;
     try {
-      const supabase = await createClient();
+      // The widget is called with an API key (no session); every query below
+      // is limited to profileId explicitly, so the service client is safe and
+      // is what makes the widget see anything at all (#3735).
+      const { supabase } = await apiReadClient(authed);
 
       // Roles are already resolved (RLS-safe) by withApiAuth via
       // loadAuthedProfile — no need to re-query profiles for them. We still

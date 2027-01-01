@@ -1,4 +1,7 @@
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { screen, act, waitFor } from '@testing-library/react';
+// Shared pieces now translate their aria-labels (#3756).
+import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import userEvent from '@testing-library/user-event';
 import { DemoTour } from './DemoTour';
 import { tourStorageKey } from './demo-tour.constants';
@@ -60,6 +63,22 @@ describe('DemoTour', () => {
   it('auto-starts once for an unseen role', async () => {
     stubVisibleAnchors();
     render(<DemoTour role="teacher" />);
+
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    jest.useRealTimers();
+    await waitFor(() => expect(driverMock).toHaveBeenCalledTimes(1));
+    expect(driveMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('auto-starts under StrictMode, where every effect runs twice', async () => {
+    stubVisibleAnchors();
+    render(
+      <StrictMode>
+        <DemoTour role="teacher" />
+      </StrictMode>
+    );
 
     await act(async () => {
       jest.advanceTimersByTime(900);

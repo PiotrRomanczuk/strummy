@@ -13,7 +13,15 @@ let songId: string | null = null;
 test.describe('Song detail — content tabs', { tag: ['@songs'] }, () => {
   test.beforeAll(async () => {
     const db = adminClient();
-    const { data } = await db.from('songs').select('id').is('deleted_at', null).limit(1).single();
+    // The oldest published song: a student cannot open a draft, and another spec may delete a new one.
+    const { data } = await db
+      .from('songs')
+      .select('id')
+      .is('deleted_at', null)
+      .not('is_draft', 'is', true)
+      .order('created_at')
+      .limit(1)
+      .single();
     songId = data?.id ?? null;
   });
 

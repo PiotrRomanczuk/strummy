@@ -40,8 +40,8 @@ export const LessonSchema = z.object({
 export const LessonInputSchema = z.object({
   student_id: z.string().min(1, V.selectStudent).uuid(V.studentMustBeValidUser),
   teacher_id: z.string().min(1, V.selectTeacher).uuid(V.teacherMustBeValidUser),
-  title: z.string().min(1, V.titleRequired).optional(),
-  notes: z.string().optional(),
+  title: z.string().min(1, V.titleRequired).nullable().optional(), // null = no title
+  notes: z.string().nullable().optional(), // null = no notes
   date: z.string().optional(), // Date string (YYYY-MM-DD) - optional if scheduled_at is provided
   start_time: z.string().optional(), // time (HH:mm)
   scheduled_at: z.string().min(1, V.scheduledDateTimeRequired), // ISO date string or datetime-local format

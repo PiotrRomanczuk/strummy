@@ -1,34 +1,16 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 
 import { LessonForm } from '@/components/lessons/form/LessonForm';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { canEditLesson } from '@/lib/access/lesson-access';
 import {
   getLessonForEdit,
   getSongOptions,
   getStudentOptions,
 } from '@/lib/services/lesson-form-data';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -43,7 +25,9 @@ export default async function EditLessonPage({ params }: PageProps) {
   }
 
   const lesson = await getLessonForEdit(id);
-  if (!lesson) {
+  // Any teacher passes the role check above; only the lesson's own teacher
+  // (or an admin) gets the form. Not RLS alone: the second layer is here.
+  if (!lesson || !canEditLesson({ profileId, isAdmin, isTeacher }, lesson)) {
     notFound();
   }
 
@@ -53,7 +37,7 @@ export default async function EditLessonPage({ params }: PageProps) {
   ]);
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <LessonForm
         mode="edit"
         students={students}

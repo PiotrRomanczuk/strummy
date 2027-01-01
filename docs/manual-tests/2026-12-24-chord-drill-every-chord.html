@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ćwiczenie chwytów: wszystkie akordy, anulowane zadania, nieudany zapis</title>
+<style>body{font:15px/1.55 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;color:#222}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left;vertical-align:top}code{background:#f3f1ec;padding:0 .3em}</style>
+</head>
+<body>
+<h1>Ćwiczenie chwytów: wszystkie akordy, anulowane zadania, nieudany zapis</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/skills-chord-drill</code></p>
+
+<h2>Co było źle, co działa teraz</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Nauczyciel wybrał 14 akordów (można do 30)</td><td>Uczeń dostawał 10 losowych, a na zadaniu było „Wynik 10/10”. O czterech nikt nie wiedział, że nie padły.</td><td>Quiz pyta o każdy wybrany akord, po jednym razie.</td></tr>
+<tr><td>Zadanie anulowane</td><td>Uczeń widział „Rozpocznij ćwiczenie chwytów”, grał do końca i dostawał błąd zapisu.</td><td>Nie ma przycisku ani „Oczekiwanie na wynik”. Stary link otwiera zwykły quiz.</td></tr>
+<tr><td>Zapis rundy się urwał (brak sieci albo błąd na serwerze)</td><td>„Nie udało się zapisać wyników: Minified React error #441; visit https://react.dev/errors/441…”</td><td>„Nie udało się zapisać wyników.”</td></tr>
+<tr><td>Liczba akordów po polsku</td><td>„3 akordów”</td><td>„3 akordy”, „5 akordów”, „22 akordy”</td></tr>
+</table>
+
+<h2>Jak sprawdzić na stosie dev</h2>
+<ol>
+<li>Nauczyciel: nowe zadanie z ćwiczeniem chwytów na 14 akordów. Uczeń: „Rozpocznij ćwiczenie chwytów →”. Oczekiwane: „Pytanie 1 z 14”, a po rundzie wynik z 14 na zadaniu.</li>
+<li>Nauczyciel anuluje takie zadanie przed wynikiem. Oczekiwane u ucznia: brak przycisku.</li>
+</ol>
+
+<h2>Testy</h2>
+<p><code>npx jest components/assignments components/skills/chord-quiz</code> i <code>lib/testing/rls/quiz-drill.rls.test.ts</code> (12 zielonych na prawdziwej bazie: strona, zapis rundy, zakończone zadanie). Nie sprawdzano w przeglądarce (sesja zdalna bez stosu dev).</p>
+</body>
+</html>

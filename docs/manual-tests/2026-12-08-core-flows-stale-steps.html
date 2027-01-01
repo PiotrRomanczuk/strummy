@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Core flows: trzy nieaktualne kroki (F02.2, F03.4, F04.5)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code {
+        background: #eee;
+        padding: 1px 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px;
+        text-align: left;
+      }
+      table {
+        border-collapse: collapse;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Core flows: trzy nieaktualne kroki</h1>
+    <p>
+      <em
+        >2026-12-08 · zadanie OpenProject #3062 · wykryte przez pilota hosted runnera (PR #1337)</em
+      >
+    </p>
+    <p>Zmieniono tylko specyfikacje w <code>tests/flows/</code>; kod aplikacji bez zmian.</p>
+    <table>
+      <tr>
+        <th>Krok</th>
+        <th>Było</th>
+        <th>Jest</th>
+        <th>Dlaczego</th>
+      </tr>
+      <tr>
+        <td>F02.2</td>
+        <td>temat maila <code>/invite/i</code></td>
+        <td><code>/zaproszenie do strummy/i</code></td>
+        <td>Szablon zaproszenia jest po polsku od ba9903de (<code>supabase/config.toml</code>).</td>
+      </tr>
+      <tr>
+        <td>F03.4</td>
+        <td>
+          liczy wszystkie wiersze <code>notification_log</code> typu
+          <code>lesson_reminder_24h</code> ze statusem sent
+        </td>
+        <td>dodatkowy filtr <code>recipient_profile_id = uczeń</code></td>
+        <td>
+          Rodzic podłączony do ucznia dostaje kopię przypomnienia (<code>PARENT_COPY_TYPES</code>),
+          więc wierszy jest 2.
+        </td>
+      </tr>
+      <tr>
+        <td>F04.5</td>
+        <td>czeka na przycisk „Recap email” i mail „Lesson Recap”</td>
+        <td>
+          po zapisie COMPLETED: brak przycisku „Recap email”, widoczna karta „Podsumowanie lekcji”
+        </td>
+        <td>
+          Przycisk usunął bc33324d (#948, 2026-10-21); zastąpiła go karta podsumowania, a
+          <code>lesson_recap</code> zostaje w aplikacji do wysłania podsumowania.
+        </td>
+      </tr>
+    </table>
+    <h2>Jak uruchomić</h2>
+    <pre>npm run test:flows -- --grep "F02|F03|F04"</pre>
+    <p>
+      Cleanup specyfikacji bez zmian (każda sama usuwa to, co utworzyła). Tu sprawdzono: lint,
+      typecheck, <code>playwright test --list tests/flows</code> (540 testów), ratchet lintu i
+      <code>check:structure</code>. Uruchomienia na stosie dev nie wykonano.
+    </p>
+  </body>
+</html>

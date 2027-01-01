@@ -1,25 +1,4 @@
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
+import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
 
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
-
-/** Shared `.theme-strummy` font-variable class for dashboard routes. */
-export const themeFontClass = `theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`;
+/** `.theme-strummy` plus the design-font variables, for a page's root wrapper. */
+export const themeFontClass = `theme-strummy ${dashboardFontVariables}`;

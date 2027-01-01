@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search finds the text as it was typed</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code { background: #f2f2f2; padding: 0 .25rem; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem; text-align: left; vertical-align: top; }
+  @media (prefers-color-scheme: dark) { body { background: #161616; color: #e8e8e8; } code { background: #2a2a2a; } td, th { border-color: #444; } }
+</style>
+</head>
+<body>
+<h1>Search finds the text as it was typed</h1>
+<p><strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: every "contains" search built on <code>lib/supabase/filter-pattern.ts</code>, and the title search of the songs list · no migration</p>
+
+<h2>What changed</h2>
+<ul>
+  <li>The shared helper removed <code>_ , ( ) " \ % *</code> from the search term. A term with one of them was never found: <code>jan_kowalski</code>, <code>Hey, Jude</code>, <code>AC\DC</code>.</li>
+  <li>The songs list did not use the helper: there <code>%</code>, <code>_</code> and <code>*</code> matched anything.</li>
+  <li><code>containsFilter(columns, text)</code> now builds the whole <code>or()</code> filter. The value is always quoted, with <code>"</code> and <code>\</code> escaped, so typed text cannot start a condition of its own; Postgres matches it as literal text (<code>***=</code>), so nothing in it is a wildcard.</li>
+</ul>
+
+<h2>How to test manually (dev stack, <code>npm run dev</code>)</h2>
+<table>
+  <tr><th>Where</th><th>Input</th><th>Expected</th></tr>
+  <tr><td>Users, search box (teacher or admin)</td><td>a student's e-mail with an underscore</td><td>The student is found.</td></tr>
+  <tr><td>Songs, search box; a song titled <code>Hey, Jude</code></td><td><code>hey, jude</code></td><td>The song is found, and the count says 1.</td></tr>
+  <tr><td>Songs, search box</td><td><code>%</code></td><td>Only titles with a percent sign, not the whole library.</td></tr>
+  <tr><td>Top bar</td><td><code>(live)</code></td><td>Only songs and students with <code>(live)</code> in the name.</td></tr>
+  <tr><td>Any of them</td><td><code>x"),or(id.not.is.null</code></td><td>Nothing found, no error.</td></tr>
+</table>
+
+<h2>Automated</h2>
+<ul>
+  <li><code>npm run test:rls -- lib/supabase/filter-pattern app/api/users/route.search</code>: 39 terms, ordinary and hostile, against the real API; each must return exactly the titles that contain it. With the old helper 21 of the 44 tests fail.</li>
+  <li><code>npx jest lib/supabase/filter-pattern</code>: the filter text, read back the way PostgREST reads it, for every printable character.</li>
+  <li>Not checked in a browser: this was written without a dev stack.</li>
+</ul>
+</body>
+</html>

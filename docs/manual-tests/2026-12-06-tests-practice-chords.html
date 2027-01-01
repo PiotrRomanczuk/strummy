@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2026-12-06 Tests: practice, exercises, repertoire stats, chord shapes (#2733)</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3}code{background:#f3f3f3;padding:1px 4px}</style>
+</head>
+<body>
+<p><em>2026-12-06</em></p>
+<h1>Tests for changes on <code>test</code> not yet on <code>main</code>: practice, exercises, repertoire stats, chord shapes</h1>
+<p>Tester stage, OpenProject #2733. Tests only: no app code, migration or config changed. PRs covered: #1107, #1116, #1153, #1154, #1155, #1204, #1205, #1207, #1231, #1244, #1245. Branch <code>tests/practice-chords-coverage</code> (a stale local branch named <code>test</code> blocks the name <code>test/practice-chords-coverage</code>), based on origin/test 1d1bc506.</p>
+
+<h2>New tests</h2>
+<table>
+<tr><th>PR</th><th>File</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1107</td><td><code>lib/music-theory/recording-agreement.unit.test.ts</code></td><td>musicKey (Abm becomes G#m), keyAgreement same/relative/different across enharmonics, durationMatches 4% / 6 s tolerance boundaries, tempoAgreement 3% and half/double time</td><td>Jest unit</td></tr>
+<tr><td>#1107, #1245</td><td><code>lib/repertoire-stats/chord-agreement.unit.test.ts</code></td><td>sounding triads (F# = Gb, wrap-around, negative shift), chord symbol filter (tab lines, words), chordShare under capo, chordShift sign (-1 tuning, +5/-5), parseKey</td><td>Jest unit</td></tr>
+<tr><td>#1107, #1116</td><td><code>lib/repertoire-stats/repertoire-song.unit.test.ts</code></td><td>toRepertoireSong join: numeric strings, unknown key strength/capo not 0, malformed progressions and transcription stats read as empty, minor-key numerals, hasLink</td><td>Jest unit</td></tr>
+<tr><td>#1107</td><td><code>lib/repertoire-stats/songs-table.unit.test.ts</code></td><td>search (title/author, Polish letters), category/level/mismatch filters, sort both ways, empty values last, numeric sort, stable tie-break, limit vs total, no input mutation, facets</td><td>Jest unit</td></tr>
+<tr><td>#1153, #1244</td><td><code>lib/music-theory/chord-shape.edge.unit.test.ts</code></td><td>one display name per pitch class for every sharp/flat spelling, F# with extensions/slash/dim, Polish fis/ges/as/h, F# in real fields, distinct-shape limit of ten</td><td>Jest unit</td></tr>
+<tr><td>#1153, #1154</td><td><code>lib/services/chord-map.edge.unit.test.ts</code></td><td>empty catalogue, no-shape song, deterministic tie order, known shape without song, tile gain, purity, "what if I knew F" recompute</td><td>Jest unit</td></tr>
+<tr><td>#1204, #1231</td><td><code>schemas/SongPartProgressSchema.test.ts</code></td><td>practice tempo 40-100 whole percent, progress input (uuids, label 1-16 or null, unknown fields dropped so marked_by cannot be smuggled)</td><td>Jest unit</td></tr>
+<tr><td>#1204</td><td><code>lib/testing/rls/__tests__/student-song-progress-boundaries.rls.test.ts</code></td><td>admin reads/marks/deletes any; parent of another family reads and writes nothing; other teacher's student cannot read or delete; student cannot delete own marks; anon nothing; marked_by stamped, explicit null refused; DB constraints (tempo 1-200, label 1-16); history order; cascade on song delete</td><td>RLS (dev stack)</td></tr>
+<tr><td>#1107, #1154, #1205</td><td><code>tests/e2e/cross-role/practice-chords-access.spec.ts</code></td><td>repertoire-stats CSV: anonymous 401, student/teacher 403, admin 200 text/csv; exercise library: student gets "page not found", anonymous goes to sign-in; chord map: student redirected to own map, teacher opens a student's map, unknown id not found</td><td>Playwright E2E (8 tests, read-only, no data created)</td></tr>
+</table>
+
+<h2>How to run</h2>
+<pre>npx jest lib/music-theory lib/repertoire-stats lib/services/chord-map.edge.unit.test.ts schemas/SongPartProgressSchema.test.ts
+npm run test:rls -- lib/testing/rls/__tests__/student-song-progress
+PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/cross-role/practice-chords-access.spec.ts --project="Desktop Chrome" --repeat-each=2</pre>
+
+<h2>Results (run 2026-12-06)</h2>
+<ul>
+<li>Jest, 8 new suites: 212 tests passed.</li>
+<li>RLS, new suite 11 passed; with the existing <code>student-song-progress</code> suite 18 passed, leak check clean on a re-run (the first run's teardown listed rows of other agents' concurrent suites, none of this suite's).</li>
+<li>Playwright, 8 tests x 2 repeats: 16 passed.</li>
+<li><code>npm run typecheck</code>: clean. ESLint on the new files: no warnings; Prettier applied.</li>
+</ul>
+
+<h2>Bugs found</h2>
+<p>None. One observation, not a bug: <code>student_song_progress.tempo_percent</code> allows 1-200 in the database, while the app (<code>PracticeTempoSchema</code>) allows 40-100. The server action validates, so a normal path is safe, but a direct teacher insert may store 150. The RLS test pins the database range as it is.</p>
+
+<h2>Already covered (skipped)</h2>
+<p>#1204/#1205 write permissions (RLS suites <code>student-song-progress</code>, <code>song-exercises</code>, action tests), #1107 mismatches/coverage/csv, #1153 chordShape/chordShapes/chord-map base cases, #1154 chord-map queries, #1231 filter schema and E2E, #1244 voicing lookup, #1245 song-map/roman numerals, #1207 techniques.</p>
+
+<h2>Gaps left</h2>
+<ul>
+<li>#1229 and #1283 are open and touch part-progress and fretboard tests: left alone.</li>
+<li>#1155 is a one-line import fix in a backfill script: no behaviour to test.</li>
+<li>Teacher of another teacher's student opening a chord map is not an E2E (the dev stack seeds one teacher); isolation is covered at RLS level.</li>
+</ul>
+</body>
+</html>

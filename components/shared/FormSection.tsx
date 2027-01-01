@@ -16,7 +16,6 @@ type Props = {
 const headerStyle = (isOpen: boolean): CSSProperties => ({
   display: 'flex',
   alignItems: 'center',
-  gap: 14,
   width: '100%',
   padding: '16px 22px',
   cursor: 'pointer',
@@ -65,15 +64,18 @@ export const FormSection = ({
     >
       <button
         type="button"
-        className="ui-form-section-head"
+        className="ui-form-section-head gap-3.5 max-md:flex-wrap max-md:gap-y-1"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((v) => !v)}
         style={headerStyle(isOpen)}
       >
+        {/* On phones the numeral takes its own line, so the title gets the
+            row's full width instead of wrapping to 3–4 lines (#2372). */}
         <span
+          className="max-md:basis-full"
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             letterSpacing: '.14em',
             textTransform: 'uppercase',
@@ -83,6 +85,7 @@ export const FormSection = ({
           {numeral}
         </span>
         <span
+          className="min-w-0"
           style={{
             flex: 1,
             fontFamily: 'var(--serif)',

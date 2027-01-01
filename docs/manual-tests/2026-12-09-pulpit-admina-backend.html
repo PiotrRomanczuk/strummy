@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-09 — Pulpit admina: backend audytu i usług (#2902)</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 920px;
+        margin: 32px auto;
+        padding: 0 20px;
+        color: #1d1d1f;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-top: 32px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 4px;
+      }
+      pre {
+        background: #f5f5f7;
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 13px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: #1a7f37;
+        font-weight: 600;
+      }
+      .note {
+        background: #fff8e1;
+        padding: 10px 12px;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pulpit admina — backend audytu i usług</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2902 · gałęzie
+        <code>feature/admin-dashboard-audit-keys</code> (audyt) i
+        <code>feature/admin-dashboard-health-ids</code> (usługi)</em
+      >
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <strong>Dziennik audytu</strong> (<code>getRecentAudit</code>): każdy wpis ma teraz rolę
+        wykonawcy odczytaną z jego profilu (<code>actorRole</code>: admin / teacher / student /
+        parent / other / system), stały klucz zdarzenia (<code>eventKey</code>, np.
+        <code>lesson.cancelled</code>) i parametry (<code>params</code>: nazwa obiektu, status
+        przed/po, zmienione role). Stare pola (<code>role</code>, <code>who</code>,
+        <code>verb</code>, <code>object</code>) zostały bez zmian, oznaczone jako przestarzałe.
+      </li>
+      <li>
+        Filtr w obecnej karcie „Audit log” filtruje po <code>actorRole</code>, więc „teacher” nie
+        pokazuje już zdarzeń uczniów ani systemu.
+      </li>
+      <li>
+        <strong><code>/api/health</code></strong
+        >: każda usługa ma stały <code>id</code> i <code>messageCode</code> (+
+        <code>messageParams</code>) obok dotychczasowych <code>name</code> / <code>status</code> /
+        <code>message</code> / <code>latencyMs</code> / <code>details</code>. Klucze w
+        <code>services</code> się nie zmieniły — strona debug działa bez zmian.
+      </li>
+      <li>
+        Zakres danych: zapytanie audytu idzie klientem sesji, więc o zakresie decyduje RLS (admin —
+        wszystko, inni — tylko własne wiersze, anonim — nic). Bez klienta admina, bez migracji.
+      </li>
+    </ul>
+
+    <h2>Kształt odpowiedzi — przed i po</h2>
+    <h3>Wpis audytu</h3>
+    <pre>
+// przed
+{ id, at, role: 'admin' | 'teacher' | 'system',   // uczeń = 'teacher'
+  who: 'Ola', verb: 'changed the status of', object: 'assignment “Barre drill”' }
+
+// po (stare pola bez zmian + nowe)
+{ id, at,
+  actorRole: 'student',
+  actorName: 'Ola',                                   // null dla system
+  eventKey: 'assignment.status_changed',
+  params: { target: 'Barre drill', fromStatus: 'in_progress', toStatus: 'completed' },
+  role: 'teacher', who: 'Ola', verb: 'changed the status of', object: 'assignment “Barre drill”' }</pre>
+    <h3>Usługa w <code>/api/health</code></h3>
+    <pre>
+// przed
+"spotify": { "name": "Spotify", "status": "error", "message": "Error: Timeout after 5000ms", "checkedAt": "…" }
+
+// po
+"spotify": { "id": "spotify", "name": "Spotify", "status": "error",
+             "message": "Error: Timeout after 5000ms",
+             "messageCode": "timeout", "messageParams": { "ms": 5000 }, "checkedAt": "…" }</pre>
+
+    <h2>Klucze do tłumaczenia</h2>
+    <table>
+      <tr>
+        <th>Pole</th>
+        <th>Wartości</th>
+      </tr>
+      <tr>
+        <td><code>eventKey</code></td>
+        <td>
+          <code>&lt;entity&gt;.&lt;action&gt;</code>; entity: profile, lesson, assignment, song,
+          song_progress; action: created, updated, deleted, status_changed, rescheduled, cancelled,
+          completed, role_changed
+        </td>
+      </tr>
+      <tr>
+        <td><code>params</code></td>
+        <td>
+          <code>target: string | null</code>, <code>fromStatus?</code>, <code>toStatus?</code>,
+          <code>roleChanges?: {role: admin|teacher|student|parent, isGranted}[]</code>
+        </td>
+      </tr>
+      <tr>
+        <td><code>actorRole</code></td>
+        <td>admin, teacher, student, parent, other, system</td>
+      </tr>
+      <tr>
+        <td>usługa <code>id</code></td>
+        <td>
+          supabase_local, supabase_remote, spotify, google_calendar, google_drive, email_smtp,
+          openrouter, ollama
+        </td>
+      </tr>
+      <tr>
+        <td><code>messageCode</code></td>
+        <td>
+          ok, not_configured, not_running_optional, models_available {count}, circuit_open
+          {failures}, timeout {ms}, http_error {status}, unreachable, check_failed
+        </td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        <code>npm run dev</code> przeciw stosowi dev, zaloguj się kontem admina z
+        <code>playwright.config.ts</code>.
+      </li>
+      <li>
+        Otwórz <code>/api/health</code> — każda pozycja w <code>services</code> ma <code>id</code> i
+        <code>messageCode</code>, stare pola są na miejscu.
+      </li>
+      <li>Otwórz <code>/dashboard/admin/debug</code> — karta usług wygląda jak przed zmianą.</li>
+      <li>
+        <code>/dashboard</code> (admin), karta „Audit log”: kliknij „teacher” — znikają zdarzenia
+        uczniów i systemu, zostają nauczycieli.
+      </li>
+      <li>Jako nauczyciel <code>/api/health</code> zwraca 403, bez logowania 401.</li>
+    </ol>
+    <p class="note">
+      Raport bez zrzutów: zmiana dotyczy danych (UI dostaje osobny PR #2900). Wygląd karty się nie
+      zmienił.
+    </p>
+
+    <h2>Testy automatyczne</h2>
+    <table>
+      <tr>
+        <th>Plik</th>
+        <th>Co sprawdza</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td><code>lib/services/admin-audit-queries.rls.test.ts</code></td>
+        <td>
+          prawdziwa baza dev: admin widzi wpisy admina / nauczyciela / ucznia / systemu z poprawnym
+          <code>actorRole</code>, kluczem i parametrami; nauczyciel i uczeń nie dostają cudzych
+          wierszy; anonim nic
+        </td>
+        <td class="ok">4/4</td>
+      </tr>
+      <tr>
+        <td><code>app/api/health/route.rls.test.ts</code></td>
+        <td>
+          admin: 8 usług w tej samej kolejności, stare pola + <code>id</code> +
+          <code>messageCode</code>; nauczyciel 403; anonim 401
+        </td>
+        <td class="ok">3/3</td>
+      </tr>
+      <tr>
+        <td><code>lib/services/admin-audit.helpers.unit.test.ts</code></td>
+        <td>rola z flag profilu, nazwa obiektu, statusy, zmiany ról, odrzucanie szumu</td>
+        <td class="ok">ok</td>
+      </tr>
+      <tr>
+        <td><code>lib/health/service-message.unit.test.ts</code></td>
+        <td>
+          kod komunikatu z każdego komunikatu checkerów (także z prawdziwych funkcji checkerów)
+        </td>
+        <td class="ok">ok</td>
+      </tr>
+      <tr>
+        <td><code>components/dashboard/admin/AdminDashboard.test.tsx</code></td>
+        <td>filtr „teacher” nie pokazuje zdarzenia ucznia</td>
+        <td class="ok">ok</td>
+      </tr>
+    </table>
+    <p>
+      Unit + komponent: 57/57. Pokrycie zmienionych plików backendu (unit + RLS): 100% linii. Lint
+      (0 błędów), typecheck, <code>check:lint-baseline</code>, <code>check:structure</code>,
+      <code>check-gates</code> zielone.
+    </p>
+  </body>
+</html>

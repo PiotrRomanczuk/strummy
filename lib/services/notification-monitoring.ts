@@ -8,9 +8,10 @@
  * - Daily summary reports
  */
 
-'use server';
+import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getDeliverableEmail } from '@/lib/email/recipient';
 import transporter, { MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import {
   generateBaseEmailHtml,
@@ -18,6 +19,7 @@ import {
   createParagraph,
   createCardSection,
   createSubsectionHeading,
+  escapeHtml,
 } from '@/lib/email/templates/base-template';
 import { logger } from '@/lib/logger';
 
@@ -26,14 +28,15 @@ import { logger } from '@/lib/logger';
 // ============================================================================
 
 /**
- * Get all admin emails from profiles
+ * Addresses of the admins who may get mail: not demo accounts, not deactivated
+ * or deleted ones (one rule for all mail, lib/email/recipient.ts).
  */
 async function getAdminEmails(): Promise<string[]> {
   const supabase = createAdminClient();
 
   const { data: admins, error } = await supabase
     .from('profiles')
-    .select('email')
+    .select('email, invite_email, is_shadow, is_development, is_active, deleted_at')
     .eq('is_admin', true);
 
   if (error || !admins) {
@@ -41,8 +44,7 @@ async function getAdminEmails(): Promise<string[]> {
     return [];
   }
 
-  // profiles.email is nullable; an admin without an address cannot be mailed.
-  return admins.map((a) => a.email).filter((e): e is string => !!e);
+  return admins.map(getDeliverableEmail).filter((email): email is string => !!email);
 }
 
 /**
@@ -185,7 +187,7 @@ export async function checkFailureRate(): Promise<void> {
             <tr style="${index !== sampleErrors.length - 1 ? 'border-bottom: 1px solid #e4e4e7;' : ''}">
               <td style="padding: 12px 0;">
                 <div style="color: #18181b; font-weight: 500; font-size: 14px; margin-bottom: 4px;">
-                  ${error.message}
+                  ${escapeHtml(error.message)}
                 </div>
                 <div style="color: #71717a; font-size: 13px;">
                   ${error.count} occurrence${error.count > 1 ? 's' : ''}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2026-12-07 — Nawigacja panelu na telefonie (design v2 1l/1m)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1a1613;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+      }
+      code {
+        background: #f3ede0;
+        padding: 0 0.25em;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #e6dccb;
+        padding: 0.35rem 0.5rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>Data: 2026-12-07</em></p>
+    <h1>Nawigacja panelu na telefonie (OpenProject #2794)</h1>
+    <p>
+      Wdrożenie designu v2 „System komponentów”, opcje 1l i 1m. Dotyczy tylko szerokości poniżej
+      <code>md</code> (768 px). Zrzuty ekranu nie zostały zrobione: serwer dev i E2E nie były
+      uruchamiane, weryfikacja to testy jednostkowe oraz bramki (lint, typecheck, check:structure).
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Dolny pasek (<code>components/dashboard/mobile-nav/</code>) w powłoce panelu, 4 pozycje roli
+        + „Więcej”, aktywna pozycja złotym znacznikiem, cele dotyku min. 44 px,
+        <code>safe-area-inset-bottom</code>.
+      </li>
+      <li>
+        Arkusz „Więcej” od dołu: reszta menu roli (bez Teorii), ustawienia, motyw, język i
+        wylogowanie (istniejące <code>SidebarFooter</code> / <code>SidebarUserMenu</code>).
+      </li>
+      <li>
+        Górny pasek: tytuł ekranu + dzwonek. Hamburger i szuflada nie są już renderowane w górnym
+        pasku (kod <code>Sidebar.MobileSheet.tsx</code> zostaje).
+      </li>
+      <li>
+        Pływający przycisk „Nowa lekcja” (nauczyciel/admin) na <code>/dashboard</code> i
+        <code>/dashboard/lessons</code>.
+      </li>
+      <li>Treść strony ma dolny odstęp, żeby pasek jej nie zasłaniał.</li>
+      <li>Desktop (od <code>md</code>) bez zmian wyglądu.</li>
+    </ul>
+
+    <h2>Pozycje paska</h2>
+    <table>
+      <tr>
+        <th>Rola</th>
+        <th>Pasek</th>
+      </tr>
+      <tr>
+        <td>Nauczyciel / admin</td>
+        <td>Panel, Lekcje, Utwory, Uczniowie, Więcej</td>
+      </tr>
+      <tr>
+        <td>Uczeń</td>
+        <td>Panel, Lekcje, Zadania, Repertuar, Więcej</td>
+      </tr>
+      <tr>
+        <td>Rodzic (rola poza panelem rodzica)</td>
+        <td>Panel, Więcej</td>
+      </tr>
+    </table>
+    <p>
+      Źródło: <code>getMobilePrimaryIds</code> w
+      <code>components/navigation/menu.constants.ts</code>.
+    </p>
+
+    <h2>Jak przetestować ręcznie (szerokość &lt; 768 px)</h2>
+    <ol>
+      <li>
+        Zaloguj się jako nauczyciel: widać dolny pasek z 5 slotami, górny pasek z tytułem i
+        dzwonkiem, brak hamburgera.
+      </li>
+      <li>Dotknij „Utwory”: pasek podświetla Utwory złotym znacznikiem, tytuł to „Utwory”.</li>
+      <li>
+        Dotknij „Więcej”: arkusz zawiera Ćwiczenia, Zadania, Kalendarz, Gryf, Umiejętności, Asystent
+        AI; nie ma Teorii; są Ustawienia, Język, Motyw, Wyloguj.
+      </li>
+      <li>Na „Panel” i „Lekcje” widać okrągły przycisk „Nowa lekcja” nad paskiem.</li>
+      <li>
+        Zaloguj się jako uczeń: pasek Panel, Lekcje, Zadania, Repertuar, Więcej; w arkuszu m.in.
+        Moje umiejętności, Biblioteka utworów, Gryf, Narzędzia do ćwiczeń.
+      </li>
+      <li>Powiększ okno do 768 px lub więcej: pasek znika, widać panel boczny jak dotąd.</li>
+    </ol>
+
+    <h2>Znane skutki dla testów E2E</h2>
+    <p>
+      Specy klikające <code>sidebar-mobile-trigger</code> / <code>sidebar-mobile</code> na telefonie
+      (m.in. <code>tests/helpers/dashboard.ts</code>) nie znajdą hamburgera. Core flows działają na
+      Desktop Chrome i nie są dotknięte.
+    </p>
+  </body>
+</html>

@@ -35,11 +35,21 @@ export const TeacherLeadFormSchema = z.object({
    * Honeypot. Real people never see this field, so anything in it is a bot and
    * the submission is dropped — silently, so the bot cannot learn to skip it.
    */
-  website: z.literal('').optional(),
+  website: z.string().max(200).optional(),
 });
 
 export type TeacherLeadFormData = z.input<typeof TeacherLeadFormSchema>;
 export type TeacherLeadFormValues = z.output<typeof TeacherLeadFormSchema>;
+
+/**
+ * Admin triage from the lead list: mark a lead replied (`contacted`) or put it
+ * back among the unhandled (`new`).
+ */
+export const TeacherLeadReplySchema = z.object({
+  id: z.string().uuid(),
+  isReplied: z.boolean(),
+});
+export type TeacherLeadReplyInput = z.infer<typeof TeacherLeadReplySchema>;
 
 export type TeacherLeadRow = {
   id: string;

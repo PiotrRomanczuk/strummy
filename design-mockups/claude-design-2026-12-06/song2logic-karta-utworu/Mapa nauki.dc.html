@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+  <head>
+
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet data-dc-atomics>
+        <link rel="stylesheet" href="./styles.css" />
+        <script src="./repertoire-data.js"></script>
+        <style>
+          a{color:var(--color-accent-700)}
+          a:hover{color:var(--color-accent-600)}
+          .page{max-width:1120px;margin:0 auto;padding:var(--space-8) var(--space-6) 72px;display:grid;gap:var(--space-6)}
+          .tn{font-feature-settings:"tnum"}
+          .kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)}
+          .title{font-size:clamp(38px,6vw,60px);font-weight:400;font-style:italic;line-height:1;margin:0;text-wrap:balance}
+          .lead{font-size:17px;line-height:1.5;color:var(--color-neutral-800);max-width:62ch;margin:0;text-wrap:pretty}
+          .label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)}
+          .muted{color:var(--color-neutral-700);font-size:13px}
+          .tabs{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:var(--space-2) 0}
+          .opt{border:0;background:transparent;font:inherit;font-size:15px;color:var(--color-text);padding:8px 14px;cursor:pointer}
+          .opt:hover{background:color-mix(in srgb,var(--color-text) 7%,transparent)}
+          .opt.on{color:var(--color-accent-700);box-shadow:inset 0 0 0 1px var(--color-accent)}
+          .opt:focus-visible,.tile:focus-visible,.pick:focus-visible,.row:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+          .cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--space-8)}
+          .col{display:grid;gap:var(--space-4);align-content:start;min-width:0}
+          .h3{font-size:25px;margin:0}
+          .big{font-family:var(--font-heading);font-size:clamp(44px,7vw,72px);line-height:.9;font-weight:400}
+          .sum{display:flex;align-items:flex-end;gap:var(--space-4);flex-wrap:wrap}
+          .meter{height:3px;background:var(--color-neutral-300);position:relative;display:block}
+          .meter-fill{position:absolute;left:0;top:0;bottom:0;background:var(--color-accent)}
+          .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:var(--space-2)}
+          .tile{border:1px solid var(--color-divider);border-radius:var(--radius-md);background:transparent;font:inherit;color:var(--color-neutral-700);padding:10px 8px 8px;cursor:pointer;display:grid;gap:2px;justify-items:start;text-align:left}
+          .tile:hover{border-color:var(--color-neutral-600)}
+          .tile.on{border-color:var(--color-accent);background:var(--color-accent-100);color:var(--color-text)}
+          .tname{font-family:var(--font-heading);font-weight:600;font-size:30px;line-height:1}
+          .tsub{font-size:11px}
+          .tmark{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent-700);min-height:13px}
+          .row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:var(--space-3);border:0;border-bottom:1px solid var(--color-divider);background:transparent;font:inherit;color:inherit;padding:9px 6px;cursor:pointer;text-align:left;width:100%}
+          .row:hover{background:color-mix(in srgb,var(--color-text) 4%,transparent)}
+          .row.on{box-shadow:inset 2px 0 0 var(--color-accent);background:var(--color-accent-100)}
+          .rname{font-family:var(--font-heading);font-weight:600;font-size:26px;line-height:1}
+          .rgain{font-size:15px;white-space:nowrap}
+          .list{display:grid}
+          .song{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:7px 0;border-bottom:1px solid var(--color-divider);min-width:0}
+          .st{font-family:var(--font-heading);font-size:19px;font-weight:600;line-height:1.15}
+          .sa{font-size:13px;color:var(--color-neutral-700)}
+          .sc{font-size:13px;color:var(--color-neutral-800);white-space:nowrap}
+          .trail{display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--space-2)}
+          .step{font-size:13px;border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:4px 9px;white-space:nowrap}
+          .step.plus{border-color:var(--color-accent);color:var(--color-accent-700)}
+          .arrow{color:var(--color-neutral-500)}
+          .here{display:grid;gap:4px;justify-items:center;text-align:center;padding:var(--space-4) 0 0}
+          .here-t{font-family:var(--font-heading);font-style:italic;font-size:clamp(30px,4.6vw,44px);line-height:1}
+          .stem{width:1px;height:28px;background:var(--color-neutral-500);margin:0 auto}
+          .branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--space-6);border-top:1px solid var(--color-neutral-500)}
+          .branch{display:grid;gap:var(--space-2);align-content:start;min-width:0}
+          .twig{width:1px;height:18px;background:var(--color-neutral-500);margin:0 auto}
+          .bh{display:grid;gap:2px;justify-items:center;text-align:center;padding-bottom:var(--space-2)}
+          .bname{font-family:var(--font-heading);font-size:24px;font-weight:600;line-height:1.05}
+          .pick{border:1px solid var(--color-divider);border-radius:var(--radius-md);background:transparent;font:inherit;color:inherit;padding:10px 12px;cursor:pointer;text-align:left;display:grid;gap:2px}
+          .pick:hover{border-color:var(--color-accent);background:var(--color-accent-100)}
+          .prog{font-family:var(--font-heading);font-size:24px;font-weight:600;line-height:1;white-space:nowrap}
+          .prow{grid-template-columns:minmax(0,1fr) auto}
+          .pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--space-4)}
+          .pat{border:1px solid var(--color-divider);border-radius:var(--radius-md);background:transparent;font:inherit;color:inherit;padding:var(--space-3);cursor:pointer;display:grid;gap:var(--space-2);text-align:left}
+          .pat:hover{border-color:var(--color-neutral-600)}
+          .pat.on{border-color:var(--color-accent)}
+          .slots8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-left:1px solid var(--color-divider)}
+          .sl{height:44px;border-right:1px solid var(--color-divider);border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);display:grid;place-items:center;font-size:20px;color:var(--color-accent-700)}
+          .sl.cur{background:var(--color-accent-200)}
+          .cnt{font-size:11px;color:var(--color-neutral-700);text-align:center;padding-top:2px}
+          .player{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:var(--space-2) 0}
+          .note{font-size:13px;line-height:1.5;color:var(--color-neutral-800);border-top:1px solid var(--color-divider);padding-top:var(--space-3);max-width:80ch}
+          @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.branches{grid-template-columns:minmax(0,1fr);border-top:0}.twig{display:none}.page{padding:var(--space-6) var(--space-4) 56px}}
+        </style>
+      </helmet>
+      <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+        <div class="page" data-screen-label="Mapa nauki">
+          <header class="fx col gap12">
+            <div class="kicker tn">Mapa nauki · repertuar {{ total }} utworów · uczeń przykładowy</div>
+            <h1 class="title">Co dalej?</h1>
+            <p class="lead">Cztery widoki na te same dane o utworach: które chwyty już znasz, dokąd możesz pójść, co łączy piosenki i jakim biciem są grane.</p>
+          </header>
+          <nav class="tabs">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+              <button class="{{ t.cls }}" onClick="{{ t.onClick }}">{{ t.label }}</button>
+            </sc-for>
+          </nav>
+
+          <sc-if value="{{ isMap }}" hint-placeholder-val="{{ true }}">
+            <section class="cols" data-screen-label="Mapa akordów">
+              <div class="col">
+                <div class="sum">
+                  <div class="big tn">{{ playableCount }}</div>
+                  <div class="fx col gap4" style="padding-bottom:6px">
+                    <div class="label">utworów grasz już dziś</div>
+                    <div class="muted tn">znasz {{ knownCount }} chwytów · {{ oneAwayCount }} utworom brakuje jednego</div>
+                  </div>
+                </div>
+                <div class="meter"><div class="meter-fill" style="{{ meterStyle }}"></div></div>
+                <div class="fx ac jb gap12" style="flex-wrap:wrap">
+                  <div class="label">Chwyty w repertuarze · kliknij, żeby zaznaczyć znane</div>
+                  <button class="btn btn-ghost" onClick="{{ resetKnown }}">Od początku</button>
+                </div>
+                <div class="tiles">
+                  <sc-for list="{{ tiles }}" as="c" hint-placeholder-count="12">
+                    <button class="{{ c.cls }}" onClick="{{ c.onClick }}">
+                      <span class="tname">{{ c.n }}</span>
+                      <span class="tsub tn">w {{ c.k }} utworach</span>
+                      <span class="tmark tn">{{ c.mark }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div class="col">
+                <div class="fx col gap4">
+                  <h2 class="h3">Następny chwyt</h2>
+                  <div class="muted">Ile utworów dojdzie, gdy nauczysz się jednego nowego.</div>
+                </div>
+                <div class="list">
+                  <sc-for list="{{ nextChords }}" as="n" hint-placeholder-count="5">
+                    <button class="{{ n.cls }}" onClick="{{ n.onClick }}">
+                      <span class="rname">{{ n.n }}</span>
+                      <span class="meter"><span class="meter-fill" style="{{ n.bar }}"></span></span>
+                      <span class="rgain tn">+{{ n.gain }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <div class="fx col gap4">
+                  <div class="label">{{ focusTitle }}</div>
+                  <div class="list">
+                    <sc-for list="{{ focusSongs }}" as="s" hint-placeholder-count="6">
+                      <div class="song">
+                        <div style="min-width:0"><div class="st">{{ s.t }}</div><div class="sa">{{ s.a }}</div></div>
+                        <div class="sc">{{ s.chords }}</div>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div class="muted tn">{{ focusMore }}</div>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{ isTree }}" hint-placeholder-val="{{ false }}">
+            <section class="col" data-screen-label="Drzewko">
+              <div class="fx ac jb gap12" style="flex-wrap:wrap">
+                <div class="fx col gap4">
+                  <div class="label">Twoja ścieżka</div>
+                  <div class="trail">
+                    <sc-for list="{{ trail }}" as="p" hint-placeholder-count="3">
+                      <span class="{{ p.cls }}">{{ p.text }}</span>
+                    </sc-for>
+                  </div>
+                </div>
+                <button class="btn btn-ghost" onClick="{{ resetPath }}">Zacznij od nowa</button>
+              </div>
+              <div class="here">
+                <div class="kicker">Jesteś tutaj</div>
+                <div class="here-t">{{ hereTitle }}</div>
+                <div class="muted tn">{{ hereSub }}</div>
+              </div>
+              <div class="stem"></div>
+              <div class="branches">
+                <sc-for list="{{ branches }}" as="b" hint-placeholder-count="3">
+                  <div class="branch">
+                    <div class="twig"></div>
+                    <div class="bh">
+                      <div class="kicker">{{ b.kind }}</div>
+                      <div class="bname">{{ b.name }}</div>
+                      <div class="muted tn">{{ b.sub }}</div>
+                    </div>
+                    <sc-for list="{{ b.songs }}" as="s" hint-placeholder-count="3">
+                      <button class="pick" onClick="{{ s.onClick }}">
+                        <span class="st">{{ s.t }}</span>
+                        <span class="sa">{{ s.a }}</span>
+                        <span class="sc">{{ s.chords }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+              <p class="note">Każda gałąź to jedna nowa rzecz. Wybór utworu dopisuje go do ścieżki, a jego nowy chwyt do znanych, więc mapa akordów i drzewko zawsze pokazują ten sam stan.</p>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{ isProg }}" hint-placeholder-val="{{ false }}">
+            <section class="cols" data-screen-label="Ten sam układ">
+              <div class="col">
+                <div class="fx col gap4">
+                  <h2 class="h3">Układy akordów</h2>
+                  <div class="muted">Ten sam układ stopni, różne tonacje. Kto gra jeden utwór, gra pozostałe.</div>
+                </div>
+                <div class="list">
+                  <sc-for list="{{ progs }}" as="p" hint-placeholder-count="6">
+                    <button class="{{ p.cls }}" onClick="{{ p.onClick }}">
+                      <span class="prog">{{ p.r }}</span>
+                      <span class="rgain tn">{{ p.n }} utw.</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div class="col">
+                <div class="fx col gap4">
+                  <div class="kicker">Wybrany układ</div>
+                  <div class="big" style="font-size:clamp(32px,5vw,48px)">{{ progName }}</div>
+                </div>
+                <div class="list">
+                  <sc-for list="{{ progSongs }}" as="s" hint-placeholder-count="4">
+                    <div class="song">
+                      <div style="min-width:0"><div class="st">{{ s.t }}</div><div class="sa">{{ s.a }} · tonacja {{ s.key }}</div></div>
+                      <div class="sc">{{ s.ch }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{ isStrum }}" hint-placeholder-val="{{ false }}">
+            <section class="col" data-screen-label="Bicia">
+              <div class="player">
+                <button class="btn btn-primary" onClick="{{ togglePlay }}">{{ playLabel }}</button>
+                <div class="fx ac gap8">
+                  <span class="label">Tempo</span>
+                  <input type="range" min="50" max="140" step="5" value="{{ bpm }}" onInput="{{ setBpm }}" style="accent-color:var(--color-accent)" />
+                  <span class="tn" style="min-width:64px">{{ bpm }} BPM</span>
+                </div>
+                <span class="muted">Kliknij wzór, żeby go ćwiczyć z licznikiem.</span>
+              </div>
+              <div class="pats">
+                <sc-for list="{{ strums }}" as="p" hint-placeholder-count="6">
+                  <button class="{{ p.cls }}" onClick="{{ p.onClick }}">
+                    <div class="fx ac jb">
+                      <span class="label tn">{{ p.n }} utworów</span>
+                      <span class="muted">{{ p.kind }}</span>
+                    </div>
+                    <div>
+                      <div class="slots8">
+                        <sc-for list="{{ p.slots }}" as="s" hint-placeholder-count="8">
+                          <div class="{{ s.cls }}">{{ s.mark }}</div>
+                        </sc-for>
+                      </div>
+                      <div class="slots8" style="border-left:0">
+                        <sc-for list="{{ p.slots }}" as="s" hint-placeholder-count="8">
+                          <div class="cnt">{{ s.count }}</div>
+                        </sc-for>
+                      </div>
+                    </div>
+                    <div class="sa">{{ p.examples }}</div>
+                  </button>
+                </sc-for>
+              </div>
+              <p class="note">Wzory pochodzą z obecnej analizy (jeden uśredniony wzór na utwór, kierunek ↓ ↑ według zasady „w dół na raz, w górę na i”). Po podmianie na zapis każdego taktu ten widok pokaże też, w których częściach utworu bicie się zmienia.</p>
+            </section>
+          </sc-if>
+        </div>
+      </sc-if>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{}'>
+      class Component extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = { tab: "map", known: ["Em", "G", "C", "D", "Am"], path: [], focus: null, prog: 0, pat: 0, playing: false, step: 0, bpm: 80 };
+        }
+        componentDidMount() { this.tick(); }
+        componentWillUnmount() { clearTimeout(this.timer); }
+        tick() {
+          this.timer = setTimeout(() => {
+            if (this.state.playing) this.setState({ step: (this.state.step + 1) % 8 });
+            this.tick();
+          }, 30000 / this.state.bpm);
+        }
+        missing(song, known) { return song.c.filter((c) => known.indexOf(c) < 0); }
+        show(s) { return { t: s.t, a: s.a, chords: s.c.join("  ") }; }
+        renderVals() {
+          const rep = window.REP;
+          if (!rep) return { ready: false };
+          const st = this.state, known = st.known, self = this;
+          const playable = [], oneAway = {};
+          rep.songs.forEach((s) => {
+            const m = self.missing(s, known);
+            if (m.length === 0) playable.push(s);
+            else if (m.length === 1) (oneAway[m[0]] = oneAway[m[0]] || []).push(s);
+          });
+          const ranked = Object.keys(oneAway).map((n) => ({ n: n, songs: oneAway[n] })).sort((a, b) => b.songs.length - a.songs.length);
+          const top = ranked.length ? ranked[0].songs.length : 1;
+          const focus = st.focus && oneAway[st.focus] ? st.focus : null;
+          const focusList = focus ? oneAway[focus] : playable;
+          const inPath = st.path.map((p) => p.t);
+          const choose = (s, plus) => () => self.setState({ path: st.path.concat([{ t: s.t, plus: plus }]), known: plus ? known.concat([plus]) : known, focus: null });
+          const fresh = playable.filter((s) => inPath.indexOf(s.t) < 0);
+          const branches = [{ kind: "Bez nowych chwytów", name: "Kolejna piosenka", sub: "grasz już " + playable.length + " utworów", songs: fresh.slice(0, 3).map((s) => Object.assign(self.show(s), { onClick: choose(s, null) })) }]
+            .concat(ranked.slice(0, 2).map((r) => ({ kind: "Nowy chwyt", name: r.n, sub: "odblokuje " + r.songs.length + " utworów", songs: r.songs.slice(0, 3).map((s) => Object.assign(self.show(s), { onClick: choose(s, r.n) })) })));
+          const trail = [{ cls: "step", text: "Start: Em G C D Am" }];
+          st.path.forEach((p) => { trail.push({ cls: "arrow", text: "→" }); trail.push({ cls: p.plus ? "step plus" : "step", text: p.plus ? p.t + " · +" + p.plus : p.t }); });
+          const last = st.path[st.path.length - 1];
+          const prog = rep.progs[st.prog] || rep.progs[0];
+          const counts = ["1", "i", "2", "i", "3", "i", "4", "i"];
+          const tabs = [["map", "Mapa akordów"], ["tree", "Drzewko"], ["prog", "Ten sam układ"], ["strum", "Bicia"]];
+          return {
+            ready: true, total: rep.songs.length,
+            tabs: tabs.map((t) => ({ label: t[1], cls: st.tab === t[0] ? "opt on" : "opt", onClick: () => self.setState({ tab: t[0] }) })),
+            isMap: st.tab === "map", isTree: st.tab === "tree", isProg: st.tab === "prog", isStrum: st.tab === "strum",
+            playableCount: playable.length, knownCount: known.length,
+            oneAwayCount: ranked.reduce((n, r) => n + r.songs.length, 0),
+            meterStyle: { width: (100 * playable.length / rep.songs.length).toFixed(1) + "%" },
+            resetKnown: () => self.setState({ known: ["Em", "G", "C", "D", "Am"], path: [], focus: null }),
+            tiles: rep.chords.map((c) => {
+              const on = known.indexOf(c.n) >= 0, gain = oneAway[c.n] ? oneAway[c.n].length : 0;
+              return { n: c.n, k: c.k, cls: on ? "tile on" : "tile", mark: on ? "znasz" : gain ? "+" + gain + " od razu" : "",
+                onClick: () => self.setState({ known: on ? known.filter((k) => k !== c.n) : known.concat([c.n]), focus: null }) };
+            }),
+            nextChords: ranked.slice(0, 6).map((r) => ({ n: r.n, gain: r.songs.length, cls: focus === r.n ? "row on" : "row", bar: { width: (100 * r.songs.length / top).toFixed(0) + "%" }, onClick: () => self.setState({ focus: focus === r.n ? null : r.n }) })),
+            focusTitle: focus ? "Chwyt " + focus + " odblokuje" : "Grasz już dziś",
+            focusSongs: focusList.slice(0, 7).map((s) => self.show(s)),
+            focusMore: focusList.length > 7 ? "i " + (focusList.length - 7) + " kolejnych" : "",
+            trail: trail, resetPath: () => self.setState({ known: ["Em", "G", "C", "D", "Am"], path: [], focus: null }),
+            hereTitle: last ? last.t : "Pięć pierwszych chwytów",
+            hereSub: "znasz " + known.length + " chwytów · " + known.join("  "),
+            branches: branches,
+            progs: rep.progs.map((p, i) => ({ r: p.r, n: p.n, cls: i === st.prog ? "row prow on" : "row prow", onClick: () => self.setState({ prog: i }) })),
+            progName: prog.r, progSongs: prog.s,
+            strums: rep.strums.map((p, i) => ({
+              n: p.n, cls: i === st.pat ? "pat on" : "pat", kind: i === st.pat ? "ćwiczysz" : "", onClick: () => self.setState({ pat: i, step: 0, playing: true }),
+              examples: p.s.slice(0, 3).map((s) => s.t).join(" · "),
+              slots: p.p.split("").map((ch, k) => ({ mark: ch === "X" ? (k % 2 ? "↑" : "↓") : "", count: counts[k], cls: i === st.pat && st.playing && k === st.step ? "sl cur" : "sl" })),
+            })),
+            playLabel: st.playing ? "Zatrzymaj" : "Graj", togglePlay: () => self.setState({ playing: !st.playing }),
+            bpm: st.bpm, setBpm: (e) => self.setState({ bpm: Number(e.target.value) }),
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

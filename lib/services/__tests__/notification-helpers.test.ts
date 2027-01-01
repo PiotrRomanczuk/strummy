@@ -60,6 +60,19 @@ describe('getDeliveryChannel', () => {
 });
 
 describe('getNotificationSubject (locale)', () => {
+  it.each([
+    ['assignment_created', 'New Assignment: Skale durowe', 'Nowe zadanie: Skale durowe'],
+    [
+      'assignment_completed',
+      'Assignment Completed: Skale durowe',
+      'Zadanie wykonane: Skale durowe',
+    ],
+  ] as const)('%s has a subject in both languages', (type, en, pl) => {
+    const data = { assignmentTitle: 'Skale durowe' };
+    expect(getNotificationSubject(type, data)).toBe(en);
+    expect(getNotificationSubject(type, data, 'pl')).toBe(pl);
+  });
+
   it('defaults to English subjects', () => {
     expect(getNotificationSubject('lesson_reminder_24h', {})).toBe('Upcoming Lesson Reminder');
   });

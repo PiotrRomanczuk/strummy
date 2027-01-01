@@ -1,0 +1,31 @@
+{
+  "count": 26,
+  "items": [
+    "app/api/admin/lab/alphatab/[...path]/route.ts",
+    "app/api/admin/lab/tabs/[sha1]/file/route.ts",
+    "app/api/admin/song-chord-extract/route.ts",
+    "app/api/admin/youtube-suggest/route.ts",
+    "app/api/ai/debug/route.ts",
+    "app/api/api-keys/[id]/route.ts",
+    "app/api/api-keys/route.ts",
+    "app/api/auth/google/route.ts",
+    "app/api/calendar/sync/stream/route.ts",
+    "app/api/cohorts/analytics/route.ts",
+    "app/api/content/calendar/route.ts",
+    "app/api/content/hashtag-sets/[id]/route.ts",
+    "app/api/content/hashtag-sets/route.ts",
+    "app/api/content/posts/[id]/metrics/route.ts",
+    "app/api/content/posts/[id]/route.ts",
+    "app/api/content/posts/route.ts",
+    "app/api/dashboard/stats/route.ts",
+    "app/api/database/status/route.ts",
+    "app/api/exports/student/[id]/route.ts",
+    "app/api/health/route.ts",
+    "app/api/notifications/dashboard/route.ts",
+    "app/api/oauth2/callback/route.ts",
+    "app/api/spotify/callback/route.ts",
+    "app/api/students/health/route.ts",
+    "app/api/teachers/performance/route.ts",
+    "app/api/users/[id]/route.ts"
+  ]
+}

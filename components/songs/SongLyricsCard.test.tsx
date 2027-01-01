@@ -37,6 +37,6 @@ describe('SongLyricsCard', () => {
       (d) => d.textContent === chordLine
     );
     expect(el).toBeDefined();
-    expect(el).toHaveStyle({ whiteSpace: 'pre' });
+    expect(el).toHaveClass('whitespace-pre');
   });
 });

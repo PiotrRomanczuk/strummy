@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>inFakt: wpłaty, które ginęły</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}code,pre{background:#f3f3f1;border-radius:4px;padding:1px 5px}pre{padding:12px;overflow:auto}li{margin:6px 0}</style></head><body>
+<h1>inFakt: wpłaty, które ginęły</h1><p>2026-12-16 · gałąź <code>fix/infakt-lost-payments</code></p>
+<h2>Co zrobiono</h2>
+<table><tr><th>Sytuacja</th><th>Było</th><th>Jest</th></tr>
+<tr><td>Zapis lekcji zawodzi tuż po oznaczeniu karnetu jako opłacony</td><td>Karnet opłacony, saldo bez lekcji, nic tego nie ponawia</td><td>Jedna transakcja (<code>settle_package_purchase</code>): oba zapisy albo żaden</td></tr>
+<tr><td>Proces pada po „Wpłacie”, przed inFaktem</td><td>Faktura w inFakcie zostaje nieopłacona</td><td>Zadanie dzienne znajduje sprzedaż i kończy krok</td></tr>
+<tr><td>„Anuluj” przy wystawionej fakturze</td><td>Link do płatności działa dalej</td><td>Link jest wyłączany; faktura zostaje, a ekran mówi, żeby ją usunąć lub skorygować w inFakt</td></tr>
+<tr><td>Wpłata za wycofany karnet</td><td>Webhook odpowiada „synced”, nic się nie zapisuje</td><td>Karnet wraca jako opłacony, lekcje trafiają na saldo raz</td></tr>
+<tr><td>Baza nie odpowiada podczas webhooka</td><td>200, inFakt nie ponawia</td><td>503, inFakt wysyła zdarzenie ponownie</td></tr></table>
+<h2>Co sprawdzono</h2><ul>
+<li>Testy rozliczeń na jednorazowej bazie Supabase z migracji tej gałęzi: 100/100. Siedem nowych padało na starym kodzie.</li>
+<li>W tym dwa na prawdziwym sandboxie inFaktu. Osobno: <code>DELETE …/quick_payments.json</code> zwraca 204, także drugi raz.</li>
+<li>Testy jednostkowe: 10 507 zielonych; typecheck, lint i check:structure bez nowych problemów.</li>
+<li>Nie sprawdzono: wyłączenia działającego linku (sandbox nie wydaje linków) ani ekranu w przeglądarce (tekst sprawdza test komponentu).</li></ul>
+<h2>Jak sprawdzić ręcznie</h2>
+<p>Wymagane: stos dev z tą migracją, klucz sandboxa inFakt w <code>.env.local</code>, <code>npm run dev</code>, konto nauczyciela dev.</p><ol>
+<li>Uczeń → Rozliczenia → „Wystaw karnet”. Karnet ma numer faktury.</li>
+<li>„Anuluj”. Status „Anulowany” i tekst „Faktura została w inFakt — usuń ją tam albo wystaw korektę.”, bez linku do płatności.</li>
+<li>W sandboxie oznacz tę fakturę jako opłaconą i wyślij webhook <code>invoice_paid</code>. Karnet ma status „Opłacony”, a saldo rośnie raz, także po powtórzeniu.</li>
+<li>Wystaw drugi karnet i kliknij „Wpłata”. W sandboxie faktura jest opłacona z dzisiejszą datą.</li></ol>
+<pre>npm run test:rls -- invoice-payment
+LIVE_INFAKT_SANDBOX_KEY="$(secret strummy-dev-infakt-sandbox-key-api-test)" npm run test:rls -- invoice-sandbox</pre>
+</body></html>

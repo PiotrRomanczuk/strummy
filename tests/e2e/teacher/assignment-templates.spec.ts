@@ -19,7 +19,7 @@ import { adminClient, getTeacherId } from '../../helpers/seed-ids';
  *      `#template-title`, `#template-brief`, ChecklistEditor ("+ Add checklist item",
  *      inputs aria-labelled "Checklist item N"), submit "Create template"
  *  - `/dashboard/assignments/new`              — AssignmentCreate
- *      `<select id="assignment-template">` (TemplatePicker) prefills the form
+ *      the `#assignment-template` Select (TemplatePicker) prefills the form
  */
 
 // Keep this file in ONE worker: under fullyParallel, whichever worker finishes
@@ -132,7 +132,9 @@ test.describe('Teacher Assignment Templates', { tag: ['@teacher', '@assignments'
     const picker = page.locator('#assignment-template');
     await expect(picker).toBeVisible({ timeout: 15_000 });
 
-    await picker.selectOption({ label: SEEDED_TEMPLATE_TITLE });
+    // Design v2: the template picker is a Radix Select, not a native <select>.
+    await picker.click();
+    await page.getByRole('option', { name: SEEDED_TEMPLATE_TITLE }).click();
 
     // Applying the template prefills the title.
     await expect(page.locator('#assignment-title')).toHaveValue(SEEDED_TEMPLATE_TITLE, {

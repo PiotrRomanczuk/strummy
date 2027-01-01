@@ -10,7 +10,9 @@ import type { CSSProperties } from 'react';
  * silently does not apply. See `.ui-datalist-grid` in design-tokens.css.
  */
 export const SONGS_TEMPLATE = (hasAction: boolean): string =>
-  hasAction ? '1fr 150px 110px 60px 80px 90px 90px auto' : '1fr 150px 110px 60px 80px 90px 90px';
+  // Student view (`hasAction`): a plain list — title with its meta line, then
+  // the pick control (design v2 "Utwory", student desktop).
+  hasAction ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr) 160px 150px 48px 64px 104px 72px';
 
 /** Category · year kicker under the title. */
 export const titleMetaStyle: CSSProperties = {
@@ -18,7 +20,7 @@ export const titleMetaStyle: CSSProperties = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.06em',
@@ -36,3 +38,7 @@ export const formatAdded = (iso: string | null, locale = 'en'): string => {
     day: 'numeric',
   });
 };
+
+/** Tailwind form of `titleMetaStyle`: the category · year kicker under a row title. */
+export const titleMetaClass =
+  'mt-0.5 block truncate font-[family-name:var(--mono)] text-[11px] tracking-[.06em] text-[var(--ink-4)] uppercase';

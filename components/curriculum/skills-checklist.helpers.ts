@@ -1,5 +1,31 @@
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
-import { SKILL_LEVELS, type SkillLevel } from '@/types/StudentSkills';
+import type { Tone } from '@/components/shared/ToneBadge';
+import { SKILL_LEVELS, type SkillLevel, type SkillStatus } from '@/types/StudentSkills';
+
+/** Badge tone per status: developing neutral, progressing blue, proficient gold, mastered green. */
+export const skillStatusTone = (status: SkillStatus | null): Tone => {
+  if (status === 'mastered') return 'success';
+  if (status === 'proficient') return 'gold';
+  if (status === 'progressing') return 'info';
+  return 'neutral';
+};
+
+export type ChecklistEmpty = 'student-all' | 'level-student' | 'level-catalog' | null;
+
+/**
+ * Which empty state (if any) replaces the lesson list, in the order it is
+ * checked. For a student the "assessed" test comes before the catalog test, so
+ * the catalog sentence (a claim about the catalog) can never reach them.
+ */
+export const resolveChecklistEmpty = (
+  assessedOnly: boolean,
+  studentSkills: StudentSkill[],
+  activeSkills: Skill[]
+): ChecklistEmpty => {
+  if (!assessedOnly) return activeSkills.length === 0 ? 'level-catalog' : null;
+  if (studentSkills.length === 0) return 'student-all';
+  return assessedSkills(activeSkills, studentSkills).length === 0 ? 'level-student' : null;
+};
 
 export type LessonGroup = { lessonNumber: number | null; skills: Skill[] };
 
@@ -73,6 +99,20 @@ export const LESSON_MILESTONES: Record<SkillLevel, number[]> = {
 
 export const isMilestoneLesson = (level: SkillLevel, lessonNumber: number | null): boolean =>
   lessonNumber !== null && LESSON_MILESTONES[level].includes(lessonNumber);
+
+/**
+ * A milestone lesson is part of the roadmap even when no skill is mapped to it,
+ * so it is added in its place. A level without numbered lessons has no roadmap.
+ */
+export const withMilestoneLessons = (level: SkillLevel, lessons: LessonGroup[]): LessonGroup[] => {
+  if (!lessons.some((l) => l.lessonNumber !== null)) return lessons;
+  const missing = LESSON_MILESTONES[level]
+    .filter((number) => !lessons.some((l) => l.lessonNumber === number))
+    .map((lessonNumber) => ({ lessonNumber, skills: [] }));
+  return [...lessons, ...missing].sort(
+    (a, b) => (a.lessonNumber ?? Infinity) - (b.lessonNumber ?? Infinity)
+  );
+};
 
 export type LessonProgress = { masteredCount: number; total: number; pct: number };
 

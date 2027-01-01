@@ -1,0 +1,85 @@
+/**
+ * @jest-environment node
+ */
+import { POST } from './route';
+import { generateLessonSummary } from '@/lib/services/lesson-summary';
+import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
+import { callAs } from '@/lib/testing/api-auth-as';
+import { fakeSupabase } from '@/lib/testing/query-chain-mock';
+
+jest.mock('@/lib/auth/api-auth', () => ({ authenticateRequest: jest.fn() }));
+jest.mock('@/lib/auth/loadAuthedProfile', () => ({
+  ...jest.requireActual('@/lib/auth/loadAuthedProfile'),
+  loadAuthedProfile: jest.fn(),
+}));
+jest.mock('@/lib/services/lesson-summary', () => ({
+  generateLessonSummary: jest.fn(),
+  saveLessonSummary: jest.fn(),
+  sendLessonSummary: jest.fn(),
+}));
+jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({
+  managedLessonClient: jest.fn(),
+}));
+
+const LESSON_ID = '55555555-5555-4555-8555-555555555555';
+
+const post = (body: Record<string, unknown> = {}) =>
+  POST(
+    new Request(`http://localhost/api/lessons/${LESSON_ID}/summary`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id: LESSON_ID }) }
+  );
+
+/** The lesson as the route reads it: with this summary saved. */
+function lessonWith(summary: string | null) {
+  const { client } = fakeSupabase({ lessons: [{ data: { summary } }] });
+  jest.mocked(managedLessonClient).mockResolvedValue({ ok: true, supabase: client as never });
+}
+
+describe('POST /api/lessons/[id]/summary: the demo account and the model', () => {
+  const original = process.env.DEMO_WRITES_ENABLED;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    jest.mocked(generateLessonSummary).mockResolvedValue({ ok: true, summary: 'Generated' });
+    lessonWith(null);
+  });
+  afterEach(() => {
+    if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+    else process.env.DEMO_WRITES_ENABLED = original;
+  });
+
+  it.each(['demo-teacher', 'demo-admin'] as const)(
+    'refuses a %s, also with demo writes enabled: no model call',
+    async (caller) => {
+      callAs(caller);
+      const res = await post();
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({
+        error: 'AI features are not available on demo accounts',
+      });
+      expect(generateLessonSummary).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses a demo teacher a new summary when one is saved', async () => {
+    callAs('demo-teacher');
+    lessonWith('Saved');
+    expect((await post({ regenerate: true })).status).toBe(403);
+    expect(generateLessonSummary).not.toHaveBeenCalled();
+  });
+
+  it("takes a demo teacher's own text: the model is not asked", async () => {
+    callAs('demo-teacher');
+    expect((await post({ text: 'Written by hand' })).status).toBe(200);
+    expect(generateLessonSummary).not.toHaveBeenCalled();
+  });
+
+  it('generates for an ordinary teacher', async () => {
+    callAs('teacher');
+    expect((await post()).status).toBe(200);
+    expect(generateLessonSummary).toHaveBeenCalledTimes(1);
+  });
+});

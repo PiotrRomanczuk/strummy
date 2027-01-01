@@ -44,6 +44,23 @@ export function entityDetailUrl(
 }
 
 /**
+ * When the lesson is, in full. Never "tomorrow": the notice is also read on the day
+ * itself, and after a missed run it is written on that day.
+ */
+export function lessonMoment(
+  d: Record<string, unknown>,
+  whenUnknown = 'your scheduled time'
+): string {
+  return d.lessonDate && d.lessonTime
+    ? `on ${d.lessonDate} at ${d.lessonTime}`
+    : `at ${d.lessonTime || whenUnknown}`;
+}
+
+/** The payer's billing page; a parent's opens on the child the sale is for. */
+const billingUrl = (d: Record<string, unknown>): string =>
+  d.guardianFor && d.studentId ? `/dashboard/billing?child=${d.studentId}` : '/dashboard/billing';
+
+/**
  * Generate in-app notification content from template data
  */
 export function generateInAppContent(
@@ -53,8 +70,8 @@ export function generateInAppContent(
   const contentMap: Record<NotificationType, (d: Record<string, unknown>) => InAppContent> = {
     // Lesson notifications
     lesson_reminder_24h: (d) => ({
-      title: 'Lesson Tomorrow',
-      body: `You have a lesson at ${d.lessonTime || 'your scheduled time'}`,
+      title: 'Upcoming Lesson',
+      body: `You have a lesson ${lessonMoment(d)}`,
       icon: '📅',
       variant: 'info' as const,
       actionUrl: '/dashboard/lessons',
@@ -62,7 +79,9 @@ export function generateInAppContent(
     }),
     lesson_recap: (d) => ({
       title: d.summary ? 'Podsumowanie lekcji' : 'Lesson Recap',
-      body: d.summary ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}` : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
+      body: d.summary
+        ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}`
+        : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
       icon: '📝',
       variant: 'default' as const,
       actionUrl: d.lessonId ? `/dashboard/lessons/${d.lessonId}` : '/dashboard/lessons',
@@ -142,10 +161,12 @@ export function generateInAppContent(
     // Lifecycle notifications
     student_welcome: (d) => ({
       title: 'Welcome!',
-      body: `Welcome to Guitar CRM, ${d.studentName || 'Student'}!`,
+      body: `Welcome to Strummy, ${d.studentName || 'Student'}!`,
       icon: '👋',
       variant: 'info' as const,
-      actionUrl: (d.loginLink as string) || '/dashboard',
+      // Always in-app: queued rows from before 2026-12-03 carry an
+      // example.com loginLink (app.base_url was never set on any stack).
+      actionUrl: '/dashboard',
       actionLabel: 'Get Started',
     }),
     trial_ending_reminder: (d) => ({
@@ -155,6 +176,78 @@ export function generateInAppContent(
       variant: 'warning' as const,
       actionUrl: '/dashboard/settings/billing',
       actionLabel: 'Upgrade Now',
+    }),
+
+    student_joined: (d) => ({
+      title: 'Student Joined',
+      body: `${d.studentName || 'Your student'} set a password and can now sign in`,
+      icon: '🎉',
+      variant: 'success' as const,
+      actionUrl: d.studentId ? `/dashboard/users/${d.studentId}` : '/dashboard/users',
+      actionLabel: 'View Student',
+    }),
+
+    // Theory questions. The link goes to the place where the thread is shown.
+    theory_question_asked: (d) => ({
+      title: 'New Question',
+      body: `${d.studentName || 'A student'} asked about "${d.lessonTitle || 'a chapter'}"`,
+      icon: '❓',
+      variant: 'info' as const,
+      actionUrl: d.courseId ? `/dashboard/theory/${d.courseId}#questions` : '/dashboard/theory',
+      actionLabel: 'Answer',
+    }),
+    theory_question_answered: (d) => ({
+      title: 'Question Answered',
+      body: `Your question about "${d.lessonTitle || 'a chapter'}" has an answer`,
+      icon: '💬',
+      variant: 'success' as const,
+      actionUrl:
+        d.courseId && d.lessonId
+          ? `/dashboard/theory/${d.courseId}/${d.lessonId}#questions`
+          : '/dashboard/theory',
+      actionLabel: 'Read Answer',
+    }),
+
+    // Billing. Amounts and dates come ready in the reader's language.
+    payment_requested: (d) => ({
+      title: 'Payment Due',
+      body: `"${d.itemName || 'Lessons'}" for ${d.amount || '0'} is due ${d.dueDate || 'soon'}`,
+      icon: '💳',
+      variant: 'info' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payment',
+    }),
+    payment_reminder: (d) => ({
+      title: 'Payment Overdue',
+      body: `"${d.itemName || 'Lessons'}" for ${d.amount || '0'} was due ${d.dueDate || 'recently'}`,
+      icon: '⏰',
+      variant: 'warning' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payment',
+    }),
+    payment_received: (d) => ({
+      title: 'Payment Received',
+      body: `${d.studentName || 'A student'} paid ${d.amount || '0'} for "${d.itemName || 'Lessons'}"`,
+      icon: '✅',
+      variant: 'success' as const,
+      actionUrl: '/dashboard/billing',
+      actionLabel: 'View Payments',
+    }),
+    credits_low: (d) => ({
+      title: 'Lessons Running Out',
+      body: `Paid lessons left: ${d.lessonsLeft ?? 0}`,
+      icon: '🎫',
+      variant: 'info' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payments',
+    }),
+    package_expiring: (d) => ({
+      title: 'Package Expiring',
+      body: `"${d.itemName || 'Lessons'}" is valid until ${d.lastDay}. Lessons left: ${d.lessonsLeft ?? 0}`,
+      icon: '⏳',
+      variant: 'warning' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payments',
     }),
 
     // Digest notifications
@@ -233,7 +326,15 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_reminder_24h: 7,
     lesson_rescheduled: 7,
     student_welcome: 7,
+    student_joined: 6,
+    theory_question_asked: 6,
+    theory_question_answered: 6,
     webhook_expiration_notice: 7,
+    payment_requested: 7,
+    payment_reminder: 7,
+    payment_received: 6,
+    credits_low: 6,
+    package_expiring: 6,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,
 

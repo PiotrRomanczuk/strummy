@@ -24,6 +24,10 @@ import transporter, { MAIL_FROM, MAIL_REPLY_TO } from './smtp-client';
 
 const mockSendMail = transporter.sendMail as jest.MockedFunction<typeof transporter.sendMail>;
 
+/** What a reader of the mail sees, as opposed to its HTML source. */
+const textOf = (html: string) =>
+  new DOMParser().parseFromString(html, 'text/html').body.textContent;
+
 describe('Email System', () => {
   // Store original env values
   const originalEnv = process.env;
@@ -99,7 +103,7 @@ describe('Email System', () => {
       };
       const html = generateLessonRecapHtml(data);
 
-      expect(html).toContain("Teacher's notes");
+      expect(textOf(html)).toContain("Teacher's notes");
       expect(html).toContain('Great progress today! Focus on alternate picking.');
     });
 
@@ -426,7 +430,7 @@ describe('Email System', () => {
       const html = generateLessonRecapHtml(data);
 
       // Should contain the name (note: HTML encoding is not done in template)
-      expect(html).toContain("O'Connor & Smith");
+      expect(textOf(html)).toContain("O'Connor & Smith");
     });
 
     it('should handle empty songs array', () => {

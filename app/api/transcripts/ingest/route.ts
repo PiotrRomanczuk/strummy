@@ -17,7 +17,7 @@ const log = createLogger('api:transcripts:ingest');
  * Re-sending the same `external_id` updates the stored text (→ 200).
  */
 export async function POST(request: Request) {
-  return withApiAuth(request, async ({ roles, profileId }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, profileId }) => {
     try {
       if (!roles.isAdmin && !roles.isTeacher) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -41,8 +41,15 @@ export async function POST(request: Request) {
       const result = await ingestTranscript(createAdminClient(), {
         ...parsed.data,
         teacherProfileId: profileId,
+        isAdmin: roles.isAdmin,
       });
 
+      if ('error' in result && result.error === 'not_your_student') {
+        return NextResponse.json(
+          { error: 'This student is not yours', code: result.error },
+          { status: 403 }
+        );
+      }
       if ('error' in result) {
         return NextResponse.json(
           { error: 'No student matches student_email', code: result.error },

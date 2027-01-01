@@ -1,6 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
-import { getSongsHandler, type SongQueryParams } from '@/app/api/song/handlers';
+import { applySongFilters, getSongsHandler, type SongQueryParams } from '@/app/api/song/handlers';
 import type { Song } from '@/components/songs/types';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
+import { getSongIdsWithTechnique } from '@/lib/services/song-techniques-queries';
+import { getSongIdsByDifficulty } from '@/lib/services/song-difficulty-queries';
+import type { TechniqueKey } from '@/lib/music-theory/song-techniques';
+import type { DifficultyFilter } from '@/lib/music-theory/song-difficulty';
 import { SONG_LEVELS, type SongLevel } from '@/components/shared/level-label.helpers';
 
 export type SongListLevel = SongLevel;
@@ -31,10 +36,12 @@ export type SongsListFilters = {
   author?: string;
   search?: string;
   category?: string;
+  /** Only songs that have this technique (rule in `lib/music-theory/song-techniques.ts`). */
+  technique?: TechniqueKey;
+  /** Only songs whose recording passes this rule (`lib/music-theory/song-difficulty.ts`); unanalysed songs drop out. */
+  difficulty?: DifficultyFilter;
   sort: SongsListSort;
   page: number;
-  /** Song id shown in the slide-in detail panel, if any. */
-  selected?: string;
 };
 
 export type SongsBreakdown = Record<SongListLevel | 'unset', number>;
@@ -47,6 +54,8 @@ export type SongsListResult = {
   totalPages: number;
   breakdown: SongsBreakdown;
   categories: CategoryBreakdown;
+  /** Songs the other filters leave in all categories together, songs without one included: the "All" tab. */
+  allCategoriesTotal: number;
 };
 
 const LEVELS: readonly SongListLevel[] = SONG_LEVELS;
@@ -69,52 +78,37 @@ function resolveSort(sort: SongsListSort): Pick<SongQueryParams, 'sortBy' | 'sor
 
 type SupabaseLike = Awaited<ReturnType<typeof createClient>>;
 
-// PostgREST caps an unranged select at this many rows (Supabase default
-// max-rows). Both breakdowns below scan the whole catalog to build counts, so
-// past this size a plain `select()` silently drops the tail — including,
-// nondeterministically, whichever row a fresh insert happens to land in. Page
-// through with `.range()` until a page comes back short.
-const MAX_ROWS_PER_PAGE = 1000;
+const pagesOf = (total: number) => Math.max(1, Math.ceil(total / SONGS_PAGE_SIZE));
 
-/** Exported for direct unit testing of the multi-page loop — see the test's rationale. */
-export async function fetchAllRows<T>(
-  fetchPage: (
-    from: number,
-    to: number
-  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-  errorContext: string
-): Promise<T[]> {
-  const rows: T[] = [];
-  let from = 0;
-  for (;;) {
-    const { data, error } = await fetchPage(from, from + MAX_ROWS_PER_PAGE - 1);
-    if (error) {
-      throw new Error(`${errorContext}: ${error.message}`);
-    }
-    rows.push(...(data ?? []));
-    if (!data || data.length < MAX_ROWS_PER_PAGE) break;
-    from += MAX_ROWS_PER_PAGE;
-  }
-  return rows;
-}
+/** Re-exported for the unit test of the multi-page loop — see the test's rationale. */
+export { fetchAllRows };
+
+/** One column of every song the filters leave, for counting. Runs under the same RLS-scoped client as the list. */
+const loadColumn = <T>(
+  supabase: SupabaseLike,
+  column: 'level' | 'category',
+  filters: Omit<SongQueryParams, 'page' | 'limit'>
+): Promise<T[]> =>
+  fetchAllRows<T>(
+    (from, to) =>
+      applySongFilters(supabase.from('songs').select(column).is('deleted_at', null), filters)
+        .order('id')
+        .range(from, to),
+    'songs breakdown query failed'
+  );
 
 /**
- * Level counts for the filter chips. Respects key/author/search but ignores
- * the active `level` filter (so the user can see how many rows each level
- * holds before switching). Runs under the same RLS-scoped client as the list.
+ * Level counts for the filter chips. Respects every filter but the active
+ * `level` (so the user can see how many rows each level holds before switching).
  */
 async function loadBreakdown(
   supabase: SupabaseLike,
-  filters: SongsListFilters
+  params: SongQueryParams
 ): Promise<SongsBreakdown> {
-  const data = await fetchAllRows<{ level: string | null }>((from, to) => {
-    let query = supabase.from('songs').select('level').is('deleted_at', null);
-    if (filters.key) query = query.eq('key', filters.key);
-    if (filters.author) query = query.eq('author', filters.author);
-    const search = filters.search?.trim();
-    if (search) query = query.ilike('title', `%${search}%`);
-    return query.range(from, to);
-  }, 'songs breakdown query failed');
+  const data = await loadColumn<{ level: string | null }>(supabase, 'level', {
+    ...params,
+    level: undefined,
+  });
 
   // Every level must have a bucket — a missing one would silently land in
   // `unset` and make the level look empty in the filter counts.
@@ -138,17 +132,12 @@ async function loadBreakdown(
  */
 async function loadCategoryBreakdown(
   supabase: SupabaseLike,
-  filters: SongsListFilters
-): Promise<CategoryBreakdown> {
-  const data = await fetchAllRows<{ category: string | null }>((from, to) => {
-    let query = supabase.from('songs').select('category').is('deleted_at', null);
-    if (filters.level) query = query.eq('level', filters.level);
-    if (filters.key) query = query.eq('key', filters.key);
-    if (filters.author) query = query.eq('author', filters.author);
-    const search = filters.search?.trim();
-    if (search) query = query.ilike('title', `%${search}%`);
-    return query.range(from, to);
-  }, 'songs category breakdown query failed');
+  params: SongQueryParams
+): Promise<Pick<SongsListResult, 'categories' | 'allCategoriesTotal'>> {
+  const data = await loadColumn<{ category: string | null }>(supabase, 'category', {
+    ...params,
+    category: undefined,
+  });
 
   const counts = new Map<string, number>();
   for (const row of data) {
@@ -156,9 +145,28 @@ async function loadCategoryBreakdown(
     if (!category) continue;
     counts.set(category, (counts.get(category) ?? 0) + 1);
   }
-  return [...counts.entries()]
+  const categories = [...counts.entries()]
     .map(([category, count]) => ({ category, count }))
     .sort((a, b) => b.count - a.count);
+  return { categories, allCategoriesTotal: data.length };
+}
+
+/**
+ * Song ids the technique and difficulty filters allow — their intersection when both are set, undefined when
+ * neither is (no id restriction).
+ */
+async function resolveFilterIds(
+  supabase: SupabaseLike,
+  filters: SongsListFilters
+): Promise<string[] | undefined> {
+  const [byTechnique, byDifficulty] = await Promise.all([
+    filters.technique ? getSongIdsWithTechnique(supabase, filters.technique) : undefined,
+    filters.difficulty ? getSongIdsByDifficulty(supabase, filters.difficulty) : undefined,
+  ]);
+  if (!byTechnique) return byDifficulty;
+  if (!byDifficulty) return byTechnique;
+  const allowed = new Set(byDifficulty);
+  return byTechnique.filter((id) => allowed.has(id));
 }
 
 /**
@@ -182,31 +190,43 @@ export async function getSongsForList(
 ): Promise<SongsListResult> {
   const supabase = await createClient();
   const profile = { isAdmin: roles.isAdmin, isTeacher: roles.isTeacher };
-  const page = Math.max(1, filters.page || 1);
 
-  const params: SongQueryParams = {
+  const ids = await resolveFilterIds(supabase, filters);
+
+  const params = {
     ...resolveSort(filters.sort),
     level: filters.level,
     key: filters.key,
     author: filters.author,
     category: filters.category,
+    ids,
     search: filters.search?.trim() || undefined,
-    page,
+    page: Math.max(1, filters.page || 1),
     limit: SONGS_PAGE_SIZE,
   };
 
-  const [result, breakdown, categories] = await Promise.all([
+  const [requested, breakdown, byCategory] = await Promise.all([
     getSongsHandler(supabase, user, profile, params),
-    loadBreakdown(supabase, filters),
-    loadCategoryBreakdown(supabase, filters),
+    loadBreakdown(supabase, params),
+    loadCategoryBreakdown(supabase, params),
   ]);
+
+  // Past the end (an old link, or the last song of the last page was deleted) PostgREST answers with an error or
+  // with nothing: show the last page there is.
+  const isMissing = 'error' in requested || requested.songs.length === 0;
+  const matching = filters.level
+    ? breakdown[filters.level]
+    : Object.values(breakdown).reduce((sum, count) => sum + count, 0);
+  const page = isMissing ? Math.min(params.page, pagesOf(matching)) : params.page;
+  const result =
+    page === params.page
+      ? requested
+      : await getSongsHandler(supabase, user, profile, { ...params, page });
 
   if ('error' in result) {
     throw new Error(`songs list query failed: ${result.error}`);
   }
 
   const total = result.count ?? result.songs.length;
-  const totalPages = Math.max(1, Math.ceil(total / SONGS_PAGE_SIZE));
-
-  return { songs: result.songs, total, page, totalPages, breakdown, categories };
+  return { songs: result.songs, total, page, totalPages: pagesOf(total), breakdown, ...byCategory };
 }

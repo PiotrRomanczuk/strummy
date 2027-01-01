@@ -58,7 +58,7 @@ export function LessonTranscriptDraftCard({ lessonId, draft }: Props) {
     >
       <summary className="flex cursor-pointer list-none items-end justify-between gap-3 px-6 pt-5 pb-3 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <div className="font-[family-name:var(--mono)] text-[10px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
+          <div className="font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
             {t('draftEyebrow')}
           </div>
           <div className="mt-0.5 flex items-center gap-2 font-[family-name:var(--serif)] text-[20px] font-normal tracking-[-0.01em] text-[var(--ink)]">
@@ -82,11 +82,16 @@ export function LessonTranscriptDraftCard({ lessonId, draft }: Props) {
             today={today}
           />
         ) : (
-          <p className="mt-0 mb-4 text-[13px] leading-[1.55] text-[var(--ink-2)]">{t('draftIntro')}</p>
+          <p className="mt-0 mb-4 text-[13px] leading-[1.55] text-[var(--ink-2)]">
+            {t('draftIntro')}
+          </p>
         )}
 
         {failure && (
-          <p role="alert" className="mb-3 font-[family-name:var(--mono)] text-[12px] text-[var(--danger)]">
+          <p
+            role="alert"
+            className="mb-3 font-[family-name:var(--mono)] text-[12px] text-[var(--danger)]"
+          >
             {t('draftFailed', { error: failure })}
           </p>
         )}

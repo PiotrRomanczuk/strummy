@@ -3,6 +3,8 @@
 import { useState, useCallback, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Send } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 interface ChatInputProps {
@@ -32,47 +34,35 @@ export function ChatInput({ onSend, isDisabled, className }: ChatInputProps) {
     [handleSend]
   );
 
-  const hasContent = value.trim().length > 0;
-
   return (
-    <footer className={cn('bg-card/80 backdrop-blur-sm p-3', className)}>
-      <div className="max-w-2xl mx-auto flex items-center gap-2.5">
-        <div className="flex-1 relative">
-          <input
-            type="text"
-            data-testid="ai-assistant-input"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={t('chatInputPlaceholder')}
-            disabled={isDisabled}
-            className={cn(
-              'w-full h-10 bg-background border border-border/50 rounded-xl px-4',
-              'text-sm text-foreground placeholder:text-muted-foreground',
-              'focus:outline-none focus:ring-1 focus:ring-primary/30',
-              'transition-shadow disabled:opacity-50'
-            )}
-          />
-        </div>
-
-        <button
-          type="button"
-          data-testid="ai-assistant-send"
-          onClick={handleSend}
-          disabled={isDisabled || !hasContent}
-          className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
-            'transition-all active:scale-95',
-            hasContent && !isDisabled
-              ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
-              : 'bg-muted text-muted-foreground',
-            'disabled:opacity-50 disabled:cursor-not-allowed'
-          )}
-          aria-label={t('chatInputSendAriaLabel')}
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </div>
+    <footer
+      className={cn(
+        'flex items-center gap-2 border-t border-[var(--rule)] bg-[var(--paper)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        className
+      )}
+    >
+      <Input
+        type="text"
+        data-testid="ai-assistant-input"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={t('chatInputPlaceholder')}
+        aria-label={t('chatInputPlaceholder')}
+        disabled={isDisabled}
+        className="h-11 grow"
+      />
+      <Button
+        type="button"
+        data-testid="ai-assistant-send"
+        onClick={handleSend}
+        disabled={isDisabled || value.trim().length === 0}
+        aria-label={t('chatInputSendAriaLabel')}
+        className="h-11"
+      >
+        <Send className="size-4 sm:hidden" />
+        <span className="max-sm:sr-only">{t('chatSend')}</span>
+      </Button>
     </footer>
   );
 }

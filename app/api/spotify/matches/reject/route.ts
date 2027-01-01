@@ -1,80 +1,44 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
+const BodySchema = z.object({ matchId: z.guid() });
+
+/** Reject a Spotify match. Admin only. */
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  return withApiAuth(request, { requiredRole: 'admin' }, async ({ profileId }) => {
+    const supabase = await createClient();
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    try {
+      const parsed = BodySchema.safeParse(await request.json().catch(() => null));
+      if (!parsed.success) {
+        return NextResponse.json({ error: 'matchId is required' }, { status: 400 });
+      }
+      const { matchId } = parsed.data;
 
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+      // Update the match status to rejected
+      const { error } = await supabase
+        .from('spotify_matches')
+        .update({
+          status: 'rejected',
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: profileId, // FK → profiles, not the auth id (#1079)
+        })
+        .eq('id', matchId);
 
-  // Check permissions
-  const { data: profile } = await supabase
-    // `profiles`, not the `user_overview` view: that view selects
-    // `profiles.id AS user_id` and never exposes the auth linkage, so
-    // filtering it by an auth id matched nothing and this guard 403'd
-    // every caller, admins included.
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
+      if (error) {
+        throw error;
+      }
 
-  if (!profile?.is_admin && !profile?.is_teacher) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-
-  // Check if user is a test/development account
-  const { data: devProfile } = await supabase
-    .from('profiles')
-    .select('is_development')
-    .eq('user_id', user.id)
-    .single();
-
-  if (devProfile?.is_development) {
-    return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-  }
-
-  try {
-    const body = await request.json();
-    const { matchId } = body;
-
-    if (!matchId) {
-      return NextResponse.json({ error: 'matchId is required' }, { status: 400 });
+      return NextResponse.json({
+        success: true,
+        message: 'Match rejected',
+      });
+    } catch (error) {
+      logger.error('Failed to reject match:', error);
+      return NextResponse.json({ error: 'Failed to reject match' }, { status: 500 });
     }
-
-    // Update the match status to rejected
-    const { error } = await supabase
-      .from('spotify_matches')
-      .update({
-        status: 'rejected',
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: user.id,
-      })
-      .eq('id', matchId);
-
-    if (error) {
-      throw error;
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'Match rejected',
-    });
-  } catch (error) {
-    logger.error('Failed to reject match:', error);
-    return NextResponse.json(
-      {
-        error: 'Failed to reject match',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    );
-  }
+  });
 }

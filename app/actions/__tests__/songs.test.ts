@@ -35,6 +35,12 @@ jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 
+// Owner check of one lesson: own unit + RLS suites (lib/access/lesson-access).
+const mockLessonEditableBy = jest.fn();
+jest.mock('@/lib/access/lesson-access', () => ({
+  lessonEditableBy: (...args: unknown[]) => mockLessonEditableBy(...args),
+}));
+
 /* ---------- Supabase stand-in ---------- */
 
 type QueryResult = { data?: unknown; error?: unknown };
@@ -50,7 +56,7 @@ const spy = {
   insert: jest.fn(),
   neq: jest.fn(),
   eq: jest.fn(),
-  ilike: jest.fn(),
+  filter: jest.fn(),
   rpc: jest.fn(),
 };
 
@@ -69,8 +75,8 @@ function buildChain(table: string) {
     spy.neq(...args);
     return chain;
   });
-  chain.ilike = jest.fn((...args: unknown[]) => {
-    spy.ilike(...args);
+  chain.filter = jest.fn((...args: unknown[]) => {
+    spy.filter(...args);
     return chain;
   });
   chain.update = jest.fn((payload: unknown) => {
@@ -129,6 +135,37 @@ beforeEach(() => {
 });
 
 describe('updateLessonSongStatus', () => {
+  const OWNED_ROW = { data: { lesson_id: 'lesson-of-this-song' } };
+  beforeEach(() => {
+    // The first lesson_songs read finds the lesson the row belongs to.
+    tableResults.lesson_songs = [OWNED_ROW];
+    mockLessonEditableBy.mockResolvedValue(true);
+  });
+
+  it('refuses a lesson song of a lesson the caller does not teach', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
+    mockLessonEditableBy.mockResolvedValueOnce(false);
+
+    await expect(updateLessonSongStatus(LESSON_SONG_ID, 'started')).rejects.toThrow(
+      'Lesson not found'
+    );
+    expect(mockLessonEditableBy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ isTeacher: true }),
+      'lesson-of-this-song'
+    );
+    expect(spy.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a lesson song that does not exist', async () => {
+    tableResults.lesson_songs = [{ data: null }];
+
+    await expect(updateLessonSongStatus(LESSON_SONG_ID, 'started')).rejects.toThrow(
+      'Lesson not found'
+    );
+    expect(spy.update).not.toHaveBeenCalled();
+  });
+
   it.each(['to_learn', 'started', 'remembered', 'with_author', 'mastered'])(
     'accepts the %s status',
     async (status) => {
@@ -165,7 +202,7 @@ describe('updateLessonSongStatus', () => {
   });
 
   it('throws and logs when the update fails', async () => {
-    tableResults.lesson_songs = [{ error: { message: 'Database error' } }];
+    tableResults.lesson_songs = [OWNED_ROW, { error: { message: 'Database error' } }];
 
     await expect(updateLessonSongStatus(LESSON_SONG_ID, 'mastered')).rejects.toThrow(
       'Failed to update status'
@@ -316,8 +353,10 @@ describe('checkSongDuplicate', () => {
       existingTitle: 'Wonderwall',
       existingAuthor: 'Oasis',
     });
-    expect(spy.ilike).toHaveBeenCalledWith('title', 'Wonderwall');
-    expect(spy.ilike).toHaveBeenCalledWith('author', 'Oasis');
+    expect(spy.filter.mock.calls).toEqual([
+      ['title', 'imatch', '^Wonderwall$'],
+      ['author', 'imatch', '^Oasis$'],
+    ]);
     expect(spy.neq).not.toHaveBeenCalled();
   });
 
@@ -397,7 +436,7 @@ describe('bulkSoftDeleteSongs', () => {
     expect(result.deletedCount).toBe(1);
     expect(result.success).toBe(false);
     expect(result.errors).toEqual([
-      `Failed to delete song ${SONG_ID}: rpc exploded`,
+      `Failed to delete song ${SONG_ID}`,
       'song is referenced',
       'Failed to delete song song-3',
     ]);
@@ -436,8 +475,18 @@ describe('deleteSong', () => {
   it('surfaces an RPC transport error', async () => {
     rpcResults = [{ data: null, error: { message: 'rpc exploded' } }];
 
-    expect(await deleteSong(SONG_ID)).toEqual({ success: false, error: 'rpc exploded' });
+    expect(await deleteSong(SONG_ID)).toEqual({ success: false, error: 'Failed to delete song' });
     expect(logger.error).toHaveBeenCalled();
+  });
+
+  it('refuses a demo account before touching the database', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ ...asTeacher, isDevelopment: true });
+
+    expect(await deleteSong(SONG_ID)).toEqual({
+      success: false,
+      error: 'This action is not available on test accounts',
+    });
+    expect(spy.rpc).not.toHaveBeenCalled();
   });
 
   it('surfaces a cascade failure reported by the RPC', async () => {
@@ -481,6 +530,28 @@ describe('duplicateSongAction', () => {
 
     const result = await duplicateSongAction(SONG_ID);
     expect(result).toEqual({ success: false, error: 'Failed to duplicate song' });
+  });
+
+  it('keeps the topic of a copied exercise and drops its key', async () => {
+    tableResults.songs = [
+      {
+        data: {
+          id: SONG_ID,
+          title: 'Spider',
+          exercise_topic: 'warmup',
+          exercise_key: 'spider-1234',
+        },
+        error: null,
+      },
+      { data: { id: 'copy-id' }, error: null },
+    ];
+    tableResults.song_sections = [{ data: [], error: null }];
+
+    expect(await duplicateSongAction(SONG_ID)).toEqual({ success: true, id: 'copy-id' });
+    expect(spy.insert).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ exercise_topic: 'warmup', exercise_key: null })
+    );
   });
 
   it('duplicates song with correct title, returns new id, and duplicates sections', async () => {

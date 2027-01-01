@@ -37,27 +37,21 @@ export const getSupabaseConfig = (options: { forceRemote?: boolean } = {}) => {
 export const getSupabaseAdminConfig = (options: { forceRemote?: boolean } = {}) => {
   const config = getSupabaseConfig(options);
 
-  // For admin, we need the service role key.
-  // We assume if we are using local URL, we should use local service role key if available.
-
-  const localServiceRoleKey = process.env.SUPABASE_LOCAL_SERVICE_ROLE_KEY;
+  // The key has to belong to the database the URL points at, so it comes from the same group of
+  // variables. When it is not set we stop and name it: the other group's key would only be refused
+  // there, far away from the cause.
   // SECURITY: Never use NEXT_PUBLIC_ prefix for service role keys - they would be exposed to the client
-  const remoteServiceRoleKey =
-    process.env.SUPABASE_REMOTE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const candidates = config.isLocal
+    ? [process.env.SUPABASE_LOCAL_SERVICE_ROLE_KEY]
+    : [process.env.SUPABASE_REMOTE_SERVICE_ROLE_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY];
+  const serviceRoleKey = candidates.find((key) => key?.trim());
 
-  if (config.isLocal && localServiceRoleKey) {
-    return {
-      ...config,
-      serviceRoleKey: localServiceRoleKey,
-    };
+  if (!serviceRoleKey) {
+    const missing = config.isLocal
+      ? 'SUPABASE_LOCAL_SERVICE_ROLE_KEY is not set, and the app is using the local database.'
+      : 'SUPABASE_SERVICE_ROLE_KEY is not set, and the app is using the remote database.';
+    throw new Error(`Supabase Admin configuration missing: ${missing}`);
   }
 
-  if (remoteServiceRoleKey) {
-    return {
-      ...config,
-      serviceRoleKey: remoteServiceRoleKey,
-    };
-  }
-
-  throw new Error('Supabase Admin configuration missing (Service Role Key).');
+  return { ...config, serviceRoleKey };
 };

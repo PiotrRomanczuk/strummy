@@ -62,7 +62,7 @@ export async function generateRecurringLessons(input: {
 
   const supabase = await createClient();
 
-  // Fetch next lesson_teacher_number for this teacher-student pair
+  // The pair's last lesson number, for a title with "#{n}"
   const { data: existingLessons } = await supabase
     .from('lessons')
     .select('lesson_teacher_number')
@@ -76,10 +76,12 @@ export async function generateRecurringLessons(input: {
       ? existingLessons[0].lesson_teacher_number
       : 0) ?? 0;
 
+  // No lesson_teacher_number here: the database numbers the rows, and for that makes two
+  // series saved at the same moment wait for each other. When the numbers were sent from
+  // here, both took the same ones and the second series was refused.
   const lessonRows = dates.map((scheduledAt, i) => ({
     teacher_id: profileId,
     student_id: studentId,
-    lesson_teacher_number: baseNumber + i + 1,
     scheduled_at: scheduledAt,
     title: titleTemplate ? titleTemplate.replace('#{n}', String(baseNumber + i + 1)) : null,
     status: status ?? ('SCHEDULED' as const),
@@ -91,7 +93,7 @@ export async function generateRecurringLessons(input: {
   const { data: inserted, error: insertError } = await supabase
     .from('lessons')
     .insert(lessonRows)
-    .select('id, scheduled_at, title, teacher_id, student_id, status');
+    .select('id, scheduled_at, title, teacher_id, student_id, status, duration_minutes');
 
   if (insertError) {
     logger.error('[generateRecurringLessons] Insert error:', insertError);
@@ -112,6 +114,7 @@ export async function generateRecurringLessons(input: {
           student_id: lesson.student_id,
           teacher_id: lesson.teacher_id,
           status: lesson.status,
+          duration_minutes: lesson.duration_minutes,
         })
       )
     );

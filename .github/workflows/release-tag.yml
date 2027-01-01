@@ -1,0 +1,32 @@
+name: Release tag
+
+# Every push to main is a production release: give it a tag and a GitHub
+# Release (release-YYYY-MM-DD, owner decision 2026-12-16). Logic and rerun
+# safety: scripts/ci/release-tag.sh. It records a release; it gates nothing,
+# and a failure here does not hold up the deploy.
+on:
+  push:
+    branches: [main]
+
+# One at a time, so two merges close together cannot pick the same name.
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: bash scripts/ci/release-tag.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}

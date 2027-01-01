@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test — one API error helper and named DB error codes (2026-12-06)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1f2328;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        background: #f3f4f6;
+        border-radius: 4px;
+        padding: 0 0.25rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #d0d7de;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f6f8fa;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>One API error helper and named DB error codes</h1>
+    <p>2026-12-06 — OpenProject #3012. No UI change; behaviour changes only in error responses.</p>
+
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        <code>lib/api/pg-error-codes.ts</code>: named Postgres/PostgREST codes (<code
+          >PG_UNIQUE_VIOLATION</code
+        >
+        ...).
+      </li>
+      <li>
+        <code>lib/api/error-response.ts</code>:
+        <code>apiErrorResponse(message, status, details?)</code>,
+        <code>validationErrorResponse(zodError)</code>,
+        <code>dbErrorResponse(error, context?)</code>.
+      </li>
+      <li>
+        <code>dbErrorResponse</code> logs the raw error and returns only a mapped message: unique/FK
+        409, not-null/check 400, 42501 403, PGRST116 404, anything else 500 generic.
+      </li>
+      <li>
+        Routes switched: <code>GET /api/api-keys</code>,
+        <code>GET /api/spotify/matches/count</code>,
+        <code>GET /api/content/calendar</code> (database failure no longer returns
+        <code>error.message</code>).
+      </li>
+    </ul>
+
+    <h2>How to test manually</h2>
+    <table>
+      <tr>
+        <th>Step</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Open Settings, API keys as a teacher</td>
+        <td>List loads as before.</td>
+      </tr>
+      <tr>
+        <td>Open the Spotify matches page and the content calendar</td>
+        <td>Pending count and calendar load as before.</td>
+      </tr>
+      <tr>
+        <td>Force a DB failure (stop the dev DB) and call any of the three endpoints</td>
+        <td>
+          500 with <code>{"error":"An unexpected error occurred"}</code>; the raw Postgres text
+          appears only in the server log.
+        </td>
+      </tr>
+      <tr>
+        <td><code>npx jest lib/api</code></td>
+        <td>All pass; new files at 100% line coverage.</td>
+      </tr>
+    </table>
+  </body>
+</html>

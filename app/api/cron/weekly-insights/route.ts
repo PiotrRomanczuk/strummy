@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { sendWeeklyInsights } from '@/app/actions/email/send-weekly-insights';
+import { sendWeeklyInsightsOnce } from '@/lib/cron/owner-mails';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { logger } from '@/lib/logger';
 
@@ -15,7 +15,11 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const result = await sendWeeklyInsights();
+    const outcome = await sendWeeklyInsightsOnce();
+    if (outcome.skipped) {
+      return NextResponse.json({ success: true, skipped: true, reason: outcome.reason });
+    }
+    const result = outcome.result;
 
     if (result.success) {
       return NextResponse.json({
@@ -35,9 +39,6 @@ export async function GET(request: Request) {
     }
   } catch (error) {
     logger.error('[Cron] Unexpected error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Internal Server Error' },
-      { status: 200 }
-    );
+    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 200 });
   }
 }

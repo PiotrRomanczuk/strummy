@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="design_doc_mode" content="canvas"/>
+<title>Strummy — Logo &amp; Favicon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap" rel="stylesheet"/>
+<style>
+:root{--ivory:#f6f2ea;--paper:#fbf8f1;--card:#ffffff;--ink:#1a1613;--ink-3:#4a4037;--ink-4:#8a7e70;--rule:#e6dccb;--gold:#c89523;--gold-2:#b17f12;--gold-dim:#e9c874;--serif:'Fraunces',Georgia,serif;--sans:'Geist',sans-serif;--mono:'Geist Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink)}
+a{color:var(--gold-2);text-decoration:none}a:hover{color:var(--gold)}
+.frame{position:absolute;width:960px;background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:36px 40px;display:flex;flex-direction:column;gap:24px}
+.opt-title{display:flex;align-items:baseline;gap:14px}
+.opt-title .n{font-family:var(--mono);font-size:13px;letter-spacing:.2em;color:var(--gold-2)}
+.opt-title h2{margin:0;font-family:var(--serif);font-weight:500;font-size:26px}
+.opt-title .why{font-size:14px;color:var(--ink-4);margin-left:auto;max-width:380px;text-align:right;line-height:1.4}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.swatch{border-radius:12px;display:flex;align-items:center;justify-content:center;height:170px;border:1px solid var(--rule)}
+.swatch.light{background:var(--ivory)}
+.swatch.dark{background:#15110e;border-color:#15110e}
+.lockup{display:flex;align-items:center;gap:16px}
+.lockup .name{font-family:var(--serif);font-size:40px;font-weight:500;letter-spacing:-0.01em;color:var(--ink)}
+.swatch.dark .name{color:#f5efe4}
+.sub-row{display:flex;gap:20px;align-items:stretch}
+.fav-panel{flex:1;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:18px 22px;display:flex;align-items:center;gap:28px}
+.fav-panel .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-4)}
+.fav-set{display:flex;align-items:flex-end;gap:18px}
+.fav-set .f{display:flex;flex-direction:column;align-items:center;gap:7px}
+.fav-set .sz{font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+.tab{flex:1;background:#ded9cf;border-radius:12px 12px 0 0;padding:10px 10px 0;display:flex;align-items:flex-end}
+.tab-inner{background:var(--card);border-radius:9px 9px 0 0;padding:8px 14px;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-3);min-width:230px}
+.tab-inner .x{margin-left:auto;color:var(--ink-4)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<!-- A: The Pick — plectrum outline, strings passing through -->
+<g id="mA"><path d="M32 8c11 0 20 5 20 14 0 13-12 26-20 34C24 48 12 35 12 22 12 13 21 8 32 8z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/><path d="M20 24h24M22 32h20M25 40h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></g>
+<!-- B: The Strum — one S-stroke crossing three strings -->
+<g id="mB"><path d="M14 16h36M14 32h36M14 48h36" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M44 10c-14 2-24 8-24 15 0 6 8 8 14 10s10 5 10 9c0 7-10 12-22 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></g>
+<!-- C: The Rosette — sound-hole ring over strings -->
+<g id="mC"><circle cx="32" cy="32" r="17" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M6 22h11M47 22h11M6 32h9M49 32h9M6 42h11M47 42h11" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="32" r="8.5" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/></g>
+</defs></svg>
+
+<div class="frame" style="left:0;top:0" data-screen-label="Option A — The Pick">
+<div class="opt-title"><span class="n">OPTION A</span><h2>The Pick</h2><span class="why">The most literal guitar object — instantly read at any size, and the strings double as an &ldquo;S&rdquo;-less signature.</span></div>
+<div class="row">
+<div class="swatch light"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-2)"><use href="#mA"/></svg><span class="name">Strummy</span></div></div>
+<div class="swatch dark"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-dim)"><use href="#mA"/></svg><span class="name">Strummy</span></div></div>
+</div>
+<div class="sub-row">
+<div class="fav-panel"><span class="lbl">Favicon</span>
+<div class="fav-set">
+<div class="f"><svg width="48" height="48" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mA"/></g></svg><span class="sz">48</span></div>
+<div class="f"><svg width="32" height="32" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mA"/></g></svg><span class="sz">32</span></div>
+<div class="f"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mA"/></g></svg><span class="sz">16</span></div>
+</div>
+</div>
+<div class="tab"><div class="tab-inner"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mA"/></g></svg>Strummy — Teacher Dashboard<span class="x">✕</span></div></div>
+</div>
+</div>
+
+<div class="frame" style="left:1040px;top:0" data-screen-label="Option B — The Strum">
+<div class="opt-title"><span class="n">OPTION B</span><h2>The Strum</h2><span class="why">A single strum-stroke forms the &ldquo;S&rdquo; of Strummy, crossing three strings — motion, not object.</span></div>
+<div class="row">
+<div class="swatch light"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-2)"><use href="#mB"/></svg><span class="name">Strummy</span></div></div>
+<div class="swatch dark"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-dim)"><use href="#mB"/></svg><span class="name">Strummy</span></div></div>
+</div>
+<div class="sub-row">
+<div class="fav-panel"><span class="lbl">Favicon</span>
+<div class="fav-set">
+<div class="f"><svg width="48" height="48" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mB"/></g></svg><span class="sz">48</span></div>
+<div class="f"><svg width="32" height="32" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mB"/></g></svg><span class="sz">32</span></div>
+<div class="f"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mB"/></g></svg><span class="sz">16</span></div>
+</div>
+</div>
+<div class="tab"><div class="tab-inner"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mB"/></g></svg>Strummy — Teacher Dashboard<span class="x">✕</span></div></div>
+</div>
+</div>
+
+<div class="frame" style="left:0;top:700px" data-screen-label="Option C — The Rosette">
+<div class="opt-title"><span class="n">OPTION C</span><h2>The Rosette</h2><span class="why">Sound hole and strings — quieter and more editorial, closest to the brand's book-plate feel.</span></div>
+<div class="row">
+<div class="swatch light"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-2)"><use href="#mC"/></svg><span class="name">Strummy</span></div></div>
+<div class="swatch dark"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52" style="color:var(--gold-dim)"><use href="#mC"/></svg><span class="name">Strummy</span></div></div>
+</div>
+<div class="sub-row">
+<div class="fav-panel"><span class="lbl">Favicon</span>
+<div class="fav-set">
+<div class="f"><svg width="48" height="48" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mC"/></g></svg><span class="sz">48</span></div>
+<div class="f"><svg width="32" height="32" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mC"/></g></svg><span class="sz">32</span></div>
+<div class="f"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mC"/></g></svg><span class="sz">16</span></div>
+</div>
+</div>
+<div class="tab"><div class="tab-inner"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a1613"/><g transform="translate(6,6) scale(0.8125)" style="color:#e9c874"><use href="#mC"/></g></svg>Strummy — Teacher Dashboard<span class="x">✕</span></div></div>
+</div>
+</div>
+
+<div class="frame" style="left:1040px;top:700px" data-screen-label="Option D — The Monogram">
+<div class="opt-title"><span class="n">OPTION D</span><h2>The Monogram</h2><span class="why">Fraunces italic &ldquo;S&rdquo; on the gold tile — pure type, matches the current ad mark most closely.</span></div>
+<div class="row">
+<div class="swatch light"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52"><rect width="64" height="64" rx="14" fill="none" stroke="var(--gold-2)" stroke-width="3.5"/><text x="32" y="47" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="44" fill="var(--gold-2)">S</text></svg><span class="name">Strummy</span></div></div>
+<div class="swatch dark"><div class="lockup"><svg viewBox="0 0 64 64" width="52" height="52"><rect width="64" height="64" rx="14" fill="none" stroke="#e9c874" stroke-width="3.5"/><text x="32" y="47" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="44" fill="#e9c874">S</text></svg><span class="name">Strummy</span></div></div>
+</div>
+<div class="sub-row">
+<div class="fav-panel"><span class="lbl">Favicon</span>
+<div class="fav-set">
+<div class="f"><svg width="48" height="48" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c89523"/><text x="32" y="48" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="46" fill="#1a1613">S</text></svg><span class="sz">48</span></div>
+<div class="f"><svg width="32" height="32" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c89523"/><text x="32" y="48" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="46" fill="#1a1613">S</text></svg><span class="sz">32</span></div>
+<div class="f"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c89523"/><text x="32" y="48" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="46" fill="#1a1613">S</text></svg><span class="sz">16</span></div>
+</div>
+</div>
+<div class="tab"><div class="tab-inner"><svg width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c89523"/><text x="32" y="48" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="500" font-size="46" fill="#1a1613">S</text></svg>Strummy — Teacher Dashboard<span class="x">✕</span></div></div>
+</div>
+</div>
+</body>
+</html>

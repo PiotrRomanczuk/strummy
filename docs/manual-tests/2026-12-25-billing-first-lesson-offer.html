@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Pierwsza lekcja wystawiana po rezerwacji</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Pierwsza lekcja wystawiana po rezerwacji (OpenProject #2706)</h1>
+  <p>2026-12-25 · gałąź <code>feature/billing-first-lesson-offer</code></p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Nowy dorosły uczeń, który zapisze się przez Cal.com, od razu ma nieopłaconą pierwszą lekcję w
+    cenie z ustawień. Do tej pory nauczyciel musiał ją wystawić ręcznie. Bez ceny w ustawieniach nic
+    się nie wystawia.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Ustawienia → Płatności: cena pierwszej lekcji 80 zł</td>
+      <td>Zapisano</td>
+    </tr>
+    <tr>
+      <td>Nowa osoba rezerwuje lekcję w Cal.com</td>
+      <td>
+        Na karcie ucznia w „Rozliczeniach” jest „Pierwsza lekcja”, 80 zł, nieopłacona; w Finansach w
+        Należnościach
+      </td>
+    </tr>
+    <tr>
+      <td>Odwołanie tej rezerwacji przed wpłatą</td>
+      <td>Sprzedaż jest wycofana</td>
+    </tr>
+    <tr>
+      <td>Rezerwacja dla dziecka</td>
+      <td>Nic się nie wystawia, nauczyciel robi to ręcznie</td>
+    </tr>
+    <tr>
+      <td>Uczeń, który miał już lekcję, rezerwuje kolejną</td>
+      <td>Nic się nie wystawia</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Baza deweloperska: rezerwacja powtórzona dwa razy daje jedną sprzedaż; po wpłacie i odbytej
+    lekcji saldo 0; odwołanie wycofuje, ponowny zapis wystawia znowu; przełożenie, wpłata i ręczna
+    sprzedaż zostają; brak ceny, dziecko i uczeń z wcześniejszą lekcją: nic. 34 testy zielone.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>Prawdziwej rezerwacji z Cal.com ani faktury inFakt (na dev nie ma kluczy).</p>
+</html>

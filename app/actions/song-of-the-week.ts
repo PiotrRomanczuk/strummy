@@ -1,11 +1,12 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { revalidatePath } from 'next/cache';
 import { SetSongOfTheWeekSchema } from '@/schemas/SongOfTheWeekSchema';
-import { addSongToRepertoireAction } from '@/app/actions/repertoire';
+import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { createLogger } from '@/lib/logger';
 import type { SongOfTheWeekWithSong } from '@/types/SongOfTheWeek';
 
@@ -30,6 +31,8 @@ export async function getCurrentSongOfTheWeek(): Promise<SongOfTheWeekWithSong |
     .from('song_of_the_week')
     .select(SOTW_SONG_SELECT)
     .eq('is_active', true)
+    // `active_until` is the last day the pick is shown (Warsaw calendar).
+    .or(`active_until.is.null,active_until.gte.${warsawToday(new Date())}`)
     .maybeSingle();
 
   if (error) {
@@ -63,29 +66,15 @@ export async function setSongOfTheWeek(
 
   const supabase = await createClient();
 
-  // Deactivate current SOTW (if any)
-  const { error: deactivateError } = await supabase
-    .from('song_of_the_week')
-    .update({ is_active: false })
-    .eq('is_active', true);
+  // One RPC = one transaction: a refused insert keeps the previous pick (RLS: admin only).
+  const { error } = await supabase.rpc('set_song_of_the_week', {
+    p_song_id: parsed.data.song_id,
+    p_teacher_message: parsed.data.teacher_message,
+    p_active_until: parsed.data.active_until,
+  });
 
-  if (deactivateError) {
-    log.error('Failed to deactivate current SOTW', { error: deactivateError });
-    return { error: 'Failed to update song of the week' };
-  }
-
-  // Insert new SOTW
-  const { error: insertError } = await supabase
-    .from('song_of_the_week')
-    .insert({
-      song_id: parsed.data.song_id,
-      selected_by: profileId,
-      teacher_message: parsed.data.teacher_message ?? null,
-      active_until: parsed.data.active_until ?? null,
-    });
-
-  if (insertError) {
-    log.error('Failed to insert new SOTW', { error: insertError });
+  if (error) {
+    log.error('Failed to set song of the week', { error });
     return { error: 'Failed to set song of the week' };
   }
 
@@ -135,15 +124,27 @@ export async function addSotwToRepertoire(): Promise<
     return { error: 'No song of the week is currently active' };
   }
 
-  return addSongToRepertoireAction({
-    student_id: profileId,
-    song_id: sotw.song_id,
+  // A student has no INSERT policy on student_repertoire: their own entries go
+  // through the definer function, which also returns the row that already exists.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('add_song_to_my_repertoire', {
+    p_song_id: sotw.song_id,
   });
+  if (error || !data) {
+    log.error('Failed to add SOTW to own repertoire', { songId: sotw.song_id, code: error?.code });
+    return { error: 'Could not add this song right now' };
+  }
+
+  revalidatePath('/dashboard/repertoire');
+  return { success: true, id: data.id };
 }
 
 export async function searchSongsForSotw(
   query: string
-): Promise<{ songs: { id: string; title: string; author: string; level: string | null }[] } | { error: string }> {
+): Promise<
+  | { songs: { id: string; title: string; author: string; level: string | null }[] }
+  | { error: string }
+> {
   const { user, isAdmin } = await getUserWithRolesSSR();
   if (!user || !isAdmin) {
     return { error: 'Unauthorized' };
@@ -157,10 +158,8 @@ export async function searchSongsForSotw(
     .order('title', { ascending: true })
     .limit(20);
 
-  const safeQuery = query.trim().replace(/[,().%]/g, '');
-  if (safeQuery) {
-    songQuery = songQuery.or(`title.ilike.%${safeQuery}%,author.ilike.%${safeQuery}%`);
-  }
+  const search = containsFilter(['title', 'author'], query);
+  if (search) songQuery = songQuery.or(search);
 
   const { data, error } = await songQuery;
 

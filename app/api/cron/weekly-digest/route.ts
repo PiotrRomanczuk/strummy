@@ -8,11 +8,13 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { isMissingTableError } from '@/lib/services/db-error-helpers';
 import { logger } from '@/lib/logger';
+import { formatDayLabel, formatMediumDate } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,46 +92,39 @@ export async function GET(request: Request) {
           .from('lessons')
           .select('id, scheduled_at, title, status')
           .eq('student_id', studentId)
+          .is('deleted_at', null)
           .eq('status', 'COMPLETED')
           .gte('scheduled_at', weekStart.toISOString())
           .lte('scheduled_at', now.toISOString());
 
         // Get songs mastered this week
-        const { data: masteredSongs } = await supabase
+        const { data: masteredSongs, error: masteredSongsError } = await supabase
           .from('lesson_songs')
-          .select(
-            `
-            id,
-            status,
-            lessons!inner(student_id, updated_at),
-            songs(title, artist)
-          `
-          )
+          .select('id, lessons!inner(student_id, updated_at, deleted_at)')
           .eq('lessons.student_id', studentId)
+          .is('lessons.deleted_at', null)
           .eq('status', 'mastered')
           .gte('lessons.updated_at', weekStart.toISOString());
+        if (masteredSongsError) throw masteredSongsError;
 
         // Get upcoming lessons for next week
         const nextWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-        const { data: upcomingLessons } = await supabase
+        const { data: scheduled } = await supabase
           .from('lessons')
-          .select('id, scheduled_at, title')
+          .select('id, scheduled_at, title, teacher_id, student_id')
           .eq('student_id', studentId)
+          .is('deleted_at', null)
           .eq('status', 'SCHEDULED')
           .gte('scheduled_at', now.toISOString())
           .lte('scheduled_at', nextWeekEnd.toISOString())
           .order('scheduled_at', { ascending: true });
+        const upcomingLessons = await withoutEndedPairs(supabase, scheduled ?? []);
 
-        const weekStartFormatted = weekStart.toLocaleDateString('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        });
-        const weekEndFormatted = now.toLocaleDateString('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        });
+        // The digest template is English only (not in PILOT_TEMPLATES): its
+        // dates stay English too, in studio time, until the text is translated.
+        const locale = 'en' as const;
+        const weekStartFormatted = formatMediumDate(weekStart, locale);
+        const weekEndFormatted = formatMediumDate(now, locale);
 
         const highlights: string[] = [];
         if (lessons && lessons.length > 0) {
@@ -141,24 +136,21 @@ export async function GET(request: Request) {
           );
         }
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'weekly_progress_digest',
           recipientUserId: studentId,
           templateData: {
             recipientName: pref.profiles?.full_name || 'Student',
             weekStart: weekStartFormatted,
             weekEnd: weekEndFormatted,
+            weekEndsOn: now.toISOString().slice(0, 10),
             lessonsCompleted: lessons?.length || 0,
             songsMastered: masteredSongs?.length || 0,
             practiceTime: 0,
             highlights,
             upcomingLessons:
               upcomingLessons?.map((l) => ({
-                date: new Date(l.scheduled_at).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                }),
+                date: formatDayLabel(new Date(l.scheduled_at), locale),
                 title: l.title || 'Guitar Lesson',
               })) || [],
           },
@@ -166,6 +158,7 @@ export async function GET(request: Request) {
           entityId: studentId,
           priority: 4, // Lower priority (digest email)
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

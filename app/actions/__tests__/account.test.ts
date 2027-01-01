@@ -5,10 +5,24 @@ import {
   updateLastSignIn,
 } from '../account';
 
-// Mock getUserWithRolesSSR
-jest.mock('@/lib/getUserWithRolesSSR', () => ({
-  getUserWithRolesSSR: jest.fn(() => Promise.resolve({ isDevelopment: false })),
-}));
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+
+jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
+
+const mockRoles = getUserWithRolesSSR as jest.MockedFunction<typeof getUserWithRolesSSR>;
+type Roles = Awaited<ReturnType<typeof getUserWithRolesSSR>>;
+const session = (isDevelopment = false) =>
+  ({
+    user: { id: 'user-123' },
+    profileId: 'profile-123',
+    isAdmin: false,
+    isTeacher: false,
+    isStudent: true,
+    isParent: false,
+    isDevelopment,
+  }) as unknown as Roles;
+const noSession = () => ({ user: null, profileId: '' }) as unknown as Roles;
+const DEMO_ERROR = 'This action is not available on test accounts';
 
 // Mock Supabase clients
 const mockGetUser = jest.fn();
@@ -38,6 +52,7 @@ jest.mock('@/lib/supabase/admin', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
 
+  mockRoles.mockResolvedValue(session());
   // Default: authenticated user
   mockGetUser.mockResolvedValue({
     data: { user: { id: 'user-123' } },
@@ -53,9 +68,17 @@ beforeEach(() => {
 
 describe('requestEmailChange', () => {
   it('should return error when not authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'Unauthorized' } });
+    mockRoles.mockResolvedValue(noSession());
     const result = await requestEmailChange('new@example.com');
     expect(result).toEqual({ error: 'Unauthorized' });
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses a demo account', async () => {
+    mockRoles.mockResolvedValue(session(true));
+    const result = await requestEmailChange('new@example.com');
+    expect(result).toEqual({ error: DEMO_ERROR });
+    expect(mockUpdateUser).not.toHaveBeenCalled();
   });
 
   it('should request email change successfully', async () => {
@@ -83,9 +106,17 @@ describe('requestEmailChange', () => {
 
 describe('requestAccountDeletion', () => {
   it('should return error when not authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'Unauthorized' } });
+    mockRoles.mockResolvedValue(noSession());
     const result = await requestAccountDeletion();
     expect(result).toEqual({ error: 'Unauthorized' });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('refuses a demo account', async () => {
+    mockRoles.mockResolvedValue(session(true));
+    const result = await requestAccountDeletion();
+    expect(result).toEqual({ error: DEMO_ERROR });
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('should schedule account deletion with 30-day grace period', async () => {
@@ -120,9 +151,17 @@ describe('requestAccountDeletion', () => {
 
 describe('cancelAccountDeletion', () => {
   it('should return error when not authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'Unauthorized' } });
+    mockRoles.mockResolvedValue(noSession());
     const result = await cancelAccountDeletion();
     expect(result).toEqual({ error: 'Unauthorized' });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('refuses a demo account', async () => {
+    mockRoles.mockResolvedValue(session(true));
+    const result = await cancelAccountDeletion();
+    expect(result).toEqual({ error: DEMO_ERROR });
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('should cancel account deletion successfully', async () => {

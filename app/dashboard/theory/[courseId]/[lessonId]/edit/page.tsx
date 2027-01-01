@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { TheoryLessonForm } from '@/components/theory';
-import { getTheoryLesson } from '@/app/dashboard/theory/actions';
+import { getTheoryCourse, getTheoryLesson } from '@/app/dashboard/theory/actions';
 
 export default async function EditLessonPage({
   params,
@@ -12,23 +12,24 @@ export default async function EditLessonPage({
   const { isAdmin, isTeacher } = await getUserWithRolesSSR();
   if (!isAdmin && !isTeacher) redirect(`/dashboard/theory/${courseId}/${lessonId}`);
 
-  const lesson = await getTheoryLesson(lessonId);
-  if (!lesson) notFound();
+  const [lesson, course] = await Promise.all([
+    getTheoryLesson(lessonId),
+    getTheoryCourse(courseId),
+  ]);
+  if (!lesson || !course || lesson.course_id !== courseId) notFound();
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
-      <h1 className="font-serif text-2xl mb-6">Edit chapter</h1>
-      <TheoryLessonForm
-        courseId={courseId}
-        mode="edit"
-        lessonId={lessonId}
-        defaultValues={{
-          title: lesson.title,
-          content: lesson.content,
-          excerpt: lesson.excerpt ?? '',
-          is_published: lesson.is_published,
-        }}
-      />
-    </div>
+    <TheoryLessonForm
+      courseId={courseId}
+      courseTitle={course.title}
+      mode="edit"
+      lessonId={lessonId}
+      defaultValues={{
+        title: lesson.title,
+        content: lesson.content,
+        excerpt: lesson.excerpt ?? '',
+        is_published: lesson.is_published,
+      }}
+    />
   );
 }

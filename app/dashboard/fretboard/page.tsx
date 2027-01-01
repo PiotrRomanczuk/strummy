@@ -1,38 +1,23 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { Fretboard } from '@/components/fretboard/Fretboard';
+import { FretboardSkeleton } from '@/components/fretboard/Fretboard.Skeleton';
+import { themeFontClass } from '@/components/shared/fonts.constants';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
 
 export default async function FretboardPage() {
   const { user } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/fretboard');
 
+  const t = await getTranslations('Fretboard');
+
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      <Suspense fallback={null}>
+    <div className={themeFontClass}>
+      <Suspense fallback={<FretboardSkeleton label={t('loading')} />}>
         <Fretboard />
       </Suspense>
     </div>

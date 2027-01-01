@@ -73,7 +73,7 @@ export async function getAdminPlatform(now: Date) {
     fetchAll((a, b) =>
       supabase
         .from('teacher_students')
-        .select('student_id, teacher:profiles!lessons_teacher_id_fkey(full_name)')
+        .select('student_id, teacher:profiles!teacher_student_links_teacher_id_fkey(full_name)')
         .order('student_id')
         .range(a, b)
     ),

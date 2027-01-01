@@ -22,7 +22,12 @@ const fillGoTrue = (tpl: string) =>
     .replaceAll('{{ .ConfirmationURL }}', 'https://strummy.online/auth/confirm?token=abc123')
     .replaceAll('{{ .Token }}', '481920')
     .replaceAll('{{ .Email }}', 'student@example.com')
-    .replaceAll('{{ .NewEmail }}', 'new.address@example.com');
+    .replaceAll('{{ .NewEmail }}', 'new.address@example.com')
+    // invite.html: `{{ if .Data.inviter_name }}…{{ else }}…{{ end }}` → the "if" branch.
+    .replace(
+      /\{\{ if \.Data\.inviter_name \}\}(.*?)\{\{ else \}\}.*?\{\{ end \}\}/g,
+      (_m, ifBranch: string) => ifBranch.replaceAll('{{ .Data.inviter_name }}', 'Piotr Nowak')
+    );
 
 // All 5 GoTrue templates are now custom-designed (config.toml content_path overrides).
 const authTemplates: Array<[string, string, string, string]> = [
@@ -57,7 +62,6 @@ async function renderB() {
     (await m('student-welcome.ts')).generateStudentWelcomeHtml.bind(null, {
       studentName: 'Emma Johnson',
       teacherName: 'Piotr',
-      loginLink: 'https://strummy.online/login',
       firstLessonDate: 'Monday, 7 July 2026 at 16:00',
     })
   );

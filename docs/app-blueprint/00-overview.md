@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-13
+updated: 2026-12-16
 ---
 
 # Application Overview
@@ -102,10 +102,13 @@ The authoritative schema is `supabase/baseline/cloud_schema_2026-06-22.sql` — 
 tables/columns/enums identical. Known post-baseline drift (out-of-band, StrummyProd has no
 migration-tracking table):
 
-- 4 added functions: `claim_shadow_profile`, `transfer_shadow_profile_references`,
-  `ensure_audit_partitions`, `refresh_song_matviews`
+- 3 added functions: `claim_shadow_profile`, `transfer_shadow_profile_references`,
+  `refresh_song_matviews`
 - Patched `handle_new_user` body (persists first/last name; migration `20260622210000`)
-- Auto-created partition `audit_log_2027_01`
+
+`ensure_audit_partitions` and the 2027 partitions of `audit_log`, listed here as drift until
+2026-12-16, come from migration `20261216220000_audit_log_partitions_2027.sql`
+([10-admin-observability.md](10-admin-observability.md)).
 
 Generated-types gotcha: two TypeScript type files exist — root `database.types.ts`
 (auto-generated, current) and `types/database.types.ts` (legacy, drifted). Use the root file;

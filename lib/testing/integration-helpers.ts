@@ -33,16 +33,16 @@ export function createMockQueryBuilder(
     is: jest.fn().mockReturnThis(),
     or: jest.fn().mockReturnThis(),
     ilike: jest.fn().mockReturnThis(),
+    gt: jest.fn().mockReturnThis(),
     gte: jest.fn().mockReturnThis(),
+    lt: jest.fn().mockReturnThis(),
     lte: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
     range: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue({ data: Array.isArray(data) ? data[0] : data, error }),
     maybeSingle: jest.fn().mockResolvedValue({ data: Array.isArray(data) ? data[0] : data, error }),
-    then: jest.fn((resolve: (v: any) => void) =>
-      resolve({ data, error, count: resolvedCount })
-    ),
+    then: jest.fn((resolve: (v: any) => void) => resolve({ data, error, count: resolvedCount })),
   };
 
   // Make every chainable method return the builder itself

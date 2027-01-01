@@ -10,7 +10,7 @@
  *
  * Security properties:
  * - HMAC-SHA256 over "userId~type~timestamp" using UNSUBSCRIBE_TOKEN_SECRET
- * - Token expires after 30 days
+ * - Token expires after two years
  * - Timing-safe comparison prevents side-channel attacks
  * - Rejects all requests if UNSUBSCRIBE_TOKEN_SECRET is not set
  */
@@ -18,7 +18,12 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { logger } from '@/lib/logger';
 
-const TOKEN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+/**
+ * Two years: people act on old mails still in their inbox, and a dead link there
+ * cannot be repaired. The token opens no account; all it does is switch off one
+ * kind of mail for one person, who can switch it on again.
+ */
+const TOKEN_MAX_AGE_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 const PART_SEPARATOR = '~';
 
 function getSecret(): string | null {
@@ -44,8 +49,7 @@ function toBase64url(value: string): string {
 function fromBase64url(value: string): string {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/');
   const remainder = padded.length % 4;
-  const withPadding =
-    remainder > 0 ? padded + '='.repeat(4 - remainder) : padded;
+  const withPadding = remainder > 0 ? padded + '='.repeat(4 - remainder) : padded;
   return Buffer.from(withPadding, 'base64').toString('utf-8');
 }
 
@@ -71,23 +75,18 @@ export function generateUnsubscribeToken(userId: string, type: string): string {
   const payload = `${userId}${PART_SEPARATOR}${type}${PART_SEPARATOR}${timestamp}`;
   const hmac = computeHmac(secret, payload);
 
-  return [
-    toBase64url(hmac),
-    toBase64url(userId),
-    toBase64url(type),
-    toBase64url(timestamp),
-  ].join(PART_SEPARATOR);
+  return [toBase64url(hmac), toBase64url(userId), toBase64url(type), toBase64url(timestamp)].join(
+    PART_SEPARATOR
+  );
 }
 
 /**
  * Verify a signed unsubscribe token.
  *
  * Returns { userId, type } if the signature is valid and the token is
- * within its 30-day validity window. Returns null for any invalid input.
+ * within its validity window. Returns null for any invalid input.
  */
-export function verifyUnsubscribeToken(
-  token: string
-): { userId: string; type: string } | null {
+export function verifyUnsubscribeToken(token: string): { userId: string; type: string } | null {
   const secret = getSecret();
   if (!secret) {
     return null;
@@ -121,10 +120,7 @@ export function verifyUnsubscribeToken(
   const providedBuf = Buffer.from(providedHmac, 'hex');
   const expectedBuf = Buffer.from(expectedHmac, 'hex');
 
-  if (
-    providedBuf.length !== expectedBuf.length ||
-    !timingSafeEqual(providedBuf, expectedBuf)
-  ) {
+  if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
     return null;
   }
 

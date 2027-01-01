@@ -30,32 +30,17 @@ export const SongLyricsCard = async ({ lyrics }: Props) => {
   return (
     <Card>
       <CardHeader eyebrow={t('lyricsEyebrow')} title={t('lyricsTitle')} />
-      <div
-        style={{
-          padding: '0 24px 24px',
-          overflowX: 'auto',
-          fontFamily: 'var(--mono)',
-          fontSize: 13,
-          lineHeight: 1.6,
-        }}
-      >
+      <div className="overflow-x-auto px-5 pb-6 font-mono text-[13px] leading-[1.6] md:px-6">
         {lines.map((line, i) =>
           isSectionHeader(line) ? (
             <div
               key={i}
-              style={{
-                color: 'var(--gold-2)',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '.08em',
-                fontSize: 11,
-                margin: i === 0 ? '0 0 4px' : '16px 0 4px',
-              }}
+              className="mb-1 mt-4 text-[11px] font-semibold uppercase tracking-[.08em] text-[var(--gold-2)] first:mt-0"
             >
               {line.replace(/[[\]]/g, '').trim()}
             </div>
           ) : (
-            <div key={i} style={{ whiteSpace: 'pre', color: 'var(--ink-2)', minHeight: '1.6em' }}>
+            <div key={i} className="min-h-[1.6em] whitespace-pre text-[var(--ink-2)]">
               {line}
             </div>
           )

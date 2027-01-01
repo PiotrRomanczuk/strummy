@@ -75,6 +75,61 @@ const LESSON_FORMAT_LABELS: Record<string, string> = {
   video: 'Video call',
 };
 
+/** `Users.skillLevel*` message key per stored student level. */
+const STUDENT_LEVEL_KEYS: Record<string, string> = {
+  beginner: 'skillLevelBeginner',
+  intermediate: 'skillLevelIntermediate',
+  advanced: 'skillLevelAdvanced',
+};
+
+/**
+ * The student's level in the active language ("Początkujący"). `level` is
+ * stored as free text, so a value with no message shows as stored.
+ */
+export const studentLevelLabel = (
+  level: string | null,
+  tUsers: (key: string) => string
+): string | undefined => {
+  if (!level) return undefined;
+  const key = STUDENT_LEVEL_KEYS[level.toLowerCase()];
+  return key ? tUsers(key) : level;
+};
+
 /** "In person" / "Video call" — null when the lesson has no recorded format. */
 export const formatLessonFormat = (format: string | null): string | null =>
   format == null ? null : (LESSON_FORMAT_LABELS[format] ?? format);
+
+/** `Lessons.format*` message key per stored lesson format. */
+const LESSON_FORMAT_KEYS: Record<string, string> = {
+  in_person: 'formatInPerson',
+  video: 'formatVideoCall',
+};
+
+/** "Stacjonarnie" / "Rozmowa wideo" from the translations; null without a format. */
+export const lessonFormatLabel = (
+  format: string | null,
+  t: (key: string) => string
+): string | null => {
+  if (format == null) return null;
+  const key = LESSON_FORMAT_KEYS[format];
+  return key ? t(key) : format;
+};
+
+/** "1 gru" / "Dec 1": day and short month, no year, no trailing dot. */
+export const formatLessonShortDate = (iso: string, locale = 'en'): string =>
+  new Date(iso)
+    .toLocaleDateString(dateLocale(locale), { day: 'numeric', month: 'short' })
+    .replace(/\.$/, '');
+
+/** "wtorek, 1 grudnia 2026, 17:00": the "Termin" row of the info card. */
+export const formatLessonFullDateTime = (iso: string, locale = 'en'): string =>
+  `${new Date(iso).toLocaleDateString(dateLocale(locale), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })}, ${formatLessonClock(iso, locale)}`;
+
+/** "1 gru 2026, 17:50": one entry of the change history. */
+export const formatLessonDateTime = (iso: string, locale = 'en'): string =>
+  `${formatLessonDate(iso, locale).replace(/\.(?=\s|$)/g, '')}, ${formatLessonClock(iso, locale)}`;

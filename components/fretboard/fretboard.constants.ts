@@ -89,6 +89,9 @@ export const BOARD_GEOMETRY = {
   minWidth: 720,
   maxWidth: 1040,
   height: 248,
+  /** Where the board scrolls at full size (≤860px, `.ui-fb-scroll`): tall
+   * enough that each string's tap row is 44pt (HIG) — 220 / 5 = 44. */
+  scrollHeight: 280,
   padTop: 28,
   padBottom: 24,
   padLeft: 14,

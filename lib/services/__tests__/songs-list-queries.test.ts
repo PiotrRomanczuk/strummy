@@ -15,7 +15,17 @@ import {
 } from '../songs-list-queries';
 
 const mockGetSongsHandler = jest.fn();
+const mockIdsWithTechnique = jest.fn();
+jest.mock('@/lib/services/song-techniques-queries', () => ({
+  getSongIdsWithTechnique: (...args: unknown[]) => mockIdsWithTechnique(...args),
+}));
+const mockIdsByDifficulty = jest.fn();
+jest.mock('@/lib/services/song-difficulty-queries', () => ({
+  getSongIdsByDifficulty: (...args: unknown[]) => mockIdsByDifficulty(...args),
+}));
+// The filters stay real: the counts must narrow by the same rules as the list.
 jest.mock('@/app/api/song/handlers', () => ({
+  applySongFilters: jest.requireActual('@/app/api/song/handlers').applySongFilters,
   getSongsHandler: (...args: unknown[]) => mockGetSongsHandler(...args),
 }));
 
@@ -23,15 +33,18 @@ type BreakdownResult = { data: unknown; error: { message: string } | null };
 
 type BreakdownQuery = {
   eq: (field: string, value: string) => BreakdownQuery;
-  ilike: (field: string, value: string) => BreakdownQuery;
+  or: (filter: string) => BreakdownQuery;
+  in: (field: string, values: string[]) => BreakdownQuery;
+  order: (field: string) => BreakdownQuery;
   range: (from: number, to: number) => BreakdownQuery;
   then: (resolve: (result: BreakdownResult) => void) => void;
 };
 
 const mockBreakdownResult = jest.fn();
 const mockBreakdownEq = jest.fn();
-const mockBreakdownIlike = jest.fn();
+const mockBreakdownOr = jest.fn();
 const mockBreakdownRange = jest.fn();
+const mockBreakdownIn = jest.fn();
 
 function mockMakeBreakdownQuery(): BreakdownQuery {
   const query: BreakdownQuery = {
@@ -39,10 +52,15 @@ function mockMakeBreakdownQuery(): BreakdownQuery {
       mockBreakdownEq(field, value);
       return query;
     },
-    ilike: (field, value) => {
-      mockBreakdownIlike(field, value);
+    or: (filter) => {
+      mockBreakdownOr(filter);
       return query;
     },
+    in: (field, values) => {
+      mockBreakdownIn(field, values);
+      return query;
+    },
+    order: () => query,
     // Fixtures are small, so every test's single mocked page is already
     // shorter than fetchAllRows' page size — the loop stops after page one.
     range: (from, to) => {
@@ -123,7 +141,73 @@ describe('getSongsForList', () => {
     );
     // no key/author/search filters → breakdown query untouched
     expect(mockBreakdownEq).not.toHaveBeenCalled();
-    expect(mockBreakdownIlike).not.toHaveBeenCalled();
+    expect(mockBreakdownOr).not.toHaveBeenCalled();
+  });
+
+  it('narrows the list and both breakdowns to the songs that have the chosen technique', async () => {
+    mockIdsWithTechnique.mockResolvedValue(['song-a', 'song-b']);
+
+    await getSongsForList(user, teacherRoles, { ...baseFilters, technique: 'slide' });
+
+    expect(mockIdsWithTechnique).toHaveBeenCalledWith(expect.anything(), 'slide');
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: ['song-a', 'song-b'] })
+    );
+    // Level counts and genre counts: one `.in` each.
+    expect(mockBreakdownIn.mock.calls).toEqual([
+      ['id', ['song-a', 'song-b']],
+      ['id', ['song-a', 'song-b']],
+    ]);
+  });
+
+  it('narrows the list to the songs whose recording passes the difficulty rule', async () => {
+    mockIdsByDifficulty.mockResolvedValue(['song-c']);
+
+    await getSongsForList(user, teacherRoles, { ...baseFilters, difficulty: 'no_barre' });
+
+    expect(mockIdsByDifficulty).toHaveBeenCalledWith(expect.anything(), 'no_barre');
+    expect(mockIdsWithTechnique).not.toHaveBeenCalled();
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: ['song-c'] })
+    );
+  });
+
+  it('keeps only the songs both filters allow when technique and difficulty are set', async () => {
+    mockIdsWithTechnique.mockResolvedValue(['song-a', 'song-b', 'song-c']);
+    mockIdsByDifficulty.mockResolvedValue(['song-c', 'song-a', 'song-z']);
+
+    await getSongsForList(user, teacherRoles, {
+      ...baseFilters,
+      technique: 'slide',
+      difficulty: 'steady_strum',
+    });
+
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: ['song-a', 'song-c'] })
+    );
+  });
+
+  it('asks for no ids and adds no id filter without a technique', async () => {
+    await getSongsForList(user, teacherRoles, baseFilters);
+
+    expect(mockIdsWithTechnique).not.toHaveBeenCalled();
+    expect(mockIdsByDifficulty).not.toHaveBeenCalled();
+    expect(mockBreakdownIn).not.toHaveBeenCalled();
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: undefined })
+    );
   });
 
   it('maps sort=title to title asc', async () => {
@@ -177,8 +261,13 @@ describe('getSongsForList', () => {
     );
 
     expect(mockBreakdownEq).toHaveBeenCalledWith('key', 'Am');
-    expect(mockBreakdownEq).toHaveBeenCalledWith('author', 'Oasis');
-    expect(mockBreakdownIlike).toHaveBeenCalledWith('title', '%wonder%');
+    // Level counts and genre counts: the same author and title search in each.
+    expect(mockBreakdownOr.mock.calls.flat().sort()).toEqual([
+      'author.imatch."***=Oasis"',
+      'author.imatch."***=Oasis"',
+      'title.imatch."***=wonder"',
+      'title.imatch."***=wonder"',
+    ]);
     expect(mockGetSongsHandler).toHaveBeenCalledWith(
       expect.anything(),
       user,
@@ -192,10 +281,61 @@ describe('getSongsForList', () => {
     );
   });
 
+  it('counts levels within the open genre, and genres within the chosen level', async () => {
+    await getSongsForList(user, teacherRoles, {
+      ...baseFilters,
+      level: 'beginner',
+      category: 'Rock',
+    });
+
+    expect(mockBreakdownEq.mock.calls).toEqual([
+      ['category', 'Rock'],
+      ['level', 'beginner'],
+    ]);
+  });
+
+  describe('a page past the end', () => {
+    const lastPage = [{ id: 'song-51' }];
+    const levels = Array.from({ length: 51 }, (_, i) => ({ level: i ? 'beginner' : 'advanced' }));
+    const askedPages = () => mockGetSongsHandler.mock.calls.map(([, , , params]) => params.page);
+
+    beforeEach(() => mockBreakdownResult.mockReturnValue({ data: levels, error: null }));
+
+    it.each([
+      ['an error', { error: 'Requested range not satisfiable', status: 500 }],
+      ['no songs', { songs: [], count: 51 }],
+    ])('shows the last page when the database answers with %s', async (_what, answer) => {
+      mockGetSongsHandler.mockResolvedValueOnce(answer);
+      mockGetSongsHandler.mockResolvedValueOnce({ songs: lastPage, count: 51 });
+
+      const result = await getSongsForList(user, teacherRoles, { ...baseFilters, page: 9 });
+
+      expect(askedPages()).toEqual([9, 2]);
+      expect(result).toMatchObject({ songs: lastPage, page: 2, totalPages: 2, total: 51 });
+    });
+
+    it('counts only the chosen level when it looks for the last page', async () => {
+      mockGetSongsHandler.mockResolvedValueOnce({ songs: [], count: 50 });
+
+      await getSongsForList(user, teacherRoles, { ...baseFilters, level: 'beginner', page: 2 });
+
+      expect(askedPages()).toEqual([2, 1]);
+    });
+
+    it('still throws when the page exists and the query failed', async () => {
+      mockGetSongsHandler.mockResolvedValue({ error: 'canceling statement', status: 500 });
+
+      await expect(
+        getSongsForList(user, teacherRoles, { ...baseFilters, page: 2 })
+      ).rejects.toThrow('songs list query failed: canceling statement');
+      expect(askedPages()).toEqual([2]);
+    });
+  });
+
   it('treats whitespace-only search as no search', async () => {
     await getSongsForList(user, teacherRoles, { ...baseFilters, search: '   ' });
 
-    expect(mockBreakdownIlike).not.toHaveBeenCalled();
+    expect(mockBreakdownOr).not.toHaveBeenCalled();
     expect(mockGetSongsHandler).toHaveBeenCalledWith(
       expect.anything(),
       user,
@@ -280,9 +420,11 @@ describe('category breakdown', () => {
       error: null,
     });
 
-    const { categories } = await getSongsForList(user, teacherRoles, baseFilters);
+    const result = await getSongsForList(user, teacherRoles, baseFilters);
 
-    expect(categories).toEqual([{ category: 'Folk', count: 1 }]);
+    expect(result.categories).toEqual([{ category: 'Folk', count: 1 }]);
+    // They still count under "All".
+    expect(result.allCategoriesTotal).toBe(4);
   });
 
   it('trims surrounding whitespace so " Rock" and "Rock" are one tab', async () => {
