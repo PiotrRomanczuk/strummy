@@ -28,7 +28,8 @@ type PolicyFinding = Pick<HygieneRow, 'tablename' | 'cmd' | 'bare_policy' | 'sco
 
 type KnownFinding = PolicyFinding & { reason: string };
 
-const TRACKED = 'tracked in the task tracker (3033)';
+/** Owner decision: the song library and its files and videos are shared by all teachers. */
+const SHARED = 'shared by design';
 
 /** Findings present when the suite was added (2026-12-07). Shrink only. */
 const KNOWN_FINDINGS: readonly KnownFinding[] = [
@@ -37,14 +38,14 @@ const KNOWN_FINDINGS: readonly KnownFinding[] = [
     cmd: 'SELECT',
     bare_policy: 'drive_files_select_staff',
     scoped_sibling: 'drive_files_select_student',
-    reason: TRACKED,
+    reason: SHARED,
   },
   {
     tablename: 'song_videos',
     cmd: 'SELECT',
     bare_policy: 'song_videos_select_staff',
     scoped_sibling: 'song_videos_select_student',
-    reason: TRACKED,
+    reason: SHARED,
   },
 ];
 
