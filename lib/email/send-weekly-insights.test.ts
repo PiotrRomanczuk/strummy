@@ -43,7 +43,7 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 /** The job finds these teachers. */
-function mockTeachers(teachers: Array<{ id: string; full_name: string; email: string | null }>) {
+function mockTeachers(teachers: Array<{ id: string; email: string | null; is_shadow: boolean }>) {
   const query = {
     select: () => query,
     or: () => query,
@@ -53,8 +53,8 @@ function mockTeachers(teachers: Array<{ id: string; full_name: string; email: st
   (createAdminClient as jest.Mock).mockReturnValue({ from: () => query });
 }
 
-const ONE = { id: 't1', full_name: 'One', email: 't1@x.test' };
-const TWO = { id: 't2', full_name: 'Two', email: 't2@x.test' };
+const ONE = { id: 't1', email: 't1@x.test', is_shadow: false };
+const TWO = { id: 't2', email: 't2@x.test', is_shadow: false };
 
 const sent = () => mockSendMail.mock.calls.map(([{ to, html }]) => [to, html]);
 
