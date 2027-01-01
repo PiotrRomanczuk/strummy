@@ -73,9 +73,10 @@ test.describe('Theory course (student)', { tag: ['@student', '@theory', '@permis
 
     for (const path of [otherCourseId, `${otherCourseId}/${otherChapterId}`]) {
       await page.goto(`/dashboard/theory/${path}`);
-      await expect(page.getByText(/not found|no such|doesn.t exist/i).first()).toBeVisible({
+      await expect(page.getByText('This course is not available to you')).toBeVisible({
         timeout: 15_000,
       });
+      await expect(page.getByText(NOT_GRANTED)).toHaveCount(0);
       await expect(page.getByText(`E2E Theory Hidden ${RUN}`)).toHaveCount(0);
     }
   });
