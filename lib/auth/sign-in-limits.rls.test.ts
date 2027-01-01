@@ -1,7 +1,7 @@
 /**
  * The two limits behind the sign-in form on the real database: the number of
- * attempts per address and place, and the lock after wrong passwords, also per
- * address and place. Both count in `auth_rate_limits`, and both have to count
+ * attempts per address and place, and the lock after wrong passwords, per
+ * address and place and per address in all places together. Both count in `auth_rate_limits`, and both have to count
  * every attempt, also when several arrive at the same moment.
  */
 // First: stops the app logger writing system_logs (see the module).
@@ -23,6 +23,7 @@ import {
   FAILED_SIGN_IN,
   LOCKOUT_DURATION_MS,
   MAX_FAILED_ATTEMPTS,
+  MAX_FAILED_ATTEMPTS_PER_ACCOUNT,
   recordFailedAttempt,
 } from './account-lockout';
 import { AUTH_RATE_LIMITS, checkAuthRateLimit } from './rate-limiter';
@@ -160,6 +161,27 @@ describeIfRls('the account lock', () => {
     actAsAnonymous();
     comeFrom(ELSEWHERE);
     expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+  });
+
+  it('holds everywhere once the places together reach the limit of the address', async () => {
+    const student = await account('moving');
+    const other = await account('bystander');
+    // Somebody guessing from a new place each time, never five from one.
+    for (let guess = 1; guess < MAX_FAILED_ATTEMPTS_PER_ACCOUNT; guess++) {
+      await recordFailedAttempt(`${student.email}:198.51.100.${guess}`);
+    }
+    comeFrom(HOME);
+    expect(await signIn(student.email, student.password)).toEqual({ success: true });
+
+    // The person's own success forgets nothing of the others' guesses.
+    actAsAnonymous();
+    comeFrom(ELSEWHERE);
+    await signIn(student.email, 'not-the-password-1');
+    for (const place of [HOME, ELSEWHERE, '203.0.113.99']) {
+      comeFrom(place);
+      expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+    }
+    expect(await signIn(other.email, other.password)).toEqual({ success: true });
   });
 
   it('ends when the fifth wrong password is 30 minutes old, and not before', async () => {

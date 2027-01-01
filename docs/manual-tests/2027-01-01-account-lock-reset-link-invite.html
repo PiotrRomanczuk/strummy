@@ -6,7 +6,7 @@
 <p><b>Date</b>: 2027-01-01 &middot; dev stack only, no migration</p>
 <h2>What works now</h2>
 <ul>
-<li><b>Account lock</b>: five wrong passwords in 30 minutes lock an address for the place (IP) they came from. The same person signs in from anywhere else. The admin card lists accounts locked anywhere; Unlock opens every place and the audit log names the admin.</li>
+<li><b>Account lock</b>: five wrong passwords in 30 minutes lock an address for the place (IP) they came from. The same person signs in from anywhere else. Twenty wrong passwords in 30 minutes from all places together lock the address everywhere, except the public demo accounts, which visitors share. The mailed reset link still lets the person in, and the message on the form says so. The admin card lists accounts locked anywhere; Unlock opens every place and the audit log names the admin.</li>
 <li><b>Password reset</b>: the mailed link opens the new-password form in any browser, for example on a phone after asking on a laptop. The mail opened again in the browser it signed in goes back to the form.</li>
 <li><b>Invite</b>: when the check whether a person has signed in before cannot be made, no mail is sent and the sender is asked to try again.</li>
 </ul>
@@ -17,6 +17,7 @@
 <table><tr><th>Do</th><th>Expect</th></tr>
 <tr><td>Sign in five times with a wrong password, then with the right one</td><td>&ldquo;Account temporarily locked&rdquo;</td></tr>
 <tr><td>Sign in with the right password from another network (phone on mobile data; on a deployed preview)</td><td>Signed in</td></tr>
+<tr><td>Twenty wrong passwords from different networks, never five from one, then the right one from a new one (automated in <code>lib/auth/sign-in-limits.rls.test.ts</code>)</td><td>&ldquo;Account temporarily locked&rdquo; everywhere; another account signs in as usual</td></tr>
 <tr><td>As admin: Dashboard, admin view, locked accounts, Unlock</td><td>The account leaves the list and signs in again from the first place</td></tr>
 <tr><td>Ask for a reset link, open the mail in another browser or a private window</td><td>The new-password form; the new password signs in, the old one does not</td></tr>
 <tr><td>Open the same mail again before saving a password (allow-list set)</td><td>The form again in that browser; &ldquo;This link no longer works&rdquo; in any other</td></tr></table>
@@ -28,5 +29,5 @@
 <h2>Session recordings</h2>
 <p>A page opened from a reset or invitation mail is not recorded by Sentry Session Replay; errors on it are still reported, without the values in the address (<code>lib/logger/session-replay.unit.test.ts</code>, run against the installed SDK). To see it: open a reset link with the network tab on <code>/monitoring</code>. Expected: no request with a <code>replay_event</code> until the next full page load. Not done in a browser for this report.</p>
 <h2>Automated</h2>
-<p><code>npx jest components/auth lib/auth app/auth app/dashboard app/actions/admin</code>; <code>npx jest --config jest.config.rls.ts app/auth lib/auth/sign-in-limits app/actions/admin/lockout</code>; Playwright F01.3, F01.3b, F11, <code>account-lockout</code>, <code>lockout-widget</code> on Desktop Chrome. The invite check is covered by the unit test only.</p>
+<p><code>npx jest components/auth lib/auth app/auth app/dashboard app/actions/admin</code>; <code>npx jest --config jest.config.rls.ts app/auth lib/auth/sign-in-limits app/actions/admin/lockout</code> (the reset link of a locked account included); Playwright F01.3, F01.3b, F11, <code>account-lockout</code>, <code>lockout-widget</code> on Desktop Chrome. The invite check is covered by the unit test only.</p>
 </body></html>

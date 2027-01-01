@@ -1,6 +1,13 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { FAILED_SIGN_IN, lockedUntil, lockWindowStart } from '@/lib/auth/account-lockout';
+import {
+  addressLockedUntil,
+  addressOf,
+  everyPlaceOf,
+  FAILED_SIGN_IN,
+  lockedUntil,
+  lockWindowStart,
+} from '@/lib/auth/account-lockout';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
 /**
@@ -13,23 +20,23 @@ import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 const MAX_ROWS = 1000;
 
 export interface AddressLock {
-  /** Wrong passwords counted in the places that are locked. */
+  /** Wrong passwords in the places that are locked; in all places when the whole address is. */
   failures: number;
-  /** ISO time at which the last of those places opens again. */
+  /** ISO time at which the last of those locks ends. */
   lockedUntil: string;
 }
 
 type Failure = { identifier: string; attempted_at: string };
 type DbError = { message: string };
 
-/** `address:ip`; an address holds no colon, an IPv6 place does. */
-const addressOf = (identifier: string) => identifier.slice(0, identifier.indexOf(':'));
-
 /** `rows`: newest first. */
 export function locksByAddress(rows: Failure[]): Map<string, AddressLock> {
   const places = new Map<string, string[]>();
+  const addresses = new Map<string, string[]>();
   for (const { identifier, attempted_at } of rows) {
     places.set(identifier, [...(places.get(identifier) ?? []), attempted_at]);
+    const address = addressOf(identifier);
+    addresses.set(address, [...(addresses.get(address) ?? []), attempted_at]);
   }
 
   const locks = new Map<string, AddressLock>();
@@ -42,6 +49,15 @@ export function locksByAddress(rows: Failure[]): Map<string, AddressLock> {
     locks.set(address, {
       failures: failures.length + (other?.failures ?? 0),
       lockedUntil: new Date(latest).toISOString(),
+    });
+  }
+  for (const [address, failures] of addresses) {
+    const until = addressLockedUntil(address, failures);
+    if (until === null) continue;
+    const inOnePlace = Date.parse(locks.get(address)?.lockedUntil ?? '') || 0;
+    locks.set(address, {
+      failures: failures.length,
+      lockedUntil: new Date(Math.max(until, inOnePlace)).toISOString(),
     });
   }
   return locks;
@@ -65,12 +81,11 @@ export async function readAddressLocks(): Promise<
 export async function clearAddressLocks(
   email: string
 ): Promise<{ cleared: number; error: DbError | null }> {
-  const address = normalizeEmail(email).replace(/[\\%_]/g, (character) => `\\${character}`);
   const { data, error } = await createAdminClient()
     .from('auth_rate_limits')
     .delete()
     .eq('operation', FAILED_SIGN_IN)
-    .like('identifier', `${address}:%`)
+    .like('identifier', everyPlaceOf(normalizeEmail(email)))
     .select('id');
   return { cleared: data?.length ?? 0, error };
 }
