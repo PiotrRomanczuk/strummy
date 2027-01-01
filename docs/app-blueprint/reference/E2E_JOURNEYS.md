@@ -132,7 +132,7 @@ application bugs this suite surfaced, is written up in
 | A6.1 | Users list: search + role filter + paginate                          | filtered roster correct                | ✅ teacher/users-management               |
 | A6.2 | Student detail: profile + lessons/assignments/repertoire/stats       | profile renders; aggregates partial    | 🟡 users-management + student-preferences |
 | A6.3 | Create shadow student → set invite email → send invite               | "Invite →" appears, `invite_email` set | 🟡 teacher/student-onboarding             |
-| A6.4 | Edit student profile name → save → revert                            | change persists                        | ✅ teacher/users-management               |
+| A6.4 | Edit student profile name → save                                     | change persists                        | ✅ teacher/users-management               |
 | A6.5 | Manage student repertoire (add/remove song)                          | repertoire entries persist             | ❌ (no teacher-side UI)                   |
 | A6.6 | View locked accounts → unlock                                        | counters cleared, account active       | ✅ admin/lockout-widget                   |
 | A6.7 | Assign/revoke role (Admin/Teacher/Student)                           | role change persists                   | ❌ (no built UI)                          |
@@ -208,31 +208,31 @@ application bugs this suite surfaced, is written up in
 
 ### B4. Lessons (read-only, own-only)
 
-| ID   | Journey                                                  | Key assertion                  | Cover                                   |
-| ---- | -------------------------------------------------------- | ------------------------------ | --------------------------------------- |
-| B4.1 | Lessons list, no Create button                           | create control absent          | ✅ student/lessons-read                 |
-| B4.2 | View lesson detail — no edit/delete, songs section shown | read-only render               | ✅ student/lessons-read                 |
-| B4.3 | Only own lessons visible (RLS)                           | other students' lessons absent | ✅ student/lessons-read + rls-isolation |
+| ID   | Journey                                                  | Key assertion                  | Cover                   |
+| ---- | -------------------------------------------------------- | ------------------------------ | ----------------------- |
+| B4.1 | Lessons list, no Create button                           | create control absent          | ✅ student/lessons-read |
+| B4.2 | View lesson detail — no edit/delete, songs section shown | read-only render               | ✅ student/lessons-read |
+| B4.3 | Only own lessons visible (RLS)                           | other students' lessons absent | ✅ student/lessons-read |
 
 ### B5. Assignments (read + status + checklist)
 
 | ID   | Journey                                          | Key assertion               | Cover                           |
 | ---- | ------------------------------------------------ | --------------------------- | ------------------------------- |
 | B5.1 | Assignments list, no Create button               | create control absent       | ✅ student/assignments-interact |
-| B5.2 | Advance status not_started→in_progress→completed | status persists             | ✅ student/assignments-interact |
+| B5.2 | Advance status not_started→in_progress→completed | status persists             | ✅ flows/f05-assignment (F05.3) |
 | B5.3 | No edit control for assignment content           | content read-only           | ✅ student/assignments-interact |
-| B5.4 | Filter assignments by status                     | filtered list correct       | ✅ student/assignments-interact |
+| B5.4 | Filter assignments by status                     | filtered list correct       | 🟡 teacher/assignments-filter   |
 | B5.5 | Tick a checklist item → progress % persists      | progress persists on reload | ✅ student/assignments-interact |
 
 ### B6. Practice (self-service, immutable)
 
-| ID   | Journey                                                 | Key assertion         | Cover                            |
-| ---- | ------------------------------------------------------- | --------------------- | -------------------------------- |
-| B6.1 | Log a practice session (song, minutes, date)            | session recorded      | ✅ student/practice              |
-| B6.2 | Delete same-day entry (undo), incl. song-linked (PRA-1) | entry removed         | ✅ student/practice              |
-| B6.3 | Past sessions have no edit/delete control               | immutability enforced | ✅ student/practice              |
-| B6.4 | Cannot see other students' sessions (RLS)               | only own sessions     | ✅ cross-role/rls-data-isolation |
-| B6.5 | BPM tracking: input appears w/ song, badge in history   | BPM persists          | ✅ student/practice-bpm          |
+| ID   | Journey                                                 | Key assertion         | Cover                           |
+| ---- | ------------------------------------------------------- | --------------------- | ------------------------------- |
+| B6.1 | Log a practice session (song, minutes, date)            | session recorded      | ✅ student/practice             |
+| B6.2 | Delete same-day entry (undo), incl. song-linked (PRA-1) | entry removed         | ✅ student/practice             |
+| B6.3 | Past sessions have no edit/delete control               | immutability enforced | ✅ student/practice             |
+| B6.4 | Cannot see other students' sessions (RLS)               | only own sessions     | ✅ RLS: core-tables.rls.test.ts |
+| B6.5 | BPM tracking: input appears w/ song, badge in history   | BPM persists          | ✅ student/practice-bpm         |
 
 ### B7. Repertoire (self-rating only)
 
@@ -257,14 +257,14 @@ application bugs this suite surfaced, is written up in
 
 ## PART C — Cross-role / access-control journeys
 
-| ID  | Journey                                                                    | Key assertion                  | Cover                            |
-| --- | -------------------------------------------------------------------------- | ------------------------------ | -------------------------------- |
-| C1  | Student blocked from `/dashboard/users`, `/ai`, `/calendar`, `/logs`       | redirect/403                   | ✅ cross-role/access-control     |
-| C2  | Data isolation: student cannot read another student's rows                 | RLS denies cross-student       | ✅ cross-role/rls-data-isolation |
-| C3  | Teacher creates lesson → same student sees it read-only → teacher deletes  | lifecycle visible across roles | ✅ integration/workflows         |
-| C4  | Teacher creates assignment → student advances status → teacher sees update | round-trip status              | 🟡 integration                   |
-| C5  | Demo accounts blocked from all mutations (403)                             | guard enforced                 | ✅ demo/mutation-guards          |
-| C6  | Mobile/responsive: key pages on iPhone/iPad, bottom-nav, 44px targets      | no overflow, nav usable        | ✅ mobile                        |
+| ID  | Journey                                                                                  | Key assertion                  | Cover                           |
+| --- | ---------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------- |
+| C1  | Student blocked from `/dashboard/users`, `/ai`, `/logs`; calendar without staff controls | redirect/403                   | ✅ cross-role/access-control    |
+| C2  | Data isolation: student cannot read another student's rows                               | RLS denies cross-student       | ✅ RLS: core-tables.rls.test.ts |
+| C3  | Teacher creates lesson → same student sees it read-only → teacher deletes                | lifecycle visible across roles | ✅ integration/workflows        |
+| C4  | Teacher creates assignment → student advances status → teacher sees update               | round-trip status              | 🟡 integration                  |
+| C5  | Demo accounts blocked from all mutations (403)                                           | guard enforced                 | ✅ demo/mutation-guards         |
+| C6  | Mobile/responsive: key pages on iPhone/iPad, bottom-nav, 44px targets                    | no overflow, nav usable        | ✅ mobile                       |
 
 ---
 

@@ -391,7 +391,7 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student
 - **E2E (exist)**: `tests/e2e/teacher/` songs CRUD (A3.1); `tests/e2e/student/songs-read.spec.ts`
   (B3.1–B3.3: no create/edit controls, search + resource links);
   `tests/e2e/student/repertoire.spec.ts` (B7.1 view own, B7.2 self-rating edit, B7.3 no
-  add/remove controls); `tests/e2e/cross-role/rls-data-isolation.spec.ts` (students can't read
+  add/remove controls); `lib/testing/rls/__tests__/core-tables.rls.test.ts` (students can't read
   each other's repertoire).
 - **E2E (missing, tied to gaps)**: B3.4 song request (SNG-1), A3.3 Spotify import (SNG-3),
   A6.4/A6.5 teacher repertoire management journeys.

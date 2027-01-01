@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId, studentEmail } from '../../helpers/seed-ids';
+import { deleteOwnStudent, seedOwnStudent } from '../../helpers/seed-rows';
 
 /**
  * Users Management E2E Tests (A6.1 / A6.2 / A6.4)
@@ -82,7 +83,7 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
   });
 
   test('A6.1 teacher filters by status tab, not by role', async ({ page }) => {
-    await page.goto('/dashboard/users');
+    await page.goto(`/dashboard/users?search=${encodeURIComponent(studentEmail())}`);
     await page.waitForLoadState('networkidle');
 
     // A teacher's list holds only their students, so the role filter is admin-only.
@@ -95,16 +96,19 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     // Deactivating people is admin-only, so a teacher has no "inactive" tab.
     await expect(page.getByRole('button', { name: /^(Nieaktywni|Inactive)\b/ })).toHaveCount(0);
 
+    const activeStudent = page
+      .locator(`a[href="/dashboard/users/${STUDENT_ID}"]`)
+      .filter({ visible: true });
+    await expect(activeStudent).toHaveCount(1, { timeout: 10_000 });
+
     await archivedTab.click();
     await expect(page).toHaveURL(/studentStatus=archived/);
     await expect(archivedTab).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('text=/something went wrong|error/i')).not.toBeVisible();
+    await expect(activeStudent).toHaveCount(0);
   });
 
   test('A6.2 student detail page renders profile', async ({ page }) => {
-    // Fall back to the hard-coded UUID only if the DB lookup failed (offline CI)
-    const studentId = STUDENT_ID;
-    await page.goto(`/dashboard/users/${studentId}`);
+    await page.goto(`/dashboard/users/${STUDENT_ID}`);
     await page.waitForLoadState('networkidle');
 
     // Student name or email should appear
@@ -117,28 +121,27 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 
-  test('A6.4 admin can edit and revert a student profile name', async ({ page, loginAs }) => {
+  test('A6.4 admin renames a student', async ({ page, loginAs }) => {
     test.setTimeout(60_000);
     const db = adminClient();
-    const nameInDb = async () =>
-      (await db.from('profiles').select('full_name').eq('id', STUDENT_ID).single()).data?.full_name;
-    const editedName = `${STUDENT_NAME} E2E`;
-
-    await page.context().clearCookies();
-    await loginAs('admin');
+    // A student of its own: parallel specs look the shared one up by name.
+    const name = `Flow Rename Student ${Date.now()}`;
+    const { studentId } = await seedOwnStudent(name);
 
     try {
-      await page.goto(`/dashboard/users/${STUDENT_ID}/edit`);
+      await page.context().clearCookies();
+      await loginAs('admin');
+      await page.goto(`/dashboard/users/${studentId}/edit`);
       const nameInput = page.getByPlaceholder('e.g. Emma Johnson');
-      await expect(nameInput).toHaveValue(STUDENT_NAME, { timeout: 15_000 });
+      await expect(nameInput).toHaveValue(name, { timeout: 15_000 });
 
-      await nameInput.fill(editedName);
+      await nameInput.fill(`${name} Edited`);
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
-      await expect.poll(nameInDb, { timeout: 10_000 }).toBe(editedName);
+      const { data } = await db.from('profiles').select('full_name').eq('id', studentId).single();
+      expect(data?.full_name).toBe(`${name} Edited`);
     } finally {
-      // A rename left behind would break every later search for this student.
-      await db.from('profiles').update({ full_name: STUDENT_NAME }).eq('id', STUDENT_ID);
+      await deleteOwnStudent(studentId);
     }
   });
 

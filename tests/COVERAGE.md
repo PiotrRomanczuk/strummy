@@ -22,21 +22,21 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 ## Accounts and access
 
-| #          | Function                                                    | E2E                                                                                     | Also                           |
-| ---------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
-| 1750       | Sign in with e-mail and password                            | F01.1, F01.2, `e2e/auth/role-login.spec.ts`, `e2e/auth/account-lockout.spec.ts`         |                                |
-| 1753, 1755 | Accept an invitation and set a password                     | F02.3, `e2e/auth/shadow-claim-with-data.spec.ts`                                        |                                |
-| 1754, 1756 | Reset a forgotten password from the mailed link             | F01.3, F01.3b                                                                           | `app/auth/actions.rls.test.ts` |
-| 1757       | Sign out                                                    | F01.4, `e2e/auth/sign-out.spec.ts`                                                      |                                |
-| 1758       | `/dashboard` and the API refuse who must not get in         | `e2e/cross-role/access-control.spec.ts`, `e2e/cross-role/api-anonymous-access.spec.ts`  | `proxy.rls.test.ts`            |
-| 1760       | Land on the view of one's role and switch it                | `e2e/auth/role-login.spec.ts`, `e2e/parent/student-parent.spec.ts`                      |                                |
-| 1773       | A teacher reaches only their own students                   | `e2e/cross-role/teacher-isolation.spec.ts`, `e2e/cross-role/rls-data-isolation.spec.ts` |                                |
-| 1775, 2018 | Onboarding saves the role, level, goals and practice target | F01.5, F02.4, `e2e/onboarding/complete-flow.spec.ts`                                    |                                |
-| 1776       | Edit one's own details in Settings                          | `e2e/teacher/settings-persist.spec.ts`                                                  |                                |
-| 1779       | Ask for the account to be deleted, and take it back         | `e2e/settings/account-deletion.spec.ts`, `e2e/admin/deletion-requests.spec.ts`          |                                |
-| 1781, 2038 | Side bar and top bar                                        | `e2e/dashboard/sidebar.spec.ts`, `e2e/dashboard/topbar.spec.ts`                         |                                |
-| 2037       | Getting around on a phone                                   | `e2e/mobile/mobile-responsiveness.spec.ts`, `e2e/mobile/list-mobile.spec.ts`            |                                |
-| 1782       | The shared frame of every page, the "not found" page        | `e2e/smoke/critical-path.spec.ts`                                                       |                                |
+| #          | Function                                                    | E2E                                                                                    | Also                                                                                                   |
+| ---------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1750       | Sign in with e-mail and password                            | F01.1, F01.2, `e2e/auth/role-login.spec.ts`, `e2e/auth/account-lockout.spec.ts`        |                                                                                                        |
+| 1753, 1755 | Accept an invitation and set a password                     | F02.3, `e2e/auth/shadow-claim-with-data.spec.ts`                                       |                                                                                                        |
+| 1754, 1756 | Reset a forgotten password from the mailed link             | F01.3, F01.3b                                                                          | `app/auth/actions.rls.test.ts`                                                                         |
+| 1757       | Sign out                                                    | F01.4, `e2e/auth/sign-out.spec.ts`                                                     |                                                                                                        |
+| 1758       | `/dashboard` and the API refuse who must not get in         | `e2e/cross-role/access-control.spec.ts`, `e2e/cross-role/api-anonymous-access.spec.ts` | `proxy.rls.test.ts`                                                                                    |
+| 1760       | Land on the view of one's role and switch it                | `e2e/auth/role-login.spec.ts`, `e2e/parent/student-parent.spec.ts`                     |                                                                                                        |
+| 1773       | A teacher reaches only their own students                   | `e2e/cross-role/teacher-isolation.spec.ts`                                             | `lib/testing/rls/__tests__/core-tables.rls.test.ts`, `lib/testing/rls/classmate-isolation.rls.test.ts` |
+| 1775, 2018 | Onboarding saves the role, level, goals and practice target | F01.5, F02.4, `e2e/onboarding/complete-flow.spec.ts`                                   |                                                                                                        |
+| 1776       | Edit one's own details in Settings                          | `e2e/teacher/settings-persist.spec.ts`                                                 |                                                                                                        |
+| 1779       | Ask for the account to be deleted, and take it back         | `e2e/settings/account-deletion.spec.ts`, `e2e/admin/deletion-requests.spec.ts`         |                                                                                                        |
+| 1781, 2038 | Side bar and top bar                                        | `e2e/dashboard/sidebar.spec.ts`, `e2e/dashboard/topbar.spec.ts`                        |                                                                                                        |
+| 2037       | Getting around on a phone                                   | `e2e/mobile/mobile-responsiveness.spec.ts`, `e2e/mobile/list-mobile.spec.ts`           |                                                                                                        |
+| 1782       | The shared frame of every page, the "not found" page        | `e2e/smoke/critical-path.spec.ts`                                                      |                                                                                                        |
 
 ## Students
 
@@ -74,7 +74,7 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 | 1665 | Set homework                             | F05.1, `e2e/teacher/assignment-target-submission.spec.ts` (skipped while `SHOW_ASSIGNMENT_EXTRAS` is off) |      |
 | 1666 | Edit homework                            | `e2e/teacher/assignments-crud.spec.ts`                                                                    |      |
 | 1669 | Details and history of changes           | F05.4, `e2e/teacher/assignment-history.spec.ts`                                                           |      |
-| 1670 | Start and finish it; the teacher is told | F05.3, F05.5, `e2e/student/assignments-interact.spec.ts`                                                  |      |
+| 1670 | Start and finish it; the teacher is told | F05.3, F05.5                                                                                              |      |
 | 1671 | Tick the steps                           | `e2e/student/assignments-interact.spec.ts`, `e2e/teacher/assignment-checklist-exercise.spec.ts`           |      |
 | 2163 | Delete or archive homework in the app    | not built (the API route is covered by `e2e/teacher/assignments-crud.spec.ts`)                            |      |
 
@@ -110,15 +110,15 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 ## Billing
 
-| #          | Function                                       | E2E                                                                               | Also                                                                                                        |
-| ---------- | ---------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1679, 1680 | Price list, start of billing                   | F13.1, `e2e/teacher/billing.spec.ts`                                              |                                                                                                             |
-| 1682, 1683 | Sell a package, record or withdraw a payment   | F13.2, `e2e/teacher/billing.spec.ts`                                              |                                                                                                             |
-| 1684, 1687 | Balance: every lesson held takes one off       | F13.3, `e2e/teacher/billing.spec.ts`                                              |                                                                                                             |
-| 1685, 2127 | The student and the parent see what to pay     | F13.4, `e2e/teacher/billing.spec.ts`, `e2e/parent/student-parent-billing.spec.ts` |                                                                                                             |
-| 1688       | Issue an inFakt document                       |                                                                                   | `lib/invoicing/infakt-client.unit.test.ts`, `lib/services/billing/invoice-sync.rls.test.ts`                 |
-| 1689       | Record a payment reported by inFakt            |                                                                                   | `lib/services/billing/infakt-webhook-event.rls.test.ts`, `lib/services/billing/invoice-payment.rls.test.ts` |
-| 2705       | Pay for the first lesson from the booking mail | not built                                                                         |                                                                                                             |
+| #          | Function                                       | E2E                                                                                                                     | Also                                                                                                        |
+| ---------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 1679, 1680 | Price list, start of billing                   | F13.1 (price list), `e2e/teacher/billing.spec.ts` (edit, switch off); start: `app/actions/billing-settings.rls.test.ts` |                                                                                                             |
+| 1682, 1683 | Sell a package, record or withdraw a payment   | F13.2, `e2e/teacher/billing.spec.ts`                                                                                    |                                                                                                             |
+| 1684, 1687 | Balance: every lesson held takes one off       | F13.3                                                                                                                   |                                                                                                             |
+| 1685, 2127 | The student and the parent see what to pay     | F13.4 (student), `e2e/teacher/billing.spec.ts` (parent), `e2e/parent/student-parent-billing.spec.ts`                    |                                                                                                             |
+| 1688       | Issue an inFakt document                       |                                                                                                                         | `lib/invoicing/infakt-client.unit.test.ts`, `lib/services/billing/invoice-sync.rls.test.ts`                 |
+| 1689       | Record a payment reported by inFakt            |                                                                                                                         | `lib/services/billing/infakt-webhook-event.rls.test.ts`, `lib/services/billing/invoice-payment.rls.test.ts` |
+| 2705       | Pay for the first lesson from the booking mail | not built                                                                                                               |                                                                                                             |
 
 ## Notifications
 

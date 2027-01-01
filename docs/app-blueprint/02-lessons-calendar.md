@@ -181,7 +181,7 @@ excellent". Revisit only if a second teacher (who may not use Google) ever onboa
 - **E2E (existing)**: `tests/e2e/teacher/lessons-crud.spec.ts` (A4.1),
   `tests/e2e/teacher/lesson-song-status.spec.ts` (A4.3 partial),
   `tests/e2e/student/lessons-read.spec.ts` (B4.1–B4.3),
-  `tests/e2e/cross-role/rls-data-isolation.spec.ts` (lesson isolation). Journey catalog:
+  `lib/testing/rls/__tests__/lessons.rls.test.ts` (lesson isolation). Journey catalog:
   `reference/E2E_JOURNEYS.md` §A4, §A8, §B4.
 - **E2E (missing per journeys)**: A4.2 inline shadow-create via UI (integration exists),
   A4.5 bulk endpoints, A4.6 calendar import UI, all of A8 (→ CAL-2).

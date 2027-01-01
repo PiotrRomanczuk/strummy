@@ -3,11 +3,13 @@ import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 import { dashboardGreeting } from '../../helpers/dashboard';
 import { suppressDemoTour } from '../../helpers/demo-tour';
 import { waitForSongsList } from '../../helpers/songs-list';
+import { purgeByToken } from '../../helpers/purge';
 import { pickSongLevel, submitSongForm } from '../../helpers/song-form';
 
 // Must match lib/auth/test-account-guard.ts — not imported because E2E tests
 // are excluded from tsconfig and don't resolve @/ paths.
 const TEST_ACCOUNT_MUTATION_ERROR = 'This action is not available on test accounts';
+const RUN = Date.now();
 
 /**
  * Demo Account Mutation Guards E2E Tests
@@ -15,9 +17,12 @@ const TEST_ACCOUNT_MUTATION_ERROR = 'This action is not available on test accoun
  * Verifies that demo accounts (the seeded demo teacher) can browse all pages
  * but are blocked from any data mutations, with proper error messages.
  *
- * 8 tests total (under the 10-test project limit).
+ * 5 tests total (under the 10-test project limit).
  */
 test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, () => {
+  // The control test's song; the API only sets deleted_at.
+  test.afterAll(() => purgeByToken('songs', 'title', RUN));
+
   // ── Test 1: Read-only browsing (Mobile) ────────────────────────────
   test('demo user can browse all pages without errors', async ({ page, loginAs }) => {
     test.setTimeout(120_000);
@@ -93,90 +98,7 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     await expect(page).toHaveURL(/\/songs\/new/);
   });
 
-  // ── Test 3: Lesson creation blocked via API (Mobile) ────────────────
-  test('demo user cannot create a lesson', async ({ page, loginAs }) => {
-    await suppressDemoTour(page);
-    await loginAs('demo');
-
-    // Navigate to establish auth context
-    await page.goto('/dashboard/lessons');
-    await page.waitForLoadState('networkidle');
-
-    // Directly call the lesson create API with auth cookies
-    const baseUrl = page.url().split('/dashboard')[0];
-    const response = await page.request.fetch(`${baseUrl}/api/lessons`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({
-        title: 'Demo Test Lesson',
-        student_id: 'test-student-id',
-        scheduled_at: new Date().toISOString(),
-      }),
-    });
-
-    expect(response.status()).toBe(403);
-    const body = await response.json();
-    expect(body.error).toContain(TEST_ACCOUNT_MUTATION_ERROR);
-  });
-
-  // ── Test 4: Assignment creation blocked via API (Mobile) ────────────
-  test('demo user cannot create an assignment', async ({ page, loginAs }) => {
-    await suppressDemoTour(page);
-    await loginAs('demo');
-
-    // Navigate to establish auth context
-    await page.goto('/dashboard/assignments');
-    await page.waitForLoadState('networkidle');
-
-    // Directly call the assignments API with auth cookies
-    const baseUrl = page.url().split('/dashboard')[0];
-    const response = await page.request.fetch(`${baseUrl}/api/assignments`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({
-        title: 'Demo Test Assignment',
-        student_id: 'test-student-id',
-        due_date: new Date().toISOString(),
-      }),
-    });
-
-    expect(response.status()).toBe(403);
-    const body = await response.json();
-    expect(body.error).toContain(TEST_ACCOUNT_MUTATION_ERROR);
-  });
-
-  // ── Test 5: API key + drive mutations blocked via API (Mobile) ──────
-  test('demo user cannot create API keys or upload files', async ({ page, loginAs }) => {
-    await suppressDemoTour(page);
-    await loginAs('demo');
-
-    await page.goto('/dashboard');
-    await page.waitForLoadState('networkidle');
-
-    const baseUrl = page.url().split('/dashboard')[0];
-
-    // Test API key creation
-    const apiKeyResponse = await page.request.fetch(`${baseUrl}/api/api-keys`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({ name: 'Demo Test Key' }),
-    });
-    expect(apiKeyResponse.status(), 'POST /api/api-keys should return 403').toBe(403);
-    const apiKeyBody = await apiKeyResponse.json();
-    expect(apiKeyBody.error).toContain(TEST_ACCOUNT_MUTATION_ERROR);
-
-    // Test drive file upload
-    const driveResponse = await page.request.fetch(`${baseUrl}/api/drive/files`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({}),
-    });
-    expect(driveResponse.status(), 'POST /api/drive/files should return 403').toBe(403);
-    const driveBody = await driveResponse.json();
-    expect(driveBody.error).toContain(TEST_ACCOUNT_MUTATION_ERROR);
-  });
-
-  // ── Test 6: Bulk API endpoint verification (Mobile) ────────────────
+  // ── Test 3: Every mutation endpoint (Mobile) ────────────────
   test('demo user is blocked by all mutation API endpoints', async ({ page, loginAs }) => {
     await suppressDemoTour(page);
     await loginAs('demo');
@@ -186,6 +108,7 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     await page.waitForLoadState('networkidle');
 
     const endpoints = [
+      { method: 'POST', path: '/api/song' },
       { method: 'POST', path: '/api/lessons' },
       { method: 'POST', path: '/api/assignments' },
       { method: 'POST', path: '/api/api-keys' },
@@ -209,7 +132,7 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     }
   });
 
-  // ── Test 7: AI conversation mutations blocked (Desktop only) ────────
+  // ── Test 4: AI conversation mutations blocked (Desktop only) ────────
   test('demo user cannot send AI messages', async ({ page, loginAs, browserName }) => {
     test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
     // Skip on mobile — bottom nav overlaps the chat input fixed footer
@@ -249,7 +172,7 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     ).toBeVisible({ timeout: 15_000 });
   });
 
-  // ── Test 8: Non-demo teacher can still mutate (Desktop, control) ───
+  // ── Test 5: Non-demo teacher can still mutate (Desktop, control) ───
   test('non-demo teacher can create a song via API', async ({ page, loginAs }) => {
     await loginAs('teacher');
 
@@ -258,32 +181,19 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     await page.waitForLoadState('networkidle');
 
     const baseUrl = page.url().split('/dashboard')[0];
-    const timestamp = Date.now();
 
     // Call the same API endpoint that demo gets 403 on — teacher should succeed
     const response = await page.request.fetch(`${baseUrl}/api/song`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: JSON.stringify({
-        title: `Control Song ${timestamp}`,
+        title: `Control Song ${RUN}`,
         author: 'Control Artist',
-        level: 'Beginner',
+        level: 'beginner',
         key: 'C',
       }),
     });
 
-    // Teacher should NOT get 403
-    expect(response.status(), 'Teacher POST /api/song should not be 403').not.toBe(403);
-
-    // Cleanup: delete the created song if it succeeded
-    if (response.ok()) {
-      const body = await response.json();
-      const songId = body?.id || body?.song?.id;
-      if (songId) {
-        await page.request.fetch(`${baseUrl}/api/song?id=${songId}`, {
-          method: 'DELETE',
-        });
-      }
-    }
+    expect(response.status(), 'teacher POST /api/song').toBe(201);
   });
 });

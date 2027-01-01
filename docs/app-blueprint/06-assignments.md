@@ -160,9 +160,10 @@ rebuilding it cheap enough that the decision did not hold._
 ## Test plan
 
 - **E2E (existing)**: `tests/e2e/teacher/assignments-crud.spec.ts` (A5.1 lifecycle),
-  `tests/e2e/student/assignments-interact.spec.ts` (B5.1–B5.4: no create button, status
-  advance, content read-only, filter), cross-role isolation in
-  `tests/e2e/cross-role/rls-data-isolation.spec.ts`. Catalog: `reference/E2E_JOURNEYS.md` §A5,
+  `tests/e2e/student/assignments-interact.spec.ts` (B5.1, B5.3, B5.5: no create button,
+  content read-only, checklist), `tests/flows/f05-assignment.spec.ts` (B5.2 status
+  advance), cross-role isolation in
+  `lib/testing/rls/__tests__/core-tables.rls.test.ts`. Catalog: `reference/E2E_JOURNEYS.md` §A5,
   §B5.
 - **E2E (missing per journeys)**: A5.2 full link round-trip (integration-covered), A5.3
   templates (blocked on ASG-1).

@@ -68,7 +68,6 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/verify/lib/supabase-clients.ts',
   'tests/e2e/cross-role/api-auth-roles.spec.ts',
   'tests/e2e/cross-role/songs-api-roles.spec.ts',
-  'tests/e2e/cross-role/rls-data-isolation.spec.ts',
   'tests/global-setup.ts',
   'tests/helpers/cleanup.ts',
   'tests/helpers/deployed-target.ts',

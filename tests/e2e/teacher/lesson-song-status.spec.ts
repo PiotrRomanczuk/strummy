@@ -21,8 +21,10 @@ let TEACHER_ID = '';
 let STUDENT_ID = '';
 let SONG_ID = '';
 
-// Unique per worker so parallel workers don't delete each other's song.
-const SONG_TITLE = `E2E Lesson Song Status ${process.env.TEST_WORKER_INDEX ?? '0'}`;
+// One token per run: two runs share the dev stack.
+const RUN = Date.now();
+const SONG_TITLE = `E2E Lesson Song Status ${RUN}`;
+const LESSON_TITLE = `E2E Song Status Test Lesson ${RUN}`;
 
 let lessonId: string | null = null;
 let lessonSongId: string | null = null;
@@ -35,7 +37,6 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
     TEACHER_ID = await getTeacherId(db);
     STUDENT_ID = await getStudentId(db);
 
-    await db.from('songs').delete().eq('title', SONG_TITLE);
     const { data: song, error: songError } = await db
       .from('songs')
       .insert({ title: SONG_TITLE, author: 'E2E Artist', level: 'beginner', key: 'C' })
@@ -49,7 +50,7 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
       .insert({
         teacher_id: TEACHER_ID,
         student_id: STUDENT_ID,
-        title: `E2E Song Status Test Lesson`,
+        title: LESSON_TITLE,
         scheduled_at: '2026-08-01T10:00:00Z',
         status: 'SCHEDULED',
       })
@@ -85,16 +86,12 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
   test('A4.3 lesson detail loads and assigned song appears in Repertoire section', async ({
     page,
   }) => {
-    if (!lessonId) test.skip(true, 'Lesson not created in beforeAll');
-
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await page.waitForLoadState('networkidle');
 
     // Lesson page loads (title or heading visible)
     // Phone and desktop compositions both render; only one is visible.
-    await expect(
-      page.locator('text=/E2E Song Status Test Lesson/i').filter({ visible: true }).first()
-    ).toBeVisible({
+    await expect(page.getByText(LESSON_TITLE).filter({ visible: true }).first()).toBeVisible({
       timeout: 15_000,
     });
 
@@ -105,7 +102,6 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
   });
 
   test('A4.3 teacher sets a song stage from the stepper and it persists', async ({ page }) => {
-    if (!lessonId || !lessonSongId) test.skip(true, 'Lesson not created in beforeAll');
     const db = adminClient();
     const stageInDb = async () =>
       (await db.from('lesson_songs').select('status').eq('id', lessonSongId!).single()).data

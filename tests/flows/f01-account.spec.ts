@@ -36,11 +36,15 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
   test('F01.2 a wrong password is refused with a visible message', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByTestId('signin-email').fill('nobody@dev.local');
+    // A fresh address: refusals of one address are rate limited with another message.
+    await page.getByTestId('signin-email').fill(`nobody.${Date.now()}@dev.local`);
     await page.getByTestId('signin-password').fill('definitely-wrong');
     await page.getByTestId('signin-button').click();
+    // Not by role "alert": Next puts an empty one (the route announcer) on every page.
+    await expect(page.getByTestId('signin-alerts')).toContainText('Invalid email or password', {
+      timeout: 15_000,
+    });
     await expect(page).toHaveURL(/\/sign-in/);
-    await expect(page.getByRole('alert').first()).toBeVisible({ timeout: 15_000 });
   });
 
   test('F01.3 forgot-password sends and shows the inbox state', async ({ page }) => {
