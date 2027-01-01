@@ -123,10 +123,14 @@ describeIfRls('Google Calendar sync — real database', () => {
     });
     const { data: students } = await service
       .from('profiles')
-      .select('id, is_shadow, is_student')
+      .select('id, full_name, is_shadow, is_student')
       .eq('invite_email', mail('newcomer'));
     expect(students).toHaveLength(1);
-    expect(students?.[0]).toMatchObject({ id: rows[0].student_id, is_shadow: true });
+    expect(students?.[0]).toMatchObject({
+      id: rows[0].student_id,
+      full_name: 'Guest new',
+      is_shadow: true,
+    });
   });
 
   it('puts the lesson on the known student without creating a profile', async () => {
@@ -146,7 +150,7 @@ describeIfRls('Google Calendar sync — real database', () => {
     two.attendees?.push({ email: mail('guest-b') });
     mockEvents = [two];
     const result = await sync(teacher.userId);
-    expect(result).toMatchObject({ success: true, count: 0 });
+    expect(result).toMatchObject({ success: true, count: 0, skipped: 1 });
     expect(await lesson('two')).toHaveLength(0);
     const { data } = await service
       .from('profiles')

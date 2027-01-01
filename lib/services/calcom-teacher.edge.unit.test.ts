@@ -10,7 +10,8 @@ function adminWith(result: { data: unknown; error: unknown }) {
     query[m] = (...args: unknown[]) => (calls.push([m, args]), query);
   }
   query.maybeSingle = async () => result;
-  return { admin: { from: () => query } as never, calls };
+  const from = (table: string) => (calls.push(['from', [table]]), query);
+  return { admin: { from } as never, calls };
 }
 
 afterEach(() => {
@@ -41,6 +42,7 @@ describe('resolveCalcomTeacherId: edges', () => {
     await expect(resolveCalcomTeacherId(admin)).resolves.toBe(ID.toUpperCase());
     expect(calls).toEqual(
       expect.arrayContaining([
+        ['from', ['profiles']],
         ['eq', ['id', ID.toUpperCase()]],
         ['or', ['is_teacher.eq.true,is_admin.eq.true']],
         ['is', ['deleted_at', null]],
