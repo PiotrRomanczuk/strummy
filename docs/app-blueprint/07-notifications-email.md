@@ -120,7 +120,11 @@ skipped, not bounced.
     cancelled (`outdated-lesson-change.ts`). Past lessons, bulk updates, Google imports, Cal.com
     bookings and deleted lessons queue no mail. Always under the student switch (rule 4): while it is
     off nothing is queued. The pipeline writes no inbox row for these two types, the trigger has.
-11. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
+11. **Possible duplicate student** — in the app only, to the teacher: a Cal.com booking added somebody
+    with the same name or phone number as a student they already have
+    (`lib/services/calcom-duplicate-notice.ts`). A teacher who adds a student by hand gets the same hint
+    as a message in the form (`possibleDuplicate` in the answer of `POST /api/users`). Nothing is merged.
+12. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
     backlog, daily admin summary) runs from the cron dispatcher.
 
 ## UI surfaces

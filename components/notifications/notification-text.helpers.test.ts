@@ -46,6 +46,11 @@ const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
   ['milestone_reached', { milestone: '10 lessons' }],
   ['student_welcome', { studentName: 'Ola' }],
   ['trial_ending_reminder', { daysRemaining: 'in 3 days' }],
+  ['possible_duplicate_student', { studentName: 'Emma Wright', similarName: 'Emma Wright' }],
+  [
+    'possible_duplicate_student',
+    { studentName: 'Emma Wright', similarName: 'Ola Nowak', sameBy: 'phone' },
+  ],
   ['theory_question_asked', { studentName: 'Emma Wright', lessonTitle: 'Open chords' }],
   ['theory_question_answered', { lessonTitle: 'Open chords' }],
   ['payment_requested', { itemName: 'Pakiet 4', amount: 'PLN 480.00', dueDate: '08/01/2027' }],

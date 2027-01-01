@@ -14,6 +14,7 @@ import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
+import { findPossibleDuplicate } from '@/lib/services/possible-duplicate-student';
 import { BILLING_KEYS } from '@/lib/services/teacher-student-edit';
 import { Constants, type Database } from '@/types/database.types';
 import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
@@ -349,7 +350,9 @@ async function createUser(
 
       // No invitation here: it goes out when the first lesson is paid (owner decision
       // 2026-12-06), or when the teacher sends it from the student's profile.
-      return Response.json(profileData, { status: 201 });
+      // Only a hint for the form: the student is added either way.
+      const possibleDuplicate = await findPossibleDuplicate(supabase, callerProfileId, newId);
+      return Response.json({ ...profileData, possibleDuplicate }, { status: 201 });
     }
 
     // Real User Creation - create in auth.users (trigger creates profile)

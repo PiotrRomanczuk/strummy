@@ -1652,6 +1652,8 @@
     "createFormErrorLevelRequired": "Wybierz poziom.",
     "createFormErrorEmailInvalid": "To nie wygląda na adres e-mail.",
     "createFormErrorEmailTaken": "Ten adres ma już profil w Strummy. Sprawdź listę uczniów; ucznia innego nauczyciela przypisze Ci administrator. Możesz też zostawić pole puste.",
+    "createFormSameName": "Uczeń został dodany. Masz już ucznia o tym samym imieniu i nazwisku: {name}. Sprawdź, czy to nie ta sama osoba.",
+    "createFormSamePhone": "Uczeń został dodany. Masz już ucznia z tym samym numerem telefonu: {name}. Sprawdź, czy to nie ta sama osoba.",
     "createFormErrorFix": "Popraw zaznaczone pola.",
     "createFormErrorSaveFailed": "Nie udało się dodać ucznia. Spróbuj ponownie.",
     "detailTileStreak": "Seria ćwiczeń",
@@ -2178,6 +2180,10 @@
       "student_joined": {
         "label": "Dołączenie ucznia",
         "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
+      },
+      "possible_duplicate_student": {
+        "label": "Możliwy duplikat ucznia",
+        "description": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich."
       },
       "theory_question_asked": {
         "label": "Pytanie do teorii",
@@ -3177,6 +3183,14 @@
         "title": "Uczeń dołączył",
         "body": "{name} ustawił(a) hasło i może się już logować"
       },
+      "possible_duplicate_student": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia o tym samym imieniu i nazwisku: {similar}"
+      },
+      "possible_duplicate_student_phone": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia z tym samym numerem telefonu: {similar}"
+      },
       "theory_question_asked": {
         "title": "Nowe pytanie",
         "body": "{student} pyta o rozdział „{chapter}”"
@@ -3421,6 +3435,8 @@
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
     "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
     "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
+    "notifPrefsTypePossibleDuplicateStudentLabel": "Możliwy duplikat ucznia",
+    "notifPrefsTypePossibleDuplicateStudentDescription": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich",
     "notifPrefsTypeTheoryQuestionAskedLabel": "Pytanie do teorii",
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",

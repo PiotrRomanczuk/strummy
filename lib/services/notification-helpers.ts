@@ -109,6 +109,7 @@ export function getNotificationSubject(
         ? `${data.studentName || 'Uczeń'} dołączył do Strummy`
         : `${data.studentName || 'Your student'} joined Strummy`,
     // In-app only: these subjects are never mailed, the map just has to be complete.
+    possible_duplicate_student: () => 'Possible Duplicate Student',
     theory_question_asked: () => 'New Question',
     theory_question_answered: () => 'Question Answered',
     payment_requested: (data) =>

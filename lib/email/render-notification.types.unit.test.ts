@@ -5,7 +5,11 @@ import { renderNotificationHtml } from './render-notification';
 
 const RECIPIENT = { full_name: 'Anna Nowak', email: 'anna@example.com' };
 /** In the inbox only: never mailed, so they have no template (notification-helpers.ts). */
-const IN_APP_ONLY: NotificationType[] = ['theory_question_asked', 'theory_question_answered'];
+const IN_APP_ONLY: NotificationType[] = [
+  'possible_duplicate_student',
+  'theory_question_asked',
+  'theory_question_answered',
+];
 const MAILED = Object.values(NOTIFICATION_CATEGORIES)
   .flat()
   .filter((type) => !IN_APP_ONLY.includes(type));
