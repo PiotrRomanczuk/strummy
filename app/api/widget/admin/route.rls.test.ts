@@ -24,7 +24,8 @@ import { GET } from './route';
 type Widget = {
   user: { role: string };
   stats: { users: { total: number }; lessons: { upcoming7Days: number } };
-  upcomingLessons: { id: string; date: string }[];
+  upcomingLessons: { id: string; date: string; teacher: string; student: string }[];
+  topTeachers: { name: string; lessons: number }[];
 };
 
 describeIfRls('/api/widget/admin with an API key', () => {
@@ -68,6 +69,14 @@ describeIfRls('/api/widget/admin with an API key', () => {
     expect(json.stats.users.total).toBeGreaterThanOrEqual(5);
     expect(json.stats.lessons.upcoming7Days).toBeGreaterThan(0);
     expect(json.upcomingLessons.every((l) => Boolean(l.date))).toBe(true);
+    expect(json.upcomingLessons).toContainEqual(
+      expect.objectContaining({ id: fx.lessonA.id, teacher: expect.any(String) })
+    );
+
+    const counts = json.topTeachers.map((t) => t.lessons);
+    expect(counts.length).toBeGreaterThan(0);
+    expect(counts.length).toBeLessThanOrEqual(5);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
   });
 
   it.each(['teacher', 'student'])("refuses a %s's key", async (role) => {
