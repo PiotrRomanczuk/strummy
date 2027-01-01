@@ -7543,6 +7543,15 @@ export type Database = {
         }
         Returns: string
       }
+      set_student_status_with_history: {
+        Args: {
+          p_from: Database["public"]["Enums"]["student_status"]
+          p_notes: string
+          p_student_id: string
+          p_to: Database["public"]["Enums"]["student_status"]
+        }
+        Returns: boolean
+      }
       settle_package_purchase: {
         Args: {
           p_actor_id?: string

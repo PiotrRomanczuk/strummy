@@ -12,9 +12,12 @@
  */
 import '@/tests/helpers/no-log-persist';
 
+import { createClient } from '@supabase/supabase-js';
+
 import {
   createServiceClient,
   describeIfRls,
+  readRlsEnv,
   seedRow,
   seedTwoTeachers,
   updateRow,
@@ -30,6 +33,7 @@ let meanwhile: (() => Promise<void>) | null = null;
 const runJob = () => {
   const db = createServiceClient();
   const client = {
+    rpc: db.rpc.bind(db),
     from: (table: string) => {
       const query = db.from(table);
       if (table !== 'profiles') return query;
@@ -46,7 +50,6 @@ const runJob = () => {
             }),
           };
         },
-        update: (values: Record<string, unknown>) => query.update(values),
       };
     },
   };
@@ -257,5 +260,36 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
       status_changed_at: LONG_AGO,
     });
     expect(await history()).toHaveLength(before.length);
+  });
+
+  describe('set_student_status_with_history', () => {
+    const call = (db: TwoTeacherFixture['service'], from: Status, to: Status) =>
+      db.rpc('set_student_status_with_history', {
+        p_student_id: studentOf.get('back: held yesterday'),
+        p_from: from,
+        p_to: to,
+        p_notes: 'RLS status',
+      });
+
+    it('writes neither the status nor the history when the status is another one', async () => {
+      const before = [await profileOf('back: held yesterday'), (await history()).length];
+      expect(await call(fx.service, 'archived', 'active')).toMatchObject({
+        data: false,
+        error: null,
+      });
+      expect([await profileOf('back: held yesterday'), (await history()).length]).toEqual(before);
+    });
+
+    it('is the service role’s alone', async () => {
+      const env = readRlsEnv()!;
+      const anonymous = createClient(env.supabaseUrl, env.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const before = [await profileOf('back: held yesterday'), (await history()).length];
+      for (const db of [anonymous, fx.studentA1.client, fx.teacherA.client]) {
+        expect((await call(db, 'active', 'archived')).error?.code).toBe('42501');
+      }
+      expect([await profileOf('back: held yesterday'), (await history()).length]).toEqual(before);
+    });
   });
 });
