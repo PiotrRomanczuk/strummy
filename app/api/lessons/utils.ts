@@ -19,7 +19,7 @@ export async function calculateNextLessonNumber(
     .eq('student_id', studentId)
     .order('lesson_teacher_number', { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   return (maxLesson?.lesson_teacher_number || 0) + 1;
 }

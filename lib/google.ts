@@ -108,7 +108,7 @@ export const getGoogleClient = async (userId: string) => {
     .select('access_token, refresh_token, expires_at')
     .eq('user_id', userId)
     .eq('provider', 'google')
-    .single();
+    .maybeSingle();
 
   if (error || !integration) {
     throw new Error('Google integration not found');
@@ -162,7 +162,7 @@ export async function getGoogleClientAdmin(userId: string) {
     .select('access_token, refresh_token, expires_at')
     .eq('user_id', userId)
     .eq('provider', 'google')
-    .single();
+    .maybeSingle();
 
   if (error || !integration) {
     throw new Error('Google integration not found');

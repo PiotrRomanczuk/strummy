@@ -115,7 +115,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: {
             access_token: 'mock-access-token',
             refresh_token: 'mock-refresh-token',
@@ -140,7 +140,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: null,
           error: { message: 'Not found' },
         }),
@@ -160,7 +160,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: {
             access_token: 'mock-access-token',
           },
@@ -203,7 +203,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -302,7 +302,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -395,7 +395,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -430,7 +430,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',

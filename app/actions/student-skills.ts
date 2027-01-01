@@ -54,7 +54,7 @@ export async function upsertStudentSkill(
     .select('id')
     .eq('student_id', studentId)
     .eq('skill_id', skillId)
-    .single();
+    .maybeSingle();
 
   if (existing) {
     const { error } = await supabase
