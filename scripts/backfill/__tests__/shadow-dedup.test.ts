@@ -1,8 +1,7 @@
 /**
  * Unit tests for the SHADOW-001 dedup logic.
  *
- * Pure-logic only — no Supabase. The integration spec
- * (`shadow-dedup.integration.test.ts`) exercises the script end-to-end.
+ * Pure-logic only — no Supabase.
  */
 import { findCollisionGroups, pickCanonical, type ProfileRow } from '../shadow-dedup-core';
 
