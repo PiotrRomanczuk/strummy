@@ -92,7 +92,6 @@ export default async function RootLayout({
         </Suspense>
         <PostHogIdentify
           userId={user?.id ?? null}
-          email={user?.email ?? null}
           isAdmin={isAdmin}
           isTeacher={isTeacher}
           isStudent={isStudent}

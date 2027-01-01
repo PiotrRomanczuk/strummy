@@ -28,7 +28,7 @@ describe('PostHogProvider: page addresses', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('starts the library with both safeguards', () => {
+  it('starts the library with both safeguards and no storage', () => {
     const init = jest.spyOn(posthog, 'init');
     render(<PostHogProvider>page</PostHogProvider>);
 
@@ -37,6 +37,7 @@ describe('PostHogProvider: page addresses', () => {
       expect.objectContaining({
         disable_capture_url_hashes: true,
         before_send: dropAddressFragments,
+        persistence: 'memory',
       })
     );
     init.mockRestore();
@@ -55,6 +56,9 @@ describe('PostHogProvider: page addresses', () => {
     expect(JSON.stringify(sent)).not.toContain('chorus');
     expect(JSON.stringify({ ...localStorage })).not.toContain('chorus');
     expect(decodeURIComponent(document.cookie)).not.toContain('chorus');
+    // Cookieless: the library leaves nothing of the visitor in the browser.
+    const stored = [...Object.keys(localStorage), ...Object.keys(sessionStorage), document.cookie];
+    expect(stored.filter((entry) => /ph_|posthog/.test(entry))).toEqual([]);
   });
 });
 
