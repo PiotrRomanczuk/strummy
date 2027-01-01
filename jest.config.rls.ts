@@ -86,6 +86,7 @@ const config: Config = {
     'lib/services/chord-quiz-history-queries.ts',
     'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/assignment-lesson.ts',
+    'lib/services/calendar-teacher-connection.ts',
     'lib/services/next-lesson-days.ts',
     'lib/services/theory-course-students.ts',
     'lib/services/theory-progress.ts',
@@ -218,6 +219,12 @@ const config: Config = {
       statements: 100,
     },
     // Next lesson days for the homework form; the failed-read branch needs a broken database.
+    './lib/services/calendar-teacher-connection.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './lib/services/next-lesson-days.ts': {
       branches: 50,
       functions: 100,
