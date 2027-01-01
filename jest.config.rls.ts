@@ -134,11 +134,53 @@ const config: Config = {
     'lib/notifications/payment-notices.ts',
     'lib/notifications/lessons-low-notices.ts',
     'lib/notifications/package-expiring-notices.ts',
+    'lib/access/possible-duplicate-student.ts',
+    'lib/notifications/lesson-change-mail.ts',
+    'lib/notifications/outdated-lesson-change.ts',
+    'lib/services/admin-widget-queries.ts',
+    'lib/services/calcom-duplicate-notice.ts',
+    'lib/google.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    './lib/google.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 99,
+      statements: 99,
+    },
+    './lib/access/possible-duplicate-student.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/notifications/lesson-change-mail.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/notifications/outdated-lesson-change.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/admin-widget-queries.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/calcom-duplicate-notice.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 96,
+      statements: 96,
+    },
     './lib/services/teacher-dashboard-any-lesson.ts': {
       branches: 100,
       functions: 100,
