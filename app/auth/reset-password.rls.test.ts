@@ -19,7 +19,8 @@ import {
   signInAs,
 } from '@/lib/testing/rls';
 import { extractVerifyLink, fetchMessageBody, waitForEmail } from '@/tests/helpers/mailpit';
-import { resetPassword } from './actions';
+import { MAX_FAILED_ATTEMPTS_PER_ACCOUNT, recordFailedAttempt } from '@/lib/auth/account-lockout';
+import { resetPassword, signIn } from './actions';
 
 type Account = Awaited<ReturnType<typeof createRlsUser>>;
 const SITE = 'http://localhost:3000';
@@ -90,6 +91,24 @@ describeIfRls('a password-reset link', () => {
 
     await expect(signInAs(student.email, fresh)).resolves.toBeTruthy();
     await expect(signInAs(student.email, student.password)).rejects.toThrow(/credentials/i);
+  }, 60_000);
+
+  it('lets the person in while wrong passwords keep the address locked everywhere', async () => {
+    const student = await account('student', 'locked');
+    actAsAnonymous();
+    for (let place = 1; place <= MAX_FAILED_ATTEMPTS_PER_ACCOUNT; place++) {
+      await recordFailedAttempt(`${student.email}:198.51.100.${place}`);
+    }
+    expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+
+    const { fragment } = await open(await requestLink(student));
+    const { auth } = await createClient();
+    const adopted = await auth.setSession({
+      access_token: fragment.get('access_token') ?? '',
+      refresh_token: fragment.get('refresh_token') ?? '',
+    });
+    expect(adopted.data.user?.email).toBe(student.email);
+    expect((await auth.updateUser({ password: `Fresh-${Date.now()}-b2` })).error).toBeNull();
   }, 60_000);
 
   it('works once, and leaves whoever is signed in where they were', async () => {
