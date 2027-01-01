@@ -228,6 +228,23 @@ describe('Song API Handlers', () => {
       expect(result.status).toBe(422);
       expect(result.error).toContain('Validation failed');
     });
+
+    it.each([
+      ['a duplicate', '23505', 409, 'A song with this title and author already exists'],
+      ['any other database error', '42000', 500, expect.any(String)],
+    ])('should answer %s (%s) with %i', async (_what, code, status, error) => {
+      const failed = { data: null, error: { code, message: 'from the database' } };
+      const mockQuery = {
+        insert: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue(failed),
+      };
+      mockSupabase.from.mockReturnValue(mockQuery);
+
+      expect(
+        await createSongHandler(mockSupabase, mockUser, mockTeacherProfile, validSongData)
+      ).toEqual({ status, error });
+    });
   });
 
   describe('updateSongHandler', () => {

@@ -1,9 +1,9 @@
 /**
  * Integration tests: Repertoire server actions.
  *
- * Covers auth checks, Zod validation, happy paths, edge cases (duplicate,
- * auto-timestamps, ownership), and DB error handling for the exported
- * functions in repertoire.ts.
+ * Covers auth checks, Zod validation, edge cases and DB error handling for the
+ * exported functions in repertoire.ts. What they store, read and refuse on the
+ * real database: app/actions/repertoire*.rls.test.ts.
  *
  * @see app/actions/repertoire.ts
  */
@@ -135,37 +135,22 @@ describe('getStudentRepertoireAction', () => {
     expect(result).toEqual({ error: 'Unauthorized' });
   });
 
-  it('returns repertoire data ordered by priority and sort_order', async () => {
-    const rows = [
-      {
-        id: REPERTOIRE_ID,
-        student_id: studentCtx.userId,
-        song_id: SONG_ID,
-        song: { id: SONG_ID, title: 'Wonderwall', author: 'Oasis' },
-      },
-    ];
-    const qb = createMockQueryBuilder(rows);
+  it('gives each row one song, whether the join answers an object or an array', async () => {
+    const row = { id: REPERTOIRE_ID, student_id: studentCtx.userId, song_id: SONG_ID };
+    const song = { id: SONG_ID, title: 'Hey Jude', author: 'The Beatles' };
+    const qb = createMockQueryBuilder([
+      { ...row, song },
+      { ...row, song: [song] },
+    ]);
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
     const result = await getStudentRepertoireAction(studentCtx.userId);
-    expect('data' in result && result.data).toHaveLength(1);
-    expect(qb.order).toHaveBeenCalledWith('priority', { ascending: true });
-  });
-
-  it('unwraps array song join into single object', async () => {
-    const rows = [
-      {
-        id: REPERTOIRE_ID,
-        student_id: studentCtx.userId,
-        song_id: SONG_ID,
-        song: [{ id: SONG_ID, title: 'Hey Jude', author: 'The Beatles' }],
-      },
-    ];
-    const qb = createMockQueryBuilder(rows);
-    buildClient(teacherCtx.user, { student_repertoire: qb });
-
-    const result = await getStudentRepertoireAction(studentCtx.userId);
-    expect('data' in result && result.data[0].song).not.toBeInstanceOf(Array);
+    expect(result).toEqual({
+      data: [
+        { ...row, song },
+        { ...row, song },
+      ],
+    });
   });
 
   it('answers a fixed message on DB failure', async () => {
@@ -190,12 +175,13 @@ describe('addSongToRepertoireAction', () => {
   });
 
   it('rejects invalid input (non-UUID student_id)', async () => {
-    buildClient(teacherCtx.user, {});
+    const client = buildClient(teacherCtx.user, {});
     const result = await addSongToRepertoireAction({
       student_id: 'not-a-uuid',
       song_id: SONG_ID,
     });
-    expect('error' in result).toBe(true);
+    expect(result).toEqual({ error: expect.any(String) });
+    expect(client.from).not.toHaveBeenCalled();
   });
 
   it('inserts and returns the new repertoire id', async () => {
@@ -206,15 +192,6 @@ describe('addSongToRepertoireAction', () => {
     expect(result).toEqual({ success: true, id: REPERTOIRE_ID });
     expect(qb.insert).toHaveBeenCalled();
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/users/${studentCtx.userId}`);
-  });
-
-  it("defaults assigned_by to the caller's profile id, not the auth id (FK → profiles)", async () => {
-    const qb = createMockQueryBuilder({ id: REPERTOIRE_ID });
-    buildClient(teacherCtx.user, { student_repertoire: qb });
-
-    await addSongToRepertoireAction(validInput);
-    const insertArg = qb.insert.mock.calls[0][0];
-    expect(insertArg.assigned_by).toBe(CALLER_PROFILE_ID);
   });
 
   it('returns friendly message on duplicate (code 23505)', async () => {
@@ -356,10 +333,11 @@ describe('updateRepertoireEntryAction', () => {
 
   it('rejects invalid capo_fret value (> 20)', async () => {
     buildClient(teacherCtx.user, {});
+    asTeacherOnce();
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, {
       capo_fret: 25,
     });
-    expect('error' in result).toBe(true);
+    expect(result).toEqual({ error: 'invalid' });
   });
 
   it('updates entry and revalidates path', async () => {
@@ -423,34 +401,6 @@ describe('updateRepertoireEntryAction', () => {
     expect(result).toEqual({
       error: 'student_fields',
     });
-  });
-
-  it('allows a student to update only their own whitelisted fields (notes + difficulty)', async () => {
-    const qb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    buildClient(studentCtx.user, { student_repertoire: qb });
-
-    const result = await updateRepertoireEntryAction(REPERTOIRE_ID, {
-      student_notes: 'Practiced the bridge today',
-      difficulty_rating: 3,
-    });
-    expect(result).toEqual({ success: true });
-    expect(qb.update).toHaveBeenCalledWith(
-      expect.objectContaining({ student_notes: 'Practiced the bridge today', difficulty_rating: 3 })
-    );
-  });
-
-  it('lets staff override current_status directly (teacher status-override path)', async () => {
-    const qb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    buildClient(teacherCtx.user, { student_repertoire: qb });
-    asTeacherOnce();
-
-    const result = await updateRepertoireEntryAction(REPERTOIRE_ID, {
-      current_status: 'remembered',
-    });
-    expect(result).toEqual({ success: true });
-    expect(qb.update).toHaveBeenCalledWith(
-      expect.objectContaining({ current_status: 'remembered' })
-    );
   });
 });
 
@@ -742,7 +692,7 @@ describe('getStudentSongProgressAction', () => {
 /* ---------- Remaining validation and write-failure paths ---------- */
 
 describe('repertoire write failures', () => {
-  it('rejects an invalid update payload with the first Zod message', async () => {
+  it('rejects a difficulty out of range from a student', async () => {
     buildClient(studentCtx.user, {
       student_repertoire: createMockQueryBuilder({
         id: REPERTOIRE_ID,
@@ -754,8 +704,7 @@ describe('repertoire write failures', () => {
       difficulty_rating: 99,
     } as never);
 
-    expect(result).toHaveProperty('error');
-    expect((result as { error: string }).error).toEqual(expect.any(String));
+    expect(result).toEqual({ error: 'invalid' });
   });
 
   it('surfaces a failed repertoire update', async () => {
@@ -838,7 +787,10 @@ describe('repertoire demo-account guard', () => {
   const guard = guardTestAccountMutation as jest.Mock;
 
   it.each([
-    ['addSongToRepertoireAction', () => addSongToRepertoireAction(studentCtx.userId, SONG_ID)],
+    [
+      'addSongToRepertoireAction',
+      () => addSongToRepertoireAction({ student_id: studentCtx.userId, song_id: SONG_ID }),
+    ],
     [
       'updateRepertoireEntryAction',
       () => updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'x' }),

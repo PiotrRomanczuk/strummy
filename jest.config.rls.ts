@@ -61,6 +61,7 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/account.ts',
+    'app/actions/ai-conversations.ts',
     'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
     'app/actions/billing-corrections.ts',
@@ -75,13 +76,16 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'app/actions/song-recordings.ts',
+    'app/actions/student-skills.ts',
     'lib/access/song-author.ts',
+    'lib/ai/registry/context-fetcher.ts',
     'lib/auth/invite-scope.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
     'lib/services/student-export/student-export-queries.ts',
     'lib/services/student-private-note-queries.ts',
+    'lib/services/student-skills-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
     'lib/services/chord-quiz-days-queries.ts',
@@ -210,8 +214,24 @@ const config: Config = {
       functions: 100,
       lines: 90,
     },
+    // Uncovered: a call that throws instead of answering.
+    './app/actions/ai-conversations.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
     // Uncovered: a query that throws instead of answering, and a failed star write.
     './app/actions/ai-history.ts': { branches: 75, functions: 100, lines: 81, statements: 81 },
+    // Uncovered: the log line of a failed second assessment.
+    './app/actions/student-skills.ts': { branches: 85, functions: 100, lines: 95, statements: 95 },
+    // Uncovered: the school-wide numbers, and the song and the lesson no caller asks for.
+    './lib/ai/registry/context-fetcher.ts': {
+      branches: 75,
+      functions: 65,
+      lines: 80,
+      statements: 80,
+    },
     './app/actions/lesson-attendance.ts': {
       branches: 90,
       functions: 100,
@@ -316,6 +336,12 @@ const config: Config = {
       functions: 100,
       lines: 85,
       statements: 85,
+    },
+    './lib/services/student-skills-queries.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     // The rest is the failed-read log line, which a real database does not produce on demand.
     './lib/services/checklist-exercises.ts': {

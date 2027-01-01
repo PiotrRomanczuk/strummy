@@ -1,3 +1,4 @@
+// Which rows are read, and for whom, is proven on the real database in parent-health-queries.rls.test.ts.
 import {
   getStudentLatestNote,
   getStudentPracticeHistory,
@@ -11,37 +12,30 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 type Result = { data: unknown; error: { message: string } | null };
-type Call = { method: string; args: unknown[] };
 
 let result: Result;
-let calls: Call[];
 
-/** Records every builder call; awaiting it (or `maybeSingle`) yields the configured result. */
-function recordingChain() {
+/** Takes every builder call; awaiting it (or `maybeSingle`) yields the configured result. */
+function answeringChain() {
   const chain: Record<string, unknown> = {
     then: (resolve: (value: Result) => unknown) => resolve(result),
   };
   for (const method of ['select', 'eq', 'is', 'gte', 'lte', 'not', 'neq', 'order', 'limit']) {
-    chain[method] = (...args: unknown[]) => {
-      calls.push({ method, args });
-      return chain;
-    };
+    chain[method] = () => chain;
   }
   chain.maybeSingle = async () => result;
   return chain;
 }
 
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ from: () => recordingChain() }),
+  createClient: async () => ({ from: () => answeringChain() }),
 }));
 
 const ok = (data: unknown): Result => ({ data, error: null });
-const callsOf = (method: string) => calls.filter((c) => c.method === method).map((c) => c.args);
 
 beforeEach(() => {
   jest.clearAllMocks();
   result = ok([]);
-  calls = [];
 });
 
 describe('getStudentPracticeHistory — window and bucketing', () => {
@@ -53,13 +47,6 @@ describe('getStudentPracticeHistory — window and bucketing', () => {
     expect(days.every((d) => d.minutes === 0 && !d.hasPractice)).toBe(true);
     expect(days[6].date).toBe('2026-03-29');
     expect(days[0].date).toBe('2026-03-23');
-  });
-
-  it('asks from no later than midnight in Warsaw six days back', async () => {
-    await getStudentPracticeHistory('c1', now);
-    // 23:00 UTC on the 22nd in winter; the query starts an hour earlier, enough for summer too.
-    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-22T22:00:00.000Z']);
-    expect(callsOf('eq')[0]).toEqual(['student_id', 'c1']);
   });
 
   it('crosses the year end', async () => {
@@ -82,8 +69,7 @@ describe('getStudentPracticeHistory — window and bucketing', () => {
 
   it('honours a custom window of one day', async () => {
     const days = await getStudentPracticeHistory('c1', now, 1);
-    expect(days).toHaveLength(1);
-    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-28T22:00:00.000Z']);
+    expect(days.map((d) => d.date)).toEqual(['2026-03-29']);
   });
 
   it('counts a session for the day on the clock in Warsaw, like the child sees it', async () => {
@@ -161,20 +147,6 @@ describe('getStudentUpcomingLessons', () => {
 
   it('returns [] for a child with no lessons', async () => {
     await expect(getStudentUpcomingLessons('c1')).resolves.toEqual([]);
-  });
-
-  it('defaults to three lessons and accepts another limit', async () => {
-    await getStudentUpcomingLessons('c1');
-    await getStudentUpcomingLessons('c1', 1);
-    expect(callsOf('limit')).toEqual([[3], [1]]);
-  });
-
-  it('asks for this child only, not deleted, from now on, soonest first', async () => {
-    await getStudentUpcomingLessons('child-4');
-    expect(callsOf('eq')[0]).toEqual(['student_id', 'child-4']);
-    expect(callsOf('is')[0]).toEqual(['deleted_at', null]);
-    expect(callsOf('gte')[0]).toEqual(['scheduled_at', '2026-10-25T00:30:00.000Z']);
-    expect(callsOf('order')[0]).toEqual(['scheduled_at', { ascending: true }]);
   });
 
   it.each([
@@ -265,15 +237,6 @@ describe('getStudentLatestNote', () => {
       error: { message: 'partial' },
     };
     await expect(getStudentLatestNote('c1', now)).resolves.toBeNull();
-  });
-
-  it('only looks at past lessons with a non-empty note, newest first', async () => {
-    await getStudentLatestNote('c1', now);
-    expect(callsOf('lte')[0]).toEqual(['scheduled_at', '2026-12-31T23:30:00.000Z']);
-    expect(callsOf('not')[0]).toEqual(['notes', 'is', null]);
-    expect(callsOf('neq')[0]).toEqual(['notes', '']);
-    expect(callsOf('order')[0]).toEqual(['scheduled_at', { ascending: false }]);
-    expect(callsOf('limit')[0]).toEqual([1]);
   });
 
   it.each([

@@ -1,13 +1,12 @@
 /**
  * RLS-real coverage for the song side tables (#1216): `song_requests`, `song_status_history`,
- * `song_of_the_week`, `song_sections`, `spotify_matches`.
+ * `song_of_the_week`, `spotify_matches`. `song_sections`: song-sections.rls.test.ts.
  *
- * Policies (baseline; `song_status_history` last rewritten in `20260727137000_*`,
- * `song_sections` in `20260802160100_song_sections_table.sql`):
+ * Policies (baseline; `song_status_history` last rewritten in `20260727137000_*`):
  *   - a student files and reads their own requests and reads their own status history (the
  *     trigger writes it); staff read those of their own students;
- *   - song of the week and song sections are shared content every signed-in user reads; only
- *     staff (sections) or admins (song of the week) write. They have no owner to hide rows from;
+ *   - song of the week is shared content every signed-in user reads and only admins write. It
+ *     has no owner to hide rows from;
  *   - Spotify match candidates are the admin's (`20261223235000_*`): nobody else reads or writes them.
  *
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
@@ -44,7 +43,7 @@ describeIfRls('song side tables RLS', () => {
   }, 60_000);
 
   afterAll(async () => {
-    // Status history, song of the week, sections and matches cascade from the fixture song;
+    // Status history, song of the week and matches cascade from the fixture song;
     // requests have no cascade from a song, so they go by student.
     if (fx) {
       const { error } = await fx.service
@@ -204,41 +203,6 @@ describeIfRls('song side tables RLS', () => {
         .eq('song_id', songId)
         .select('id');
       expect(change.data).toEqual([]);
-    });
-  });
-
-  describe('song_sections', () => {
-    it('a student reads the sections of a song', async () => {
-      const seeded = await fx.service
-        .from('song_sections')
-        .insert({ song_id: songId, section_type: 'verse', order_position: 1 });
-      expect(seeded.error).toBeNull();
-      const { data } = await fx.studentA1.client
-        .from('song_sections')
-        .select('section_type')
-        .eq('song_id', songId);
-      expect(data).toEqual([{ section_type: 'verse' }]);
-    });
-
-    // The write policy uses public.is_admin_or_teacher() since 20261203190000_song_sections_policies.
-    it('a teacher adds a section', async () => {
-      const { error } = await fx.teacherA.client
-        .from('song_sections')
-        .insert({ song_id: songId, section_type: 'bridge', order_position: 3 });
-      expect(error).toBeNull();
-    });
-
-    it('a student cannot add or change a section', async () => {
-      const insert = await fx.studentA1.client
-        .from('song_sections')
-        .insert({ song_id: songId, section_type: 'chorus', order_position: 2 });
-      expect(insert.error).not.toBeNull();
-      const update = await fx.studentA1.client
-        .from('song_sections')
-        .update({ lyrics: 'changed' })
-        .eq('song_id', songId)
-        .select('id');
-      expect(update.data).toEqual([]);
     });
   });
 
