@@ -75,6 +75,31 @@ describe('Lesson API - Bulk Operations', () => {
   });
 
   describe('POST /api/lessons/bulk (Bulk Create)', () => {
+    it('writes only columns the lessons table has, and no database message back', async () => {
+      lessonBuilder.single.mockResolvedValue({
+        data: null,
+        error: { code: '42703', message: 'internal detail' },
+      });
+      const lesson = {
+        teacher_id: validTeacherId,
+        student_id: validStudentId,
+        scheduled_at: '2024-01-15T10:00:00Z',
+        duration_minutes: 45,
+        format: 'video',
+      };
+
+      const response = await POST(
+        new NextRequest('http://localhost/api/lessons/bulk', {
+          method: 'POST',
+          body: JSON.stringify({ lessons: [lesson] }),
+        })
+      );
+      const body = await response.json();
+
+      expect(lessonBuilder.insert).toHaveBeenCalledWith(lesson);
+      expect(body.errors[0].error).toBe('Failed to create lesson');
+    });
+
     it('should return 401 when withApiAuth rejects unauthenticated request', async () => {
       const { withApiAuth } = jest.requireMock('@/lib/auth/withApiAuth') as { withApiAuth: jest.Mock };
       withApiAuth.mockImplementationOnce(() =>
