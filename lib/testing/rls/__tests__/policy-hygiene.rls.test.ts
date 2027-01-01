@@ -74,7 +74,13 @@ function compareFindings(
 }
 
 describe('policy hygiene comparison', () => {
-  const listed = KNOWN_FINDINGS[0];
+  // Made up, so that these cases outlive the last entry of KNOWN_FINDINGS.
+  const listed: PolicyFinding = {
+    tablename: 'some_table',
+    cmd: 'SELECT',
+    bare_policy: 'some_table_select_staff',
+    scoped_sibling: 'some_table_select_own',
+  };
   const other: PolicyFinding = { ...listed, bare_policy: 'some_other_policy' };
 
   it('reports a finding that is not in the list', () => {
