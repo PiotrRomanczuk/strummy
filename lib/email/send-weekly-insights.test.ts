@@ -94,7 +94,8 @@ describe('sendWeeklyInsights', () => {
 
   it('goes on after a failed send, and names the teacher by id, not by address', async () => {
     mockTeachers([ONE, TWO]);
-    mockSendMail.mockRejectedValueOnce(new Error('mailbox unavailable'));
+    // A mail server repeats the recipient in its refusal.
+    mockSendMail.mockRejectedValueOnce(new Error('550 5.1.1 <t1@x.test>: mailbox unavailable'));
 
     const result = await sendWeeklyInsights();
 
@@ -102,7 +103,7 @@ describe('sendWeeklyInsights', () => {
     expect(result).toEqual({
       success: false,
       emailsSent: 1,
-      errors: ['t1: mailbox unavailable'],
+      errors: ['t1: 550 5.1.1 <[address]>: mailbox unavailable'],
     });
     expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('t1@x.test');
   });
