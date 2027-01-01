@@ -164,7 +164,7 @@ scripts/      ci/ database/ e2e-remote/ setup/ testing/ verify/ — invoked only
 
 ## 8. Observability
 
-- **Sentry** (`org bmr-p0`, project `guitar-crm`): server/edge/client inits, 10 % traces, replay on error, `vercelAIIntegration` with inputs/outputs off, `tunnelRoute: '/monitoring'`, `onRequestError` in `instrumentation.ts`, cron monitor `cron-dispatcher` check-ins (`lib/health/cron-monitor.ts`).
+- **Sentry** (`org bmr-p0`, project `guitar-crm`): server/edge/client inits, 10 % traces, replay on error (never on a page opened with a session in its address, `lib/logger/session-replay.ts`), `vercelAIIntegration` with inputs/outputs off, `tunnelRoute: '/monitoring'`, `onRequestError` in `instrumentation.ts`, cron monitor `cron-dispatcher` check-ins (`lib/health/cron-monitor.ts`).
 - **Logger facade** (ADR-0003): `logger` / `createLogger('ns')` from `@/lib/logger`; Pino JSON in prod, pino-pretty in dev, console shim on edge/browser; redacts token/password/cookie keys; `error` → `captureException`, info/warn → breadcrumbs; `runWithRequestContext` (AsyncLocalStorage) adds `requestId`/`userId`/`role`, wired by `withApiAuth`. `console.*` in production code is a hard CI failure (`C14`).
 - **Health**: `GET /api/health` (admin; 8 external checkers + cron registry), `GET /api/health/live` (unauthenticated; 200 = app + DB, 503 = DB down; polled by Uptime Kuma on the Pi). Dashboard at `/dashboard/health`.
 - **Analytics**: PostHog through `/ingest` rewrites (`next.config.ts`); AI streaming analytics in `lib/ai/streaming-analytics.ts`. No `@vercel/analytics` package.
