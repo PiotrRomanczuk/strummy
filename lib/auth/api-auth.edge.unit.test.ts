@@ -47,7 +47,7 @@ function mockAdmin(lookup: Lookup | Error, owner: UserLookup | Error = ownerFoun
   jest
     .mocked(createAdminClient)
     .mockReturnValue(client as unknown as ReturnType<typeof createAdminClient>);
-  return { eqHash, eqActive, update, getUserById };
+  return { eqHash, update, getUserById };
 }
 
 function ownerFound(): UserLookup {
@@ -137,16 +137,7 @@ describe('authenticateRequest — API key shape and state', () => {
     expect(createAdminClient).not.toHaveBeenCalled();
   });
 
-  it('asks only for active keys, so a revoked key finds no row', async () => {
-    const { eqActive, getUserById } = mockAdmin(NO_ROW);
-
-    const result = await authenticateRequest(request(`Bearer ${apiKey()}`));
-
-    expect(eqActive).toHaveBeenCalledWith('is_active', true);
-    expect(result.status).toBe(401);
-    expect(getUserById).not.toHaveBeenCalled();
-  });
-
+  // A revoked or switched-off key, on real rows: withApiAuth.rls.test.ts.
   describe('expiry, one second either side (fake clock)', () => {
     beforeEach(() => jest.useFakeTimers({ now: NOW }));
     afterEach(() => jest.useRealTimers());

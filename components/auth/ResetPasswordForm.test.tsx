@@ -91,11 +91,12 @@ describe('ResetPasswordForm', () => {
   });
 
   describe('Form Validation', () => {
-    it('should show error for password shorter than 6 characters', async () => {
+    it('should show error for password shorter than 8 characters', async () => {
       await renderForm();
 
       const passwordInput = screen.getByLabelText(/^new password$/i);
-      fireEvent.change(passwordInput, { target: { value: '12345' } });
+      // One short of the limit, with the letter and the number the rule asks for.
+      fireEvent.change(passwordInput, { target: { value: 'abcde12' } });
       fireEvent.blur(passwordInput);
 
       await waitFor(() => {

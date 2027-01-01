@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign-in and session tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Sign-in and session tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Ten test files about sign-in, roles, API keys, rate limits and the request proxy. Cases that only repeated a stub are gone; the behaviour behind them is proved on the dev database. Three files moved out of <code>__tests__/</code> or merged into their neighbour.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest lib/auth app/auth lib/getUserWithRolesSSR components/auth proxy.integration</code></li>
+<li><code>npx jest --config jest.config.rls.ts lib/auth app/auth app/dashboard/actions.invite-deactivated proxy.admin-gate</code> (dev stack)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Drop <code>is_active</code> or <code>deleted_at</code> from the select in <code>lib/auth/loadAuthedProfile.ts</code></td><td><code>lib/auth/loadAuthedProfile.test.ts</code></td></tr>
+<tr><td>Send the sign-in window for every operation in <code>lib/auth/rate-limiter.ts</code></td><td><code>lib/auth/rate-limiter.rls.test.ts</code></td></tr>
+<tr><td>Accept an expired API key</td><td><code>lib/auth/withApiAuth.rls.test.ts</code></td></tr>
+<tr><td>Let the proxy ignore a deactivated account</td><td><code>proxy.admin-gate.rls.test.ts</code></td></tr></table></li>
+</ol>
+<h2>Not covered</h2>
+<p>The job that deletes expired rate-limit rows is not run on the shared database, because it would delete other people's rows.</p>
+</body></html>

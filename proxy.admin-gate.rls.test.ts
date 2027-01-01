@@ -7,6 +7,10 @@
  * is. `/dashboard/admin/drive-videos` has no check of its own, so for that page
  * the proxy is the only one.
  *
+ * Below it, the deactivation gate for the whole dashboard: a person deactivated
+ * while signed in keeps a valid session cookie, and the proxy sends them away
+ * on the next navigation.
+ *
  * The request carries the cookies a browser sign-in sets (`actAs`): GoTrue
  * checks the token, RLS answers the profile lookup, nothing is faked.
  */
@@ -34,10 +38,15 @@ type Person = Awaited<ReturnType<typeof createRlsUser>>;
 const ORIGIN = 'http://localhost:3000';
 const ADMIN_PAGE = '/dashboard/admin/debug';
 
+/** The proxy's answer to `path` with the cookies of the signed-in person. */
+function answer(path: string) {
+  const cookie = [...currentSession()].map(([name, value]) => `${name}=${value}`).join('; ');
+  return proxy(new NextRequest(new URL(path, ORIGIN), { headers: { cookie } }));
+}
+
 /** What the browser gets for `path`: the address it is sent to, or 'open' for the page itself. */
 async function visit(path: string): Promise<string> {
-  const cookie = [...currentSession()].map(([name, value]) => `${name}=${value}`).join('; ');
-  const response = await proxy(new NextRequest(new URL(path, ORIGIN), { headers: { cookie } }));
+  const response = await answer(path);
   const location = response.headers.get('location');
   if (location) return location.replace(ORIGIN, '');
   expect(response.headers.get('x-middleware-next')).toBe('1');
@@ -148,5 +157,21 @@ describeIfRls('proxy — /dashboard/admin is for admins only', () => {
     expect(await visit(ADMIN_PAGE)).toBe('open');
     await updateRow(service, 'profiles', person.id, { is_active: false });
     expect(await visit(ADMIN_PAGE)).toBe('/sign-in?error=account_deactivated');
+  });
+
+  it('a deactivated student is signed out of the dashboard; public pages stay open', async () => {
+    const person = await make('deactivated-student', { is_student: true });
+    await actAs(person);
+    const session = currentSession();
+    const admitted = await answer('/dashboard');
+    expect(admitted.headers.get('location')).toBeNull();
+    expect(admitted.headers.get('x-user-id')).toBe(person.userId);
+
+    await updateRow(service, 'profiles', person.id, { is_active: false });
+    expect(await visit('/')).toBe('open');
+    resumeSession(session);
+    const refused = await answer('/dashboard/lessons');
+    expect(refused.status).toBe(307);
+    expect(refused.headers.get('location')).toBe(`${ORIGIN}/sign-in?error=account_deactivated`);
   });
 });

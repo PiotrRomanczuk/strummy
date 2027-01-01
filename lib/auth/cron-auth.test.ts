@@ -35,6 +35,7 @@ describe('verifyCronSecret', () => {
 
   it.each([
     ['missing header', undefined],
+    ['empty header', ''],
     ['wrong secret', 'Bearer cron-test-secreT'],
     ['longer value', `Bearer ${SECRET}x`],
     ['no Bearer prefix', SECRET],
