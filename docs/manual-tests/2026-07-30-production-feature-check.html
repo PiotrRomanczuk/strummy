@@ -95,15 +95,15 @@
   <div class="card">
     <h2>Important scope note — read this first</h2>
     <p>The request was to check the test accounts "with actual data about the lessons and songs" referenced in the
-    <code>whatzup conv</code> WhatsApp export (real lesson history between the account owner and a real student,
-    "Kuba"). <strong>That lesson/student history does not — and structurally cannot — live under these two test
+    <code>whatzup conv</code> WhatsApp export (real lesson history between the account owner and a
+    student). <strong>That lesson/student history does not — and structurally cannot — live under these two test
     accounts.</strong> Per <code>CLAUDE.md</code>/<code>CLAUDE.local.md</code>, <code>+testteacher</code> and
     <code>+teststudent</code> were created 2026-07-30 purely as blank, disposable QA accounts, explicitly "not real
     student/teacher data." Confirmed live: both accounts start role-less, both have <strong>0 students, 0 lessons,
     0 assignments</strong> — RLS correctly scopes each teacher to their own (empty) roster.</p>
     <p>The one thing genuinely shared across all accounts is the <strong>song library</strong> (it's global, not
-    per-teacher), so that's what I cross-checked against the real WhatsApp data — see below. If you want the real
-    Kuba lesson history checked, that lives under the actual owner account
+    per-teacher), so that's what I cross-checked against the real WhatsApp data — see below. If you want that
+    lesson history checked, it lives under the actual owner account
     (<code>p.romanczuk@gmail.com</code>, Admin·Teacher), not these two.</p>
   </div>
 

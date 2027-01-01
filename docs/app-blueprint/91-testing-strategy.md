@@ -287,7 +287,7 @@ Supabase with **RLS enforced**:
 | `demo/`                                                  | 2 / 11        | demo-account mutation guards + screenshot capture                                                                                                                                                                 |
 | `admin/`                                                 | 3 / 11        | debug dashboard, lockout widget, system logs                                                                                                                                                                      |
 | `smoke/`                                                 | 1 / 8         | app boots, auth present, protected routes, 404s, no console errors                                                                                                                                                |
-| `notifications/`, `settings/`, `integration/`, `manual/` | 6 / 23        | inbox+prefs, api-keys/avatar, cross-feature workflows, kuba onboarding script                                                                                                                                     |
+| `notifications/`, `settings/`, `integration/`, `manual/` | 6 / 23        | inbox+prefs, api-keys/avatar, cross-feature workflows, student-history onboarding script                                                                                                                          |
 
 Run mechanics: `npx playwright test` (config auto-detects the local Supabase; see
 `reference/TESTING.md` and the local-E2E runbook memory — prod build + port 3100 for
