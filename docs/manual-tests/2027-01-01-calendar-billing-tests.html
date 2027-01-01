@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar, booking and billing tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Calendar, booking and billing tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests and test configuration only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Six test files that repeated a stub are gone. What they stood for is proved on the dev database: Google Calendar notifications and import, Cal.com bookings, the claim of a sale before its invoice is issued, lesson credits. Google, Cal.com and inFakt stay faked; no test reaches the real services.</p>
+<p>Two billing files now covered only by database tests (<code>invoice-claim.ts</code>, <code>invoice-purchase.ts</code>) have a coverage lock in <code>jest.config.rls.ts</code> and an entry with the reason in <code>scripts/ci/.changed-coverage-exceptions.json</code>, like their neighbours.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest app/api/webhooks/google-calendar lib/services/calcom lib/services/google-calendar lib/services/billing</code></li>
+<li><code>npx jest --config jest.config.rls.ts lib/services/billing calcom-webhook google-calendar lesson-credit-edges</code> (dev stack; the suite against the live inFakt sandbox is opt-in and is skipped)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Drop <code>'paid'</code> from the statuses in <code>lib/services/billing/invoice-claim.ts</code>, or from the waiting list in <code>invoice-sync.ts</code></td><td><code>invoice-claim.rls.test.ts</code>, &ldquo;issues the waiting document of a sale that is already paid&rdquo;</td></tr>
+<tr><td>Create the student before the teacher is checked in the Cal.com booking</td><td><code>calcom-webhook.rls.test.ts</code></td></tr>
+<tr><td>Ignore the <code>not_exists</code> notification of Google Calendar</td><td><code>google-calendar-webhook.rls.test.ts</code></td></tr></table></li>
+</ol>
+</body></html>

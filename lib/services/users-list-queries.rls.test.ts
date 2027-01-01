@@ -1,8 +1,8 @@
 /**
  * The users list on the real dev stack, under real sessions (`actAs`):
- * role isolation, the new `skillLevel` / `nextLessonAt` fields, `total` and
- * paging, the `parent` filter, the status tabs, and a constant number of requests per page
- * (OpenProject #2827).
+ * role isolation, the new `skillLevel` / `nextLessonAt` fields, the `parent`
+ * filter, the status tabs, and a constant number of requests per page
+ * (OpenProject #2827). Pages: `users-list-queries.filters.rls.test.ts`.
  *
  * Student A1 is shared: teacher A teaches them on day +3, teacher B on day +1.
  * Teacher A must see day +3 (never B's earlier lesson); an admin sees day +1.
@@ -28,7 +28,7 @@ type Login = { email: string; password: string; id: string; userId: string };
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-describeIfRls('users list — scope, next lesson, paging, on the real database', () => {
+describeIfRls('users list — scope and next lesson, on the real database', () => {
   let fx: TwoTeacherFixture;
   let admin: Login;
   const dayOneB = inDays(1);
@@ -51,18 +51,23 @@ describeIfRls('users list — scope, next lesson, paging, on the real database',
     fx = await seedTwoTeachers();
     const tag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     admin = await createRlsUser(fx.service, 'admin', `users-list-${tag}`);
-    const lesson = (teacher_id: string, student_id: string, scheduled_at: string) => ({
+    const lesson = (teacher_id: string, scheduled_at: string, other = {}) => ({
       teacher_id,
-      student_id,
+      student_id: fx.studentA1.id,
       scheduled_at,
       title: 'RLS users-list lesson',
+      status: 'SCHEDULED',
+      deleted_at: null,
+      ...other,
     });
-    const { error } = await fx.service
-      .from('lessons')
-      .insert([
-        lesson(fx.teacherA.id, fx.studentA1.id, dayThreeA),
-        lesson(fx.teacherB.id, fx.studentA1.id, dayOneB),
-      ]);
+    const { error } = await fx.service.from('lessons').insert([
+      lesson(fx.teacherA.id, dayThreeA),
+      lesson(fx.teacherB.id, dayOneB),
+      // Sooner than both, and none of them is a next lesson.
+      lesson(fx.teacherA.id, inDays(0.5), { status: 'CANCELLED' }),
+      lesson(fx.teacherA.id, inDays(0.5), { deleted_at: new Date().toISOString() }),
+      lesson(fx.teacherA.id, inDays(-2)),
+    ]);
     if (error) throw new Error(`seed lessons: ${error.message}`);
     const levels = await fx.service
       .from('profiles')
@@ -72,8 +77,14 @@ describeIfRls('users list — scope, next lesson, paging, on the real database',
   }, 60_000);
 
   afterAll(async () => {
-    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
-    await fx?.cleanup();
+    if (!fx) return;
+    const failed: string[] = [];
+    if (admin) {
+      const { error } = await fx.service.auth.admin.deleteUser(admin.userId);
+      if (error) failed.push(`account ${admin.userId}: ${error.message}`);
+    }
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
+    if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   });
 
   it('a teacher sees only their students, with their own next lesson only', async () => {
@@ -105,16 +116,26 @@ describeIfRls('users list — scope, next lesson, paging, on the real database',
     expect(new Date(result.users[0].nextLessonAt ?? 0).toISOString()).toBe(dayOneB);
   });
 
-  it('pages report the full total and stay disjoint', async () => {
-    await actAs(admin);
-    const first = await getUsersPage(adminScope(), {}, 1, 2);
-    const second = await getUsersPage(adminScope(), {}, 2, 2);
+  it('a student sees only their own row, as somebody who has signed in', async () => {
+    await actAs(fx.studentA1);
+    const asStudent = { isAdmin: false, isTeacher: false, isStudent: true };
+    const result = await getUsersPage({ ...asStudent, profileId: fx.studentA1.id });
 
-    expect(first.total).toBeGreaterThanOrEqual(5);
-    expect(second.total).toBe(first.total);
-    expect(first.users).toHaveLength(2);
-    const firstIds = new Set(first.users.map((u) => u.id));
-    expect(second.users.some((u) => firstIds.has(u.id))).toBe(false);
+    expect(result).toMatchObject({ total: 1, page: 1 });
+    expect(result.users).toEqual([
+      expect.objectContaining({ id: fx.studentA1.id, hasSignedIn: true }),
+    ]);
+  });
+
+  it('a second role widens the list: teacher and student, admin and teacher', async () => {
+    await actAs(fx.teacherB);
+    const both = await getUsersPage({ ...teacherScope(fx.teacherB.id), isStudent: true });
+    expect(both.users.map((u) => u.id).sort()).toEqual([fx.studentA1.id, fx.studentB1.id].sort());
+
+    await actAs(admin);
+    const scope = { ...adminScope(), isTeacher: true, isStudent: true };
+    const found = await getUsersPage(scope, { search: fx.studentB1.email });
+    expect(found.users.map((u) => u.id)).toEqual([fx.studentB1.id]);
   });
 
   it('role=parent lists only parents', async () => {

@@ -127,4 +127,13 @@ describeIfRls('Google Calendar webhook — real database', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].teacher_id).toBe(teacher.id);
   });
+
+  it('syncs the subscribed teacher on a "not_exists" notification too', async () => {
+    mockList.mockClear();
+    const res = await call({ ...valid, 'x-goog-resource-state': 'not_exists' });
+
+    expect(res).toMatchObject({ status: 200, json: { status: 'processed' } });
+    expect(mockList).toHaveBeenCalledTimes(1);
+    expect(mockList.mock.calls[0][0]).toBe(teacher.userId);
+  });
 });

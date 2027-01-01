@@ -60,6 +60,7 @@ const config: Config = {
   // database error that carries no message, and a failed write the database
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
+    'app/actions/account.ts',
     'app/actions/ai-conversations.ts',
     'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
@@ -78,6 +79,7 @@ const config: Config = {
     'app/actions/student-skills.ts',
     'lib/access/song-author.ts',
     'lib/ai/registry/context-fetcher.ts',
+    'lib/auth/invite-scope.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
@@ -111,9 +113,11 @@ const config: Config = {
     'lib/services/billing/first-lesson-held.ts',
     'lib/services/billing/first-lesson-offer.ts',
     'lib/services/billing/infakt-webhook-event.ts',
+    'lib/services/billing/invoice-claim.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-payer.ts',
     'lib/services/billing/invoice-payment.ts',
+    'lib/services/billing/invoice-purchase.ts',
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
@@ -200,6 +204,10 @@ const config: Config = {
     },
     // Uncovered: the log line of a failed read.
     './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
+    // Uncovered: requireInviter, which nothing calls.
+    './lib/auth/invite-scope.ts': { branches: 70, functions: 66, lines: 86, statements: 86 },
+    // Uncovered: the e-mail change and the failed writes, both unit-tested.
+    './app/actions/account.ts': { branches: 65, functions: 75, lines: 77, statements: 77 },
     // Uncovered: the log line for a failed notice.
     './lib/services/assignment-completion-notifier.ts': {
       branches: 60,
@@ -603,6 +611,13 @@ const config: Config = {
       lines: 85,
       statements: 85,
     },
+    // Uncovered: the log lines of a write the database refuses.
+    './lib/services/billing/invoice-claim.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
     './lib/services/billing/invoice-issue.ts': {
       branches: 85,
       functions: 100,
@@ -614,6 +629,13 @@ const config: Config = {
       functions: 100,
       lines: 91,
       statements: 91,
+    },
+    // Uncovered: a sale that is gone by the time it is read.
+    './lib/services/billing/invoice-purchase.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/billing/invoice-reconcile.ts': {
       branches: 70,

@@ -21,6 +21,7 @@ import {
   createServiceClient,
   describeIfRls,
   signInAs,
+  updateRow,
 } from '@/lib/testing/rls';
 
 import { cancelAccountDeletion, requestAccountDeletion } from './account';
@@ -80,9 +81,15 @@ describeIfRls('account-deletion request on the real database', () => {
     expect(new Date(scheduledFor).getTime() - stampedAt).toBeGreaterThan(
       DELETION_GRACE_PERIOD_DAYS * DAY_MS - 60_000
     );
+    expect(new Date(scheduledFor).getTime() - stampedAt).toBeLessThan(
+      DELETION_GRACE_PERIOD_DAYS * DAY_MS + 60_000
+    );
     expect(await stampOf(other)).toBeNull();
 
-    await expect(cancelAccountDeletion()).resolves.toMatchObject({ success: true });
+    await expect(cancelAccountDeletion()).resolves.toEqual({
+      success: true,
+      message: 'Account deletion has been cancelled.',
+    });
     expect(await stampOf(owner)).toBeNull();
   });
 
@@ -94,12 +101,20 @@ describeIfRls('account-deletion request on the real database', () => {
     expect(await stampOf(other)).toBeNull();
   });
 
-  it('a demo account is refused and keeps no stamp', async () => {
+  it('a demo account is refused, and its stamp stays as it was', async () => {
     await actAs(demo);
     await expect(requestAccountDeletion()).resolves.toEqual({
       error: TEST_ACCOUNT_MUTATION_ERROR,
     });
     expect(await stampOf(demo)).toBeNull();
+
+    await updateRow(service, 'profiles', demo.id, {
+      deletion_requested_at: new Date().toISOString(),
+    });
+    const stamp = await stampOf(demo);
+    await expect(cancelAccountDeletion()).resolves.toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+    expect(stamp).not.toBeNull();
+    expect(await stampOf(demo)).toBe(stamp);
   });
 
   it("cancelling clears only the caller's own request", async () => {
@@ -107,7 +122,10 @@ describeIfRls('account-deletion request on the real database', () => {
     await requestAccountDeletion();
     await actAs(owner);
     await requestAccountDeletion();
-    await expect(cancelAccountDeletion()).resolves.toMatchObject({ success: true });
+    await expect(cancelAccountDeletion()).resolves.toEqual({
+      success: true,
+      message: 'Account deletion has been cancelled.',
+    });
 
     expect(await stampOf(owner)).toBeNull();
     expect(await stampOf(other)).not.toBeNull();
