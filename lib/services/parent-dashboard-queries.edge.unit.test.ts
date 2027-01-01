@@ -151,17 +151,20 @@ describe('getParentChildren — edge cases', () => {
     ]);
   });
 
-  it.each(['', '   '])('treats a name of %p as missing: e-mail, then a fixed word', async (blank) => {
-    childrenResult = {
-      data: [
-        { id: 'c1', full_name: blank, email: 'ala@example.com' },
-        { id: 'c2', full_name: blank, email: blank },
-      ],
-      error: null,
-    };
-    const children = await getParentChildren('p1');
-    expect(children.map((c) => c.name)).toEqual(['ala@example.com', 'Your child']);
-  });
+  it.each(['', '   '])(
+    'treats a name of %p as missing: e-mail, then a fixed word',
+    async (blank) => {
+      childrenResult = {
+        data: [
+          { id: 'c1', full_name: blank, email: 'ala@example.com' },
+          { id: 'c2', full_name: blank, email: blank },
+        ],
+        error: null,
+      };
+      const children = await getParentChildren('p1');
+      expect(children.map((c) => c.name)).toEqual(['ala@example.com', 'Your child']);
+    }
+  );
 
   it('asks for this parent only, sorted by name', async () => {
     await getParentChildren('parent-x');

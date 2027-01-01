@@ -7,7 +7,8 @@ import { LandingMenu } from './Landing.Menu';
 import { Wordmark } from './Landing.primitives';
 import { LandingNavShell } from './motion/LandingNavShell';
 
-const LINK = 'whitespace-nowrap text-[13px] text-[var(--ink-3)] no-underline hover:text-[var(--ink)]';
+const LINK =
+  'whitespace-nowrap text-[13px] text-[var(--ink-3)] no-underline hover:text-[var(--ink)]';
 
 /**
  * Sticky, blurred top bar that shrinks once the page is scrolled. Below 861px the links and

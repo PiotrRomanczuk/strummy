@@ -36,9 +36,7 @@ export async function withChildTeacherNames<L extends Named, N extends Named>(
   const fill = <T extends Named>(row: T): T => ({
     ...row,
     teacherName:
-      row.teacherName?.trim() ||
-      (row.teacherId ? names.get(row.teacherId)?.trim() : null) ||
-      null,
+      row.teacherName?.trim() || (row.teacherId ? names.get(row.teacherId)?.trim() : null) || null,
   });
   return { lessons: lessons.map(fill), note: note ? fill(note) : null };
 }
