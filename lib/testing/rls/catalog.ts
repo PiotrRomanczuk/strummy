@@ -82,13 +82,15 @@ export function querySync<T>(sql: string, params: unknown[] = []): T[] {
 
 /**
  * True when migrate-db.sh recorded `version` as applied to this database. A
- * migration applied by hand without that record reads as not applied.
+ * migration applied by hand without that record reads as not applied. A stack
+ * without the bookkeeping table (CI, a cloud session) was built from every file
+ * in supabase/migrations at once, so there each version is applied.
  */
 export function isMigrationApplied(version: string): boolean {
   const [bookkeeping] = querySync<{ has_table: boolean }>(
     "select to_regclass('strummy_ops.applied_migrations') is not null as has_table"
   );
-  if (!bookkeeping?.has_table) return false;
+  if (!bookkeeping?.has_table) return true;
   const rows = querySync<{ version: string }>(
     'select version from strummy_ops.applied_migrations where version = $1',
     [version]

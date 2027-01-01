@@ -121,6 +121,8 @@ export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
     'this inventory: names the variables in its patterns and reasons',
   'lib/testing/jest.global-setup.ts':
     'sets a placeholder address for unit tests; connects to nothing',
+  'lib/testing/rls/catalog.unit.test.ts':
+    'sets a made-up address and stubs the query process; connects to nothing',
   'lib/testing/rls/env.test.ts': "the guard's own unit test",
   'playwright.prod-capture.config.ts':
     'deletes the local and database address variables before a production run',

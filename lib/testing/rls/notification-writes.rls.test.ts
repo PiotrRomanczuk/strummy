@@ -6,9 +6,9 @@
  * owner changes a preference row, or adds the one a newer type lacks
  * (`notification_preferences`). A teacher does not read a student's rows either.
  *
- * Complements `notification-log-queue`, `notifications` and
- * `parent-notifications` in `__tests__/` (another student, another family) with
- * both teachers, an admin, a visitor and the recipient's own attempts.
+ * Complements `notification-log-queue` and `parent-notifications` in `__tests__/`
+ * (another student's preferences, another family) with both teachers, an admin, a
+ * visitor and the recipient's own attempts.
  *
  * Nothing here is ever sent: queue rows are due in 2099, log rows are already
  * `sent`, and every recipient is a fixture account.
@@ -163,7 +163,7 @@ describeIfRls('notification tables RLS — who may write', () => {
   });
 
   it.each(Object.keys(PROBE) as Table[])(
-    '%s: the recipient reads their row, neither teacher does',
+    '%s: the recipient reads their row, another student and both teachers do not',
     async (table) => {
       const id = await seed(table);
       const visibleTo = async (client: SupabaseClient) => {
@@ -172,6 +172,7 @@ describeIfRls('notification tables RLS — who may write', () => {
         return data;
       };
       expect(await visibleTo(fx.studentA1.client)).toEqual([{ id }]);
+      expect(await visibleTo(fx.studentB1.client)).toEqual([]);
       expect(await visibleTo(fx.teacherA.client)).toEqual([]);
       expect(await visibleTo(fx.teacherB.client)).toEqual([]);
     }

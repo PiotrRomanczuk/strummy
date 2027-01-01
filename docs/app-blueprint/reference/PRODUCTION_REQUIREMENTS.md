@@ -567,13 +567,13 @@ This table shows the implementation status and test coverage for each major feat
 | **Lesson Management** |
 | Lesson List | ✅ | ✅ `LessonList.test.tsx` | ✅ `admin-lessons-workflow.cy.ts` | Full CRUD |
 | Lesson Create/Edit | ✅ | ✅ `LessonForm.test.tsx` | ✅ `admin-lessons-workflow.cy.ts` | Full coverage |
-| Lesson Search/Filter | ✅ | ✅ `search/route.test.ts` | ✅ `lesson-search-filter.cy.ts` | Full coverage |
-| Lesson API | ✅ | ✅ `route.test.ts`, `handlers.test.ts`, `integration.test.ts` | ✅ | API coverage |
-| Lesson Bulk Operations | ✅ | ✅ `bulk/route.test.ts` | ❌ | Bulk create |
+| Lesson Search/Filter | ✅ | ✅ `search/route.rls.test.ts` | ✅ `lesson-search-filter.cy.ts` | Full coverage |
+| Lesson API | ✅ | ✅ `route.rls.test.ts`, `route.list.rls.test.ts`, `[id]/route.rls.test.ts`, `[id]/route.test.ts`, `route.integration.test.ts` | ✅ | API coverage |
+| Lesson Bulk Operations | ✅ | ✅ `bulk/route.rls.test.ts` | ❌ | Bulk create |
 | Lesson History | ✅ | ✅ `lesson-history.unit.test.ts` | ❌ | Change tracking |
 | Lesson Stats | ✅ | ✅ `LessonStatsCharts.test.tsx` | ❌ | Dashboard charts |
 | Student Filtering | ✅ | ✅ `student-filtering.test.ts` | ⚠️ | Role-based filtering |
-| Admin Lessons API | ✅ | ✅ `admin/lessons/route.test.ts` | ✅ | Admin access |
+| Admin Lessons API | ✅ | ✅ `admin/lessons/route.rls.test.ts` | ✅ | Admin access |
 | **Assignment Management** |
 | Assignment List | ✅ | ✅ `AssignmentList.test.tsx`, `assignments/page.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full CRUD |
 | Assignment Create/Edit | ✅ | ✅ `AssignmentForm.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full coverage |
