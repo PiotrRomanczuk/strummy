@@ -173,6 +173,7 @@ All run via the dispatcher at daily 06:00 UTC unless noted.
 | `cleanup-auth-events`        | via dispatcher         | GDPR: delete `auth_events` (emails + IPs) older than 90d (doc 01)         |
 | `prune-system-logs`          | via dispatcher         | Retention for `system_logs`: warn 30d, error 90d                          |
 | `ensure-audit-partitions`    | via dispatcher         | Create the missing `audit_log` partitions up to 6 months ahead            |
+| `deletion-request-reminder`  | via dispatcher         | Mail to admins: deletion requests due in 7 days or past 30 (doc 01)       |
 | `admin-monitoring`           | via dispatcher         | Notification failure/bounce/backlog checks + daily admin summary (doc 07) |
 | `weekly-digest`              | via dispatcher, Sun    | Weekly progress digest emails (opt-in; doc 07)                            |
 | `weekly-insights`            | via dispatcher, Mon    | Weekly insight emails to teachers                                         |
