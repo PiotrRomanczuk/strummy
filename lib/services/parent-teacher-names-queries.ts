@@ -28,14 +28,17 @@ export async function withChildTeacherNames<L extends Named, N extends Named>(
   note: N | null
 ): Promise<{ lessons: L[]; note: N | null }> {
   const isNameMissing = [...lessons, ...(note ? [note] : [])].some(
-    (row) => row.teacherId && !row.teacherName
+    (row) => row.teacherId && !row.teacherName?.trim()
   );
   if (!isNameMissing) return { lessons, note };
 
   const names = await getChildTeacherNames(childId);
   const fill = <T extends Named>(row: T): T => ({
     ...row,
-    teacherName: row.teacherName ?? (row.teacherId ? (names.get(row.teacherId) ?? null) : null),
+    teacherName:
+      row.teacherName?.trim() ||
+      (row.teacherId ? names.get(row.teacherId)?.trim() : null) ||
+      null,
   });
   return { lessons: lessons.map(fill), note: note ? fill(note) : null };
 }

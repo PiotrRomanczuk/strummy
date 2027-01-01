@@ -94,6 +94,16 @@ describe('withChildTeacherNames — filling names', () => {
     expect(lessons.map((l) => l.teacherName)).toEqual(['Piotr', 'Other Name']);
   });
 
+  it.each(['', '   '])('treats a teacher name of %p as missing', async (blank) => {
+    rpcResult = names(['t1', 'Piotr'], ['t2', blank]);
+    const { lessons } = await withChildTeacherNames(
+      'c1',
+      [lesson('a', 't1', blank), lesson('b', 't2', blank), lesson('c', null, blank)],
+      null
+    );
+    expect(lessons.map((l) => l.teacherName)).toEqual(['Piotr', null, null]);
+  });
+
   it('leaves a teacher the parent may not see with a null name', async () => {
     rpcResult = names(['t1', 'Piotr']);
     const { lessons } = await withChildTeacherNames('c1', [lesson('a', 't9')], null);

@@ -52,6 +52,10 @@ export type ParentChildOverview = {
   songs: Array<{ id: string; title: string; author: string | null; status: string }>;
 };
 
+/** Name, then e-mail, then a fixed word; blank text counts as missing. */
+const childName = (fullName: string | null, email: string | null): string =>
+  fullName?.trim() || email?.trim() || 'Your child';
+
 const capitalise = (value: string): string =>
   value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
 
@@ -75,7 +79,7 @@ export async function getParentChildren(parentId: string): Promise<ParentChild[]
 
   return (data ?? []).map((row) => ({
     id: row.id as string,
-    name: (row.full_name as string) ?? (row.email as string) ?? 'Your child',
+    name: childName(row.full_name as string | null, row.email as string | null),
     email: (row.email as string) ?? null,
   }));
 }
@@ -119,7 +123,7 @@ export async function getParentChildOverview(
 
   return {
     id: profile.id,
-    name: profile.fullName ?? profile.email ?? 'Your child',
+    name: childName(profile.fullName, profile.email),
     skillLevel: preferences?.skillLevel ? capitalise(preferences.skillLevel) : null,
     teacherName: note?.teacherName ?? lessons[0]?.teacherName ?? null,
     streakDays: currentStreak(practiceDays),
