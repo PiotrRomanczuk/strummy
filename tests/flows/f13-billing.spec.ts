@@ -16,6 +16,12 @@ import { adminClient } from '../helpers/seed-ids';
 const RUN = Date.now();
 const PACKAGE = `Flow Package ${RUN}`;
 const TRANSFER = `Flow account ${RUN}`;
+/**
+ * Lessons count from this day. Left empty, the first sale sets today, and this
+ * flow's lessons started minutes ago: just after midnight that was yesterday,
+ * so none of them counted. (The empty field: billing-purchases.rls.test.ts.)
+ */
+const COUNT_FROM = new Date(RUN - 2 * 86_400_000).toISOString().slice(0, 10);
 
 test.describe('F13 billing', { tag: ['@flow'] }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -89,6 +95,7 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
     await expect(row).toContainText('valid 60 days from payment', { timeout: 15_000 });
 
     const terms = page.getByTestId('billing-terms');
+    await terms.locator('#billing-start-on').fill(COUNT_FROM);
     await terms.locator('#billing-transfer').fill(TRANSFER);
     await terms.getByRole('button', { name: 'Save' }).click();
     await expect(terms.getByRole('status')).toBeVisible({ timeout: 15_000 });
