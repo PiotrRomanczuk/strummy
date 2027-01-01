@@ -60,6 +60,7 @@ const config: Config = {
   // database error that carries no message, and a failed write the database
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
+    'app/actions/account.ts',
     'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
     'app/actions/billing-corrections.ts',
@@ -75,6 +76,7 @@ const config: Config = {
     'app/actions/song-links.ts',
     'app/actions/song-recordings.ts',
     'lib/access/song-author.ts',
+    'lib/auth/invite-scope.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
@@ -198,6 +200,10 @@ const config: Config = {
     },
     // Uncovered: the log line of a failed read.
     './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
+    // Uncovered: requireInviter, which nothing calls.
+    './lib/auth/invite-scope.ts': { branches: 70, functions: 66, lines: 86, statements: 86 },
+    // Uncovered: the e-mail change and the failed writes, both unit-tested.
+    './app/actions/account.ts': { branches: 65, functions: 75, lines: 77, statements: 77 },
     // Uncovered: the log line for a failed notice.
     './lib/services/assignment-completion-notifier.ts': {
       branches: 60,

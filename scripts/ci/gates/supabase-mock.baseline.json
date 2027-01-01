@@ -152,7 +152,7 @@
     "lib/services/__tests__/teacher-dashboard-backfill-queries.test.ts",
     "lib/services/__tests__/teacher-dashboard-queries.test.ts",
     "lib/services/__tests__/teacher-invite-queries.unit.test.ts",
-    "lib/services/__tests__/users-list-queries.test.ts",
+    "lib/services/users-list-queries.test.ts",
     "lib/services/__tests__/webhook-renewal.test.ts",
     "lib/services/calcom-booking-changes.edge.unit.test.ts",
     "lib/services/calcom-booking-changes.unit.test.ts",

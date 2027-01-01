@@ -1,0 +1,121 @@
+/**
+ * The filters, the order and the pages of the users list, on the real database.
+ * The list holds the admin who reads it and six students' cards without an
+ * account that differ in one thing each; a token in their names keeps every
+ * other profile of the shared database out of the answer.
+ *
+ * @see lib/services/users-list-queries.ts
+ */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
+import {
+  actAs,
+  createRlsUser,
+  createServiceClient,
+  describeIfRls,
+  RLS_EMAIL_DOMAIN,
+  rlsRunId,
+  seedRow,
+} from '@/lib/testing/rls';
+import { getUsersPage, type UserListFilters } from './users-list-queries';
+
+const PLAIN = {
+  // The database allows a profile without an account only as a shadow.
+  is_shadow: true,
+  is_teacher: false,
+  is_student: false,
+  is_parent: false,
+  is_active: true,
+  student_status: 'active',
+};
+const CARDS: Record<string, Partial<typeof PLAIN>> = {
+  plain: {},
+  teacher: { is_teacher: true },
+  student: { is_student: true },
+  parent: { is_parent: true },
+  archived: { student_status: 'archived' },
+  inactive: { is_active: false },
+};
+/** Newest first, as the list shows them. */
+const EVERYBODY = ['admin', ...Object.keys(CARDS)];
+const without = (name: string) => EVERYBODY.filter((who) => who !== name);
+
+describeIfRls('users list — filters, order and pages', () => {
+  const service = createServiceClient();
+  const token = `${rlsRunId()}-${Math.random().toString(36).slice(2, 6)}`;
+  const nameOf = (who: string) => `RLS filter ${token} ${who}`;
+  const emailOf = (who: string) => `rls-filter-${who}-${token}@${RLS_EMAIL_DOMAIN}`;
+  const cardIds: string[] = [];
+  let admin: Awaited<ReturnType<typeof createRlsUser>>;
+
+  const page = (filters: UserListFilters = {}, number = 1, size = 50) => {
+    const scope = { profileId: admin.id, isAdmin: true, isTeacher: false, isStudent: false };
+    return getUsersPage(scope, { search: `filter ${token}`, ...filters }, number, size);
+  };
+  /** Sorted by name: the two oldest are of one moment, so their order is by id. */
+  const names = async (filters: UserListFilters) =>
+    (await page(filters)).users.map((user) => user.fullName?.split(' ').pop()).sort();
+
+  beforeAll(async () => {
+    admin = await createRlsUser(service, 'admin', `filters-${token}`, {
+      full_name: nameOf('admin'),
+      student_status: 'active',
+    });
+    for (const [index, who] of Object.keys(CARDS).entries()) {
+      const id = await seedRow(service, 'profiles', {
+        ...PLAIN,
+        ...CARDS[who],
+        full_name: nameOf(who),
+        email: emailOf(who),
+        created_at: new Date(Date.UTC(2026, 0, 20 - Math.min(index, 4))).toISOString(),
+      });
+      cardIds.push(id);
+    }
+    await actAs(admin);
+  }, 60_000);
+
+  afterAll(async () => {
+    const failed: string[] = [];
+    const { error } = await service.from('profiles').delete().in('id', cardIds);
+    if (error) failed.push(`profiles: ${error.message}`);
+    if (admin) {
+      const account = await service.auth.admin.deleteUser(admin.userId);
+      if (account.error) failed.push(`account: ${account.error.message}`);
+    }
+    if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
+  }, 60_000);
+
+  it.each<[string, UserListFilters, string[]]>([
+    ['role=admin', { role: 'admin' }, ['admin']],
+    ['role=teacher', { role: 'teacher' }, ['teacher']],
+    ['role=student', { role: 'student' }, ['student']],
+    ['role=parent', { role: 'parent' }, ['parent']],
+    ['role=shadow', { role: 'shadow' }, without('admin')],
+    ['studentStatus=archived', { studentStatus: 'archived' }, ['archived']],
+    ['active=true', { active: 'true' }, without('inactive')],
+    ['active=false', { active: 'false' }, ['inactive']],
+    ['no filter', {}, EVERYBODY],
+    ['an unknown role', { role: 'nobody' }, EVERYBODY],
+    ['studentStatus=all', { studentStatus: 'all' }, EVERYBODY],
+    ['a malformed active', { active: 'yes' }, EVERYBODY],
+  ])('%s', async (_case, filters, expected) => {
+    expect(await names(filters)).toEqual([...expected].sort());
+  });
+
+  it('search looks in the e-mail as well', async () => {
+    expect(await names({ search: emailOf('teacher') })).toEqual(['teacher']);
+  });
+
+  it('newest first, and by id within one moment, across pages', async () => {
+    const expected = [admin.id, ...cardIds.slice(0, -2), ...cardIds.slice(-2).sort()];
+    const pages = [await page({}, 1, 3), await page({}, 2, 3), await page({}, 3, 3)];
+
+    expect(pages.flatMap(({ users }) => users.map((user) => user.id))).toEqual(expected);
+    expect(pages.map(({ users, total }) => [users.length, total])).toEqual([
+      [3, 7],
+      [3, 7],
+      [1, 7],
+    ]);
+  });
+});

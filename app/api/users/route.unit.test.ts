@@ -1236,6 +1236,24 @@ describe('Users API - input validation', () => {
     expect((await post({ full_name: 'Emma', startDate })).status).toBe(400);
   });
 
+  it.each([
+    ['a malformed e-mail', { email: 'not-an-address' }],
+    ['a malformed invite address', { inviteEmail: 'not-an-address' }],
+    ['a 256-character name', { full_name: 'a'.repeat(256) }],
+    ['a 51-character phone', { phone: '1'.repeat(51) }],
+    ['5001 characters of notes', { notes: 'a'.repeat(5001) }],
+    ['a role that is not a boolean', { isStudent: 'yes' }],
+  ])('POST answers 400 to %s and creates nothing', async (_label, field) => {
+    const from = jest.fn();
+    const createUser = jest.fn();
+    (createClient as jest.Mock).mockResolvedValue({ from });
+    (createAdminClient as jest.Mock).mockReturnValue({ from, auth: { admin: { createUser } } });
+
+    expect((await post({ full_name: 'Emma', ...field })).status).toBe(400);
+    expect(from).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
   it('keeps isStudent: false from making a shadow profile a non-student', async () => {
     const insert = jest.fn((_rows: Record<string, unknown>[]) => Promise.resolve({ error: null }));
     (createClient as jest.Mock).mockResolvedValue({

@@ -110,11 +110,18 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
       const { error } = await fx.service.auth.admin.deleteUser(id);
       if (error) failed.push(`account ${id}: ${error.message}`);
     }
-    await fx.service.from('auth_events').delete().in('user_email', [shadowEmail, strangerEmail]);
-    if (shadowId) await fx.service.from('profiles').delete().eq('id', shadowId);
-    await fx.cleanup();
+    const addresses = [shadowEmail, strangerEmail];
+    const events = await fx.service.from('auth_events').delete().in('user_email', addresses);
+    if (events.error) failed.push(`auth_events: ${events.error.message}`);
+    if (shadowId) {
+      const { error } = await fx.service.from('profiles').delete().eq('id', shadowId);
+      if (error) failed.push(`shadow ${shadowId}: ${error.message}`);
+    }
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 60_000);
+
+  beforeEach(() => mockDispatchInvite.mockClear());
 
   it('refuses an anonymous caller on every writing action', async () => {
     actAsAnonymous();
@@ -126,10 +133,14 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     await expect(deleteUser(fx.studentA1.id)).rejects.toThrow('Unauthorized');
     expect(await profilesWith(strangerEmail)).toBe(0);
     expect(await profileRow(fx.studentA1.id)).toEqual(expect.objectContaining({ is_active: true }));
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
   });
 
   it('refuses a student', async () => {
     await actAs(fx.studentA1);
+    await expect(sendUserInvite(shadowId)).rejects.toThrow(
+      'Only admins and teachers can send invites'
+    );
     await expect(createShadowUser(strangerEmail)).rejects.toThrow(
       'Only teachers and admins can create shadow users'
     );
@@ -142,6 +153,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     await expect(deleteUser(fx.teacherA.id)).rejects.toThrow('Admin access required');
     expect(await profilesWith(strangerEmail)).toBe(0);
     expect(await profileRow(fx.teacherA.id)).toEqual(expect.objectContaining({ is_active: true }));
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
   });
 
   it("refuses teacher B on teacher A's student, and nothing changes", async () => {
@@ -160,6 +172,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     expect(await profileRow(shadowId)).toEqual(before);
     expect(await profileRow(fx.studentA1.id)).toEqual(expect.objectContaining({ is_active: true }));
     expect(await profilesWith(strangerEmail)).toBe(0);
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
   });
 
   // Nobody has signed in to the account yet, so the mail goes out as well.
