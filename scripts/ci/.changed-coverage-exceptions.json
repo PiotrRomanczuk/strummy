@@ -1,5 +1,6 @@
 {
   "files": {
+    "app/actions/account.ts": "The deletion request and its cancelling write through the service role under real sessions: app/actions/account.rls.test.ts (77.8% lines on the dev stack, 2027-01-01; the rest is the e-mail change and the two failed writes, unit-tested in app/actions/__tests__/account.test.ts), locked in jest.config.rls.ts.",
     "app/actions/ai-history.ts": "Lists, stars and deletes under real sessions in app/actions/ai-history.rls.test.ts (82% lines on the dev stack, 2026-12-30; the rest is a query that throws and a failed star write), locked in jest.config.rls.ts. No Supabase mock for a server action that writes.",
     "app/actions/assignment-status.ts": "Tested on the dev database in app/actions/__tests__/assignment-status.rls.test.ts (93% lines there), locked at 90% in jest.config.rls.ts; no Supabase mock for a server action that writes.",
     "app/actions/assignment-templates.ts": "Covered 93% (lines) by app/actions/assignment-templates.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
@@ -27,6 +28,7 @@
     "lib/notifications/lessons-low-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/notifications/package-expiring-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/notifications/payment-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
+    "lib/auth/invite-scope.ts": "Whom the caller may invite, asked of the database under real sessions: app/dashboard/shadow-and-invite.rls.test.ts (86.3% lines on the dev stack, 2027-01-01; the rest is requireInviter, which nothing calls), locked in jest.config.rls.ts. The admin, a caller without a profile and a failed lookup are unit-tested in invite-scope.unit.test.ts.",
     "lib/access/song-author.ts": "Who may change a song, read from the row: app/api/song/route.rls.test.ts and app/api/external/songs/route.rls.test.ts (91.9% lines on the dev stack, 2026-12-30; the rest is the log line of a failed read), locked in jest.config.rls.ts. The API unit tests stub it.",
     "lib/services/admin-audit-queries.ts": "Covered by lib/services/admin-audit-queries.rls.test.ts (real audit_log + RLS, 100% lines); its pure logic is in admin-audit.helpers.ts with unit tests.",
     "lib/services/admin-platform-queries.ts": "Reads the platform figures under an admin session; tested on the real database in lib/services/admin-platform-queries.rls.test.ts (100% lines, 2026-12-24), locked in jest.config.rls.ts. No Supabase stub for a query module.",

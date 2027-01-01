@@ -1,12 +1,8 @@
 /**
- * Dashboard Server Actions Security Tests
- *
- * CRITICAL: Tests authorization for user invite and shadow user creation.
- * These functions were previously vulnerable to privilege escalation.
- *
- * Tests:
- * - inviteUser() - Only admins can invite users
- * - createShadowUser() - Only teachers/admins can create shadow users
+ * The dashboard user actions: which mail goes out, and what is answered when
+ * the database or the auth server fails. Who may call them, and for whom, is
+ * proved on the real database: `app/dashboard/actions.rls.test.ts` and
+ * `app/dashboard/shadow-and-invite.rls.test.ts`.
  *
  * @see app/dashboard/actions.ts
  */
@@ -236,7 +232,7 @@ jest.mock('googleapis', () => ({
   calendar_v3: {},
 }));
 
-describe('inviteUser - Authorization Tests', () => {
+describe('inviteUser', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -273,26 +269,6 @@ describe('inviteUser - Authorization Tests', () => {
     expect(mockAdminEq).toHaveBeenCalledWith('id', INVITED_PROFILE_ID);
   });
 
-  it('should allow admin to invite teacher', async () => {
-    const adminId = '123e4567-e89b-12d3-a456-426614174000';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: adminId, email: 'admin@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: { is_admin: true },
-    });
-
-    mockAdminInviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'new-teacher-id' } },
-      error: null,
-    });
-
-    const result = await inviteUser('teacher@example.com', 'New Teacher', 'teacher');
-
-    expect(result.success).toBe(true);
-  });
-
   it('should allow admin to invite admin', async () => {
     const adminId = '123e4567-e89b-12d3-a456-426614174000';
     mockGetUser.mockResolvedValue({
@@ -316,69 +292,6 @@ describe('inviteUser - Authorization Tests', () => {
     expect(written).toMatchObject({ is_admin: true });
     expect(written).not.toHaveProperty('is_student');
     expect(written).not.toHaveProperty('is_teacher');
-  });
-
-  it('should reject teacher attempting to invite users', async () => {
-    const teacherId = '223e4567-e89b-12d3-a456-426614174001';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: teacherId, email: 'teacher@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: { is_admin: false },
-    });
-
-    await expect(inviteUser('student@example.com', 'New Student', 'student')).rejects.toThrow(
-      'Unauthorized: Only admins can invite users'
-    );
-
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it('should reject student attempting to invite users', async () => {
-    const studentId = '323e4567-e89b-12d3-a456-426614174002';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: studentId, email: 'student@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: { is_admin: false },
-    });
-
-    await expect(inviteUser('friend@example.com', 'Friend', 'student')).rejects.toThrow(
-      'Unauthorized: Only admins can invite users'
-    );
-
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it('should reject unauthenticated requests', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: null },
-    });
-
-    await expect(inviteUser('student@example.com', 'New Student', 'student')).rejects.toThrow(
-      'Unauthorized: Authentication required'
-    );
-
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it('should reject when profile lookup fails', async () => {
-    const userId = '423e4567-e89b-12d3-a456-426614174003';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: userId, email: 'user@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: null,
-    });
-
-    // A session without a profile row is no caller at all for the action gate.
-    await expect(inviteUser('student@example.com', 'New Student', 'student')).rejects.toThrow(
-      'Unauthorized: Authentication required'
-    );
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('reports that the role was not saved when the invited profile cannot be located', async () => {
@@ -530,7 +443,7 @@ describe('inviteUser - Authorization Tests', () => {
   });
 });
 
-describe('createShadowUser - Authorization Tests', () => {
+describe('createShadowUser', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -631,85 +544,6 @@ describe('createShadowUser - Authorization Tests', () => {
     );
     expect(mockAdminRpc).not.toHaveBeenCalled();
     expectNoExistingProfileTouched();
-  });
-
-  it('should reject student attempting to create shadow user', async () => {
-    const studentId = '323e4567-e89b-12d3-a456-426614174002';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: studentId, email: 'student@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: { id: 'student-profile', is_admin: false, is_teacher: false },
-    });
-
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow(
-      'Unauthorized: Only teachers and admins can create shadow users'
-    );
-
-    expect(mockFindProfileByEmail).not.toHaveBeenCalled();
-    expect(mockAdminInsert).not.toHaveBeenCalled();
-    expect(mockAdminGenerateLink).not.toHaveBeenCalled();
-    expect(mockAdminCreateUser).not.toHaveBeenCalled();
-  });
-
-  it('should reject unauthenticated requests', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: null },
-    });
-
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow('Unauthorized');
-
-    expect(mockAdminGenerateLink).not.toHaveBeenCalled();
-  });
-
-  it('should reject when profile lookup fails', async () => {
-    const userId = '423e4567-e89b-12d3-a456-426614174003';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: userId, email: 'user@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: null,
-    });
-
-    // A session without a profile row is no caller at all for the action gate.
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow('Unauthorized');
-    expect(mockAdminInsert).not.toHaveBeenCalled();
-  });
-});
-
-describe('Authorization Edge Cases', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('inviteUser - should handle null is_admin gracefully', async () => {
-    const userId = '523e4567-e89b-12d3-a456-426614174004';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: userId, email: 'user@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: { is_admin: null },
-    });
-
-    await expect(inviteUser('student@example.com', 'Student', 'student')).rejects.toThrow(
-      'Unauthorized'
-    );
-  });
-
-  it('createShadowUser - should handle missing role fields', async () => {
-    const userId = '623e4567-e89b-12d3-a456-426614174005';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: userId, email: 'user@example.com' } },
-    });
-
-    mockSingle.mockResolvedValue({
-      data: {},
-    });
-
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow('Unauthorized');
   });
 });
 
@@ -981,84 +815,5 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
       error: 'addressTaken',
     });
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it('rejects students from sending invites', async () => {
-    mockSingle.mockResolvedValue({ data: { is_admin: false, is_teacher: false } });
-
-    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow(
-      'Unauthorized: Only admins and teachers can send invites'
-    );
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-});
-
-describe('sendUserInvite / inviteShadowUser - only the teacher’s own students', () => {
-  const shadowRow = {
-    email: 'placeholder@shadow.internal',
-    is_shadow: true,
-    invite_email: 'real.student@example.com',
-    user_id: null,
-    full_name: 'Student',
-  };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'teacher-auth' } } });
-    mockSingle.mockResolvedValue({
-      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
-    });
-    mockAdminInviteUserByEmail.mockResolvedValue({ data: {}, error: null });
-  });
-
-  it("refuses a teacher inviting another teacher's student, before any admin read", async () => {
-    mockCanActOnStudent.mockResolvedValue(false);
-
-    await expect(sendUserInvite('0b1e7a11-2222-4222-8222-000000000002')).rejects.toThrow(
-      'You can only invite your own students'
-    );
-    expect(mockCanActOnStudent).toHaveBeenCalledWith(
-      expect.anything(),
-      { profileId: 'teacher-profile', isAdmin: false },
-      '0b1e7a11-2222-4222-8222-000000000002'
-    );
-    expect(mockAdminSelect).not.toHaveBeenCalled();
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it("refuses inviteShadowUser for another teacher's student without writing invite_email", async () => {
-    mockCanActOnStudent.mockResolvedValue(false);
-
-    await expect(
-      inviteShadowUser('0b1e7a11-2222-4222-8222-000000000002', 'x@example.com')
-    ).rejects.toThrow('You can only invite your own students');
-    expect(mockRpc).not.toHaveBeenCalledWith('teacher_set_shadow_invite_email', expect.anything());
-    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
-  });
-
-  it('lets a teacher invite their own student', async () => {
-    mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
-
-    await expect(sendUserInvite('0b1e7a11-3333-4333-8333-000000000003')).resolves.toEqual(
-      expect.objectContaining({ success: true })
-    );
-    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
-      'real.student@example.com',
-      expect.anything()
-    );
-  });
-
-  it('lets an admin invite anyone, without asking the relation', async () => {
-    mockSingle.mockResolvedValue({
-      data: { id: 'admin-profile', is_admin: true, is_teacher: false },
-    });
-    mockCanActOnStudent.mockResolvedValue(false);
-    mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
-
-    await expect(sendUserInvite('0b1e7a11-4444-4444-8444-000000000004')).resolves.toEqual(
-      expect.objectContaining({ success: true })
-    );
-    expect(mockCanActOnStudent).not.toHaveBeenCalled();
-    expect(mockAdminInviteUserByEmail).toHaveBeenCalled();
   });
 });
