@@ -345,6 +345,26 @@ describeIfRls('inFakt payments on the real database', () => {
     expect(await row(id)).toMatchObject({ status: 'pending' });
   });
 
+  it('goes on to the next sale after one whose sync threw, and says so', async () => {
+    const teacher_id = fx.teacherB.id;
+    const first = await issuedSale({ teacher_id, created_at: '2026-11-01T10:00:00Z' });
+    const second = await issuedSale({ teacher_id, created_at: '2026-11-02T10:00:00Z' });
+    const { deps } = fakeInfakt([
+      { status: 200, body: doc(second.docId, { status: 'paid', paid_date: '2026-11-27' }) },
+    ]);
+    const now = jest
+      .fn(() => NOW)
+      .mockImplementationOnce(() => {
+        throw new Error('clock is broken');
+      });
+
+    const report = await syncOpenPurchaseInvoices({ ...deps, now }, { teacherId: teacher_id });
+
+    expect(report).toMatchObject({ success: false, counts: { failed: 1, synced: 1 } });
+    expect(await row(first.id)).toMatchObject({ status: 'pending' });
+    expect(await row(second.id)).toMatchObject({ status: 'paid' });
+  });
+
   it('reports an incomplete configuration, and the job does nothing without inFakt', async () => {
     const invalid = await syncOpenPurchaseInvoices(
       {
