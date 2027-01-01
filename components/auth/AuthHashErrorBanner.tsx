@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import { XCircle } from 'lucide-react';
 
 /**
- * Pages that say themselves why a link did not work. The banner's sentences are
- * about invitations, so over these pages it told the owner of an expired
- * password-reset link to ask their teacher for a new invitation.
+ * Pages that say themselves why a link did not work. Anywhere else the banner
+ * cannot tell which kind of link it was, so its sentences cover both a password
+ * reset and an invitation.
  */
 const OWN_ERROR_SCREENS = ['/accept-invitation', '/reset-password', '/auth/auth-code-error'];
 
