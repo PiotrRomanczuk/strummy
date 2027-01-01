@@ -106,6 +106,7 @@ export function AIGenerationHistory() {
       <AIGenerationHistoryDetail
         generation={selected}
         isOpen={!!selected}
+        error={history.actionError === 'star' ? t('historyStarError') : undefined}
         onClose={() => setSelected(null)}
         onToggleStar={async (id) => {
           if (!(await history.handleToggleStar(id))) return;

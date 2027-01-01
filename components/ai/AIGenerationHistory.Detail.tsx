@@ -28,6 +28,8 @@ interface DetailProps {
   onClose: () => void;
   onToggleStar: (id: string) => void;
   onDelete: (id: string) => void;
+  /** A failed star, shown here too: the page's own message is behind the dialog. */
+  error?: string;
 }
 
 export function AIGenerationHistoryDetail({
@@ -36,6 +38,7 @@ export function AIGenerationHistoryDetail({
   onClose,
   onToggleStar,
   onDelete,
+  error,
 }: DetailProps) {
   const t = useTranslations('AI');
   const locale = useLocale();
@@ -135,6 +138,12 @@ export function AIGenerationHistoryDetail({
             </div>
           )}
         </div>
+
+        {error && (
+          <p role="alert" className="text-[13px] text-[var(--danger)]">
+            {error}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-3">
           <Button variant="outline" size="sm" onClick={() => onToggleStar(generation.id)}>

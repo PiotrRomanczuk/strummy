@@ -33,13 +33,15 @@ export function useAIGenerationHistory() {
     let cancelled = false;
     const id = ++fetchIdRef.current;
 
-    getAIGenerations(filters).then((result) => {
-      if (cancelled || id !== fetchIdRef.current) return;
-      setGenerations(result.data);
-      setTotal(result.total);
-      setError(result.error ?? null);
-      setIsLoading(false);
-    });
+    getAIGenerations(filters)
+      .catch(() => ({ data: [], total: 0, error: 'request failed' }))
+      .then((result) => {
+        if (cancelled || id !== fetchIdRef.current) return;
+        setGenerations(result.data);
+        setTotal(result.total);
+        setError(result.error ?? null);
+        setIsLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -79,7 +81,8 @@ export function useAIGenerationHistory() {
 
   /** Whether the star was saved, so an open entry changes only with its row. */
   const handleToggleStar = useCallback(async (id: string): Promise<boolean> => {
-    const result = await toggleAIGenerationStar(id);
+    // A lost connection rejects the call: the same failure for the reader.
+    const result = await toggleAIGenerationStar(id).catch(() => ({ success: false }));
     if (!result.success) {
       setActionError('star');
       return false;
@@ -92,7 +95,7 @@ export function useAIGenerationHistory() {
   }, []);
 
   const handleDelete = useCallback(async (id: string) => {
-    const result = await deleteAIGeneration(id);
+    const result = await deleteAIGeneration(id).catch(() => ({ success: false }));
     if (!result.success) {
       setActionError('delete');
       return;

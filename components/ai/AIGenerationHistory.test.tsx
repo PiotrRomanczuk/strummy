@@ -99,6 +99,17 @@ describe('AIGenerationHistory', () => {
     expect(star).toHaveTextContent(label ?? '');
   });
 
+  it('says the star was not saved when the connection is lost, also in the open entry', async () => {
+    mockStar.mockRejectedValue(new TypeError('Failed to fetch'));
+    await renderHistory();
+    fireEvent.click(screen.getAllByRole('button', { name: /Wynik 1/ })[0]);
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /gwiazdk/i }));
+    });
+    expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+  });
+
   it('asks for confirmation before deleting an entry', async () => {
     await renderHistory();
     const card = screen.getAllByTestId('ai-history-row')[0];
