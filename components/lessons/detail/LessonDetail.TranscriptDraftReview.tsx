@@ -94,7 +94,10 @@ export function TranscriptDraftReview({ lessonId, draft, today }: Props) {
       </label>
 
       {error && (
-        <p role="alert" className="mb-3 font-[family-name:var(--mono)] text-[12px] text-[var(--danger)]">
+        <p
+          role="alert"
+          className="mb-3 font-[family-name:var(--mono)] text-[12px] text-[var(--danger)]"
+        >
           {t('draftApplyFailed', { error })}
         </p>
       )}

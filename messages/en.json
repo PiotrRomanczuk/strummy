@@ -361,6 +361,7 @@
     "songKey": "key {key}",
     "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
+    "notesRetry": "Try again",
     "previousLabel": "Previous",
     "mobileLessonNumber": "Lesson #{number}",
     "mobileSongs": "Songs",

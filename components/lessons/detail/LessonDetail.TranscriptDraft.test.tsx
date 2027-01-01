@@ -72,7 +72,10 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('LessonTranscriptDraftCard', () => {
   it('offers to generate when there is no draft and shows a failure', async () => {
-    (generateLessonDraftAction as jest.Mock).mockResolvedValue({ success: false, error: 'rate limited' });
+    (generateLessonDraftAction as jest.Mock).mockResolvedValue({
+      success: false,
+      error: 'rate limited',
+    });
     renderWithIntl(<LessonTranscriptDraftCard lessonId={LESSON} draft={state({})} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate draft' }));
@@ -83,7 +86,10 @@ describe('LessonTranscriptDraftCard', () => {
 
   it('shows the review with the matched song ticked and the mention unticked', () => {
     renderWithIntl(
-      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+      <LessonTranscriptDraftCard
+        lessonId={LESSON}
+        draft={state({ status: 'ready', content, generatedAt: 'x' })}
+      />
     );
     const rows = screen.getAllByTestId('draft-song');
     expect(rows).toHaveLength(2);
@@ -96,14 +102,19 @@ describe('LessonTranscriptDraftCard', () => {
   it('applies only the ticked songs and never marks the lesson completed by default', async () => {
     (applyLessonDraftAction as jest.Mock).mockResolvedValue({ success: true });
     renderWithIntl(
-      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+      <LessonTranscriptDraftCard
+        lessonId={LESSON}
+        draft={state({ status: 'ready', content, generatedAt: 'x' })}
+      />
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
 
     await waitFor(() => expect(applyLessonDraftAction).toHaveBeenCalled());
     const [, selection] = (applyLessonDraftAction as jest.Mock).mock.calls[0];
-    expect(selection.songs).toEqual([{ songId: QUEEN, newSong: null, status: 'started', notes: 'Lighter palm muting' }]);
+    expect(selection.songs).toEqual([
+      { songId: QUEEN, newSong: null, status: 'started', notes: 'Lighter palm muting' },
+    ]);
     expect(selection.markCompleted).toBe(false);
   });
 
@@ -113,7 +124,10 @@ describe('LessonTranscriptDraftCard', () => {
       error: 'The draft was not saved and nothing was changed',
     });
     renderWithIntl(
-      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+      <LessonTranscriptDraftCard
+        lessonId={LESSON}
+        draft={state({ status: 'ready', content, generatedAt: 'x' })}
+      />
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
@@ -126,12 +140,17 @@ describe('LessonTranscriptDraftCard', () => {
   it('stays on the draft when the request does not get through', async () => {
     (applyLessonDraftAction as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
     renderWithIntl(
-      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+      <LessonTranscriptDraftCard
+        lessonId={LESSON}
+        draft={state({ status: 'ready', content, generatedAt: 'x' })}
+      />
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save: Something went wrong');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save: Something went wrong'
+    );
     expect(screen.getByTestId('transcript-draft-review')).toBeInTheDocument();
   });
 

@@ -361,6 +361,7 @@
     "songKey": "tonacja {key}",
     "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
+    "notesRetry": "Spróbuj ponownie",
     "previousLabel": "Poprzednie",
     "mobileLessonNumber": "Lekcja #{number}",
     "mobileSongs": "Utwory",

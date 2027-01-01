@@ -6,6 +6,7 @@ import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
 import { useSavedText } from '@/hooks/useSavedText';
 import { cn } from '@/lib/utils';
 
+import { NotesSaveFailed } from './LessonDetail.SaveFailed';
 import { lessonTextareaClass } from './lesson-detail.styles';
 
 const isFailure = (result: unknown): boolean =>
@@ -54,11 +55,7 @@ export const MobileSongNote = ({
           state.kind === 'saving' && 'opacity-60'
         )}
       />
-      {state.kind === 'error' && (
-        <p role="alert" className="mt-1 mb-0 text-xs text-[var(--danger)]">
-          {t('notesSaveFailed')}
-        </p>
-      )}
+      {state.kind === 'error' && <NotesSaveFailed onRetry={commit} />}
     </div>
   );
 };

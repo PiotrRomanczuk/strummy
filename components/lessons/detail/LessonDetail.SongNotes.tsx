@@ -9,6 +9,7 @@ import { stageLabelKey } from '@/components/songs/SongPrimitives';
 import { useSavedText } from '@/hooks/useSavedText';
 import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { cn } from '@/lib/utils';
+import { NotesSaveFailed } from './LessonDetail.SaveFailed';
 import { lessonMono, lessonMonoLabelClass, lessonTextareaClass } from './lesson-detail.styles';
 import { toStage } from './useSongStage';
 
@@ -75,11 +76,7 @@ export const LessonSongNotes = ({
         <Chevron size={10} aria-hidden="true" />
         {toggleLabel}
       </button>
-      {state.kind === 'error' && (
-        <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
-          {t('notesSaveFailed')}
-        </p>
-      )}
+      {state.kind === 'error' && <NotesSaveFailed onRetry={commit} />}
       {isOpen && (
         <div className="mt-3 flex flex-col gap-3">
           {(canEdit || note) && (
