@@ -159,6 +159,39 @@ describeIfRls('mail about a changed lesson', () => {
     expect(await waiting(lesson)).toEqual([]);
   });
 
+  it('a lesson planned again after the mail that it was cancelled: both are told', async () => {
+    const lesson = await newLesson();
+    await save(lesson, CANCELLED);
+    await drain(lesson);
+    mockMails.length = 0;
+    await save(lesson, { scheduledAt: MONDAY, status: 'SCHEDULED' });
+    await drain(lesson);
+
+    expect(mailsTo(fx.studentA1).map((mail) => mail.subject)).toEqual([
+      'Lesson Takes Place After All',
+    ]);
+    expect(mailsTo(parent).map((mail) => mail.subject)).toEqual(['Lekcja jednak się odbędzie']);
+  });
+
+  it('a lesson put back while the mail about the move is being sent is news', async () => {
+    const lesson = await newLesson();
+    await save(lesson, { scheduledAt: TUESDAY });
+    const [sending] = await waiting(lesson);
+    await updateRow(fx.service, 'notification_queue', sending.id, {
+      claimed_at: new Date().toISOString(),
+    });
+    await save(lesson, { scheduledAt: MONDAY });
+
+    const [correction, ...more] = await waiting(lesson);
+    expect(more).toEqual([]);
+    expect(correction.id).not.toBe(sending.id);
+    await drain(lesson);
+    const [mail] = mailsTo(fx.studentA1);
+    expect(mail.subject).toBe('Lesson Rescheduled');
+    expect(mail.html).toContain('June 12, 2035');
+    expect(mail.html).toContain('June 11, 2035');
+  });
+
   it('a mail that is no longer true when its turn comes is not sent', async () => {
     const lesson = await newLesson();
     await save(lesson, CANCELLED);

@@ -1,4 +1,4 @@
-/** The texts of the mails that a lesson was cancelled or moved. */
+/** The texts of the mails that a lesson was cancelled, moved, or takes place after all. */
 export const lessonCancelled = {
   en: {
     subject: 'Lesson Cancelled',
@@ -67,3 +67,40 @@ export const lessonRescheduled = {
     footer: 'Dodaj nowy termin do kalendarza, żeby o nim nie zapomnieć!',
   },
 } as const;
+
+export const lessonRestored = {
+  en: {
+    subject: 'Lesson Takes Place After All',
+    kicker: 'Lessons',
+    heading: 'The lesson takes place after all',
+    intro:
+      'Your guitar lesson that was cancelled is back on, at the same time. Please ignore the earlier message about the cancellation.',
+    guardianIntro: (child: string) =>
+      `The guitar lesson for ${child} that was cancelled is back on, at the same time. Please ignore the earlier message about the cancellation.`,
+    date: 'Date',
+    time: 'Time',
+    teacher: 'Teacher',
+    outro: 'If this time no longer suits you, please contact your teacher directly.',
+    preheader: (date: string) => `The lesson on ${date} takes place`,
+    footer: 'See you at the lesson!',
+  },
+  pl: {
+    subject: 'Lekcja jednak się odbędzie',
+    kicker: 'Lekcje',
+    heading: 'Lekcja jednak się odbędzie',
+    intro:
+      'Odwołana lekcja gitary jednak się odbędzie, w tym samym terminie. Wcześniejsza wiadomość o odwołaniu jest nieaktualna.',
+    guardianIntro: (child: string) =>
+      `Odwołana lekcja gitary ucznia ${child} jednak się odbędzie, w tym samym terminie. Wcześniejsza wiadomość o odwołaniu jest nieaktualna.`,
+    date: 'Data',
+    time: 'Godzina',
+    teacher: 'Nauczyciel',
+    outro: 'Jeśli ten termin już Ci nie pasuje, napisz bezpośrednio do nauczyciela.',
+    preheader: (date: string) => `Lekcja się odbędzie: ${date}`,
+    footer: 'Do zobaczenia na lekcji!',
+  },
+} as const;
+
+/** One notification type, two messages: moved, or planned again for the time it was cancelled at. */
+export const movedLessonTexts = ({ isRestored }: Record<string, unknown>) =>
+  isRestored ? lessonRestored : lessonRescheduled;

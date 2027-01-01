@@ -116,7 +116,9 @@ skipped, not bounced.
     row for the student after a single lesson is saved in Strummy (`updateLessonAction`,
     `PUT /api/lessons/[id]`); the parent's copy follows rule 9. Times travel as ISO values and are
     written out per reader (pl / en, studio time). Saves made before the queue is drained become one
-    mail, or none when the lesson is back where the student knows it; a mail that is no longer true is
+    mail, or none when the lesson is back where the student knows it. A mail that a drain is already
+    sending counts as read, and a cancelled lesson planned again for the same time after its mail went
+    out gets one that it takes place after all (`isRestored`). A mail that is no longer true is
     cancelled (`outdated-lesson-change.ts`). Past lessons, bulk updates, Google imports, Cal.com
     bookings and deleted lessons queue no mail. Always under the student switch (rule 4): while it is
     off nothing is queued. The pipeline writes no inbox row for these two types, the trigger has.

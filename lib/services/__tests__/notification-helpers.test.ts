@@ -94,6 +94,13 @@ describe('getNotificationSubject (locale)', () => {
     expect(getNotificationSubject(type, {}, 'en')).toBe(en);
   });
 
+  it('says in the subject that a cancelled lesson takes place after all', () => {
+    const subject = (locale: 'pl' | 'en') =>
+      getNotificationSubject('lesson_rescheduled', { isRestored: true }, locale);
+    expect(subject('pl')).toBe('Lekcja jednak się odbędzie');
+    expect(subject('en')).toBe('Lesson Takes Place After All');
+  });
+
   it('falls back to English for notification types not yet ported to Polish', () => {
     expect(getNotificationSubject('calendar_conflict_alert', {}, 'pl')).toBe(
       'Calendar Conflict Detected'

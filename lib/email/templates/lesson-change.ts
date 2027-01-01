@@ -1,5 +1,6 @@
 /**
- * The mails that a lesson was cancelled or moved, from what the queue holds.
+ * The mails that a lesson was cancelled or moved, from what the queue holds. A
+ * moved one with `isRestored` takes place after all, at the time it was cancelled at.
  *
  * `lesson-change-mail.ts` queues exact times (`lessonAt`, `oldAt`, `newAt`) and
  * they are written out here, for each reader: a student and a parent may read
@@ -10,6 +11,7 @@ import { formatLongDate, formatTime } from '@/lib/email/recipient-dates';
 
 import { generateLessonCancellationHtml } from './lesson-cancellation';
 import { generateLessonRescheduledHtml } from './lesson-rescheduled-notification';
+import { generateLessonRestoredHtml } from './lesson-restored';
 
 type TemplateData = Record<string, unknown>;
 
@@ -43,8 +45,11 @@ export function renderLessonChange(
       rescheduleLink: text(d.rescheduleLink) || undefined,
     });
   }
-  const previous = moment(d.oldAt, d.oldDate, d.oldTime, locale);
   const next = moment(d.newAt, d.newDate, d.newTime, locale);
+  if (d.isRestored) {
+    return generateLessonRestoredHtml({ ...reader, lessonDate: next.date, lessonTime: next.time });
+  }
+  const previous = moment(d.oldAt, d.oldDate, d.oldTime, locale);
   return generateLessonRescheduledHtml({
     ...reader,
     oldDate: previous.date,

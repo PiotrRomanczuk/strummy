@@ -35,3 +35,25 @@ describe('a moved lesson', () => {
     expect(html).not.toMatch(/>Teacher<|null/);
   });
 });
+
+describe('a cancelled lesson that takes place after all', () => {
+  const data = { oldAt: SUMMER, newAt: SUMMER, isRestored: true, teacherName: 'Jan' };
+
+  it.each([
+    ['pl', 'środa, 11 lipca 2035', '16:05', 'jednak się odbędzie'],
+    ['en', 'Wednesday, July 11, 2035', '4:05 PM', 'is back on'],
+  ] as const)('is written for a %s reader, with one time', (locale, date, time, words) => {
+    const html = renderLessonChange('lesson_rescheduled', data, 'Ola', locale);
+    for (const part of [date, time, words, 'Jan']) {
+      expect(html.replace(/\u202f/g, ' ')).toContain(part);
+    }
+    expect(html).not.toMatch(/line-through|Poprzedni termin|Previous time/);
+  });
+
+  it('names the child to a parent, as plain text', () => {
+    const copy = { ...data, guardianFor: '<b>Ala</b>', teacherName: null };
+    const html = renderLessonChange('lesson_rescheduled', copy, 'Ola', 'pl');
+    expect(html).toContain('lekcja gitary ucznia &lt;b&gt;Ala');
+    expect(html).not.toMatch(/<b>Ala|Nauczyciel/);
+  });
+});

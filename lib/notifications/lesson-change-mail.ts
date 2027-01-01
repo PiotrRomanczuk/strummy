@@ -7,7 +7,7 @@ import { isStudentEmailEnabled, LESSON_CHANGE_TYPES } from '@/lib/services/stude
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Database } from '@/types/database.types';
 
-import { isSameTime, lessonChange, type LessonState } from './lesson-change';
+import { isSameTime, knownToStudent, lessonChange, type LessonState } from './lesson-change';
 import { queueNotification } from './queue-notification';
 
 const log = createLogger('lesson-change-mail');
@@ -28,8 +28,10 @@ const PENDING = { entity_type: 'lesson', status: 'pending' } as const;
 const TYPES = [...LESSON_CHANGE_TYPES] as ('lesson_cancelled' | 'lesson_rescheduled')[];
 
 /**
- * What the student was last told. A mail that still waits in the queue has told
- * them nothing, so the oldest waiting one remembers what they know.
+ * Takes back the mails about this lesson that a newer save replaces, and says what
+ * the student was last told. One that a drain is sending right now is taken back
+ * too: it still goes out, but the queue keeps one pending row per type and lesson,
+ * and the row would keep the new mail out.
  */
 async function withdrawWaiting(
   admin: Admin,
@@ -41,14 +43,9 @@ async function withdrawWaiting(
     .update({ status: 'cancelled', processed_at: new Date().toISOString() })
     .match({ ...PENDING, entity_id: lesson.id, recipient_profile_id: lesson.student_id })
     .in('notification_type', TYPES)
-    .select('created_at, template_data');
+    .select('notification_type, created_at, claimed_at, template_data');
   if (error) throw new Error(`waiting lesson mails could not be withdrawn (${error.code})`);
-
-  const [oldest] = (data ?? []).sort((a, b) =>
-    (a.created_at ?? '').localeCompare(b.created_at ?? '')
-  );
-  const known = (oldest?.template_data as { known?: LessonState } | null)?.known;
-  return known ?? before;
+  return knownToStudent(data ?? [], before);
 }
 
 async function teacherName(admin: Admin, teacherId: string): Promise<string | null> {
@@ -71,6 +68,7 @@ async function teacherName(admin: Admin, teacherId: string): Promise<string | nu
  *
  * Several saves before the queue is drained become one mail, from the time the
  * student knows to the last one, or none when the lesson is back where it was.
+ * A lesson planned again after the mail that it was cancelled is news as well.
  *
  * The service role is needed for the queue; the caller has already saved the
  * lesson with the teacher's own client. Never throws: the lesson is saved.

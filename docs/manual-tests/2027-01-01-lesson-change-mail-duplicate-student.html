@@ -26,7 +26,9 @@
       <ul>
         <li>
           <code>lib/notifications/lesson-change-mail.rls.test.ts</code>: one mail per person,
-          several saves in one mail, back to the old time, past lessons, the switch, preferences.
+          several saves in one mail, back to the old time, a cancelled lesson that takes place after
+          all, a change made while the earlier mail is being sent, past lessons, the switch,
+          preferences.
         </li>
         <li>
           <code>lib/services/calcom-duplicate-notice.rls.test.ts</code>: name, phone, child,
@@ -52,6 +54,11 @@
         <li>
           Cancel the lesson and drain again. Expected: one mail each, "Lekcja odwołana" for a Polish
           account.
+        </li>
+        <li>
+          Set the cancelled lesson back to planned at the same time and drain again. Expected: one
+          mail each, "Lekcja jednak się odbędzie" for a Polish account, with the one time in it. Do
+          the same without the drain in between: no mail at all.
         </li>
         <li>
           Switch "Lesson rescheduling" off for the student and move another lesson. Expected: only
