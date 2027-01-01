@@ -125,7 +125,9 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
 
   test('F13.4 student sees the same balance, what to pay and where', async ({ page }) => {
     await signInAsPerson(page, student);
-    await page.goto('/dashboard/billing');
+    await page.goto('/dashboard');
+    await page.getByTestId('billing-home-card').getByRole('link').click({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/dashboard\/billing$/);
     await expectBalance(page, -1);
     await expect(page.getByTestId('student-billing-balance')).toHaveText('1 lesson to pay for');
     const open = page.getByTestId('family-open-purchase');
@@ -133,5 +135,11 @@ test.describe('F13 billing', { tag: ['@flow'] }, () => {
     await expect(open).toContainText(PACKAGE);
     await expect(page.getByTestId('family-billing')).toContainText(TRANSFER);
     await expect(page.getByTestId('ledger-row')).toHaveCount(4);
+
+    // Selling is the teacher's side: a student's settings have no such tab.
+    await page.goto('/dashboard/settings?tab=billing');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('billing-packages')).toHaveCount(0);
+    await expect(page.locator('a[href="/dashboard/settings?tab=billing"]')).toHaveCount(0);
   });
 });

@@ -67,6 +67,10 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
     await page.getByTestId('lead-email').fill('not-an-email');
     await page.getByTestId('lead-submit').click();
 
+    // The refusal first: right after the click there is no thank-you state yet either way.
+    await expect(page.getByTestId('lead-email')).toHaveAccessibleDescription(
+      'Please enter a valid email address'
+    );
     await expect(page.getByTestId('lead-success')).toHaveCount(0);
   });
 });

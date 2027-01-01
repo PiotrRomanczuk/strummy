@@ -132,7 +132,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 
 ## Test plan
 
-- **RLS isolation (cross-role)**: `tests/e2e/cross-role/rls-data-isolation.spec.ts` and
+- **RLS isolation (cross-role)**: `lib/testing/rls/__tests__/core-tables.rls.test.ts` and
   `tests/e2e/cross-role/access-control.spec.ts` — journeys C.\* in `reference/E2E_JOURNEYS.md`.
 - **Auth/session**: `tests/e2e/auth/{role-login,sign-out,sign-up-complete}.spec.ts` (A1.1,
   A1.5, B1.\*). Uncovered per E2E_JOURNEYS: A1.3 password reset, A1.4 lockout.

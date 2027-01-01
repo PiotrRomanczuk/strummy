@@ -54,7 +54,6 @@ export default defineConfig({
     '**/e2e/notifications/**', // "Mark all read" on real notifications
     '**/e2e/cross-role/my-skills.spec.ts', // the three skills specs write the global catalog
     '**/e2e/cross-role/student-skills*.spec.ts',
-    '**/e2e/cross-role/rls-data-isolation.spec.ts',
   ],
   use: {
     ...baseConfig.use,

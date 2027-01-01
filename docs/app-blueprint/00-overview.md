@@ -24,7 +24,7 @@ placeholder features — and the working core loop must be reliable. New student
 Three roles enforced via Supabase RLS: **Admin**, **Teacher**, **Student**, plus a **Parent**
 flag whose family portal shipped 2026-07-23 (read-only view of one linked child). The owner is currently the only teacher, and admin
 and teacher views coincide in practice. Students never see each other's data — proven by the RLS
-cross-read E2E (`tests/e2e/cross-role/rls-data-isolation.spec.ts`). **Shadow students** are
+suite (`lib/testing/rls/__tests__/core-tables.rls.test.ts`, `lib/testing/rls/classmate-isolation.rls.test.ts`). **Shadow students** are
 teacher-created profiles without auth accounts, linkable later via invite
 (`claim_shadow_profile` / `transfer_shadow_profile_references`).
 

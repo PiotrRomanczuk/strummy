@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
-import { claimStudentAccount } from '../helpers/claimed-student';
-import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
+import { createOwnAccount, signInOwnAccount, type OwnAccount } from '../helpers/own-account';
+import { purgeAccountsByToken } from '../helpers/purge';
+import { adminClient } from '../helpers/seed-ids';
 
 /**
  * F07 — Practice: student logs → dashboard → teacher sees at-risk.
@@ -9,31 +10,30 @@ import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
  * flag first, because any logged practice clears it, with or without a song.
  * So F07.2 seeds the session it reads itself, after F07.3 has looked; without a
  * song_id, so that it does not depend on F07.1.
+ *
+ * A teacher and a student of its own: any practice clears the flag, and the
+ * shared student logs some in parallel specs; the list also shows only the worst
+ * five students of a teacher.
  */
 const RUN = Date.now();
 const SONG = `E2E Flow Practice Song ${RUN}`;
 const STALE_DAYS = 20; // >= PRACTICE_AT_RISK_DAYS (14): the "at risk" tier
 const SEEDED_MINUTES = 17; // unusual on purpose, so the Activity row is ours
 
-type RepertoireBackup = { id: string; last_practiced_at: string | null };
-
 test.describe('F07 practice', { tag: ['@flow'] }, () => {
   // Serial for the ordering above; 90 s because a re-login plus a cold
   // dashboard compile on the shared dev server can pass the default 30 s.
   test.describe.configure({ mode: 'serial', timeout: 90_000 });
-  let studentId = '';
+  let teacher: OwnAccount;
+  let student: OwnAccount;
   let songId = '';
   let repertoireId = '';
   let lessonId = '';
-  let seededSessionId = '';
-  let otherRows: RepertoireBackup[] = [];
-  let competitorRows: RepertoireBackup[] = [];
 
   test.beforeAll(async () => {
     const db = adminClient();
-    const [teacherId, sid] = await Promise.all([getTeacherId(db), getStudentId(db)]);
-    studentId = sid;
-    await claimStudentAccount();
+    teacher = await createOwnAccount(RUN, 'practiceteacher', { is_teacher: true });
+    student = await createOwnAccount(RUN, 'practicestudent', { is_student: true });
     const { data: song, error: songError } = await db
       .from('songs')
       .insert({ title: SONG, author: 'E2E Flow', level: 'beginner' })
@@ -44,7 +44,7 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     const stale = new Date(Date.now() - STALE_DAYS * 86_400_000).toISOString();
     const { data: rep, error: repError } = await db
       .from('student_repertoire')
-      .insert({ student_id: studentId, song_id: songId, last_practiced_at: stale })
+      .insert({ student_id: student.profileId, song_id: songId, last_practiced_at: stale })
       .select('id')
       .single();
     if (repError || !rep) throw new Error(`seed repertoire: ${repError?.message}`);
@@ -53,8 +53,8 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     const { data: lesson, error: lessonError } = await db
       .from('lessons')
       .insert({
-        teacher_id: teacherId,
-        student_id: studentId,
+        teacher_id: teacher.profileId,
+        student_id: student.profileId,
         title: `E2E Flow Practice Lesson ${RUN}`,
         scheduled_at: '2030-06-01T10:00:00Z',
         status: 'SCHEDULED',
@@ -64,66 +64,30 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     if (lessonError || !lesson) throw new Error(`seed lesson: ${lessonError?.message}`);
     lessonId = lesson.id;
 
-    // getAtRiskStudents reduces a student to their MOST RECENT last_practiced_at
-    // across all repertoire rows and lists only the worst five of the roster.
-    // Stale out the shared student's other rows and freshen one row per other
-    // roster student so our 20-day gap is what the teacher sees. Restored in afterAll.
-    const { data: others } = await db
-      .from('student_repertoire')
-      .select('id, last_practiced_at')
-      .eq('student_id', studentId)
-      .neq('id', repertoireId);
-    otherRows = others ?? [];
-    for (const row of otherRows) {
-      await db.from('student_repertoire').update({ last_practiced_at: stale }).eq('id', row.id);
-    }
-    const { data: roster } = await db
-      .from('lessons')
-      .select('student_id')
-      .eq('teacher_id', teacherId)
-      .is('deleted_at', null);
-    const rosterIds = Array.from(new Set((roster ?? []).map((r) => r.student_id as string)));
-    const { data: competitors } = await db
-      .from('student_repertoire')
-      .select('id, last_practiced_at, student_id')
-      .in('student_id', rosterIds);
-    const onePerStudent = new Map<string, RepertoireBackup>();
-    for (const row of competitors ?? []) {
-      const owner = row.student_id as string;
-      if (owner === studentId || onePerStudent.has(owner)) continue;
-      onePerStudent.set(owner, { id: row.id, last_practiced_at: row.last_practiced_at });
-    }
-    competitorRows = [...onePerStudent.values()];
-    const fresh = new Date().toISOString();
-    for (const row of competitorRows) {
-      await db.from('student_repertoire').update({ last_practiced_at: fresh }).eq('id', row.id);
-    }
+    // Only students who can log practice are flagged: sign this one in once.
+    // A client of its own, because it carries the student's session afterwards.
+    const { error } = await adminClient().auth.signInWithPassword({
+      email: student.email,
+      password: student.passphrase,
+    });
+    if (error) throw new Error(`claim the student account: ${error.message}`);
   });
+
   test.afterAll(async () => {
     const db = adminClient();
-    for (const row of [...competitorRows, ...otherRows]) {
-      await db
-        .from('student_repertoire')
-        .update({ last_practiced_at: row.last_practiced_at })
-        .eq('id', row.id);
-    }
-    await db.from('practice_sessions').delete().eq('song_id', songId);
-    if (seededSessionId) await db.from('practice_sessions').delete().eq('id', seededSessionId);
-    await db.from('student_repertoire').delete().eq('id', repertoireId);
-    await db.from('lessons').delete().eq('id', lessonId);
-    await db.from('songs').delete().eq('id', songId);
+    if (lessonId) await db.from('lessons').delete().eq('id', lessonId);
+    // Practice and repertoire go with the account.
+    await purgeAccountsByToken(RUN);
+    if (songId) await db.from('songs').delete().eq('id', songId);
   });
 
   const attentionRow = (page: import('@playwright/test').Page) =>
     page
       .getByTestId('attention-row')
-      .filter({ has: page.locator(`a[href="/dashboard/users/${studentId}"]`) });
+      .filter({ has: page.locator(`a[href="/dashboard/users/${student.profileId}"]`) });
 
-  test('F07.3 the teacher sees the student flagged before the session', async ({
-    page,
-    loginAs,
-  }) => {
-    await loginAs('teacher');
+  test('F07.3 the teacher sees the student flagged before the session', async ({ page }) => {
+    await signInOwnAccount(page, teacher);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Needs attention', { exact: true }).first()).toBeVisible({
@@ -138,8 +102,8 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     expect(days).toBeLessThanOrEqual(STALE_DAYS + 1);
   });
 
-  test('F07.1 the student logs a practice session', async ({ page, loginAs }) => {
-    await loginAs('student');
+  test('F07.1 the student logs a practice session', async ({ page }) => {
+    await signInOwnAccount(page, student);
     await page.goto('/dashboard/practice');
     await expect(page.getByRole('button', { name: 'Log practice' })).toBeVisible({
       timeout: 30_000,
@@ -177,22 +141,17 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     expect(ageMs).toBeLessThan(5 * 60_000);
   });
 
-  test("F07.2 the student dashboard shows this week's practice", async ({ page, loginAs }) => {
-    // Notes must not start with "E2E ": student/practice.spec.ts wipes every row
-    // of this shared student matching 'E2E %' and runs in parallel with this suite.
-    const { data: session, error: sessionError } = await adminClient()
+  test("F07.2 the student dashboard shows this week's practice", async ({ page }) => {
+    const { error } = await adminClient()
       .from('practice_sessions')
       .insert({
-        student_id: studentId,
+        student_id: student.profileId,
         duration_minutes: SEEDED_MINUTES,
         notes: `Flow F07 seeded ${RUN}`,
-      })
-      .select('id')
-      .single();
-    if (sessionError || !session) throw new Error(`seed session: ${sessionError?.message}`);
-    seededSessionId = session.id;
+      });
+    expect(error).toBeNull();
 
-    await loginAs('student');
+    await signInOwnAccount(page, student);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await expect(
@@ -204,17 +163,21 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 
-  test('F07.3 the flag is gone once the student has practised', async ({ page, loginAs }) => {
+  test('F07.3 the flag is gone once the student has practised', async ({ page }) => {
     // Self-contained: freshen the row here rather than relying on F07.1.
     const { error } = await adminClient()
       .from('student_repertoire')
       .update({ last_practiced_at: new Date().toISOString() })
       .eq('id', repertoireId);
     expect(error).toBeNull();
-    await loginAs('teacher');
+    await signInOwnAccount(page, teacher);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
+    // The roster first: on a loading page no row is there either. The card itself
+    // is gone together with the last flag.
+    await expect(page.getByText('1 active students').filter({ visible: true }).first()).toBeVisible(
+      { timeout: 15_000 }
+    );
     await expect(attentionRow(page)).toHaveCount(0);
   });
 });

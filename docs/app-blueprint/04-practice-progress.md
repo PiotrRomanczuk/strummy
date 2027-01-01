@@ -129,7 +129,7 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
   spec reuses "B7.x" test IDs, colliding with repertoire's B7 journey numbering — cosmetic,
   worth renaming in passing.)
 - **E2E (missing)**: song-linked undo (added by PRA-1); B6.4-as-catalogued cross-student RLS read
-  (covered today by `tests/e2e/cross-role/rls-data-isolation.spec.ts`).
+  (covered today by `lib/testing/rls/__tests__/core-tables.rls.test.ts`).
 - **Integration**: PRA-1 aggregate/undo suite (above); same-day RLS boundary
   (`practice_sessions_delete_own_today`) under the RLS jest config.
 - **Unit**: `PracticeSessionSchema` validation bounds (duration 1–480, bpm 20–300);

@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures';
-import { adminClient } from '../../helpers/seed-ids';
-import { purgeByToken } from '../../helpers/purge';
+import { adminClient, getTeacherId } from '../../helpers/seed-ids';
+import { purgeAccountsByToken, purgeByToken } from '../../helpers/purge';
+import { insertRow } from '../../helpers/seed-rows';
 
 /**
  * Shadow Claim With Data — the highest-value flow in the app (ADR-0002):
@@ -22,12 +23,12 @@ import { purgeByToken } from '../../helpers/purge';
  *    form of "the data survived", since nothing had to move
  *
  * Steps (serial — one journey):
- *  1. Admin creates a shadow student via /dashboard/users/new
- *  2. Songs (repertoire) + lessons attached to the shadow (service role)
- *  3. The invited student's auth account is created → claim fires
- *  4. DB proves the claim-in-place (same profile id, shadow markers cleared,
+ *  1. Songs (repertoire) + lessons attached to a shadow student (service role;
+ *     creating one in the UI without an address is F12.1)
+ *  2. The invited student's auth account is created → claim fires; the DB
+ *     proves the claim-in-place (same profile id, shadow markers cleared,
  *     repertoire/lessons still attached)
- *  5. Claimed student logs in and SEES the songs and lessons in the UI
+ *  3. Claimed student logs in and SEES the songs and lessons in the UI
  *
  * afterAll removes the seeded rows and the auth user via service role.
  */
@@ -38,7 +39,7 @@ const RUN_TS = Date.now();
 const STUDENT_EMAIL = `shadow-claim-${RUN_TS}@example.com`;
 /**
  * Generated per run, never a literal. The account exists only inside this
- * spec — created at step 3, deleted in afterAll — so the value is disposable,
+ * spec — created at step 2, deleted in afterAll — so the value is disposable,
  * but a hardcoded credential-shaped string trips secret scanning, and
  * suppressing that finding would blunt the scanner for a real leak later.
  * (Do not quote the old literal here either: the scanner reads comments.)
@@ -62,14 +63,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
   test.beforeAll(async () => {
     const db = adminClient();
 
-    const { data: teacher } = await db
-      .from('profiles')
-      .select('id')
-      .eq('is_teacher', true)
-      .eq('is_shadow', false)
-      .limit(1)
-      .single();
-    teacherId = teacher?.id ?? '';
+    teacherId = await getTeacherId(db);
 
     // Seed our own songs rather than borrowing two arbitrary rows.
     //
@@ -77,7 +71,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     // adopted whatever Postgres returned first — in practice the `RLS …`
     // fixture rows that the RLS suites create and DELETE in their own
     // afterAll. Those suites now run on every PR (#560), so the borrowed rows
-    // could vanish mid-spec and step 4 would fail looking for a title that no
+    // could vanish mid-spec and step 3 would fail looking for a title that no
     // longer existed. Owning the rows makes the spec independent of ambient
     // data and of whatever else shares the dev stack.
     songTitles = [`Shadow claim song A ${RUN_TS}`, `Shadow claim song B ${RUN_TS}`];
@@ -88,8 +82,18 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     expect(songErr, `song seed: ${songErr?.message}`).toBeNull();
     songIds = (songs ?? []).map((s) => s.id);
 
-    expect(teacherId, 'seed teacher profile must exist').toBeTruthy();
     expect(songIds, 'seeded songs must exist').toHaveLength(2);
+
+    // The address the claim matches on is set without sending an invitation,
+    // as PATCH /api/users does it: an invitation would claim the row at once.
+    shadowId = await insertRow(db, 'profiles', {
+      first_name: STUDENT_FIRST,
+      last_name: STUDENT_LAST,
+      full_name: `${STUDENT_FIRST} ${STUDENT_LAST}`,
+      is_student: true,
+      is_shadow: true,
+      invite_email: STUDENT_EMAIL,
+    });
   });
 
   test.afterAll(async () => {
@@ -104,72 +108,16 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
       await db.from('student_repertoire').delete().eq('student_id', profileId);
       await db.from('profiles').delete().eq('id', profileId);
     }
-    if (claimedAuthUserId) {
-      await db.auth.admin.deleteUser(claimedAuthUserId);
-    }
-    // Step 1 can create the shadow and then time out before the spec learns
-    // its id (waitForURL). That row still carries this run's token in its
-    // name, so sweep by it — otherwise the leak check fails the whole job.
+    // By the token in the address: the spec may fail before it learns the account's id.
+    await purgeAccountsByToken(RUN_TS);
+    // A net for a profile without an account or an address.
     await purgeByToken('profiles', 'full_name', RUN_TS);
     // Own the songs, so remove them too — lesson_songs rows go with the
     // lessons deleted above.
     if (songIds.length) await db.from('songs').delete().in('id', songIds);
   });
 
-  test('1. admin creates a shadow student via the UI', async ({ page, loginAs }) => {
-    test.setTimeout(45_000);
-    await loginAs('admin');
-
-    await page.goto('/dashboard/users/new');
-    await page.waitForLoadState('networkidle');
-
-    // Address fields by placeholder, never by position. This spec used to fill
-    // `input` nth(0)/nth(1) as first/last name; the form has since become a
-    // single "Full name" field with a date input in slot 1, so nth(1) tried to
-    // put a surname into `<input type="date">` and failed on "Malformed value".
-    // (The labels are <span>, not <label for=…>, so getByLabel is unavailable —
-    // that missing association is a real a11y gap worth fixing separately.)
-    const form = page.locator('form');
-    await form.getByPlaceholder('e.g. Emma Johnson').fill(`${STUDENT_FIRST} ${STUDENT_LAST}`);
-    // No e-mail here on purpose: since #863 a student added WITH an address is
-    // invited at once (GoTrue mints the auth user and the trigger claims the
-    // row), which is exactly the claim this spec wants to exercise by hand in
-    // step 3. Leaving it blank keeps the row a shadow; the address goes on as
-    // invite_email below, the way PATCH /api/users sets it without sending.
-
-    // Under a loaded runner the submit could land before hydration and do
-    // nothing. A level toggle only flips once React owns the form, so use it
-    // as the hydration gate rather than retrying the submit (a retry could
-    // create the student twice).
-    const intermediate = form.getByRole('radio', { name: /^intermediate$/i });
-    await intermediate.click();
-    await expect(intermediate).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('button', { name: 'Add student' }).first().click();
-
-    await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-    shadowId = new URL(page.url()).pathname.split('/').pop() ?? '';
-    expect(shadowId).toBeTruthy();
-
-    // The created profile is a shadow (placeholder account, no auth user).
-    const db = adminClient();
-    const { data: profile } = await db
-      .from('profiles')
-      .select('is_shadow, user_id, email, invite_email')
-      .eq('id', shadowId)
-      .single();
-    expect(profile?.is_shadow).toBe(true);
-    expect(profile?.user_id).toBeNull();
-
-    // The student's real address goes on the row as invite_email — that's
-    // what the claim in step 3 matches on.
-    const { error: addrError } = await db
-      .from('profiles')
-      .update({ invite_email: STUDENT_EMAIL })
-      .eq('id', shadowId);
-    expect(addrError, `invite_email update: ${addrError?.message}`).toBeNull();
-  });
-
-  test('2. songs and lessons are attached to the shadow', async ({ page, loginAs }) => {
+  test('1. songs and lessons are attached to the shadow', async ({ page, loginAs }) => {
     const db = adminClient();
 
     const { error: repErr } = await db
@@ -211,7 +159,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test('3. the invited student gets an auth account and the claim fires', async () => {
+  test('2. the invited student gets an auth account and the claim fires', async () => {
     test.setTimeout(45_000);
 
     // Was: fill in /sign-up. Self-service registration is closed for the
@@ -228,7 +176,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
       email: STUDENT_EMAIL,
       password: STUDENT_PASSWORD,
       email_confirm: true,
-      user_metadata: { first_name: STUDENT_FIRST, last_name: STUDENT_LAST },
+      user_metadata: { first_name: 'Typed', last_name: `Later${RUN_TS}` },
     });
     expect(createError, 'creating the invited account must succeed').toBeNull();
 
@@ -254,7 +202,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     // auth uid would mean the pre-S2 transfer model had run instead.
     expect(claimedAuthUserId).not.toBe(claimedProfileId);
 
-    // The teacher's own data entry survives the claim.
+    // The name the teacher entered survives the claim, not the one from the sign-up.
     expect(claimed?.first_name).toBe(STUDENT_FIRST);
 
     // Songs and lessons are still attached — under S2 they never moved.
@@ -271,7 +219,7 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     expect(lessonCount).toBe(2);
   });
 
-  test('4. claimed student logs in and sees the songs and lessons', async ({ page }) => {
+  test('3. claimed student logs in and sees the songs and lessons', async ({ page }) => {
     test.setTimeout(60_000);
     const db = adminClient();
 
