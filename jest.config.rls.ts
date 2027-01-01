@@ -107,9 +107,11 @@ const config: Config = {
     'lib/services/billing/first-lesson-held.ts',
     'lib/services/billing/first-lesson-offer.ts',
     'lib/services/billing/infakt-webhook-event.ts',
+    'lib/services/billing/invoice-claim.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-payer.ts',
     'lib/services/billing/invoice-payment.ts',
+    'lib/services/billing/invoice-purchase.ts',
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
@@ -577,6 +579,13 @@ const config: Config = {
       lines: 85,
       statements: 85,
     },
+    // Uncovered: the log lines of a write the database refuses.
+    './lib/services/billing/invoice-claim.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
     './lib/services/billing/invoice-issue.ts': {
       branches: 85,
       functions: 100,
@@ -588,6 +597,13 @@ const config: Config = {
       functions: 100,
       lines: 91,
       statements: 91,
+    },
+    // Uncovered: a sale that is gone by the time it is read.
+    './lib/services/billing/invoice-purchase.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/billing/invoice-reconcile.ts': {
       branches: 70,

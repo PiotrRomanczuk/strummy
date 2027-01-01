@@ -161,18 +161,14 @@ describeIfRls('lesson credit ledger edges', () => {
       expect(await balanceOf(fx.studentA1.id)).toBe(0);
     });
 
-    it('removes the charge when the student is taken off the lesson', async () => {
+    it('a held lesson cannot lose its student, and keeps its charge', async () => {
       await patchLesson(fx.lessonA.id, { status: 'COMPLETED' });
       const { error } = await fx.service
         .from('lessons')
         .update({ student_id: null })
         .eq('id', fx.lessonA.id);
-      if (error) {
-        // the column is NOT NULL in this schema: nothing to charge, nothing to test
-        expect(error.code).toBe('23502');
-        return;
-      }
-      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+      expect(error?.code).toBe('23502');
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
     });
 
     it('removes the charge when the lesson row is hard-deleted', async () => {
@@ -281,17 +277,20 @@ describeIfRls('lesson credit ledger edges', () => {
         .select('id');
 
     it.each([
-      ['a negative amount', { amount_cents: -1 }],
-      ['zero lessons', { lesson_count: 0 }],
-      ['101 lessons', { lesson_count: 101 }],
-      ['a currency other than PLN', { currency: 'EUR' }],
-      ['an unknown status', { status: 'refunded' }],
-      ['an unknown payment method', { payment_method: 'bitcoin' }],
-      ['an unknown invoice status', { invoice_status: 'sent' }],
-      ['paid without a payment time', { status: 'paid' }],
-      ['a payment time on an unpaid sale', { status: 'pending', paid_at: '2026-11-20T10:00:00Z' }],
-    ])('refuses %s', async (_case, patch) => {
-      expect((await purchase(patch)).error?.code).toBe('23514');
+      ['a negative amount', 'amount_cents', { amount_cents: -1 }],
+      ['zero lessons', 'lesson_count', { lesson_count: 0 }],
+      ['101 lessons', 'lesson_count', { lesson_count: 101 }],
+      ['a currency other than PLN', 'currency', { currency: 'EUR' }],
+      ['an unknown status', 'status', { status: 'bogus' }],
+      ['an unknown payment method', 'payment_method', { payment_method: 'bitcoin' }],
+      ['an unknown invoice status', 'invoice_status', { invoice_status: 'sent' }],
+      ['paid without a payment time', 'paid_at', { status: 'paid' }],
+      ['a payment time on an unpaid sale', 'paid_at', { paid_at: '2026-11-20T10:00:00Z' }],
+    ])('refuses %s', async (_case, check, patch) => {
+      const { error } = await purchase(patch);
+      expect(error?.code).toBe('23514');
+      // Named, so a row refused by another check does not pass for this one.
+      expect(error?.message).toContain(`"package_purchases_${check}_check"`);
     });
 
     it('accepts a free package (0 zł) — a gift is a valid sale', async () => {

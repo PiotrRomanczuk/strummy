@@ -33,6 +33,10 @@ describe('verifyCalcomSignature: edges', () => {
     expect(verifyCalcomSignature(body, sign(body), secret)).toBe(true);
   });
 
+  it('accepts a correct signature in upper-case hex', () => {
+    expect(verifyCalcomSignature('{}', sign('{}').toUpperCase(), secret)).toBe(true);
+  });
+
   it.each([
     ['a null signature', null],
     ['an empty signature', ''],
@@ -141,6 +145,8 @@ describe('processCalcomBookingPayload: edges', () => {
     ['no attendees', { attendees: [] }],
     ['attendees missing', { attendees: undefined as unknown as CalcomBookingPayload['attendees'] }],
     ['an empty address', { attendees: [{ name: 'A', email: '' }] }],
+    ['no address', { attendees: [{ name: 'A', email: undefined as unknown as string }] }],
+    ['an address with a stray bracket', { attendees: [{ name: 'A', email: 'a@example.com)' }] }],
     [
       'two addresses in one field',
       { attendees: [{ name: 'A', email: 'a@example.com,b@example.com' }] },
