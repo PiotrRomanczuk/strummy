@@ -38,7 +38,8 @@ state "DEPS"
 app_install_deps "$RUN_DIR" || fail "npm ci"
 npx playwright install chromium || fail "playwright install chromium"
 
-# E2E runs real AI through the same chain as production (AI_PROVIDER=auto):
+# With AI on (NEXT_PUBLIC_AI_ENABLED=true; off by default since 2026-12-29, and then
+# the @ai specs skip themselves) E2E runs real AI through the same chain as production (AI_PROVIDER=auto):
 # OpenRouter → Ollama on the Windows box (reachable: this runs on uwh, in the
 # LAN) → OpenAI, each tried until one answers — so a pass only goes red when
 # all three are down. AI_PROVIDER=ollama forces the free local model;
@@ -80,9 +81,17 @@ app_clear_rate_limits "$DB_CONTAINER" \
   || fail "rate-limit clear — is the $DB_CONTAINER container running?"
 
 # --- tests -----------------------------------------------------------------
+# A PR run stops at the first failure (default 1, playwright.remote.config.ts).
+# A phone or tablet leg runs only at night, and there the same default hid
+# everything behind the first broken spec: on 2026-12-25 three legs ended after
+# 4 tests with 520 not run. They report up to 50 failures instead.
+E2E_PROJECT="${E2E_PROJECT:-Desktop Chrome}"
+if [ "$E2E_PROJECT" != "Desktop Chrome" ]; then
+  export E2E_MAX_FAILURES="${E2E_MAX_FAILURES:-50}"
+fi
 state "TESTING"
 npx playwright test --config=playwright.remote.config.ts \
-  --project="${E2E_PROJECT:-Desktop Chrome}" "$@" 2>&1 | tee "$TEST_LOG"
+  --project="$E2E_PROJECT" "$@" 2>&1 | tee "$TEST_LOG"
 EXIT=$?
 
 # --- did the server survive the suite? -------------------------------------

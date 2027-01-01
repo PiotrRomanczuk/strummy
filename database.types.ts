@@ -76,6 +76,13 @@ export type Database = {
             foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
             columns: ["carried_out_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -91,6 +98,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -158,6 +172,13 @@ export type Database = {
             foreignKeyName: "agent_execution_logs_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_execution_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -210,6 +231,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_conversations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -286,6 +314,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_generations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -400,6 +435,13 @@ export type Database = {
             foreignKeyName: "ai_prompt_templates_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_prompt_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -461,6 +503,13 @@ export type Database = {
             foreignKeyName: "ai_usage_stats_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_stats_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -516,6 +565,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_workflow_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -756,6 +812,13 @@ export type Database = {
             foreignKeyName: "assignment_templates_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignment_templates_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -880,6 +943,13 @@ export type Database = {
             foreignKeyName: "assignments_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -895,6 +965,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -950,6 +1027,13 @@ export type Database = {
             columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -1890,6 +1974,13 @@ export type Database = {
             foreignKeyName: "billing_customers_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_customers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -1942,6 +2033,13 @@ export type Database = {
             foreignKeyName: "billing_settings_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: true
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_settings_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: true
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -1988,6 +2086,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chord_quiz_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2049,6 +2154,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chord_srs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2202,6 +2314,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2412,6 +2531,13 @@ export type Database = {
             foreignKeyName: "fretboard_presets_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fretboard_presets_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -2461,6 +2587,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2549,6 +2682,13 @@ export type Database = {
             foreignKeyName: "in_app_notifications_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "in_app_notifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -2631,6 +2771,13 @@ export type Database = {
             foreignKeyName: "lesson_credit_entries_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_credit_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -2666,6 +2813,13 @@ export type Database = {
             foreignKeyName: "lesson_credit_entries_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_credit_entries_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -2681,6 +2835,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_credit_entries_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2786,6 +2947,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_packages_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -2992,6 +3160,13 @@ export type Database = {
             foreignKeyName: "lesson_transcripts_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_transcripts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3087,6 +3262,13 @@ export type Database = {
             foreignKeyName: "lessons_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3102,6 +3284,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -3184,6 +3373,13 @@ export type Database = {
             foreignKeyName: "notification_log_recipient_profile_id_fkey"
             columns: ["recipient_profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3230,6 +3426,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -3303,6 +3506,13 @@ export type Database = {
             columns: ["recipient_profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_queue_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -3418,6 +3628,13 @@ export type Database = {
             foreignKeyName: "package_purchases_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_purchases_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3446,6 +3663,13 @@ export type Database = {
             foreignKeyName: "package_purchases_payer_id_fkey"
             columns: ["payer_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_purchases_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3467,6 +3691,13 @@ export type Database = {
             foreignKeyName: "package_purchases_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_purchases_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -3482,6 +3713,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_purchases_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -3572,6 +3810,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -3723,6 +3968,13 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -4017,6 +4269,13 @@ export type Database = {
             foreignKeyName: "song_card_reviews_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -4078,6 +4337,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_exercises_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -4180,6 +4446,13 @@ export type Database = {
             foreignKeyName: "song_of_the_week_selected_by_fkey"
             columns: ["selected_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_of_the_week_selected_by_fkey"
+            columns: ["selected_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -4220,6 +4493,100 @@ export type Database = {
           },
           {
             foreignKeyName: "song_of_the_week_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
+      song_recordings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          song_id: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          song_id: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          song_id?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_recordings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_recordings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_recordings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_recordings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "song_recordings_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_recordings_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_recordings_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_recordings_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_recordings_song_id_fkey"
             columns: ["song_id"]
             isOneToOne: false
             referencedRelation: "v_song_usage_stats"
@@ -4282,6 +4649,13 @@ export type Database = {
             foreignKeyName: "song_requests_reviewed_by_fkey"
             columns: ["reviewed_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -4332,6 +4706,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -4593,6 +4974,13 @@ export type Database = {
             foreignKeyName: "song_status_history_student_id_profiles_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_status_history_student_id_profiles_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -4651,6 +5039,13 @@ export type Database = {
             columns: ["decided_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -5020,6 +5415,13 @@ export type Database = {
             foreignKeyName: "song_week_projects_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5076,6 +5478,7 @@ export type Database = {
           chords: string | null
           cover_image_url: string | null
           created_at: string
+          created_by: string | null
           deleted_at: string | null
           duration_ms: number | null
           exercise_key: string | null
@@ -5112,6 +5515,7 @@ export type Database = {
           chords?: string | null
           cover_image_url?: string | null
           created_at?: string
+          created_by?: string | null
           deleted_at?: string | null
           duration_ms?: number | null
           exercise_key?: string | null
@@ -5148,6 +5552,7 @@ export type Database = {
           chords?: string | null
           cover_image_url?: string | null
           created_at?: string
+          created_by?: string | null
           deleted_at?: string | null
           duration_ms?: number | null
           exercise_key?: string | null
@@ -5176,7 +5581,36 @@ export type Database = {
           updated_at?: string
           youtube_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
       }
       spotify_matches: {
         Row: {
@@ -5263,6 +5697,13 @@ export type Database = {
             foreignKeyName: "spotify_matches_reviewed_by_fkey"
             columns: ["reviewed_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spotify_matches_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5341,6 +5782,13 @@ export type Database = {
             foreignKeyName: "student_feature_access_enabled_by_fkey"
             columns: ["enabled_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_feature_access_enabled_by_fkey"
+            columns: ["enabled_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5356,6 +5804,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_feature_access_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -5396,6 +5851,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_private_notes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -5511,6 +5973,13 @@ export type Database = {
             foreignKeyName: "student_repertoire_assigned_by_fkey"
             columns: ["assigned_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_repertoire_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5561,6 +6030,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_repertoire_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -5629,6 +6105,13 @@ export type Database = {
             foreignKeyName: "student_skills_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_skills_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5691,6 +6174,13 @@ export type Database = {
             foreignKeyName: "student_song_progress_marked_by_fkey"
             columns: ["marked_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5741,6 +6231,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -5852,6 +6349,13 @@ export type Database = {
             foreignKeyName: "system_logs_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "system_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5910,6 +6414,13 @@ export type Database = {
             foreignKeyName: "task_management_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_management_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -5932,6 +6443,7 @@ export type Database = {
           id: string
           locale: string | null
           phone: string | null
+          preferred_time: string | null
           source: string | null
           status: string
           student_count: string | null
@@ -5948,6 +6460,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -5964,6 +6477,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -6031,6 +6545,13 @@ export type Database = {
             foreignKeyName: "teacher_settings_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_settings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6080,6 +6601,13 @@ export type Database = {
             foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6095,6 +6623,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6154,6 +6689,13 @@ export type Database = {
             foreignKeyName: "theoretical_course_access_granted_by_fkey"
             columns: ["granted_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_course_access_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6169,6 +6711,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_course_access_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6196,6 +6745,7 @@ export type Database = {
           description: string | null
           id: string
           is_published: boolean
+          is_starter: boolean
           level: Database["public"]["Enums"]["theoretical_course_level"]
           published_at: string | null
           sort_order: number
@@ -6210,6 +6760,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          is_starter?: boolean
           level?: Database["public"]["Enums"]["theoretical_course_level"]
           published_at?: string | null
           sort_order?: number
@@ -6224,6 +6775,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          is_starter?: boolean
           level?: Database["public"]["Enums"]["theoretical_course_level"]
           published_at?: string | null
           sort_order?: number
@@ -6236,6 +6788,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_courses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6304,6 +6863,13 @@ export type Database = {
             foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
             columns: ["opened_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6319,6 +6885,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6383,6 +6956,13 @@ export type Database = {
             foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
             columns: ["answered_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6405,6 +6985,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6516,6 +7103,13 @@ export type Database = {
             foreignKeyName: "user_history_changed_by_fkey"
             columns: ["changed_by"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6531,6 +7125,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_history_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6622,6 +7223,13 @@ export type Database = {
             foreignKeyName: "user_preferences_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6659,6 +7267,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6777,6 +7392,13 @@ export type Database = {
             foreignKeyName: "assignments_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6792,6 +7414,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6827,6 +7456,13 @@ export type Database = {
             foreignKeyName: "lessons_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6850,6 +7486,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -6908,6 +7551,30 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_cards: {
+        Row: {
+          avatar_color: string | null
+          email: string | null
+          full_name: string | null
+          id: string | null
+          is_teaching: boolean | null
+        }
+        Insert: {
+          avatar_color?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_teaching?: never
+        }
+        Update: {
+          avatar_color?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_teaching?: never
+        }
+        Relationships: []
+      }
       teacher_students: {
         Row: {
           student_id: string | null
@@ -6933,6 +7600,13 @@ export type Database = {
             foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -6948,6 +7622,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -7020,6 +7701,13 @@ export type Database = {
             foreignKeyName: "assignments_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "teacher_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
@@ -7035,6 +7723,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_cards"
             referencedColumns: ["id"]
           },
           {
@@ -7135,14 +7830,23 @@ export type Database = {
         Returns: string
       }
       apply_due_package_expiries: { Args: { p_today: string }; Returns: number }
+      apply_lesson_draft: {
+        Args: { p_draft: Json; p_lesson_id: string }
+        Returns: Json
+      }
       apply_package_expiry: {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
         Returns: undefined
+      }
+      approve_song_request: {
+        Args: { p_request_id: string; p_review_notes?: string }
+        Returns: Json
       }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
       }
+      audit_actor_id: { Args: never; Returns: string }
       audit_log_changes: {
         Args: {
           p_action: Database["public"]["Enums"]["audit_action"]
@@ -7314,6 +8018,10 @@ export type Database = {
         Returns: boolean
       }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      may_write_song_cover: {
+        Args: { p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
       package_expiry_amounts: {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
@@ -7388,6 +8096,14 @@ export type Database = {
           tablename: string
         }[]
       }
+      runs_theory_course_for: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      runs_theory_lesson_for: {
+        Args: { p_lesson_id: string; p_profile_id: string }
+        Returns: boolean
+      }
       set_package_expiry: {
         Args: {
           p_expires_on: string
@@ -7407,6 +8123,15 @@ export type Database = {
           p_teacher_message?: string
         }
         Returns: string
+      }
+      set_student_status_with_history: {
+        Args: {
+          p_from: Database["public"]["Enums"]["student_status"]
+          p_notes: string
+          p_student_id: string
+          p_to: Database["public"]["Enums"]["student_status"]
+        }
+        Returns: boolean
       }
       settle_package_purchase: {
         Args: {
@@ -7538,6 +8263,8 @@ export type Database = {
           p_full_name: string
           p_locale?: string
           p_phone?: string
+          p_preferred_time?: string
+          p_reopen?: boolean
           p_source?: string
           p_student_count?: string
           p_teaching_context?: string
@@ -7574,6 +8301,10 @@ export type Database = {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: boolean
       }
+      theory_course_is_published: {
+        Args: { p_course_id: string }
+        Returns: boolean
+      }
       theory_course_outline: {
         Args: { p_course_id: string }
         Returns: {
@@ -7586,6 +8317,8 @@ export type Database = {
           title: string
         }[]
       }
+      theory_delete_course: { Args: { p_course_id: string }; Returns: boolean }
+      theory_delete_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
       theory_first_closed_lesson: {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: string
@@ -7776,6 +8509,8 @@ export type Database = {
         | "payment_received"
         | "credits_low"
         | "package_expiring"
+        | "song_request_submitted"
+        | "possible_duplicate_student"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -8084,6 +8819,8 @@ export const Constants = {
         "payment_received",
         "credits_low",
         "package_expiring",
+        "song_request_submitted",
+        "possible_duplicate_student",
       ],
       song_progress_status: [
         "to_learn",

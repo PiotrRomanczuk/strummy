@@ -104,6 +104,10 @@ port = 54324
 # sender_name = "Admin"
 
 [storage]
+# Turning Storage on: the migrations that make the song-covers bucket and its
+# policies (20260723000001, 20261230170100) were recorded as applied while it was
+# off and did nothing. Write a NEW migration with the bucket and the policies of
+# 20261230170100; the July file alone is older and does not know the author.
 #
 # ⚠ DISABLED HERE **AND ON BOTH DEPLOYED STACKS** (verified 2026-07-31: no
 # supabase_storage_StrummyDevelopment or _StudentProduction container exists).
@@ -141,9 +145,10 @@ site_url = "http://127.0.0.1:3000"
 # /accept-invitation was missing until 2026-07-31: an invite opened against a
 # local stack was bounced at redirect validation, which looks exactly like an
 # expired invite. Production already allow-lists it.
-# Entries match EXACTLY, query string included: password reset asks for plain
-# /auth/callback (a `?next=` variant is rejected and falls back to site_url).
-additional_redirect_urls = ["http://127.0.0.1:3000", "http://127.0.0.1:3000/auth/callback", "http://127.0.0.1:3000/accept-invitation", "http://localhost:3000", "http://localhost:3000/auth/callback", "http://localhost:3000/accept-invitation"]
+# Entries match EXACTLY, query string included. Password reset asks for plain
+# /reset-password (since 2027-01-01); where it is missing here the link falls back
+# to site_url and the app forwards it to the form (RecoveryLinkForwarder).
+additional_redirect_urls = ["http://127.0.0.1:3000", "http://127.0.0.1:3000/auth/callback", "http://127.0.0.1:3000/accept-invitation", "http://127.0.0.1:3000/reset-password", "http://localhost:3000", "http://localhost:3000/auth/callback", "http://localhost:3000/accept-invitation", "http://localhost:3000/reset-password"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # If disabled, the refresh token will never expire.

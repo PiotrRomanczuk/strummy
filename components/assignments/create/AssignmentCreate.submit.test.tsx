@@ -42,7 +42,7 @@ const submit = () => screen.getByTestId('assignment-submit');
 const fillNew = (...names: string[]) => {
   renderWithIntl(<AssignmentCreate mode="create" students={students} songs={[]} />);
   for (const name of names) fireEvent.click(pill(name));
-  fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'Scales' } });
+  fireEvent.change(screen.getByLabelText('What to do'), { target: { value: 'Scales' } });
 };
 const openEdit = (title = 'Scales') =>
   renderWithIntl(
@@ -61,7 +61,12 @@ const openEdit = (title = 'Scales') =>
     />
   );
 
+const mockScroll = jest.fn();
+beforeAll(() => {
+  window.HTMLElement.prototype.scrollIntoView = mockScroll;
+});
 beforeEach(() => {
+  mockScroll.mockClear();
   mockPush.mockClear();
   mockCreate.mockReset();
   mockUpdate.mockReset();
@@ -107,6 +112,27 @@ describe('a batch that stops half-way', () => {
     expect(sentTo()).toEqual(['s1', 's2', 's2', 's3']);
   });
 
+  it("only the lesson's own student gets homework on that lesson", async () => {
+    mockCreate.mockResolvedValue({ assignmentId: 'a1' });
+    renderWithIntl(
+      <AssignmentCreate
+        mode="create"
+        students={students}
+        songs={[]}
+        lesson={{ id: 'l1', studentId: 's1' }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '+ More students' }));
+    fireEvent.click(pill('Liam'));
+    fireEvent.change(screen.getByLabelText('What to do'), { target: { value: 'Scales' } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    expect(mockCreate.mock.calls.map(([v]) => [v.studentId, v.lessonId])).toEqual([
+      ['s1', 'l1'],
+      ['s2', undefined],
+    ]);
+  });
+
   it('says nothing about others when the very first one fails', async () => {
     mockCreate.mockResolvedValueOnce({ error: 'not_your_student' });
     fillNew('Emma', 'Liam');
@@ -119,20 +145,20 @@ describe('a batch that stops half-way', () => {
 });
 
 describe('a field that stops the form', () => {
-  it('with no song and no task, the song field gets the focus', () => {
+  it('with no song and no task, the task field gets the focus', () => {
     fillNew('Emma');
-    fireEvent.change(screen.getByLabelText('Task description'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('What to do'), { target: { value: ' ' } });
     fireEvent.click(submit());
-    expect(screen.getByLabelText(/^Song \/ drill/)).toHaveFocus();
+    expect(screen.getByLabelText('What to do')).toHaveFocus();
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it('an empty step in the folded extras is shown before it gets the focus', () => {
     fillNew('Emma');
-    fireEvent.click(screen.getByRole('button', { name: /^Expand/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Title, checklist & drills' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Add checklist item' }));
     const step = screen.getByLabelText('Checklist item 1');
-    fireEvent.click(screen.getByRole('button', { name: /^Collapse/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Title, checklist & drills' }));
     expect(step).not.toBeVisible();
 
     // A browser ignores focus() on a field that is still hidden; jsdom does not.
@@ -142,6 +168,8 @@ describe('a field that stops the form', () => {
 
     expect(step).toBeVisible();
     expect(hiddenOnFocus).toHaveBeenCalledWith(false);
+    // Out from behind the bar at the bottom of a phone.
+    expect(mockScroll.mock.contexts).toEqual([step]);
     expect(mockCreate).not.toHaveBeenCalled();
     // Filling it in clears the error; the section stays open.
     fireEvent.change(step, { target: { value: 'C–G' } });
@@ -188,7 +216,7 @@ describe('the title that is saved', () => {
   it('is cut at 120 characters when it comes from the task, never through an emoji', async () => {
     mockCreate.mockResolvedValue({ assignmentId: 'a1' });
     fillNew('Emma');
-    fireEvent.change(screen.getByLabelText('Task description'), {
+    fireEvent.change(screen.getByLabelText('What to do'), {
       target: { value: `${'a'.repeat(119)}🎸 and the rest of a long first line` },
     });
     fireEvent.click(submit());

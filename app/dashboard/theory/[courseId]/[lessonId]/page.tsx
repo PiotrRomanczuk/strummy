@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { ChapterReader, type ChapterNav } from '@/components/theory';
+import { CourseUnavailable } from '@/components/theory/course-detail/CourseDetail.Unavailable';
 import { ChapterLocked } from '@/components/theory/reader/ChapterReader.Locked';
 import { ChapterNotFound } from '@/components/theory/reader/ChapterReader.NotFound';
 import {
@@ -12,7 +13,9 @@ import {
   type OutlineChapter,
 } from '@/components/theory/theory-progress.helpers';
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
+import { mayEditCourse } from '@/app/dashboard/theory/theory-course-author';
 import { toChapterQuestion } from '@/components/theory/questions';
+import { isPublishedCourse } from '@/lib/services/theory-course-students';
 import { getCourseOutline } from '@/lib/services/theory-progress';
 import { getLessonQuestions } from '@/lib/services/theory-questions';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -24,32 +27,35 @@ export default async function LessonPage({
 }) {
   const { courseId, lessonId } = await params;
 
-  const { user, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
+  const caller = await getUserWithRolesSSR();
+  const { user, isAdmin, isTeacher, isStudent } = caller;
   if (!user) {
     redirect(`/sign-in?redirect=/dashboard/theory/${courseId}/${lessonId}`);
   }
-  if (!isAdmin && !isTeacher && !isStudent) {
-    redirect('/dashboard');
-  }
+  if (!isAdmin && !isTeacher && !isStudent) redirect('/dashboard');
 
   // Staff read drafts and every chapter. A student reads published chapters in
   // order: the outline lists them all, RLS returns the text of the open ones only.
-  const canEdit = isAdmin || isTeacher;
+  const isStaff = isAdmin || isTeacher;
   const [lesson, course, outlineRows, questionRows] = await Promise.all([
     getTheoryLesson(lessonId),
     getTheoryCourse(courseId),
-    canEdit ? [] : getCourseOutline(courseId),
+    isStaff ? [] : getCourseOutline(courseId),
     // The student's own thread under this chapter; staff answer on the course page.
-    canEdit ? [] : getLessonQuestions(lessonId),
+    isStaff ? [] : getLessonQuestions(lessonId),
   ]);
 
-  if (!course) notFound();
+  if (!course) {
+    if (!isStaff && (await isPublishedCourse(courseId)))
+      return <CourseUnavailable reason="notGiven" />;
+    notFound();
+  }
 
   const outline = toOutline(outlineRows);
-  const chapters: ChapterListItem[] = canEdit
+  const chapters: ChapterListItem[] = isStaff
     ? ((course.lessons ?? []) as ChapterListItem[])
     : outline.map((c) => ({ ...c, is_published: true }));
-  const position = computeChapterPosition(chapters, lessonId, canEdit);
+  const position = computeChapterPosition(chapters, lessonId, isStaff);
   const notFoundView = <ChapterNotFound href={`/dashboard/theory/${courseId}`} isCourse />;
 
   if (!position.isFound) return notFoundView;
@@ -61,7 +67,7 @@ export default async function LessonPage({
   if (!lesson || lesson.course_id !== courseId) return notFoundView;
 
   const progress = current && studentProgress(outline, current, position.next);
-  const isNextOpen = canEdit || progress?.isNextOpen === true;
+  const isNextOpen = isStaff || progress?.isNextOpen === true;
 
   return (
     <ChapterReader
@@ -69,9 +75,10 @@ export default async function LessonPage({
       courseTitle={course.title}
       lesson={lesson}
       position={isNextOpen ? position : { ...position, next: null }}
-      canEdit={canEdit}
+      isStaff={isStaff}
+      canEdit={mayEditCourse(caller, course)}
       progress={progress}
-      questions={canEdit ? undefined : questionRows.map(toChapterQuestion)}
+      questions={isStaff ? undefined : questionRows.map(toChapterQuestion)}
     />
   );
 }

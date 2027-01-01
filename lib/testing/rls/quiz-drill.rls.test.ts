@@ -139,9 +139,38 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
     expect((await answersOf(student)).length).toBe(before + 3);
   });
 
+  it('a round sent again, its first reply lost, is stored and scheduled once', async () => {
+    const id = await assign();
+    await actAs(student);
+    const before = (await answersOf(student)).length;
+    const schedule = async () => {
+      const { data } = await service()
+        .from('chord_srs')
+        .select('chord_id, repetitions, interval_days, ease_factor')
+        .eq('student_id', student.id)
+        .order('chord_id');
+      return data;
+    };
+    const round = ['C-open', 'G-open'].map((chord) => ({
+      ...answer(chord),
+      id: crypto.randomUUID(),
+    }));
+
+    expect(await submitChordQuizSession(round, id)).toEqual({ success: true, inserted: 2 });
+    const [scheduled, completed] = [await schedule(), await stored(id)];
+    expect(await submitChordQuizSession(round, id)).toEqual({ success: true, inserted: 0 });
+
+    expect((await answersOf(student)).length).toBe(before + 2);
+    expect(await schedule()).toEqual(scheduled);
+    expect(await stored(id)).toMatchObject({
+      status: completed.status,
+      chord_drill_result: { score: 2, total: 2 },
+    });
+  });
+
   it.each([
-    ['is cancelled', { status: 'cancelled' }, false, 'Cannot complete a cancelled assignment'],
-    ['is another student’s', {}, true, 'Not authorized to update this assignment'],
+    ['is cancelled', { status: 'cancelled' }, false, 'drill_closed'],
+    ['is another student’s', {}, true, 'drill_not_yours'],
   ])(
     'a drill that %s takes no result, and the caller is told',
     async (_name, extra, isOther, reason) => {
@@ -149,7 +178,9 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
       const before = await stored(id);
       await actAs(isOther ? otherStudent : student);
 
-      expect(await submitChordQuizSession([answer('C-open')], id)).toEqual({ error: reason });
+      expect(await submitChordQuizSession([answer('C-open')], id)).toEqual({
+        error: reason,
+      });
       expect(await stored(id)).toEqual(before);
     }
   );
@@ -157,6 +188,6 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
   it('refuses a drill reference that is not an id', async () => {
     await actAs(student);
     const refused = await submitChordQuizSession([answer('C-open')], "' or 1=1 --");
-    expect(refused).toEqual({ error: 'Invalid drill reference' });
+    expect(refused).toEqual({ error: 'drill_missing' });
   });
 });

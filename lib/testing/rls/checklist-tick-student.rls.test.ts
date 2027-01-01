@@ -66,7 +66,7 @@ describeIfRls('a student ticks a homework step', () => {
     ['homework without steps', [], 'a'],
   ])('refuses %s', async (_what, list, itemId) => {
     const id = await homework(list);
-    expect((await tick(id, itemId, true)).error?.code).toBe('P0002');
+    expect(await tick(id, itemId, true)).toMatchObject({ status: 404, error: { code: 'PT404' } });
     expect(await stored(id)).toEqual(list);
   });
 

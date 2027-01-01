@@ -51,6 +51,7 @@ describe('RepertoirePage', () => {
       canEdit: true,
       filters: { search: undefined, stage: undefined, sort: 'recent' },
       chordMapHref: undefined,
+      isChordMapOff: false,
     });
     expect(getStudentRepertoireAction).toHaveBeenCalledWith('profile-1');
   });
@@ -75,6 +76,13 @@ describe('RepertoirePage', () => {
 
     signIn({ isTeacher: true });
     expect(await open()).toMatchObject({ canEdit: false, chordMapHref: undefined });
+  });
+
+  it('tells a student sent over by the chord map that it is off', async () => {
+    expect((await open({ notice: 'chord-map' })).isChordMapOff).toBe(true);
+
+    jest.mocked(getStudentFeatures).mockResolvedValue(['chord-map'] as never);
+    expect((await open({ notice: 'chord-map' })).isChordMapOff).toBe(false);
   });
 
   it('a list that could not be read is an error, not an empty repertoire', async () => {

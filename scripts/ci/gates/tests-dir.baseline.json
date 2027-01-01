@@ -1,5 +1,5 @@
 {
-  "count": 206,
+  "count": 205,
   "items": [
     "__tests__/api/lessons/handlers.integration.test.ts",
     "__tests__/api/notifications/unsubscribe.test.ts",
@@ -31,7 +31,6 @@
     "__tests__/architecture/locale-parity.test.ts",
     "__tests__/architecture/locale-usage.test.ts",
     "__tests__/architecture/mail-sender.test.ts",
-    "__tests__/architecture/prod-cleanup-selection.test.ts",
     "__tests__/architecture/prod-preflight.test.ts",
     "__tests__/architecture/profile-id-space.test.ts",
     "__tests__/architecture/proxy-matcher.test.ts",
@@ -83,7 +82,6 @@
     "app/actions/__tests__/identity.test.ts",
     "app/actions/__tests__/import-csv-songs.unit.test.ts",
     "app/actions/__tests__/in-app-notifications.test.ts",
-    "app/actions/__tests__/lesson-attendance.test.ts",
     "app/actions/__tests__/lesson-edit.helpers.test.ts",
     "app/actions/__tests__/lesson-edit.rls.test.ts",
     "app/actions/__tests__/notification-preferences.test.ts",
@@ -196,7 +194,6 @@
     "schemas/__tests__/UserApiSchema.unit.test.ts",
     "schemas/__tests__/UserFavoriteSchema.unit.test.ts",
     "schemas/__tests__/UserSchema.unit.test.ts",
-    "scripts/backfill/__tests__/shadow-dedup.integration.test.ts",
     "scripts/backfill/__tests__/shadow-dedup.test.ts",
     "scripts/backfill/__tests__/song-analyses-core.test.ts",
     "scripts/backfill/__tests__/song-analysis-sources-core.test.ts",

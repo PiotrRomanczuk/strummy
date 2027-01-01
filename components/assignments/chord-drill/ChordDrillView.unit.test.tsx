@@ -16,6 +16,7 @@ const show = (props: Partial<Parameters<typeof ChordDrillView>[0]> = {}) =>
       drill={{ chord_ids: chords(3) }}
       result={null}
       canAct
+      status="in_progress"
       {...props}
     />
   );
@@ -62,14 +63,24 @@ describe('ChordDrillView', () => {
     ['the student', true],
     ['the teacher', false],
   ])('cancelled without a result: %s sees neither a start nor a wait', async (_who, canAct) => {
-    await show({ canAct, isCancelled: true });
+    await show({ canAct, status: 'cancelled' });
     expect(startLink()).not.toBeInTheDocument();
     expect(screen.queryByText('Awaiting the student’s result.')).not.toBeInTheDocument();
   });
 
   it('keeps showing a score, also after the assignment was cancelled', async () => {
-    await show({ result: RESULT, isCancelled: true });
+    await show({ result: RESULT, status: 'cancelled' });
     expect(screen.getByText('Score 9/14 · December 24, 2026')).toBeInTheDocument();
     expect(startLink()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['completed', false],
+    ['in_progress', true],
+    ['overdue', true],
+  ] as const)('with a score, %s: the student can play it again: %s', async (status, canPlay) => {
+    await show({ result: RESULT, status });
+    expect(screen.getByText('Score 9/14 · December 24, 2026')).toBeInTheDocument();
+    expect(startLink() !== null).toBe(canPlay);
   });
 });

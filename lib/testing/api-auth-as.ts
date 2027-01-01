@@ -12,7 +12,7 @@
  * `callAs` then decides who is calling, and `expectRoleTable` asserts the
  * route's role table: who is refused with 401 / 403 and who may pass.
  */
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { authenticateRequest } from '@/lib/auth/api-auth';
 import { loadAuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
@@ -27,7 +27,13 @@ export type Caller =
   | 'api-key-admin'
   | 'api-key-teacher';
 
-const USER = { id: 'auth-id-1', email: 'caller@example.test' } as User;
+const USER: SessionUser = {
+  id: 'auth-id-1',
+  email: 'caller@example.test',
+  emailVerified: true,
+  metadata: {},
+  identities: [],
+};
 
 /** Make the next requests come from `caller`. */
 export function callAs(caller: Caller): void {

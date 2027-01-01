@@ -18,6 +18,8 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import { deleteSong } from '@/app/actions/songs';
 
+import { songDeleteMessageKey } from './song-delete.helpers';
+
 type Props = {
   songId: string;
   songTitle: string;
@@ -49,7 +51,7 @@ export const SongHeroDeleteDialog = ({
         onOpenChange(false);
         router.push('/dashboard/songs');
       } else {
-        setError(result.error);
+        setError(d(songDeleteMessageKey(result.error)));
       }
     });
   };

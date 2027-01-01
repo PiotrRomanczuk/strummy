@@ -19,15 +19,16 @@ The main landing page provides a high-level view of the system.
 
 ### Key Sections
 
-| Section | Description |
-|---------|-------------|
-| **Key Metrics** | Total users, students, teachers, songs, lessons |
-| **Recent Activity** | Latest actions in the system |
-| **Quick Actions** | Fast access to common tasks |
-| **Today's Agenda** | Scheduled lessons for today |
-| **Notifications** | System alerts and action items |
+| Section             | Description                                     |
+| ------------------- | ----------------------------------------------- |
+| **Key Metrics**     | Total users, students, teachers, songs, lessons |
+| **Recent Activity** | Latest actions in the system                    |
+| **Quick Actions**   | Fast access to common tasks                     |
+| **Today's Agenda**  | Scheduled lessons for today                     |
+| **Notifications**   | System alerts and action items                  |
 
 ### Mobile Experience
+
 - ✅ Navigation collapses to hamburger menu
 - ✅ Stats cards stack vertically
 - ✅ All buttons are touch-friendly (44px+ height)
@@ -40,13 +41,13 @@ Manage all users in the system.
 
 ### Features
 
-| Feature | Description |
-|---------|-------------|
-| **List Users** | Searchable, filterable list of all users |
-| **User Details** | View profile, contact info, role |
+| Feature             | Description                                 |
+| ------------------- | ------------------------------------------- |
+| **List Users**      | Searchable, filterable list of all users    |
+| **User Details**    | View profile, contact info, role            |
 | **Role Management** | Assign/revoke Admin, Teacher, Student roles |
-| **Create Users** | Add new teachers or students |
-| **Shadow Users** | Create placeholder accounts for students |
+| **Create Users**    | Add new teachers or students                |
+| **Shadow Users**    | Create placeholder accounts for students    |
 
 ### Workflow: Adding a New Student
 
@@ -64,26 +65,26 @@ Central repository for all music resources.
 
 ### Features
 
-| Feature | Description |
-|---------|-------------|
-| **Browse Library** | Search by title, artist, key, difficulty |
-| **Add Songs** | Create with metadata (Title, Artist, Key, Level) |
-| **Edit Songs** | Update details, add links |
-| **Spotify Integration** | Search and import from Spotify |
-| **Attachments** | Add YouTube, Ultimate Guitar, PDF links |
+| Feature                 | Description                                      |
+| ----------------------- | ------------------------------------------------ |
+| **Browse Library**      | Search by title, artist, key, difficulty         |
+| **Add Songs**           | Create with metadata (Title, Artist, Key, Level) |
+| **Edit Songs**          | Update details, add links                        |
+| **Spotify Integration** | Search and import from Spotify                   |
+| **Attachments**         | Add YouTube, Ultimate Guitar, PDF links          |
 
 ### Song Metadata
 
-| Field | Description |
-|-------|-------------|
-| Title | Song name |
-| Author/Artist | Performer name |
-| Key | Musical key (C, Am, G, etc.) |
-| Level | Beginner, Intermediate, Advanced |
-| YouTube | Video tutorial link |
-| Ultimate Guitar | Chord/tab link |
-| Chords | Chord progression |
-| Capo | Capo position (0-20) |
+| Field           | Description                      |
+| --------------- | -------------------------------- |
+| Title           | Song name                        |
+| Author/Artist   | Performer name                   |
+| Key             | Musical key (C, Am, G, etc.)     |
+| Level           | Beginner, Intermediate, Advanced |
+| YouTube         | Video tutorial link              |
+| Ultimate Guitar | Chord/tab link                   |
+| Chords          | Chord progression                |
+| Capo            | Capo position (0-20)             |
 
 ---
 
@@ -93,13 +94,13 @@ Schedule and track lessons.
 
 ### Features
 
-| Feature | Description |
-|---------|-------------|
-| **Calendar/List View** | View scheduled lessons |
-| **Create Lesson** | Schedule new lesson with student |
-| **Lesson Details** | Add notes, assign songs |
-| **Status Tracking** | Scheduled, Completed, Cancelled |
-| **History** | Automatic change tracking |
+| Feature                | Description                      |
+| ---------------------- | -------------------------------- |
+| **Calendar/List View** | View scheduled lessons           |
+| **Create Lesson**      | Schedule new lesson with student |
+| **Lesson Details**     | Add notes, assign songs          |
+| **Status Tracking**    | Scheduled, Completed, Cancelled  |
+| **History**            | Automatic change tracking        |
 
 ### Workflow: Scheduling a Lesson
 
@@ -127,22 +128,22 @@ Manage homework and practice tasks.
 
 ### Features
 
-| Feature | Description |
-|---------|-------------|
-| **Create Assignment** | Assign tasks to students |
-| **Link Content** | Attach songs or lessons |
-| **Track Progress** | Monitor completion status |
-| **Templates** | Reuse common assignment types |
+| Feature               | Description                                                                       |
+| --------------------- | --------------------------------------------------------------------------------- |
+| **Create Assignment** | Assign tasks to students                                                          |
+| **Link Content**      | Attach songs or lessons                                                           |
+| **Track Progress**    | Monitor completion status                                                         |
+| **Templates**         | Reuse common assignment types (hidden since 2026-12-29, `SHOW_ASSIGNMENT_EXTRAS`) |
 
 ### Assignment Statuses
 
-| Status | Description |
-|--------|-------------|
-| Not Started | New assignment |
+| Status      | Description           |
+| ----------- | --------------------- |
+| Not Started | New assignment        |
 | In Progress | Student working on it |
-| Completed | Student finished |
-| Overdue | Past due date |
-| Cancelled | No longer required |
+| Completed   | Student finished      |
+| Overdue     | Past due date         |
+| Cancelled   | No longer required    |
 
 ---
 
@@ -152,11 +153,11 @@ Configure account and system preferences.
 
 ### Sections
 
-| Section | Description |
-|---------|-------------|
-| **Profile** | Update contact information |
-| **API Keys** | Generate bearer tokens for external apps |
-| **Integrations** | Connect Google Calendar |
+| Section          | Description                              |
+| ---------------- | ---------------------------------------- |
+| **Profile**      | Update contact information               |
+| **API Keys**     | Generate bearer tokens for external apps |
+| **Integrations** | Connect Google Calendar                  |
 
 ---
 
@@ -166,13 +167,13 @@ AI assistance is available throughout the dashboard.
 
 ### Available AI Tools
 
-| Tool | Location | Purpose |
-|------|----------|---------|
-| **AI Assistant** | `/dashboard/ai` | General Q&A, content drafting |
-| **Email Draft** | Dashboard | Generate student/parent emails |
-| **Lesson Notes** | Lesson form | Generate structured notes |
-| **Assignments** | Assignment form | Create personalized tasks |
-| **Insights** | Dashboard | Business intelligence |
+| Tool             | Location        | Purpose                        |
+| ---------------- | --------------- | ------------------------------ |
+| **AI Assistant** | `/dashboard/ai` | General Q&A, content drafting  |
+| **Email Draft**  | Dashboard       | Generate student/parent emails |
+| **Lesson Notes** | Lesson form     | Generate structured notes      |
+| **Assignments**  | Assignment form | Create personalized tasks      |
+| **Insights**     | Dashboard       | Business intelligence          |
 
 ---
 
@@ -184,13 +185,13 @@ Your personal command center for learning.
 
 ### Key Sections
 
-| Section | Description |
-|---------|-------------|
-| **Welcome** | Personalized greeting |
-| **Next Lesson** | Upcoming scheduled lesson |
-| **My Songs** | Songs you're learning |
-| **Assignments** | Pending practice tasks |
-| **Recent Activity** | Your latest progress |
+| Section             | Description               |
+| ------------------- | ------------------------- |
+| **Welcome**         | Personalized greeting     |
+| **Next Lesson**     | Upcoming scheduled lesson |
+| **My Songs**        | Songs you're learning     |
+| **Assignments**     | Pending practice tasks    |
+| **Recent Activity** | Your latest progress      |
 
 ---
 
@@ -220,22 +221,22 @@ Access your assigned songs and learning materials.
 
 ### Song Information
 
-| Field | Description |
-|-------|-------------|
-| Title & Artist | Song identification |
-| Difficulty | Beginner/Intermediate/Advanced |
-| Status | To Learn, Learning, Practicing, Mastered |
-| Resources | YouTube, tabs, chords |
+| Field          | Description                              |
+| -------------- | ---------------------------------------- |
+| Title & Artist | Song identification                      |
+| Difficulty     | Beginner/Intermediate/Advanced           |
+| Status         | To Learn, Learning, Practicing, Mastered |
+| Resources      | YouTube, tabs, chords                    |
 
 ### Song Statuses
 
-| Status | Meaning |
-|--------|---------|
-| To Learn | Not started yet |
-| Started | Beginning to learn |
-| Remembered | Can play basic version |
+| Status      | Meaning                      |
+| ----------- | ---------------------------- |
+| To Learn    | Not started yet              |
+| Started     | Beginning to learn           |
+| Remembered  | Can play basic version       |
 | With Author | Playing along with recording |
-| Mastered | Fully learned |
+| Mastered    | Fully learned                |
 
 ---
 
@@ -283,6 +284,7 @@ The student dashboard is optimized for mobile devices:
 ### Target Device: iPhone 17 (393pt width)
 
 All components tested for:
+
 - Proper padding (16px sides)
 - Minimum 16px font size
 - 44x44px touch targets

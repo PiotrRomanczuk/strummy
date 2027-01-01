@@ -23,11 +23,11 @@ import { GET as lessonReminders } from './lesson-reminders/route';
 import { GET as weeklyDigest } from './weekly-digest/route';
 
 const mockOurs = new Set<string>();
-const mockMails: unknown[] = [];
+const mockMails: { to: string }[] = [];
 
 jest.mock('@/lib/email/smtp-client', () => ({
   __esModule: true,
-  default: { sendMail: async (mail: unknown) => void mockMails.push(mail) },
+  default: { sendMail: async (mail: { to: string }) => void mockMails.push(mail) },
   isSmtpConfigured: () => true,
   MAIL_FROM: 'from@example.com',
   MAIL_REPLY_TO: 'owner@example.com',
@@ -36,6 +36,7 @@ jest.mock('@/lib/email/smtp-client', () => ({
 jest.mock('@/lib/notifications/queue-notification', () => {
   const real = jest.requireActual('@/lib/notifications/queue-notification');
   return {
+    ...real,
     // First in the queue and due at once, whatever day the job was pinned to.
     queueNotification: async (params: { recipientUserId: string }) =>
       mockOurs.has(params.recipientUserId)
@@ -134,7 +135,9 @@ describeIfRls('daily jobs', () => {
         '25 June 06:25 weekly_progress_digest',
       ]);
       const inApp = await db.from('in_app_notifications').select('id').eq('profile_id', student);
-      expect([mockMails.length, inApp.data?.length]).toEqual(isMailOn === 'true' ? [6, 0] : [0, 6]);
+      // Others' mail waiting in a shared queue goes out here too: only ours counts.
+      const mails = mockMails.filter((mail) => mail.to === fx.studentA1.email);
+      expect([mails.length, inApp.data?.length]).toEqual(isMailOn === 'true' ? [6, 0] : [0, 6]);
     },
     120_000
   );

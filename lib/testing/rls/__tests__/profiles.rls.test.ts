@@ -1,17 +1,12 @@
 /**
- * RLS-real coverage for the profiles soft-delete + role-scoping predicate
- * (STRUM-p2, spec 04 / 10). Proves against a real Supabase branch that:
- *   - a teacher sees their own students, active and deactivated
- *   - a teacher does not see another teacher's students
- *     (20261223150000_profiles_select_staff_own_students.sql)
- *   - an admin sees everyone, including deactivated profiles
- *   - a user sees their own profile (active or not)
- *   - a student sees their own teacher's profile but not an unrelated teacher's
+ * Who changes a profile, on the real database:
  *   - a non-admin cannot flip another profile's role flags (UPDATE denied)
- *   - a user can self-edit full_name/phone/avatar_url but not another's
+ *   - a user edits the display and contact fields of their own row, no other
+ *     column and no other row
+ * and that a deactivated student stays visible to their teacher and an admin.
+ * Everything else about who reads whom: profiles-staff-read.rls.test.ts.
  *
  * Auto-skips unless an RLS test DB is configured (see lib/testing/rls/env.ts).
- * Requires the 20260616120000_soft_delete_users migration applied to that branch.
  */
 
 import {
@@ -22,7 +17,7 @@ import {
   type SeededUser,
 } from '../index';
 
-describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
+describeIfRls('profiles RLS — deactivated students + self-edit', () => {
   const service = createServiceClient();
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   // Auth uids for teardown — auth.admin.deleteUser takes the AUTH uid.
@@ -62,7 +57,7 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
     otherTeachersStudent = await make('student', 'other-roster');
     // Link both of the first teacher's students via lessons (teacher
     // visibility path), and the third student to the UNRELATED teacher only.
-    await service.from('lessons').insert([
+    const { error } = await service.from('lessons').insert([
       {
         teacher_id: teacher.id,
         student_id: activeStudent.id,
@@ -79,19 +74,16 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
         scheduled_at: new Date().toISOString(),
       },
     ]);
+    if (error) throw new Error(`seed lessons failed: ${error.message}`);
   }, 30_000);
 
   afterAll(async () => {
-    await Promise.allSettled(authUids.map((uid) => service.auth.admin.deleteUser(uid)));
-  });
-
-  it('teacher sees the active student', async () => {
-    const { data } = await teacher.client
-      .from('profiles')
-      .select('id')
-      .eq('id', activeStudent.id)
-      .maybeSingle();
-    expect(data?.id).toBe(activeStudent.id);
+    const failures: string[] = [];
+    for (const uid of authUids) {
+      const { error } = await service.auth.admin.deleteUser(uid);
+      if (error) failures.push(`deleteUser ${uid}: ${error.message}`);
+    }
+    if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 
   // profiles_select_staff (20261223150000): a teacher reads the students they
@@ -106,16 +98,6 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
     expect(data?.id).toBe(deactivatedStudent.id);
   });
 
-  it("teacher CANNOT see another teacher's student (no row, no error)", async () => {
-    const { data, error } = await teacher.client
-      .from('profiles')
-      .select('id')
-      .eq('id', otherTeachersStudent.id)
-      .maybeSingle();
-    expect(error).toBeNull();
-    expect(data).toBeNull();
-  });
-
   it('admin sees ALL profiles including the deactivated student', async () => {
     const { data } = await admin.client
       .from('profiles')
@@ -124,33 +106,6 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
     const seen = new Set((data ?? []).map((r) => r.id));
     expect(seen.has(activeStudent.id)).toBe(true);
     expect(seen.has(deactivatedStudent.id)).toBe(true);
-  });
-
-  it('a user sees their own profile', async () => {
-    const { data } = await activeStudent.client
-      .from('profiles')
-      .select('id')
-      .eq('id', activeStudent.id)
-      .maybeSingle();
-    expect(data?.id).toBe(activeStudent.id);
-  });
-
-  it('a student sees the profile of their own teacher (shared non-deleted lesson)', async () => {
-    const { data } = await activeStudent.client
-      .from('profiles')
-      .select('id')
-      .eq('id', teacher.id)
-      .maybeSingle();
-    expect(data?.id).toBe(teacher.id);
-  });
-
-  it('a student CANNOT see an unrelated teacher (no lesson between them)', async () => {
-    const { data } = await activeStudent.client
-      .from('profiles')
-      .select('id')
-      .eq('id', unrelatedTeacher.id)
-      .maybeSingle();
-    expect(data).toBeNull();
   });
 
   it('non-admin CANNOT flip another profile role flags (UPDATE denied by RLS)', async () => {

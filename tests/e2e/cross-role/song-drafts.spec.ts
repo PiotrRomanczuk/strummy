@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures';
-import { adminClient } from '../../helpers/seed-ids';
+import { adminClient, getTeacherId } from '../../helpers/seed-ids';
 import { purgeByToken } from '../../helpers/purge';
 import { submitSongsSearch } from '../../helpers/songs-list';
 
@@ -20,11 +20,13 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Song drafts across roles', { tag: ['@cross-role', '@songs'] }, () => {
   test.beforeAll(async () => {
-    const { data, error } = await adminClient()
+    const db = adminClient();
+    const created_by = await getTeacherId(db);
+    const { data, error } = await db
       .from('songs')
       .insert([
-        { title: PUBLISHED_TITLE, author: 'E2E', level: 'beginner', is_draft: false },
-        { title: DRAFT_TITLE, author: 'E2E', level: 'beginner', is_draft: true },
+        { title: PUBLISHED_TITLE, author: 'E2E', level: 'beginner', is_draft: false, created_by },
+        { title: DRAFT_TITLE, author: 'E2E', level: 'beginner', is_draft: true, created_by },
       ])
       .select('id, title');
     expect(error, `song seed failed: ${error?.message}`).toBeNull();

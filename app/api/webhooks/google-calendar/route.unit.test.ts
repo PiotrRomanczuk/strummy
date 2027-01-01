@@ -4,6 +4,8 @@
 import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { secretsMatch } from '@/lib/auth/secret-compare';
+import { fetchAndSyncRecentEvents } from '@/lib/services/google-calendar-sync';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 jest.mock('@/lib/services/google-calendar-sync', () => ({ fetchAndSyncRecentEvents: jest.fn() }));
@@ -16,12 +18,12 @@ jest.mock('@/lib/auth/secret-compare', () => ({
 
 const SECRET = 'calendar-channel-token';
 
-function notification(token?: string): NextRequest {
+function notification(token?: string, state: string | null = 'sync'): NextRequest {
   const headers = new Headers({
     'x-goog-channel-id': 'channel-1',
     'x-goog-resource-id': 'resource-1',
-    'x-goog-resource-state': 'sync',
   });
+  if (state !== null) headers.set('x-goog-resource-state', state);
   if (token !== undefined) headers.set('x-goog-channel-token', token);
   return new NextRequest('http://localhost/api/webhooks/google-calendar', {
     method: 'POST',
@@ -29,12 +31,12 @@ function notification(token?: string): NextRequest {
   });
 }
 
-describe('POST /api/webhooks/google-calendar — channel token', () => {
+describe('POST /api/webhooks/google-calendar — channel token and resource state', () => {
   const env = { ...process.env };
 
   beforeEach(() => {
-    process.env.GOOGLE_CALENDAR_WEBHOOK_SECRET = SECRET;
-    (secretsMatch as jest.Mock).mockClear();
+    process.env = { ...env, GOOGLE_CALENDAR_WEBHOOK_SECRET: SECRET };
+    jest.clearAllMocks();
   });
 
   afterAll(() => {
@@ -64,8 +66,19 @@ describe('POST /api/webhooks/google-calendar — channel token', () => {
     delete process.env.GOOGLE_CALENDAR_WEBHOOK_SECRET;
     Object.assign(process.env, env, { CALENDAR_WEBHOOK_SKIP_TOKEN: 'true' });
 
-    const res = await POST(notification(SECRET));
-
-    expect(res.status).toBe(401);
+    expect((await POST(notification(SECRET))).status).toBe(401);
+    expect((await POST(notification())).status).toBe(401);
   });
+
+  it.each(['unknown_state', 'watch', null])(
+    'ignores the resource state %p with 200, without reading the database or syncing',
+    async (state) => {
+      const res = await POST(notification(SECRET, state));
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: 'ignored' });
+      expect(createAdminClient).not.toHaveBeenCalled();
+      expect(fetchAndSyncRecentEvents).not.toHaveBeenCalled();
+    }
+  );
 });

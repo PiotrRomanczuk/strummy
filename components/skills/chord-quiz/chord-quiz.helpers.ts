@@ -55,6 +55,14 @@ export function buildSession(
   });
 }
 
+/** A random v4 uuid. Not `randomUUID`: a page opened over plain http does not have it. */
+export function newAttemptId(): string {
+  return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (digit) => {
+    const random = crypto.getRandomValues(new Uint8Array(1))[0];
+    return (Number(digit) ^ (random & (15 >> (Number(digit) / 4)))).toString(16);
+  });
+}
+
 /** Fisher-Yates shuffle, non-mutating. */
 export function shuffle<T>(arr: ReadonlyArray<T>, rng: () => number = Math.random): T[] {
   const a = arr.slice();

@@ -1,3 +1,5 @@
+import { MAX_LESSON_MINUTES, MIN_LESSON_MINUTES } from '@/lib/lessons/lesson-duration';
+
 export interface GoogleEvent {
   id: string;
   summary: string;
@@ -59,9 +61,6 @@ export function formatEventTime(
 
   return '';
 }
-
-const MIN_LESSON_MINUTES = 15;
-const MAX_LESSON_MINUTES = 180;
 
 /**
  * Length of a calendar event in whole minutes, or null when it cannot be a

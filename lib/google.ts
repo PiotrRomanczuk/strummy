@@ -108,7 +108,7 @@ export const getGoogleClient = async (userId: string) => {
     .select('access_token, refresh_token, expires_at')
     .eq('user_id', userId)
     .eq('provider', 'google')
-    .single();
+    .maybeSingle();
 
   if (error || !integration) {
     throw new Error('Google integration not found');
@@ -162,7 +162,7 @@ export async function getGoogleClientAdmin(userId: string) {
     .select('access_token, refresh_token, expires_at')
     .eq('user_id', userId)
     .eq('provider', 'google')
-    .single();
+    .maybeSingle();
 
   if (error || !integration) {
     throw new Error('Google integration not found');
@@ -213,8 +213,13 @@ export async function getCalendarEventsInRangeAdmin(
   return (response.data.items || []) as CalendarEvent[];
 }
 
-export async function watchCalendar(userId: string, webhookUrl: string) {
-  const client = await getGoogleClient(userId);
+/** Without a session (cron) pass `getGoogleClientAdmin` as `getClient`. */
+export async function watchCalendar(
+  userId: string,
+  webhookUrl: string,
+  getClient: typeof getGoogleClient = getGoogleClient
+) {
+  const client = await getClient(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const channelId = crypto.randomUUID();
@@ -241,9 +246,10 @@ export async function watchCalendar(userId: string, webhookUrl: string) {
 export async function stopCalendarWatch(
   userId: string,
   channelId: string,
-  resourceId: string
+  resourceId: string,
+  getClient: typeof getGoogleClient = getGoogleClient
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getClient(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   await withRetry(async () => {
@@ -257,7 +263,11 @@ export async function stopCalendarWatch(
 }
 
 /**
- * Create a new Google Calendar event from a lesson
+ * Create a new Google Calendar event from a lesson.
+ *
+ * This and the two functions below write to the calendar of the lesson's teacher,
+ * also when an admin saved the lesson. The caller has checked that the person may
+ * change that lesson (lib/services/calendar-lesson-sync.ts).
  */
 export async function createGoogleCalendarEvent(
   userId: string,
@@ -269,7 +279,7 @@ export async function createGoogleCalendarEvent(
     duration_minutes?: number;
   }
 ): Promise<{ eventId: string }> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const startTime = new Date(lesson.scheduled_at);
@@ -321,7 +331,7 @@ export async function updateGoogleCalendarEvent(
     duration_minutes?: number;
   }
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const requestBody: Record<string, unknown> = {};
@@ -387,23 +397,15 @@ export async function deleteGoogleCalendarEvent(
   userId: string,
   googleEventId: string
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
-  await withRetry(
-    async () => {
-      await calendar.events.delete({
-        calendarId: 'primary',
-        eventId: googleEventId,
-      });
-    },
-    {
-      ...AI_PROVIDER_RETRY_CONFIG,
-      retryableErrors: [
-        ...(AI_PROVIDER_RETRY_CONFIG.retryableErrors || []),
-        '410', // Gone - event already deleted
-        '404', // Not found - event doesn't exist
-      ],
-    }
-  );
+  // 404 and 410 mean the event is already gone: not in the retry list, the
+  // caller gets the answer at once.
+  await withRetry(async () => {
+    await calendar.events.delete({
+      calendarId: 'primary',
+      eventId: googleEventId,
+    });
+  }, AI_PROVIDER_RETRY_CONFIG);
 }

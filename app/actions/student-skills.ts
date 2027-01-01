@@ -5,48 +5,12 @@ import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
-import type { Database } from '@/database.types';
 import type { SkillStatus } from '@/types/StudentSkills';
 import { UpsertStudentSkillInputSchema } from '@/schemas/StudentSkillSchema';
 
-export type { SkillStatus, SkillLevel } from '@/types/StudentSkills';
-export type Skill = Database['public']['Tables']['skills']['Row'];
-export type StudentSkill = Database['public']['Tables']['student_skills']['Row'] & {
-  skill: Skill;
-};
+export type { SkillStatus, SkillLevel, Skill, StudentSkill } from '@/types/StudentSkills';
 
 const log = createLogger('student-skills');
-
-export async function getSkills(): Promise<Skill[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('skills')
-    .select('*')
-    .order('level')
-    .order('lesson_group', { nullsFirst: false })
-    .order('category')
-    .order('name');
-
-  if (error) {
-    log.error('Error fetching skills', { error });
-    return [];
-  }
-  return data;
-}
-
-export async function getStudentSkills(studentId: string): Promise<StudentSkill[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('student_skills')
-    .select('*, skill:skills(*)')
-    .eq('student_id', studentId);
-
-  if (error) {
-    log.error('Error fetching student skills', { error, studentId });
-    return [];
-  }
-  return data;
-}
 
 /**
  * Empty means "remove the note", decided once here so the UI can send a
@@ -90,7 +54,7 @@ export async function upsertStudentSkill(
     .select('id')
     .eq('student_id', studentId)
     .eq('skill_id', skillId)
-    .single();
+    .maybeSingle();
 
   if (existing) {
     const { error } = await supabase
@@ -108,8 +72,8 @@ export async function upsertStudentSkill(
       .eq('id', existing.id);
 
     if (error) {
-      log.error('Error updating student skill', { error, existingId: existing.id });
-      return { error: error.message };
+      log.error('Error updating student skill', { code: error.code, existingId: existing.id });
+      return { error: 'Could not save the skill' };
     }
   } else {
     const { error } = await supabase.from('student_skills').insert({
@@ -121,8 +85,8 @@ export async function upsertStudentSkill(
     });
 
     if (error) {
-      log.error('Error inserting student skill', { error, studentId, skillId });
-      return { error: error.message };
+      log.error('Error inserting student skill', { code: error.code, skillId });
+      return { error: 'Could not save the skill' };
     }
   }
 

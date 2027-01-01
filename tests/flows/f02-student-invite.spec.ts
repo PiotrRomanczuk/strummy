@@ -67,8 +67,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     // A cold Turbopack compile of the student page on a shared dev server can
     // exceed the default 30s budget.
     test.setTimeout(60_000);
-    // Only admins can add students today (RLS profiles_insert_staff + the
-    // teacher path is untested) — README "cheapest wins".
+    // A teacher adding a student is F12.1.
     await loginAs('admin');
     createdAt = Date.now();
     await page.goto('/dashboard/users/new');
@@ -248,7 +247,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     }
   });
 
-  test('F02.5 the role checkbox saves (novice skill level)', async ({ page, loginAs }) => {
+  test('F02.5 the edit form saves a student whose level is novice', async ({ page, loginAs }) => {
     expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
     const db = adminClient();
     await db.from('profiles').update({ skill_level: 'novice' }).eq('id', profileId!);
@@ -256,7 +255,6 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     await loginAs('admin');
     await page.goto(`/dashboard/users/${profileId}/edit`);
     await page.getByRole('button', { name: 'Save changes' }).click();
-    // Fails on main: SKILL_LEVELS lacks 'novice' → "Invalid request body".
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
   });
 

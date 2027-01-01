@@ -27,13 +27,19 @@ type Admin = Parameters<typeof resolveChildProfile>[0];
 type Result = { data?: unknown; error?: { message: string } | null };
 
 /** A fake admin client that records writes and answers reads/writes from the given results. */
-function makeAdmin(opts: { children?: unknown; insert?: Result; update?: Result } = {}) {
+function makeAdmin(
+  opts: { children?: unknown; readError?: string; insert?: Result; update?: Result } = {}
+) {
   const inserts: Record<string, unknown>[] = [];
   const updates: Array<{ values: Record<string, unknown>; id: unknown }> = [];
   const selectChain = {
     eq: jest.fn(() => selectChain),
     then: (resolve: (value: Result) => unknown) =>
-      resolve({ data: 'children' in opts ? opts.children : [] }),
+      resolve(
+        opts.readError
+          ? { data: null, error: { message: opts.readError } }
+          : { data: 'children' in opts ? opts.children : [], error: null }
+      ),
   };
   const admin = {
     from: jest.fn(() => ({
@@ -314,6 +320,19 @@ describe('resolveChildProfile — new child fields and failures', () => {
     await resolveChildProfile(admin, 'parent-x', 'Anna', intake());
     expect(selectChain.eq).toHaveBeenCalledWith('parent_id', 'parent-x');
     expect(selectChain.eq).toHaveBeenCalledWith('is_student', true);
+  });
+
+  it.each([
+    ['with a child name', 'Zuzia'],
+    ['without one', null],
+  ])('throws and creates nothing when the children cannot be read, %s', async (_l, childName) => {
+    const { admin, inserts, updates } = makeAdmin({ readError: 'timeout' });
+    await expect(resolveChildProfile(admin, 'p', 'Anna', intake({ childName }))).rejects.toThrow(
+      'could not read children'
+    );
+    expect(inserts).toEqual([]);
+    expect(updates).toEqual([]);
+    expect(mockError).toHaveBeenCalledTimes(1);
   });
 
   it('treats a null child list like an empty one', async () => {

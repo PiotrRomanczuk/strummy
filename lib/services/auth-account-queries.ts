@@ -1,7 +1,7 @@
 import 'server-only';
-import type { User } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { readAccountRecord, type AccountRecord } from '@/lib/auth/accounts';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -25,13 +25,13 @@ export type AuthAccountResult =
   /** The profile exists, but nobody has claimed it yet. */
   | { status: 'no-account'; profile: AccountProfile }
   | { status: 'unavailable'; profile: AccountProfile }
-  | { status: 'ok'; profile: AccountProfile; account: User };
+  | { status: 'ok'; profile: AccountProfile; account: AccountRecord };
 
 /**
  * The sign-in account behind a profile, exactly as the auth server returns it.
  * Admins only.
  *
- * Reads through `auth.admin.getUserById`, never `auth.users` directly: the API
+ * Reads through `readAccountRecord`, never `auth.users` directly: the API
  * leaves out the password hash and every one-time token, the table does not.
  * The service-role client is needed because no session client can read another
  * person's account; the role is checked here, before it is created.
@@ -64,10 +64,10 @@ export async function getAuthAccount(profileId: string): Promise<AuthAccountResu
   };
   if (!data.user_id) return { status: 'no-account', profile };
 
-  const { data: found, error: authError } = await admin.auth.admin.getUserById(data.user_id);
-  if (authError || !found.user) {
+  const { record, error: authError } = await readAccountRecord(data.user_id);
+  if (!record) {
     log.error('Could not read an account from the auth server', authError, { profileId });
     return { status: 'unavailable', profile };
   }
-  return { status: 'ok', profile, account: found.user };
+  return { status: 'ok', profile, account: record };
 }

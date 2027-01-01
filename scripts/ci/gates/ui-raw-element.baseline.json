@@ -1,5 +1,5 @@
 {
-  "count": 234,
+  "count": 233,
   "items": [
     "app/auth/verify-email-success/page.tsx#1",
     "components/admin/repertoire-stats/RepertoireStats.AiSuggestion.tsx#1",
@@ -85,7 +85,6 @@
     "components/lessons/LessonsList.Mobile.tsx#1",
     "components/lessons/LessonsList.Mobile.tsx#2",
     "components/lessons/LessonsList.YearSelect.tsx#1",
-    "components/lessons/detail/LessonDetail.MobileActions.tsx#1",
     "components/lessons/detail/LessonDetail.MobileMenu.tsx#1",
     "components/lessons/detail/LessonDetail.MobileMenu.tsx#2",
     "components/lessons/detail/LessonDetail.MobileSongNote.tsx#1",

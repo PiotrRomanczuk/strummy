@@ -42,14 +42,7 @@ describe('isDeactivatedInvitee', () => {
     expect(await isDeactivatedInvitee(admin, 'someone@studio.pl')).toBe(expected);
   });
 
-  it('compares the address the way it is stored', async () => {
-    holders({});
-    await isDeactivatedInvitee(admin, '  Someone@Studio.PL ');
-    expect(eq.mock.calls).toEqual([
-      ['email', 'someone@studio.pl'],
-      ['invite_email', 'someone@studio.pl'],
-    ]);
-  });
+  // However the address is typed, on real rows: app/dashboard/actions.invite-deactivated.rls.test.ts.
 
   it.each<Column>(['email', 'invite_email'])(
     'stops the invite when the lookup by %s fails, without the database text',

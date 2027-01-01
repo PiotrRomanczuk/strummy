@@ -15,20 +15,20 @@ const mockInsert = jest.fn();
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     from: jest.fn((table) => {
-        if (table === 'user_history') {
-          return { insert: mockInsert };
-        }
-        const chain = {
-          select: mockSelect.mockImplementation(() => chain),
-          eq: mockEq.mockImplementation(() => chain),
-          in: mockIn.mockImplementation(() => chain),
-          single: mockSingle.mockImplementation(() => chain),
-          is: mockIs.mockImplementation(() => chain),
-          order: mockOrder.mockImplementation(() => chain),
-          limit: mockLimit.mockImplementation(() => chain),
-          gte: mockGte.mockImplementation(() => chain),
-          update: mockUpdate.mockImplementation(() => chain),
-        };
+      if (table === 'user_history') {
+        return { insert: mockInsert };
+      }
+      const chain = {
+        select: mockSelect.mockImplementation(() => chain),
+        eq: mockEq.mockImplementation(() => chain),
+        in: mockIn.mockImplementation(() => chain),
+        maybeSingle: mockSingle.mockImplementation(() => chain),
+        is: mockIs.mockImplementation(() => chain),
+        order: mockOrder.mockImplementation(() => chain),
+        limit: mockLimit.mockImplementation(() => chain),
+        gte: mockGte.mockImplementation(() => chain),
+        update: mockUpdate.mockImplementation(() => chain),
+      };
       return chain;
     }),
   })),

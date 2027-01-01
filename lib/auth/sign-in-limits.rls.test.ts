@@ -1,14 +1,15 @@
 /**
  * The two limits behind the sign-in form on the real database: the number of
- * attempts per address and place (`auth_rate_limits`), and the lock of an
- * account after wrong passwords (`profiles`). Both have to count every attempt,
- * also when several arrive at the same moment.
+ * attempts per address and place, and the lock after wrong passwords, per
+ * address and place and per address in all places together. Both count in `auth_rate_limits`, and both have to count
+ * every attempt, also when several arrive at the same moment.
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
 import {
   actAsAnonymous,
+  comeFrom,
   createRlsUser,
   createServiceClient,
   describeIfRls,
@@ -17,7 +18,14 @@ import {
   rlsUserMetadata,
 } from '@/lib/testing/rls';
 import { signIn } from '@/app/auth/actions';
-import { incrementFailedAttempts, MAX_FAILED_ATTEMPTS } from './account-lockout';
+import {
+  checkAccountLockout,
+  FAILED_SIGN_IN,
+  LOCKOUT_DURATION_MS,
+  MAX_FAILED_ATTEMPTS,
+  MAX_FAILED_ATTEMPTS_PER_ACCOUNT,
+  recordFailedAttempt,
+} from './account-lockout';
 import { AUTH_RATE_LIMITS, checkAuthRateLimit } from './rate-limiter';
 
 const LIMIT = AUTH_RATE_LIMITS.login.maxAttempts;
@@ -101,18 +109,25 @@ describeIfRls('the account lock', () => {
     accounts.push(made);
     return made;
   };
-  const lockOf = async ({ userId }: { userId: string }) => {
-    const { data, error } = await service
-      .from('profiles')
-      .select('failed_login_attempts, locked_until')
-      .eq('user_id', userId)
-      .single();
+  const HOME = '203.0.113.7';
+  const ELSEWHERE = '198.51.100.9';
+  /** Wrong passwords counted for an address, whatever the place. */
+  const failuresOf = async (email: string) => {
+    const { count, error } = await service
+      .from('auth_rate_limits')
+      .select('id', { count: 'exact', head: true })
+      .eq('operation', FAILED_SIGN_IN)
+      .like('identifier', `${email}:%`);
     if (error) throw new Error(error.message);
-    return { attempts: data.failed_login_attempts, isLocked: data.locked_until !== null };
+    return count;
   };
 
-  beforeAll(() => actAsAnonymous());
+  beforeEach(() => {
+    actAsAnonymous();
+    comeFrom(null);
+  });
   afterAll(async () => {
+    comeFrom(null);
     for (const { email, userId } of accounts) {
       await service.from('auth_rate_limits').delete().like('identifier', `${email}:%`);
       await service.from('auth_events').delete().ilike('user_email', email);
@@ -120,19 +135,68 @@ describeIfRls('the account lock', () => {
     }
   }, 60_000);
 
-  it('counts every wrong password of the same moment', async () => {
+  it('counts every wrong password of the same moment, and is set at the limit', async () => {
     const student = await account('together');
-    await times(MAX_FAILED_ATTEMPTS - 1, () => incrementFailedAttempts(student.email));
-    expect(await lockOf(student)).toEqual({
-      attempts: MAX_FAILED_ATTEMPTS - 1,
-      isLocked: false,
-    });
+    const place = `${student.email}:${HOME}`;
+    await times(MAX_FAILED_ATTEMPTS - 1, () => recordFailedAttempt(place));
+    expect(await checkAccountLockout(place)).toEqual({ locked: false });
+
+    await times(MAX_FAILED_ATTEMPTS * 4, () => recordFailedAttempt(place));
+    expect(await failuresOf(student.email)).toBe(MAX_FAILED_ATTEMPTS * 5 - 1);
+    expect(await checkAccountLockout(place)).toMatchObject({ locked: true });
   });
 
-  it('is set once and not moved by the attempts still under way', async () => {
-    const student = await account('burst');
-    await times(MAX_FAILED_ATTEMPTS * 4, () => incrementFailedAttempts(student.email));
-    expect(await lockOf(student)).toEqual({ attempts: MAX_FAILED_ATTEMPTS, isLocked: true });
+  it('holds where the wrong passwords came from; the person signs in from anywhere else', async () => {
+    const student = await account('places');
+    comeFrom(ELSEWHERE);
+    for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt++) {
+      await signIn(student.email, 'not-the-password-1');
+    }
+    expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+
+    comeFrom(HOME);
+    expect(await signIn(student.email, student.password)).toEqual({ success: true });
+
+    // Their success opens nothing for the other place.
+    actAsAnonymous();
+    comeFrom(ELSEWHERE);
+    expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+  });
+
+  it('holds everywhere once the places together reach the limit of the address', async () => {
+    const student = await account('moving');
+    const other = await account('bystander');
+    // Somebody guessing from a new place each time, never five from one.
+    for (let guess = 1; guess < MAX_FAILED_ATTEMPTS_PER_ACCOUNT; guess++) {
+      await recordFailedAttempt(`${student.email}:198.51.100.${guess}`);
+    }
+    comeFrom(HOME);
+    expect(await signIn(student.email, student.password)).toEqual({ success: true });
+
+    // The person's own success forgets nothing of the others' guesses.
+    actAsAnonymous();
+    comeFrom(ELSEWHERE);
+    await signIn(student.email, 'not-the-password-1');
+    for (const place of [HOME, ELSEWHERE, '203.0.113.99']) {
+      comeFrom(place);
+      expect(await signIn(student.email, student.password)).toMatchObject({ locked: true });
+    }
+    expect(await signIn(other.email, other.password)).toEqual({ success: true });
+  });
+
+  it('ends when the fifth wrong password is 30 minutes old, and not before', async () => {
+    const lockAged = async (ageMs: number) => {
+      const { email } = await account(`aged-${ageMs}`);
+      const identifier = `${email}:${HOME}`;
+      const attempted_at = new Date(Date.now() - ageMs).toISOString();
+      const row = { identifier, operation: FAILED_SIGN_IN, attempted_at };
+      const rows = Array.from({ length: MAX_FAILED_ATTEMPTS }, () => row);
+      const { error } = await service.from('auth_rate_limits').insert(rows);
+      if (error) throw new Error(error.message);
+      return (await checkAccountLockout(identifier)).locked;
+    };
+    expect(await lockAged(LOCKOUT_DURATION_MS + 5_000)).toBe(false);
+    expect(await lockAged(LOCKOUT_DURATION_MS - 30_000)).toBe(true);
   });
 
   it('counts a wrong password, not the right one for an address still to be confirmed', async () => {
@@ -145,16 +209,15 @@ describeIfRls('the account lock', () => {
       user_metadata: rlsUserMetadata(),
     });
     if (error || !data.user) throw new Error(`createUser failed: ${error?.message}`);
-    const waiting = { email, userId: data.user.id };
-    accounts.push(waiting);
+    accounts.push({ email, userId: data.user.id });
 
     for (let attempt = 0; attempt <= MAX_FAILED_ATTEMPTS; attempt++) {
       expect(await signIn(email, RLS_TEST_PASSWORD)).toMatchObject({ emailNotConfirmed: true });
     }
-    expect(await lockOf(waiting)).toEqual({ attempts: 0, isLocked: false });
+    expect(await failuresOf(email)).toBe(0);
 
     await signIn(email, 'not-the-password-1');
-    expect(await lockOf(waiting)).toEqual({ attempts: 1, isLocked: false });
+    expect(await failuresOf(email)).toBe(1);
   });
 
   it('holds for the address in any letter case, as does the number of attempts', async () => {

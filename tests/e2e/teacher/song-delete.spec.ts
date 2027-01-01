@@ -34,8 +34,8 @@ test.describe('Teacher song delete', { tag: ['@teacher', '@songs'] }, () => {
     const { data: songs, error } = await db
       .from('songs')
       .insert([
-        { title: FREE_TITLE, author: 'E2E', level: 'beginner' },
-        { title: BOUND_TITLE, author: 'E2E', level: 'beginner' },
+        { title: FREE_TITLE, author: 'E2E', level: 'beginner', created_by: teacherId },
+        { title: BOUND_TITLE, author: 'E2E', level: 'beginner', created_by: teacherId },
       ])
       .select('id, title');
     expect(error, `song seed failed: ${error?.message}`).toBeNull();
@@ -115,7 +115,9 @@ test.describe('Teacher song delete', { tag: ['@teacher', '@songs'] }, () => {
     await expect(dialog).toBeVisible();
     await dialog.getByTestId('delete-confirm-button').click();
 
-    await expect(dialog.getByRole('alert')).toContainText(/active lesson/i, { timeout: 15_000 });
+    await expect(dialog.getByRole('alert')).toContainText(/scheduled lesson uses this song/i, {
+      timeout: 15_000,
+    });
     await expect(page).toHaveURL(new RegExp(`/dashboard/songs/${boundId}$`));
 
     const { data } = await adminClient()

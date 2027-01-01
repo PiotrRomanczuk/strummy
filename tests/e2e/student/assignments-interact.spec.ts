@@ -4,10 +4,8 @@ import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids'
 /**
  * Student Assignments Interaction E2E Tests
  *
- * Verifies that students can browse assignments, view details, and move their
- * own work forward (not_started -> in_progress -> completed) but never cancel,
- * edit or delete it. Status buttons are addressed by
- * `assignment-status-<target>` testids.
+ * Verifies that students can browse assignments and view details but never
+ * cancel, edit or delete them. Starting and completing one is F05.3.
  * Students cannot create, edit content, or delete assignments.
  *
  * An assignment in `not_started` status is seeded via the admin client in
@@ -18,157 +16,119 @@ import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids'
 let STUDENT_ID = '';
 let TEACHER_ID = '';
 
+const RUN = Date.now();
+const TITLE = `E2E Interact Assignment ${RUN}`;
+/** Ahead of any run date: a past one would turn the homework overdue. */
+const DUE_DATE = new Date(RUN + 30 * 86_400_000).toISOString();
+
 let seededAssignmentId: string | null = null;
 
-test.describe(
-  'Student Assignments (Read + Status Update)',
-  { tag: ['@student', '@assignments'] },
-  () => {
-    // One seeded row whose status the lifecycle test advances; parallel workers
-    // would each re-seed (deleting the other's row by title).
-    test.describe.configure({ mode: 'serial' });
+test.describe('Student Assignments (Read)', { tag: ['@student', '@assignments'] }, () => {
+  // One seeded row for the whole file.
+  test.describe.configure({ mode: 'serial' });
 
-    test.beforeAll(async () => {
-      const db = adminClient();
-      STUDENT_ID = await getStudentId(db);
-      TEACHER_ID = await getTeacherId(db);
+  test.beforeAll(async () => {
+    const db = adminClient();
+    STUDENT_ID = await getStudentId(db);
+    TEACHER_ID = await getTeacherId(db);
 
-      // Remove any leftover E2E assignments from previous runs
-      await db
-        .from('assignments')
-        .delete()
-        .eq('student_id', STUDENT_ID)
-        .eq('title', 'E2E Interact Assignment');
+    const { data: assignment, error } = await db
+      .from('assignments')
+      .insert({
+        teacher_id: TEACHER_ID,
+        student_id: STUDENT_ID,
+        title: TITLE,
+        status: 'not_started',
+        due_date: DUE_DATE,
+      })
+      .select('id')
+      .single();
+    expect(error, `assignment seed failed: ${error?.message}`).toBeNull();
+    seededAssignmentId = assignment?.id ?? null;
+  });
 
-      const { data: assignment } = await db
-        .from('assignments')
-        .insert({
-          teacher_id: TEACHER_ID,
-          student_id: STUDENT_ID,
-          title: 'E2E Interact Assignment',
-          status: 'not_started',
-          due_date: '2026-12-31T00:00:00Z',
-        })
-        .select('id')
-        .single();
-      seededAssignmentId = assignment?.id ?? null;
+  test.afterAll(async () => {
+    const db = adminClient();
+    if (seededAssignmentId) await db.from('assignments').delete().eq('id', seededAssignmentId);
+  });
+
+  test.beforeEach(async ({ page, loginAs }) => {
+    await loginAs('student');
+    await page.evaluate(() => localStorage.setItem('strummy-demo-welcome-seen', 'true'));
+  });
+
+  test('assignments list loads with no Create button @mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/dashboard/assignments');
+    await page.waitForLoadState('networkidle');
+
+    // Verify the assignments page loads (heading).
+    await expect(page.getByRole('heading', { name: /assignments/i }).first()).toBeVisible({
+      timeout: 15_000,
     });
 
-    test.afterAll(async () => {
-      const db = adminClient();
-      if (seededAssignmentId) await db.from('assignments').delete().eq('id', seededAssignmentId);
+    // The student's own row first, so the controls are not counted on a loading page.
+    await expect(page.getByText(TITLE).filter({ visible: true }).first()).toBeVisible({
+      timeout: 15_000,
     });
 
-    test.beforeEach(async ({ page, loginAs }) => {
-      await loginAs('student');
-      await page.evaluate(() => localStorage.setItem('strummy-demo-welcome-seen', 'true'));
+    // Verify NO create/new assignment controls are visible
+    const createControls = page.locator(
+      '[data-testid="create-assignment-button"], button:has-text("Create Assignment"), a:has-text("Create Assignment"), a:has-text("New Assignment"), a[href*="/assignments/new"], button[aria-label="Add new assignment"], [data-testid="new-assignment-button"]'
+    );
+    await expect(createControls).toHaveCount(0);
+  });
+
+  test('view assignment detail @mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/dashboard/assignments');
+    await page.waitForLoadState('networkidle');
+
+    // Open the SEEDED row, never "the first one": on a shared stack the first
+    // row can be a real assignment.
+    // The row renders a desktop link (opens the side panel) and a phone link
+    // (goes straight to the detail page); only one of them is visible.
+    const seededRow = page
+      .locator(
+        `a[href*="selected=${seededAssignmentId}"], a[href$="/dashboard/assignments/${seededAssignmentId}"]`
+      )
+      .filter({ visible: true })
+      .first();
+    await expect(seededRow).toBeVisible({ timeout: 15_000 });
+    await seededRow.click();
+    // Where the row opens a panel first, take its "Open full page" link.
+    const fullPage = page.getByRole('link', { name: 'Open full page' });
+    await page.waitForURL(/selected=|\/dashboard\/assignments\/[0-9a-f-]{36}/, {
+      timeout: 10_000,
+    });
+    if (page.url().includes('selected=')) await fullPage.click();
+    await page.waitForURL(new RegExp(`/dashboard/assignments/${seededAssignmentId}`), {
+      timeout: 20_000,
     });
 
-    test('assignments list loads with no Create button @mobile', async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('/dashboard/assignments');
-      await page.waitForLoadState('networkidle');
+    await expect(page.getByText(TITLE).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    // A student can only move work forward (F05.3 does) — never cancel it.
+    await expect(page.getByTestId('assignment-status-in_progress')).toBeVisible();
+    await expect(page.getByTestId('assignment-status-cancelled')).toHaveCount(0);
+  });
 
-      // Verify the assignments page loads (heading).
-      await expect(page.getByRole('heading', { name: /assignments/i }).first()).toBeVisible({
-        timeout: 15_000,
-      });
-
-      // Wait for page content to settle
-      await page.waitForTimeout(2000);
-
-      // Verify NO create/new assignment controls are visible
-      const createControls = page.locator(
-        '[data-testid="create-assignment-button"], button:has-text("Create Assignment"), a:has-text("Create Assignment"), a:has-text("New Assignment"), a[href*="/assignments/new"], button[aria-label="Add new assignment"], [data-testid="new-assignment-button"]'
-      );
-      await expect(createControls).toHaveCount(0);
+  test('no edit or delete control for assignment content @mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/dashboard/assignments/${seededAssignmentId}`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText(TITLE).first()).toBeVisible({
+      timeout: 20_000,
     });
 
-    test('view assignment detail @mobile', async ({ page }) => {
-      test.skip(!seededAssignmentId, 'Assignment failed to seed');
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('/dashboard/assignments');
-      await page.waitForLoadState('networkidle');
-
-      // Open the SEEDED row, never "the first one": on a shared stack the first
-      // row can be a real assignment.
-      // The row renders a desktop link (opens the side panel) and a phone link
-      // (goes straight to the detail page); only one of them is visible.
-      const seededRow = page
-        .locator(
-          `a[href*="selected=${seededAssignmentId}"], a[href$="/dashboard/assignments/${seededAssignmentId}"]`
-        )
-        .filter({ visible: true })
-        .first();
-      await expect(seededRow).toBeVisible({ timeout: 15_000 });
-      await seededRow.click();
-      // Where the row opens a panel first, take its "Open full page" link.
-      const fullPage = page.getByRole('link', { name: 'Open full page' });
-      await page.waitForURL(/selected=|\/dashboard\/assignments\/[0-9a-f-]{36}/, {
-        timeout: 10_000,
-      });
-      if (page.url().includes('selected=')) await fullPage.click();
-      await page.waitForURL(new RegExp(`/dashboard/assignments/${seededAssignmentId}`), {
-        timeout: 20_000,
-      });
-
-      await expect(page.getByText('E2E Interact Assignment').first()).toBeVisible({
-        timeout: 20_000,
-      });
-      await expect(page.getByTestId('assignment-status-in_progress')).toBeVisible();
-    });
-
-    test('status lifecycle: start working, then mark complete @mobile', async ({ page }) => {
-      test.skip(!seededAssignmentId, 'Assignment failed to seed');
-      const db = adminClient();
-      const statusInDb = async () =>
-        (await db.from('assignments').select('status').eq('id', seededAssignmentId!).single()).data
-          ?.status;
-
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(`/dashboard/assignments/${seededAssignmentId}`);
-      await page.waitForLoadState('networkidle');
-
-      // A student can only move work forward — never cancel it.
-      await expect(page.getByTestId('assignment-status-in_progress')).toBeVisible({
-        timeout: 20_000,
-      });
-      await expect(page.getByTestId('assignment-status-cancelled')).toHaveCount(0);
-
-      await page.getByTestId('assignment-status-in_progress').click();
-      await expect(page.getByTestId('assignment-status-completed')).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect.poll(statusInDb, { timeout: 10_000 }).toBe('in_progress');
-
-      await page.getByTestId('assignment-status-completed').click();
-      await expect(page.getByText('No further actions')).toBeVisible({ timeout: 15_000 });
-      await expect.poll(statusInDb, { timeout: 10_000 }).toBe('completed');
-
-      // Persisted, not just optimistic.
-      await page.reload();
-      await page.waitForLoadState('networkidle');
-      await expect(page.getByText('No further actions')).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByTestId('assignment-status-in_progress')).toHaveCount(0);
-    });
-
-    test('no edit or delete control for assignment content @mobile', async ({ page }) => {
-      test.skip(!seededAssignmentId, 'Assignment failed to seed');
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(`/dashboard/assignments/${seededAssignmentId}`);
-      await page.waitForLoadState('networkidle');
-      await expect(page.getByText('E2E Interact Assignment').first()).toBeVisible({
-        timeout: 20_000,
-      });
-
-      await expect(
-        page.locator('[data-testid="assignment-edit-button"], a[href*="/edit"]')
-      ).toHaveCount(0);
-      // Role + name, so an icon-only button with an aria-label is caught too.
-      await expect(page.getByRole('button', { name: /edit|delete/i })).toHaveCount(0);
-    });
-  }
-);
+    await expect(
+      page.locator('[data-testid="assignment-edit-button"], a[href*="/edit"]')
+    ).toHaveCount(0);
+    // Role + name, so an icon-only button with an aria-label is caught too.
+    await expect(page.getByRole('button', { name: /edit|delete/i })).toHaveCount(0);
+  });
+});
 
 /**
  * Student Checklist Toggle
@@ -188,20 +148,14 @@ test.describe('Student Checklist Toggle', { tag: ['@student', '@assignments'] },
     STUDENT_ID = await getStudentId(db);
     TEACHER_ID = await getTeacherId(db);
 
-    await db
-      .from('assignments')
-      .delete()
-      .eq('student_id', STUDENT_ID)
-      .eq('title', 'E2E Checklist Assignment');
-
-    const { data } = await db
+    const { data, error } = await db
       .from('assignments')
       .insert({
         teacher_id: TEACHER_ID,
         student_id: STUDENT_ID,
-        title: 'E2E Checklist Assignment',
+        title: `E2E Checklist Assignment ${RUN}`,
         status: 'in_progress',
-        due_date: '2026-12-31T00:00:00Z',
+        due_date: DUE_DATE,
         checklist: [
           { id: 'e2e-item-1', text: ITEM_ONE, done: false },
           { id: 'e2e-item-2', text: ITEM_TWO, done: false },
@@ -209,6 +163,7 @@ test.describe('Student Checklist Toggle', { tag: ['@student', '@assignments'] },
       })
       .select('id')
       .single();
+    expect(error, `checklist seed failed: ${error?.message}`).toBeNull();
     checklistAssignmentId = data?.id ?? null;
   });
 
@@ -224,8 +179,6 @@ test.describe('Student Checklist Toggle', { tag: ['@student', '@assignments'] },
   });
 
   test('ticks an item, updates progress %, and persists across reload', async ({ page }) => {
-    test.skip(!checklistAssignmentId, 'Checklist assignment failed to seed');
-
     await page.goto(`/dashboard/assignments/${checklistAssignmentId}`);
     await page.waitForLoadState('networkidle');
 

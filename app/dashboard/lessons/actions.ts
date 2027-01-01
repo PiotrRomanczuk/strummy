@@ -323,7 +323,7 @@ export async function quickAssignSongFromLesson(
 
   if (error) {
     logger.error('Failed to quick-assign song:', error);
-    return { error: error.message };
+    return { error: 'Failed to assign the song' };
   }
 
   const created = data as unknown as CreatedAssignment;

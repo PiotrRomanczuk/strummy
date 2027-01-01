@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * IDA-4 (docs/app-blueprint/01-identity-access.md, Tranche 3) — surface
@@ -28,7 +29,13 @@ test.describe('Student detail — About this student', { tag: ['@teacher'] }, ()
     await loginAs('teacher');
   });
 
+  // Also when a test fails half-way: the student is shared.
+  test.afterEach(async () => {
+    if (studentId) await clearPreferences(adminClient(), studentId);
+  });
+
   test('a student who completed onboarding shows their skill level + goals', async ({ page }) => {
+    test.skip(isPhoneViewport(page), 'A phone shows only the instrument and the level here');
     const db = adminClient();
     studentId = await getStudentId(db);
 
@@ -60,8 +67,6 @@ test.describe('Student detail — About this student', { tag: ['@teacher'] }, ()
     await expect(aboutLine).toContainText('Understand theory');
     await expect(aboutLine).toContainText('Acoustic (steel-string)');
     await expect(aboutLine).toContainText('Electric');
-
-    await clearPreferences(db, studentId);
   });
 
   test('a student without a preferences row renders no empty section', async ({ page }) => {

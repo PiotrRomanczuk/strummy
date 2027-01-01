@@ -11,17 +11,13 @@
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { resolveScriptDb } from '../script-db-target';
 import { config } from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 
 // Load environment variables
 config({ path: path.join(process.cwd(), '.env.local') });
-
-// Local Supabase credentials
-const LOCAL_URL = 'http://127.0.0.1:54321';
-const LOCAL_SERVICE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
 
 const SONGS_FILE_PATH = path.join(process.cwd(), '.LEGACY_DATA', 'songs.json');
 
@@ -103,22 +99,8 @@ const SAMPLE_SONGS = [
 ];
 
 function getClient(useRemote: boolean): SupabaseClient {
-  if (useRemote) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!url || !key) {
-      console.error('❌ Missing remote Supabase credentials in .env.local');
-      console.error('   Required: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY');
-      process.exit(1);
-    }
-
-    console.log('📍 Targeting REMOTE database\n');
-    return createClient(url, key);
-  }
-
-  console.log('📍 Targeting LOCAL database\n');
-  return createClient(LOCAL_URL, LOCAL_SERVICE_KEY);
+  const { url, key } = resolveScriptDb('seed-songs', useRemote ? 'remote' : 'local');
+  return createClient(url, key);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -222,4 +204,7 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

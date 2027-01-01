@@ -16,6 +16,8 @@ interface RepertoireProps {
   filters: RepertoireFilters;
   /** Set when the teacher turned the chord map on for this student. */
   chordMapHref?: string;
+  /** The student asked for the chord map while it is off for them. */
+  isChordMapOff?: boolean;
 }
 
 /** Title · Author · Stage · Last practised · notes toggle. */
@@ -26,7 +28,8 @@ const TEMPLATE = '1fr 190px 150px 140px 110px';
  * DataList primitive. Notes and difficulty sit behind a per-row toggle, shown
  * only to the student who owns the repertoire.
  */
-export async function Repertoire({ entries, canEdit, filters, chordMapHref }: RepertoireProps) {
+export async function Repertoire(props: RepertoireProps) {
+  const { entries, canEdit, filters, chordMapHref, isChordMapOff } = props;
   const t = await getTranslations('Repertoire');
   const tSongs = await getTranslations('Songs');
 
@@ -55,6 +58,15 @@ export async function Repertoire({ entries, canEdit, filters, chordMapHref }: Re
         chordMapHref={chordMapHref}
         chordMapLabel={t('chordMapLink')}
       />
+
+      {isChordMapOff && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-3 text-[var(--ink-2)]"
+        >
+          {t('chordMapOff')}
+        </p>
+      )}
 
       <RepertoireFiltersBar filters={filters} counts={counts} />
 

@@ -17,7 +17,6 @@ import {
   createListBox,
   createParagraph,
   createSectionHeading,
-  createStatusBadge,
   generateBaseEmailHtml,
   escapeHtml,
   markup,
@@ -27,6 +26,7 @@ export interface TeacherLeadNotificationData {
   fullName: string;
   email: string;
   phone?: string | null;
+  preferredTime: string | null;
   teachingContext?: string | null;
   studentCount?: string | null;
   biggestPain?: string | null;
@@ -72,6 +72,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
     fullName,
     email,
     phone,
+    preferredTime,
     teachingContext,
     studentCount,
     biggestPain,
@@ -84,11 +85,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
   const bodyContent = `
     ${createKicker('Nowy kontakt · Formularz dla nauczycieli')}
     ${createSectionHeading(fullName)}
-    ${createParagraph(
-      wantsContact
-        ? 'Nauczyciel wypełnił formularz po obejrzeniu demo i zgodził się na kontakt.'
-        : 'Nauczyciel wypełnił formularz po obejrzeniu demo, ale <strong>nie wyraził zgody na kontakt</strong>.'
-    )}
+    ${createParagraph('Nauczyciel zostawił kontakt na stronie dla nauczycieli.')}
 
     ${createCardSection(`
       ${createDetailRow(
@@ -102,18 +99,17 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
             )
           : email
       )}
+      ${wantsContact ? '' : createDetailRow('Prośba o kontakt', 'nie')}
       ${createDetailRow('Telefon', phone || EM_DASH)}
-      ${createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))}
+      ${preferredTime ? createDetailRow('Kiedy pasuje', preferredTime) : ''}
+      ${
+        teachingContext
+          ? createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))
+          : ''
+      }
       ${createDetailRow('Liczba uczniów', label(studentCount, STUDENT_COUNT_LABELS))}
       ${createDetailRow('Skąd trafił', source || EM_DASH)}
       ${createDetailRow('Język', label(locale, LOCALE_LABELS))}
-      <div style="padding-top: 14px;">
-        ${
-          wantsContact
-            ? createStatusBadge('Zgoda na kontakt', 'success')
-            : createStatusBadge('Bez zgody na kontakt', 'urgent')
-        }
-      </div>
     `)}
 
     ${biggestPain ? createListBox('Co zjada mu najwięcej czasu', 1, [{ text: biggestPain }]) : ''}

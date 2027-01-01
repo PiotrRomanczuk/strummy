@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test report: single assignment API and AI history (2027-01-01)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1b19;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin-top: 2rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 0.75rem 0;
+      }
+      th,
+      td {
+        border: 1px solid #d8d4cc;
+        padding: 0.45rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f4f1ea;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 0.1rem 0.3rem;
+        border-radius: 4px;
+      }
+      .ok {
+        color: #1d6b3a;
+        font-weight: 600;
+      }
+      .note {
+        background: #fbf6e6;
+        border-left: 4px solid #c9a227;
+        padding: 0.6rem 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>One assignment through the API, and the AI history</h1>
+    <p><strong>Date:</strong> 2027-01-01 · <strong>Tasks:</strong> OpenProject #2180, #2152</p>
+    <h2>What works now</h2>
+    <ul>
+      <li>
+        <code>PATCH /api/assignments/[id]</code> follows the status rules of the app and links only
+        a live lesson of the same teacher and student. A student's status change is saved.
+      </li>
+      <li>
+        <code>/api/assignments/[id]</code> answers an API key for the key owner's own assignments.
+      </li>
+      <li>
+        In the AI history an admin sees the author of each entry. A star or a deletion that changed
+        nothing is reported as an error, and the search takes <code>%</code> and
+        <code>_</code> literally.
+      </li>
+    </ul>
+    <h2>How to test by hand</h2>
+    <p>
+      Setup: <code>npm run dev</code> against the dev stack, role accounts from
+      <code>playwright.config.ts</code>, a teacher's API key from the settings page. Use an
+      assignment created for the test and delete it afterwards.
+    </p>
+    <table>
+      <tr>
+        <th>#</th>
+        <th>Step</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>
+          As the teacher (session or key) <code>PATCH</code>
+          <code>{"status":"in_progress"}</code> on a not started assignment.
+        </td>
+        <td>200, the new status in the answer.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Cancel it, then send <code>{"status":"completed"}</code>.</td>
+        <td>400, the assignment stays cancelled.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Send the <code>lesson_id</code> of another student's lesson, then of a deleted one.</td>
+        <td>400 both times.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>
+          As the student in a session send <code>{"status":"in_progress"}</code>, then
+          <code>{"title":"x"}</code>.
+        </td>
+        <td>200, then 403.</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>As admin open <code>/dashboard/ai/history</code>.</td>
+        <td>
+          Each entry has the line “Author: …” (Polish “Autor: …”); a demo account's entry says so.
+        </td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>As admin press the star on a teacher's entry, in the list and in the opened entry.</td>
+        <td>The message that the star was not saved; the star does not change.</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>As a teacher open the same page and search for <code>%</code>.</td>
+        <td>No author line; only entries that contain a percent sign.</td>
+      </tr>
+    </table>
+    <h2>What was run</h2>
+    <ul>
+      <li class="ok">
+        Real database (dev stack): <code>app/api/assignments</code>,
+        <code>app/actions/ai-history.rls.test.ts</code> and the neighbouring assignment suites.
+      </li>
+      <li class="ok">
+        Integration tests of <code>app/api/assignments</code>, component tests of
+        <code>components/ai</code>, typecheck, lint, structure and gate ratchets.
+      </li>
+    </ul>
+    <p class="note">
+      The steps above were not clicked through in a browser; they are covered by the suites listed
+      here.
+    </p>
+  </body>
+</html>

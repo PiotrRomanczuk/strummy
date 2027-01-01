@@ -29,12 +29,13 @@ Every gap brief's acceptance tests roll up to these gates before merge:
 Two layers, both against a **real** Supabase (never mocked):
 
 - **Jest RLS suite** — `npx jest --config jest.config.rls.ts`, serial, per-table policy cases.
-- **Cross-role E2E** — `tests/e2e/cross-role/rls-data-isolation.spec.ts` (student A cannot read
-  student B via `/rest/v1/`) and `tests/e2e/cross-role/access-control.spec.ts` (route-level
-  role gating).
+- **Cross-role E2E** — `tests/e2e/cross-role/access-control.spec.ts` (route-level role gating).
+  That student A cannot read student B's rows is the RLS suite's
+  (`core-tables.rls.test.ts`, and `classmate-isolation.rls.test.ts` for two students of one teacher).
 
-Launch-critical: the cross-role suite must pass **against StrummyProd** before cutover — a
-hard gate in [92-launch-runbook.md](92-launch-runbook.md). Passing against dev does not count.
+Historical (before the cutover): the cross-role suite had to pass against StrummyProd, gate 8 in
+[92-launch-runbook.md](92-launch-runbook.md). The RLS harness now refuses production; it runs on a
+fresh stack in CI for every pull request.
 
 ## E2E journey ↔ domain map
 
@@ -44,7 +45,7 @@ hard gate in [92-launch-runbook.md](92-launch-runbook.md). Passing against dev d
 | 02 Lessons & Calendar  | `teacher/lessons-crud`, `teacher/lesson-song-status`, `student/lessons-read`, `dashboard/today-lessons`, `dashboard/upcoming-lessons` |
 | 03 Songs & Repertoire  | `teacher/songs-crud`, `student/songs-read`, `student/repertoire`                                                                      |
 | 04 Practice & Progress | `student/practice`, `student/practice-bpm`                                                                                            |
-| 05 Chords & Theory     | `student/chord-quiz-srs`, `teacher/fretboard`                                                                                         |
+| 05 Chords & Theory     | `student/chord-quiz-srs`, `teacher/fretboard`, `teacher/theory-course`, `cross-role/theory-reading`                                   |
 | 06 Assignments         | `teacher/assignments-crud`, `student/assignments-interact`                                                                            |
 | 07 Notifications       | `notifications/inbox`, `notifications/prefs`                                                                                          |
 | 08 AI                  | `ai/*` (playground, assignment-ai, lesson-notes)                                                                                      |

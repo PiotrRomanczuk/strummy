@@ -15,6 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { mayInviteProfile, INVITE_OUT_OF_SCOPE } from '@/lib/auth/invite-scope';
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   RLS_EMAIL_DOMAIN,
   seedTwoTeachers,
@@ -51,6 +52,7 @@ const PROFILE_COLUMNS =
 describeIfRls('shadow students and invite scope on the real database', () => {
   let fx: TwoTeacherFixture;
   const createdProfileIds: string[] = [];
+  const accountIds: string[] = [];
 
   const profilesWithEmail = async (address: string) => {
     const { data, error } = await fx.service
@@ -114,6 +116,10 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       if (links.error) failures.push(`links: ${links.error.message}`);
       const profiles = await fx.service.from('profiles').delete().in('id', createdProfileIds);
       if (profiles.error) failures.push(`profiles: ${profiles.error.message}`);
+    }
+    for (const id of accountIds) {
+      const { error } = await fx.service.auth.admin.deleteUser(id);
+      if (error) failures.push(`account ${id}: ${error.message}`);
     }
     await fx.cleanup();
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
@@ -197,13 +203,33 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       delivery: 'invite',
     });
     expect(mockDispatchInvite).toHaveBeenCalledTimes(1);
-    expect(mockDispatchInvite).toHaveBeenCalledWith(
-      expect.anything(),
-      address,
-      'invite',
-      expect.any(String),
-      { inviter_name: expect.stringContaining('RLS teacher'), password_pending: true }
-    );
+    expect(mockDispatchInvite).toHaveBeenCalledWith(address, 'invite', expect.any(String), {
+      inviter_name: expect.stringContaining('RLS teacher'),
+      password_pending: true,
+    });
+  });
+
+  it("sendUserInvite: only the student's own teacher invites the student's parent", async () => {
+    const parent = await createRlsUser(fx.service, 'student', `parent-${RUN}`, {
+      is_student: false,
+      is_parent: true,
+      is_development: false,
+    });
+    accountIds.push(parent.userId);
+    mockDispatchInvite.mockClear();
+
+    // Teacher A has a student, but nobody has linked this parent yet.
+    await actAs(fx.teacherA);
+    await expect(sendUserInvite(parent.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parent.id });
+
+    await actAs(fx.teacherB);
+    await expect(sendUserInvite(parent.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
+
+    await actAs(fx.teacherA);
+    await expect(sendUserInvite(parent.id)).resolves.toMatchObject({ success: true });
+    expect(mockDispatchInvite.mock.calls.map(([address]) => address)).toEqual([parent.email]);
   });
 
   // #3730: the invite e-mail used to be saved by a plain UPDATE that RLS

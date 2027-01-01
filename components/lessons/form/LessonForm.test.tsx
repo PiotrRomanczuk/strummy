@@ -18,7 +18,10 @@ import { LessonForm } from './LessonForm';
 import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edit';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 
-jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: false }));
+jest.mock('@/lib/config/features', () => ({
+  SHOW_AI_FEATURES: false,
+  SHOW_LESSON_EXTRAS: false,
+}));
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -91,6 +94,11 @@ describe('LessonForm', () => {
     expect(screen.getByLabelText('Title')).toBeInTheDocument();
     expect(screen.getByLabelText('Notes')).toBeInTheDocument();
     expect(submitButton()).toBeInTheDocument();
+  });
+
+  it('has no live preview while the lesson extras are off', () => {
+    renderWithIntl(<LessonForm mode="create" students={students} songs={songs} />);
+    expect(screen.queryByText('Preview')).not.toBeInTheDocument();
   });
 
   it('picks the student from avatar pills, one at a time', () => {

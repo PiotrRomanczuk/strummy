@@ -65,7 +65,10 @@ export const SongRow = async ({
         <span className="flex min-w-0 items-center gap-2.5">
           <AlbumThumb songId={song.id} coverImageUrl={song.cover_image_url} />
           <span className="min-w-0">
-            <span className="block">{title}</span>
+            {/* A phone row has the height to show a long title in full (#2308). */}
+            <span className="block truncate max-[860px]:whitespace-normal max-[860px]:break-words">
+              {title}
+            </span>
             {/* The student's desktop row shows author · key · level instead (design v2). */}
             {titleMeta && (
               <span className={`${titleMetaClass}${action ? ' ui-datalist-mobile-meta' : ''}`}>

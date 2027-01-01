@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { createServerClient } from '@supabase/ssr';
 import { getSupabaseConfig } from '@/lib/supabase/config';
+import { openProxySession } from '@/lib/auth/session-proxy';
 import { strayAuthCodeRedirect } from '@/lib/auth/stray-auth-code';
 import { middlewareLogger as log } from '@/lib/logger/edge-logger';
 import {
@@ -156,31 +156,13 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Create a Supabase client using @supabase/ssr for proper cookie handling
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        log.debug('cookies.getAll called');
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        log.debug('cookies.setAll called', {
-          cookies: cookiesToSet.map((c) => c.name),
-        });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          request.cookies.set(name, value);
-          response.cookies.set(name, value, options);
-        });
-      },
-    },
+  const session = openProxySession(request, response, {
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
   });
 
-  // Get the current user - this will not throw errors for missing tokens
-  // Use getUser instead of getSession for better security and reliability in middleware
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  // Verified against the auth server; a missing token is no user, not an error thrown.
+  const { user, error: userError } = await session.getUser();
 
   // debug, not info, and no email: since STR-3 this runs on every page
   // request, and an info line per navigation carrying the address is log
@@ -188,7 +170,7 @@ export async function proxy(request: NextRequest) {
   log.debug('Auth Check', {
     hasUser: !!user,
     userId: user?.id,
-    error: userError?.message,
+    error: userError,
   });
 
   const pathname = request.nextUrl.pathname;
@@ -224,7 +206,7 @@ export async function proxy(request: NextRequest) {
     // 2026 rebuild, so this MUST match on user_id. Matching on id resolved
     // `profile` to null for every post-rebuild account, which silently skipped
     // the deactivation check below — a fail-open, not a lockout.
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await session.db
       .from('profiles')
       .select('is_active, is_admin, is_teacher, is_student, locale')
       .eq('user_id', user.id)
@@ -269,7 +251,7 @@ export async function proxy(request: NextRequest) {
     // case falling through rather than throwing.
     if (profile?.is_active === false) {
       log.info('Redirecting to sign-in (account deactivated)', { userId: user.id });
-      await supabase.auth.signOut();
+      await session.signOut();
       const url = request.nextUrl.clone();
       url.pathname = '/sign-in';
       url.searchParams.set('error', 'account_deactivated');

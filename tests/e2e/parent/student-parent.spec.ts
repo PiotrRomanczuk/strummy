@@ -63,7 +63,8 @@ test.describe('Student who is also a parent', { tag: ['@parent'] }, () => {
 
     const switcher = page.getByTestId('topbar-role-switcher');
     await expect(switcher).toBeVisible({ timeout: 20_000 });
-    await switcher.getByRole('link', { name: /parent|rodzic/i }).click();
+    // By address: below 475px the link is an icon with no name (OpenProject #4209).
+    await switcher.locator('a[href*="view=parent"]').click();
 
     await expect(page).toHaveURL(/view=parent/);
     await expect(page.getByRole('heading', { level: 1, name: CHILD })).toBeVisible({

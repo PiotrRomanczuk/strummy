@@ -171,7 +171,7 @@ describe('GET /api/cron/drive-video-scan', () => {
       unmatched: 1,
       skipped: 0,
     });
-    (createInAppNotification as jest.Mock).mockResolvedValue(null);
+    (createInAppNotification as jest.Mock).mockResolvedValue({ id: 'notification' });
 
     const res = await GET(makeRequest());
     const body = await res.json();
@@ -180,6 +180,43 @@ describe('GET /api/cron/drive-video-scan', () => {
     expect(body.success).toBe(true);
     expect(body.needsReview).toBe(4);
     expect(body.notificationsSent).toBe(true);
+    expect(createInAppNotification).toHaveBeenCalledTimes(2);
+    expect(createInAppNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'admin_error_alert',
+        recipientUserId: 'admin-1',
+        actionUrl: '/dashboard/admin/drive-videos?tab=review',
+      })
+    );
+  });
+
+  it('reports the run as failed when a notification could not be written', async () => {
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockProfilesClient({
+        uploader: { data: [{ id: 'admin-1' }], error: null },
+        allAdmins: {
+          data: [{ id: 'admin-1' }, { id: 'admin-2' }],
+          error: null,
+        },
+      })
+    );
+    (syncDriveVideosToSongs as jest.Mock).mockResolvedValue({
+      totalFiles: 10,
+      matched: 6,
+      reviewQueue: 3,
+      unmatched: 1,
+      skipped: 0,
+    });
+    (createInAppNotification as jest.Mock).mockResolvedValue(null);
+
+    const res = await GET(makeRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('2 admin notifications failed');
+    expect(body.needsReview).toBe(4);
+    expect(body.notificationsSent).toBe(false);
     expect(createInAppNotification).toHaveBeenCalledTimes(2);
     expect(createInAppNotification).toHaveBeenCalledWith(
       expect.objectContaining({

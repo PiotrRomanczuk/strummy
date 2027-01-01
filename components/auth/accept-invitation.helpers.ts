@@ -15,11 +15,11 @@ export const getStrengthLevel = (password: string): number => {
 
 export type InviteUser = { email: string; firstName: string | null };
 
-type UserLike = { email?: string | null; user_metadata?: Record<string, unknown> | null };
+type UserLike = { email?: string | null; metadata?: Record<string, unknown> | null };
 
-/** First word of `user_metadata.full_name`; null when the invite carries no name. */
+/** First word of `metadata.full_name`; null when the invite carries no name. */
 export const toInviteUser = (user: UserLike | null | undefined): InviteUser => {
-  const fullName = user?.user_metadata?.full_name;
+  const fullName = user?.metadata?.full_name;
   const firstName = typeof fullName === 'string' ? (fullName.trim().split(/\s+/)[0] ?? '') : '';
   return { email: user?.email ?? '', firstName: firstName || null };
 };

@@ -93,7 +93,7 @@ DB Triggers  -->  notification_queue table  -->  Cron processor  -->  Dual-chann
 - **Assignments:** Scoped to teacher-student relationships
 - **Audit log:** Only admins can read; writes are via `SECURITY DEFINER` triggers (bypasses RLS so the trigger can always write)
 
-**The tricky part:** The student song visibility policy required a multi-table JOIN inside a policy expression, which PostgreSQL evaluates on every row access. Getting this performant required composite indexes and careful query planning. Additionally, soft-deleted songs had an RLS leak — deleted songs were still visible through the join until a dedicated migration fixed the policy to check `deleted_at IS NULL`. Student data isolation is proven by a dedicated cross-role E2E suite (`tests/e2e/cross-role/rls-data-isolation.spec.ts`).
+**The tricky part:** The student song visibility policy required a multi-table JOIN inside a policy expression, which PostgreSQL evaluates on every row access. Getting this performant required composite indexes and careful query planning. Additionally, soft-deleted songs had an RLS leak — deleted songs were still visible through the join until a dedicated migration fixed the policy to check `deleted_at IS NULL`. Student data isolation is proven by the RLS suite (`core-tables.rls.test.ts` and `classmate-isolation.rls.test.ts` in `lib/testing/rls/`).
 
 **Key files:** `supabase/baseline/` (canonical schema), `supabase/migrations_archive/022_rls_policies.sql`, security audit migrations (`supabase/migrations_archive/20260224_*`)
 

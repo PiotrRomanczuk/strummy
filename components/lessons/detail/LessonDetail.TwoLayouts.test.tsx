@@ -42,7 +42,7 @@ describe('the lesson notes in both layouts', () => {
     </>
   );
   beforeEach(() => {
-    fetchMock.mockReset().mockResolvedValue({ ok: true });
+    fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({}) });
     refreshMock.mockReset();
     global.fetch = fetchMock as unknown as typeof fetch;
   });
@@ -92,7 +92,7 @@ describe('the note on a song in both layouts', () => {
   ])('saved on the %s, it shows in the other one', async (_layout, from) => {
     updateLessonSongNotesMock.mockReset().mockResolvedValue({ success: true });
     const { rerender } = renderPolish(page('stara'));
-    fireEvent.click(screen.getByRole('button', { name: 'Notatki i historia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
     const fields = screen.getAllByRole('textbox', { name: 'Notatka do utworu w tej lekcji…' });
     leave(fields[from], 'nowa');
     await waitFor(() =>

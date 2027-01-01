@@ -10,6 +10,8 @@
  *   - Fail-quiet on DB error: dropping a log line is strictly better than
  *     failing the request that produced it. The drop is itself logged via
  *     `console.error` so it's visible in Vercel logs.
+ *   - A row that names an id which is not a profile must not take the other
+ *     rows of its batch with it: the batch is repaired and sent once more.
  *   - Service-role insert — bypasses RLS; system_logs has admin-only SELECT.
  *   - Node-only — Edge runtime never loads this module (the facade in
  *     lib/logger.ts only constructs the Pino backend on Node).
@@ -19,12 +21,11 @@
 
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { insertLogRows, type LogLevelName, type SystemLogRow } from './system-log-rows';
 
 const BATCH_SIZE = 50;
 const FLUSH_MS = 5_000;
 const PINO_LEVEL_WARN = 40;
-
-type LogLevelName = 'debug' | 'info' | 'warn' | 'error';
 
 interface PinoLogShape {
   level: number;
@@ -33,19 +34,9 @@ interface PinoLogShape {
   prefix?: string;
   requestId?: string;
   userId?: string;
+  profileId?: string;
   err?: unknown;
   [key: string]: unknown;
-}
-
-interface SystemLogRow {
-  occurred_at: string;
-  level: LogLevelName;
-  prefix: string;
-  message: string;
-  request_id: string | null;
-  profile_id: string | null;
-  context: Record<string, unknown> | null;
-  error: Record<string, unknown> | null;
 }
 
 function pinoLevelToName(level: number): LogLevelName | null {
@@ -88,6 +79,7 @@ function pinoLogToRow(parsed: PinoLogShape): SystemLogRow | null {
     prefix,
     requestId,
     userId,
+    profileId,
     err,
     pid: _pid,
     hostname: _hostname,
@@ -109,7 +101,9 @@ function pinoLogToRow(parsed: PinoLogShape): SystemLogRow | null {
     prefix: prefix ?? 'app',
     message: msg ?? '',
     request_id: requestId ?? null,
-    profile_id: userId ?? null,
+    // Code that logs outside the gates names only `userId`; `insertLogRows`
+    // turns an auth id into the profile's before the row is given up.
+    profile_id: profileId ?? userId ?? null,
     context,
     error: levelName === 'error' ? serializeError(err) : null,
   };
@@ -156,13 +150,7 @@ class SupabaseLogDestination {
     const batch = this.buffer.splice(0, this.buffer.length);
     try {
       const supabase = createAdminClient();
-      // `system_logs` is added by the 20260518000000 migration; generated types
-      // catch up on first run. Cast keeps the build green until then.
-      const { error } = await (
-        supabase.from('system_logs' as never) as unknown as {
-          insert: (rows: SystemLogRow[]) => Promise<{ error: { message: string } | null }>;
-        }
-      ).insert(batch);
+      const error = await insertLogRows(supabase, batch);
       if (error) {
         // Fail-quiet: don't throw, but make the drop visible in stdout.
         // console.error is allowed by the no-console rule; we use it (not

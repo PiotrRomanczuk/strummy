@@ -10,5 +10,7 @@ export type AttendanceOutcome = z.infer<typeof AttendanceOutcomeEnum>;
 export const LessonAttendanceSchema = z.object({
   lessonId: z.string().uuid(),
   outcome: AttendanceOutcomeEnum,
+  /** The answer the page showed, when the teacher corrects one. */
+  from: AttendanceOutcomeEnum.optional(),
 });
 export type LessonAttendanceInput = z.infer<typeof LessonAttendanceSchema>;

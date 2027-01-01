@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Zadanie domowe zaległe od dnia po terminie</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Zadanie domowe zaległe od dnia po terminie (OpenProject #4191)</h1>
+  <p>
+    2026-12-28 · gałąź <code>fix/assignments-overdue-from-next-day</code> · migracja
+    <code>20261224153500</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Zadanie z terminem na dziś było oznaczone jako zaległe już w dniu terminu. Teraz jest zaległe od
+    następnego dnia według kalendarza w Warszawie. Na liście są najpierw zaległe, potem otwarte,
+    potem zakończone.
+  </p>
+  <h2>Sprawdzone na bazie dev</h2>
+  <p>
+    Dziewięć zadań wstawionych w transakcji, która została wycofana. Dzień próby: 2026-12-28.
+    Kolumna „przed” to wynik starej reguły na tych samych wierszach.
+  </p>
+  <table>
+    <tr>
+      <th>Status w bazie</th>
+      <th>Termin</th>
+      <th>Przed</th>
+      <th>Po</th>
+      <th>Grupa na liście</th>
+    </tr>
+    <tr>
+      <td>not_started, in_progress</td>
+      <td>wczoraj</td>
+      <td>overdue</td>
+      <td>overdue</td>
+      <td>1. zaległe</td>
+    </tr>
+    <tr>
+      <td>not_started, in_progress</td>
+      <td>dziś</td>
+      <td>overdue</td>
+      <td>bez zmiany statusu</td>
+      <td>2. otwarte</td>
+    </tr>
+    <tr>
+      <td>not_started, in_progress</td>
+      <td>jutro</td>
+      <td>bez zmiany statusu</td>
+      <td>bez zmiany statusu</td>
+      <td>2. otwarte</td>
+    </tr>
+    <tr>
+      <td>completed</td>
+      <td>wczoraj, dziś, jutro</td>
+      <td>completed</td>
+      <td>completed</td>
+      <td>3. zakończone</td>
+    </tr>
+  </table>
+  <h2>Testy automatyczne</h2>
+  <ul>
+    <li><code>homework-overdue-rule.rls.test.ts</code> na bazie dev: 8 z 8.</li>
+    <li>Testy jednostkowe zadań domowych i schematu: 250 z 250.</li>
+  </ul>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <p>Nie były wykonane w przeglądarce, dlatego raport nie ma zrzutów ekranu.</p>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Nauczyciel tworzy zadanie z terminem na dziś i otwiera listę zadań</td>
+      <td>Zadanie nie jest zaległe</td>
+    </tr>
+    <tr>
+      <td>Otwiera szczegóły tego zadania</td>
+      <td>Ten sam status co na liście</td>
+    </tr>
+    <tr>
+      <td>Zmienia termin na wczoraj</td>
+      <td>Zaległe na liście i w szczegółach</td>
+    </tr>
+    <tr>
+      <td>Uczeń otwiera swoją listę zadań</td>
+      <td>Zaległe, potem otwarte, na końcu zakończone</td>
+    </tr>
+  </table>
+</html>

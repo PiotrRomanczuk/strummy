@@ -42,7 +42,7 @@ export const SongCardRhythm = (props: Props) => {
   const part = card.parts[position.part];
   const strum = marks ? strumCells(marks, card.strum ?? '') : null;
   const note = isCorrected
-    ? t(isTeacher ? 'strumByYou' : 'strumByTeacher')
+    ? t(strumEditing ? 'strumByYou' : 'strumByTeacher')
     : t(strum ? (isTeacher ? 'strumRuleTeacher' : 'strumRule') : 'noStrum');
 
   return (

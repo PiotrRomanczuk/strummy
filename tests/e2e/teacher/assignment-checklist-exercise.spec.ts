@@ -51,7 +51,7 @@ test.describe('Checklist step with an exercise', { tag: ['@teacher', '@assignmen
     // The pill shows the first name only.
     const firstName = studentName.split(' ')[0];
     await page.getByTestId('student-pill').filter({ hasText: firstName }).first().click();
-    await page.getByPlaceholder(/What should the student do/).fill('Warm up before the songs.');
+    await page.getByLabel('What to do').fill('Warm up before the songs.');
     await openAssignmentExtras(page);
     await page.locator('#assignment-title').fill(TITLE);
 

@@ -136,6 +136,12 @@ describe('revokeApiKey', () => {
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
+  it('refuses a caller who is not signed in', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    expect(await revokeApiKey('key-id')).toEqual({ success: false, error: 'Unauthorized' });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it('scopes the delete to id AND user_id (prevents cross-user revocation)', async () => {
     const result = await revokeApiKey('key-id-1');
     expect(result).toEqual({ success: true });

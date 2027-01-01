@@ -4,7 +4,8 @@
  * at 02:00) at night, so sessions around midnight tell the two apart.
  *
  * The page and the database must answer alike: a button exactly for the
- * sessions the database lets go. Both are asked here through the real actions.
+ * sessions the database lets go. The real actions are asked, and the database
+ * also directly, as the student.
  */
 import '@/tests/helpers/no-log-persist';
 
@@ -80,6 +81,18 @@ describeIfRls('undo of a practice session, on the studio clock', () => {
       canUndo ? { success: true } : practiceFailure('not_same_day')
     );
     expect(await stillThere(id)).toBe(!canUndo);
+  });
+
+  it("the database itself keeps yesterday's session from its student, and lets today's go", async () => {
+    const yesterday = await sessionAt(new Date(studioMidnight().getTime() - 1));
+    const today = await sessionAt(studioMidnight());
+    const remove = (id: string) =>
+      fx.studentA1.client.from('practice_sessions').delete().eq('id', id).select('id');
+
+    expect(await remove(yesterday)).toMatchObject({ data: [], error: null });
+    expect(await stillThere(yesterday)).toBe(true);
+    expect(await remove(today)).toMatchObject({ data: [{ id: today }], error: null });
+    expect(await stillThere(today)).toBe(false);
   });
 
   it('nobody but the student removes a session, not even on the same day', async () => {

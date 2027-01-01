@@ -8,7 +8,7 @@ import '@/tests/helpers/no-log-persist';
 
 import { actAs, describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
 
-import { getCourseOutline, getProgressRows } from './theory-progress';
+import { getCourseOutline, getProgressRows, withPublishedChapterCounts } from './theory-progress';
 
 jest.mock('server-only', () => ({}));
 
@@ -69,6 +69,18 @@ describeIfRls('theory progress readers', () => {
     expect(outline[0]).toMatchObject({ is_open: true, has_row: true });
     expect(outline[0].completed_at).not.toBeNull();
     expect(outline[1]).toMatchObject({ is_open: true, has_row: true, completed_at: null });
+  });
+
+  it('takes the count from the outline, and leaves an unreadable course as it was', async () => {
+    const listed = [
+      { id: courseId, lesson_count: 1 },
+      { id: 'not-a-uuid', lesson_count: 3 },
+    ];
+    await actAs(fx.studentA1);
+    await expect(withPublishedChapterCounts(listed)).resolves.toEqual([
+      { id: courseId, lesson_count: 2 },
+      { id: 'not-a-uuid', lesson_count: 3 },
+    ]);
   });
 
   it('gives a student without access, and a malformed id, an empty outline', async () => {

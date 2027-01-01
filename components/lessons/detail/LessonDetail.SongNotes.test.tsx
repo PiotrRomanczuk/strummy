@@ -1,5 +1,5 @@
 /**
- * Component tests: "Notatki i historia" under a song — the teacher's note, saved
+ * Component tests: the note (and history, when given) under a song — the teacher's note, saved
  * on blur, and what earlier lessons said; and what of it a student gets.
  */
 import React from 'react';
@@ -65,7 +65,7 @@ describe('LessonSongNotes — teacher', () => {
   ])('keeps the text and says so when %s, and saves it on the next try', async (_case, fail) => {
     fail();
     renderNotes({ initialNote: 'Stara' });
-    fireEvent.click(screen.getByRole('button', { name: 'Notatki i historia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
     write('Nowa');
     expect(await screen.findByText(FAILURE_TEXT)).toBeInTheDocument();
     expect(field()).toHaveValue('Nowa');
@@ -74,6 +74,28 @@ describe('LessonSongNotes — teacher', () => {
     fireEvent.blur(field());
     await waitFor(() => expect(updateLessonSongNotesMock).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument());
+  });
+
+  it('sends the note again from the Try again button', async () => {
+    updateLessonSongNotesMock.mockResolvedValueOnce({ error: 'x' });
+    renderNotes({ initialNote: 'Stara' });
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
+    write('Nowa');
+    const retry = await screen.findByRole('button', { name: 'Spróbuj ponownie' });
+
+    updateLessonSongNotesMock.mockResolvedValue({ success: true });
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument());
+    expect(updateLessonSongNotesMock).toHaveBeenCalledTimes(2);
+    expect(updateLessonSongNotesMock).toHaveBeenLastCalledWith('lesson-1', 'song-1', 'Nowa');
+  });
+
+  it('speaks of the note alone when there is no history to show', () => {
+    renderNotes({ initialNote: 'Stara' });
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
+    expect(screen.getByRole('button', { name: 'Ukryj notatkę' })).toBeInTheDocument();
+    expect(screen.queryByText(/histori/i)).not.toBeInTheDocument();
   });
 
   it('lists what earlier lessons said, with stage names instead of codes', () => {
@@ -95,7 +117,7 @@ describe('LessonSongNotes — student', () => {
 
   it('reads the note but cannot change it', () => {
     renderNotes({ canEdit: false, initialNote: 'Bicie w refrenie' });
-    fireEvent.click(screen.getByRole('button', { name: 'Notatki i historia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
     expect(field()).toHaveValue('Bicie w refrenie');
     expect(field()).toHaveAttribute('readonly');
     fireEvent.blur(field());

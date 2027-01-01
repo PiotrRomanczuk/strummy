@@ -711,6 +711,27 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(401);
   });
 
+  it.each([{ lessonRate: 120 }, { lessonRate: null }, { billingCycle: 'weekly' }])(
+    'refuses a teacher who sends %p (403): only an admin sets the rate',
+    async (field) => {
+      mockCaller.mockResolvedValue({
+        user: { id: 'teacher-id', email: 'teacher@example.com' },
+        isAdmin: false,
+        isTeacher: true,
+        isStudent: false,
+        isDevelopment: false,
+      });
+      const response = await POST({
+        url: 'http://localhost:3000/api/users',
+        method: 'POST',
+        text: jest.fn().mockResolvedValue(JSON.stringify({ full_name: 'New Student', ...field })),
+      } as unknown as Request);
+
+      expect(response.status).toBe(403);
+      expect(createClient).not.toHaveBeenCalled();
+    }
+  );
+
   it('should return 403 when teacher tries to create admin or teacher', async () => {
     mockCaller.mockResolvedValue({
       user: { id: 'teacher-id', email: 'teacher@example.com' },
@@ -944,7 +965,7 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
       }),
     }));
     const sendInvite = jest.fn((_email: string, _options: unknown) =>
-      Promise.resolve({ error: null as unknown })
+      Promise.resolve({ data: { user: null }, error: null as unknown })
     );
     (createClient as jest.Mock).mockResolvedValue({
       from: () => ({
@@ -1053,7 +1074,10 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
 
   it('answers fixed text when the invite cannot be sent, without the mail error', async () => {
     const { sendInvite } = mockClients();
-    sendInvite.mockResolvedValueOnce({ error: { message: 'smtp down at mail.internal' } });
+    sendInvite.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'smtp down at mail.internal' },
+    });
 
     expect(await patch()).toEqual({
       status: 502,
@@ -1210,6 +1234,24 @@ describe('Users API - input validation', () => {
     ['year 1800', '1800-01-01'],
   ])('answers 400 to a start date with %s', async (_label, startDate) => {
     expect((await post({ full_name: 'Emma', startDate })).status).toBe(400);
+  });
+
+  it.each([
+    ['a malformed e-mail', { email: 'not-an-address' }],
+    ['a malformed invite address', { inviteEmail: 'not-an-address' }],
+    ['a 256-character name', { full_name: 'a'.repeat(256) }],
+    ['a 51-character phone', { phone: '1'.repeat(51) }],
+    ['5001 characters of notes', { notes: 'a'.repeat(5001) }],
+    ['a role that is not a boolean', { isStudent: 'yes' }],
+  ])('POST answers 400 to %s and creates nothing', async (_label, field) => {
+    const from = jest.fn();
+    const createUser = jest.fn();
+    (createClient as jest.Mock).mockResolvedValue({ from });
+    (createAdminClient as jest.Mock).mockReturnValue({ from, auth: { admin: { createUser } } });
+
+    expect((await post({ full_name: 'Emma', ...field })).status).toBe(400);
+    expect(from).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('keeps isStudent: false from making a shadow profile a non-student', async () => {

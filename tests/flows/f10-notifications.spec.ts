@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { runCron } from '../helpers/cron';
 import { isMailpitSmtpConfigured, MAILPIT_SMTP_REQUIRED, waitForEmail } from '../helpers/mailpit';
+import { markNotificationRead } from '../helpers/notifications';
 import { adminClient, getStudentId, getTeacherId, studentEmail } from '../helpers/seed-ids';
 
 import type { Locator } from '@playwright/test';
@@ -92,17 +93,9 @@ test.describe('F10 notifications', { tag: ['@flow'] }, () => {
     test.skip(!notificationId, 'seed failed');
     await loginAs('student');
     await page.goto('/dashboard/notifications');
-    const title = page.getByText(REMINDER_TITLE, { exact: true });
-    await expect(title).toBeVisible({ timeout: 15_000 });
-    // The innermost container holding both the title and a "Mark read" button
-    // is this notification's row; a reminder has no action URL, so the title
-    // itself is not a link and only that button marks it read.
-    const row = page
-      .locator('div')
-      .filter({ has: title })
-      .filter({ has: page.getByRole('button', { name: 'Mark read' }) })
-      .last();
-    await row.getByRole('button', { name: 'Mark read' }).click();
+    await expect(page.getByText(REMINDER_TITLE, { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState('networkidle');
+    await markNotificationRead(page, REMINDER_TITLE);
     await expect
       .poll(
         async () =>

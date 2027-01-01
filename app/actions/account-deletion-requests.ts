@@ -52,7 +52,7 @@ export async function carryOutDeletionRequest(
   if (!parsed.success) return { error: 'invalid' };
   const { profileId } = parsed.data;
   return runAction(
-    { roles: ['admin'], write: true },
+    { name: 'carryOutDeletionRequest', roles: ['admin'], write: true },
     async (caller) => {
       // Service role, after the admin check above: the function is granted to
       // service_role only (it deletes the auth account and writes across
@@ -83,7 +83,7 @@ export async function updateDeletionChecklist(
   if (!parsed.success) return { error: 'invalid' };
   const { profileId, change } = parsed.data;
   return runAction(
-    { roles: ['admin'], write: true },
+    { name: 'updateDeletionChecklist', roles: ['admin'], write: true },
     async () => {
       const saved = await saveChecklist(createClient, profileId, change);
       // The list carries each done request's record: keep it fresh for a reopen.

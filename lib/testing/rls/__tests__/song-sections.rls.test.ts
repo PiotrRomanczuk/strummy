@@ -1,13 +1,13 @@
 /**
  * RLS acceptance tests for `song_sections` (OpenProject 57, migration 20261203190000). Sections follow `songs`:
- * every signed-in user reads them, admins and teachers write them. Before the migration a teacher's write failed
+ * every signed-in user reads them, the teacher who added the song and admins write them. Before the migration a teacher's write failed
  * with 42501 because the policies checked the retired user_roles table.
  */
 
 import { createClient } from '@supabase/supabase-js';
 import { describeIfRls, readRlsEnv, seedTwoTeachers, type TwoTeacherFixture } from '../index';
 
-describeIfRls('song_sections RLS — everyone reads, staff write', () => {
+describeIfRls('song_sections RLS — everyone reads, the author writes', () => {
   let fx: TwoTeacherFixture;
   let songId: string;
   let sectionId: string;
@@ -39,7 +39,7 @@ describeIfRls('song_sections RLS — everyone reads, staff write', () => {
     expect(data).toEqual({ id: sectionId, chords: ['G'] });
   });
 
-  it('a teacher inserts, updates and deletes a section', async () => {
+  it('the author inserts, updates and deletes a section; another teacher does none of it', async () => {
     const { data: added, error: insertError } = await fx.teacherA.client
       .from('song_sections')
       .insert({ song_id: songId, section_type: 'chorus', order_position: 2 })
@@ -47,7 +47,13 @@ describeIfRls('song_sections RLS — everyone reads, staff write', () => {
       .single();
     expect(insertError).toBeNull();
 
-    const { error: updateError } = await fx.teacherB.client
+    const other = fx.teacherB.client.from('song_sections');
+    const foreign = { song_id: songId, section_type: 'bridge', order_position: 3 };
+    expect((await other.insert(foreign)).error?.code).toBe('42501');
+    expect((await other.update({ chords: [] }).eq('id', added!.id).select('id')).data).toEqual([]);
+    expect((await other.delete().eq('id', added!.id).select('id')).data).toEqual([]);
+
+    const { error: updateError } = await fx.teacherA.client
       .from('song_sections')
       .update({ chords: ['C', 'G'] })
       .eq('id', added!.id);

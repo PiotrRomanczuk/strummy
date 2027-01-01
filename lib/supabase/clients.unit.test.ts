@@ -103,6 +103,23 @@ describe('the admin client', () => {
     expect(await requestOf(await adminClient(options))).toEqual(requestWith(side, 'service'));
   });
 
+  it('names the person it works for, and nobody when there is none', async () => {
+    setEnv(LOCAL);
+    const { createAdminClient, AUDIT_ACTOR_HEADER } = await import('./admin');
+    const { runWithRequestContext } = await import('@/lib/logger/request-context');
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async () => Response.json([]));
+    const actorOf = async (client: Client) => {
+      await client.from('songs').select('id');
+      return new Headers(fetchSpy.mock.lastCall?.[1]?.headers).get(AUDIT_ACTOR_HEADER);
+    };
+    const inRequest = (actorProfileId?: string) =>
+      runWithRequestContext({ profileId: 'p-1' }, () => createAdminClient({ actorProfileId }));
+
+    expect(await actorOf(createAdminClient())).toBeNull();
+    expect(await actorOf(inRequest())).toBe('p-1');
+    expect(await actorOf(inRequest('p-2'))).toBe('p-2');
+  });
+
   it('keeps no session and refreshes no token', async () => {
     setEnv(LOCAL);
     const { auth } = (await import('./admin')).createAdminClient();

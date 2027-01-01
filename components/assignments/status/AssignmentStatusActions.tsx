@@ -1,12 +1,15 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRef, type ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
-import { VALID_STATUS_TRANSITIONS, type AssignmentStatus } from '@/schemas/AssignmentSchema';
-import { updateAssignmentStatusAction } from '@/app/actions/assignment-status';
 import { Button } from '@/components/ui/button';
+import { FieldMessage } from '@/components/ui/label';
+import { VALID_STATUS_TRANSITIONS, type AssignmentStatus } from '@/schemas/AssignmentSchema';
+
+import { AssignmentHandIn } from './AssignmentStatusActions.HandIn';
+import { useStatusChange } from './useStatusChange';
 
 // Translation-key lookup for the target-status action verb.
 const LABEL_KEYS: Record<string, string> = {
@@ -17,93 +20,117 @@ const LABEL_KEYS: Record<string, string> = {
 // Students may only advance to these states; teachers/admin get the full set.
 const STUDENT_TARGETS: AssignmentStatus[] = ['in_progress', 'completed'];
 
+const PRIMARY_CLASS =
+  'w-full max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:w-auto max-md:shadow-lg';
+
+function statusTargets(current: AssignmentStatus, canManage: boolean): AssignmentStatus[] {
+  // Taking a completion back is the teacher's (the action and the RPC refuse a student).
+  if (current === 'completed' && !canManage) return [];
+  const targets = (VALID_STATUS_TRANSITIONS[current] ?? []) as AssignmentStatus[];
+  return targets.filter(
+    (status) => status !== 'cancelled' && (canManage || STUDENT_TARGETS.includes(status))
+  );
+}
+
+/** Exactly one primary action, the natural next step; a finished one has none. */
+function primaryOf(current: AssignmentStatus, targets: AssignmentStatus[]) {
+  if (current === 'completed') return undefined;
+  return targets.find((s) => s === 'in_progress') ?? targets.find((s) => s === 'completed');
+}
+
+type StatusButtonProps = ComponentProps<typeof Button> & {
+  target: AssignmentStatus;
+  isPrimary: boolean;
+  isReopen: boolean;
+  busy: AssignmentStatus | null;
+};
+
+/** The rest of the props come from the dialog trigger around it. */
+const StatusButton = ({ target, isPrimary, isReopen, busy, ...props }: StatusButtonProps) => {
+  const t = useTranslations('Assignments');
+  return (
+    <Button
+      type="button"
+      data-testid={`assignment-status-${isReopen ? 'reopen' : target}`}
+      variant={isPrimary ? 'default' : 'secondary'}
+      disabled={busy !== null}
+      loading={busy === target}
+      className={isPrimary ? PRIMARY_CLASS : undefined}
+      {...props}
+    >
+      {t(isReopen ? 'statusActionsReopen' : LABEL_KEYS[target])}
+    </Button>
+  );
+};
+
+const NoFurtherActions = () => {
+  const t = useTranslations('Assignments');
+  return (
+    <p className="font-mono text-[11px] uppercase tracking-[.1em] text-muted-foreground">
+      {t('statusActionsNoFurtherActions')}
+    </p>
+  );
+};
+
 type Props = {
   assignmentId: string;
   currentStatus: AssignmentStatus;
   canManage: boolean; // teacher or admin
+  /** See AssignmentHandIn. */
+  pinHref?: string;
 };
 
 /**
  * Status buttons for the allowed transitions. Cancelling is not here: it lives
  * in the detail toolbar's "More" menu, behind a confirmation.
  */
-export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage }: Props) => {
-  const router = useRouter();
+export const AssignmentStatusActions = ({
+  assignmentId,
+  currentStatus,
+  canManage,
+  pinHref,
+}: Props) => {
   const t = useTranslations('Assignments');
-  const [busy, setBusy] = useState<AssignmentStatus | null>(null);
-  const [error, setError] = useState('');
+  const { busy, error, move } = useStatusChange(assignmentId, currentStatus);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const targets = statusTargets(currentStatus, canManage);
+  const primary = primaryOf(currentStatus, targets);
+  const isReopen = currentStatus === 'completed';
 
-  const transitions = (VALID_STATUS_TRANSITIONS[currentStatus] ?? []) as AssignmentStatus[];
-  const targets = (
-    canManage ? transitions : transitions.filter((status) => STUDENT_TARGETS.includes(status))
-  ).filter((status) => status !== 'cancelled');
-
-  const onClick = useCallback(
-    async (next: AssignmentStatus) => {
-      if (busy) return;
-      setBusy(next);
-      setError('');
-      // A rejected call (offline, 500) resolves to null instead of leaving the button spinning.
-      const result = await updateAssignmentStatusAction(assignmentId, next).catch(() => null);
-      setBusy(null);
-      if (!result || 'error' in result) {
-        setError(t(`actionErrors.${result?.error ?? 'failed'}`));
-        return;
-      }
-      router.refresh();
-    },
-    [assignmentId, busy, router, t]
-  );
-
-  if (targets.length === 0) {
-    return (
-      <p className="font-mono text-[11px] uppercase tracking-[.1em] text-muted-foreground">
-        {t('statusActionsNoFurtherActions')}
-      </p>
-    );
-  }
-
-  // Exactly one primary action: the natural next step. Everything else is
-  // secondary so the choice reads at a glance.
-  const primaryTarget: AssignmentStatus | null = targets.includes('in_progress')
-    ? 'in_progress'
-    : targets.includes('completed')
-      ? 'completed'
-      : null;
+  // The pressed button is busy, then replaced: the area keeps the keyboard's place.
+  const holdFocus = () => areaRef.current?.focus({ preventScroll: true });
+  const moveNow = async (next: AssignmentStatus) => {
+    holdFocus();
+    if ((await move(next)) && isReopen) toast.success(t('statusActionsReopened'));
+  };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap gap-2.5">
+    <div ref={areaRef} tabIndex={-1} className="flex flex-col gap-2.5 outline-none">
+      {targets.length === 0 && <NoFurtherActions />}
+      <div className="flex flex-wrap gap-2.5 empty:hidden">
         {targets.map((next) => {
-          const isPrimary = next === primaryTarget;
-          return (
-            <Button
+          const shared = { target: next, isPrimary: next === primary, isReopen, busy };
+          return next === 'completed' && !canManage ? (
+            <AssignmentHandIn
               key={next}
-              type="button"
-              data-testid={`assignment-status-${next}`}
-              variant={isPrimary ? 'default' : 'secondary'}
-              disabled={busy !== null}
-              loading={busy === next}
-              onClick={() => onClick(next)}
-              className={
-                isPrimary
-                  ? 'w-full max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:w-auto max-md:shadow-lg'
-                  : undefined
-              }
-            >
-              {LABEL_KEYS[next] ? t(LABEL_KEYS[next]) : next}
-            </Button>
+              trigger={<StatusButton {...shared} />}
+              onHandIn={() => move(next)}
+              onFocusAway={holdFocus}
+              pinHref={pinHref}
+            />
+          ) : (
+            <StatusButton key={next} {...shared} onClick={() => moveNow(next)} />
           );
         })}
       </div>
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <FieldMessage tone="error" role="alert">
           {error}
-        </p>
+        </FieldMessage>
       )}
       {/* On phones the primary button floats above the bottom bar (4rem, like
           the teacher's "+"); this keeps the page's last lines out from under it. */}
-      {primaryTarget && <div aria-hidden="true" className="h-14 md:hidden" />}
+      {primary && <div aria-hidden="true" className="h-14 md:hidden" />}
     </div>
   );
 };

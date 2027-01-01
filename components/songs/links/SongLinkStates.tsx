@@ -32,12 +32,12 @@ export function SongLinkLoadError() {
 }
 
 /** Every song has a recording: nothing to do, one way back. */
-export function SongLinkAllLinked() {
+export function SongLinkAllLinked({ isOwnOnly = false }: { isOwnOnly?: boolean }) {
   const t = useTranslations('Songs');
 
   return (
     <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
-      <EmptyState title={t('linksEmpty')} />
+      <EmptyState title={t(isOwnOnly ? 'linksEmptyOwn' : 'linksEmpty')} />
       <div className="flex justify-center pb-8">
         <Button asChild variant="outline">
           <Link href="/dashboard/songs">{t('songLinks.back')}</Link>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Confirmation windows scroll on a phone (#4207)</title>
+    <style>
+      body { font: 15px/1.5 system-ui; max-width: 1000px; margin: 2rem auto; padding: 0 1rem }
+      table { border-collapse: collapse; width: 100% }
+      td, th { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; vertical-align: top }
+      img { max-width: 100%; border: 1px solid #ccc }
+    </style>
+  </head>
+  <body>
+    <h1>Confirmation windows scroll on a phone (#4207)</h1>
+    <p>Changed: <code>AlertDialogContent</code> is at most as tall as the screen minus 2rem and scrolls inside. Run 2026-12-29 on the dev stack against <code>next dev</code>.</p>
+    <img src="img-2026-12-29-confirm-dialog-small-phone/before-after.png" alt="Before: the window runs off both ends of a 320×568 screen. After: it starts at its title, and scrolls to the two buttons." />
+    <h2>Steps and results</h2>
+    <table>
+      <tr><th>Steps</th><th>Expected</th><th>Result</th></tr>
+      <tr><td>Before the change, 320×568: Settings, "Delete account"</td><td>The bug: the window is 1094px tall, its title and both buttons are off the screen</td><td>reproduced, the test cannot press the button</td></tr>
+      <tr><td>After, 320×568: open it, scroll the window</td><td>The window is 536px tall, starts at the title and scrolls to "Delete account" and "Cancel"</td><td>passed</td></tr>
+      <tr><td>After, 568×320 (phone on its side)</td><td>The window is 288px tall and scrolls</td><td>passed</td></tr>
+      <tr><td>After, 1280×800</td><td>Nothing changes: 657px tall before and after, no scrolling</td><td>passed</td></tr>
+      <tr><td>Content height at 375, 390, 393, 412 and 440px wide</td><td>For information: 912, 872, 852, 812 and 772px, taller than those phones' screens in the browser (375×667, 390×664, 393×659) except 412×839; at 440×763 it is just over</td><td>so ordinary iPhones were affected too, not only the smallest</td></tr>
+      <tr><td><code>npx playwright test tests/e2e/settings/account-deletion.spec.ts</code> on Desktop Chrome and iPhone SE</td><td>The request is confirmed on a 320×568 screen, recorded and withdrawn</td><td>passed on both; fails on both without the change</td></tr>
+      <tr><td>Other confirmation windows: deletion-requests, api-keys, songs-crud, song-delete, lessons-crud, practice</td><td>No change</td><td>Desktop Chrome 16 passed; iPhone SE 15 passed, 1 skipped as before</td></tr>
+    </table>
+  </body>
+</html>

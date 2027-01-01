@@ -18,6 +18,7 @@ const RESULT = {
   processed: 3,
   activatedCount: 1,
   deactivatedCount: 1,
+  failed: 0,
   activated: [],
   deactivated: [],
 };
@@ -67,5 +68,29 @@ describe('GET /api/cron/update-student-status', () => {
     const body = await res.json();
     expect(body).toMatchObject({ success: false, error: 'Internal server error' });
     expect(JSON.stringify(body)).not.toContain('relation');
+  });
+});
+
+describe('GET /api/cron/update-student-status with writes that failed', () => {
+  const originalSecret = process.env.CRON_SECRET;
+
+  afterAll(() => {
+    process.env.CRON_SECRET = originalSecret;
+  });
+
+  it('reports the run as failed and keeps the counts', async () => {
+    process.env.CRON_SECRET = 'partial';
+    jest.mocked(updateStudentActivityStatus).mockResolvedValue({ ...RESULT, failed: 2 });
+
+    const res = await GET(
+      new Request('http://localhost/api/cron', { headers: { authorization: 'Bearer partial' } })
+    );
+
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      error: '2 of 3 status updates failed',
+      processed: 3,
+    });
   });
 });

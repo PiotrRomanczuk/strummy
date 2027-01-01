@@ -1,12 +1,15 @@
-import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { withApiAuth, type ApiAuthed } from '@/lib/auth/withApiAuth';
+import { createClient } from '@/lib/supabase/server';
 import {
   formatTeacherMetrics,
   generate12MonthTrends,
   type TeacherPerformanceMetrics,
   type TeacherLessonTrend,
 } from '@/lib/services/teacher-performance';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('teacher-performance');
 
 /**
  * GET /api/teachers/performance
@@ -15,93 +18,55 @@ import { logger } from '@/lib/logger';
  * - Admins: see all teachers or specific teacher (query param: teacherId)
  */
 export async function GET(request: NextRequest) {
-  try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Get user profile to check role
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, role')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!profile) {
-      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
-    }
-
-    const isAdmin = profile.role === 'admin';
-    const isTeacher = profile.role === 'teacher';
-
-    if (!isAdmin && !isTeacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    // Get teacherId from query params (admins can view any teacher)
-    const { searchParams } = new URL(request.url);
-    const requestedTeacherId = searchParams.get('teacherId');
-
-    let targetTeacherId: string;
-
-    if (requestedTeacherId) {
-      // Admin can view any teacher, teachers can only view themselves.
-      // mv_teacher_performance/v_teacher_lesson_trends key on profiles.id,
-      // so the comparison must happen in that same id-space, not against the
-      // caller's auth uid.
-      if (!isAdmin && requestedTeacherId !== profile.id) {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, async (authed) => {
+    try {
+      // mv_teacher_performance / v_teacher_lesson_trends key on profiles.id.
+      const teacherId = request.nextUrl.searchParams.get('teacherId') ?? authed.profileId;
+      if (!isAllowed(authed, teacherId)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
-      targetTeacherId = requestedTeacherId;
-    } else {
-      // No teacherId specified - return current user's data
-      targetTeacherId = profile.id;
+      return await readPerformance(teacherId);
+    } catch (error) {
+      log.error('Performance read failed', error);
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
+  });
+}
 
-    // Query materialized view for performance metrics
-    const { data: metricsData, error: metricsError } = await supabase
-      .from('mv_teacher_performance')
-      .select('*')
-      .eq('teacher_id', targetTeacherId)
-      .single();
+/** An admin may read any teacher's numbers; a teacher only their own. */
+const isAllowed = (authed: ApiAuthed, teacherId: string): boolean =>
+  authed.roles.isAdmin || teacherId === authed.profileId;
 
-    if (metricsError) {
-      logger.error('[API /api/teachers/performance] Metrics error:', metricsError);
-      return NextResponse.json({ error: 'Failed to fetch performance metrics' }, { status: 500 });
-    }
+async function readPerformance(teacherId: string) {
+  const supabase = await createClient();
 
-    // Query trends view for 12-month trends
-    const { data: trendsData, error: trendsError } = await supabase
-      .from('v_teacher_lesson_trends')
-      .select('*')
-      .eq('teacher_id', targetTeacherId)
-      .order('month', { ascending: true });
+  const { data: metricsData, error: metricsError } = await supabase
+    .from('mv_teacher_performance')
+    .select('*')
+    .eq('teacher_id', teacherId)
+    .single();
 
-    if (trendsError) {
-      logger.error('[API /api/teachers/performance] Trends error:', trendsError);
-      return NextResponse.json({ error: 'Failed to fetch lesson trends' }, { status: 500 });
-    }
-
-    // Format metrics (handle null values)
-    const metrics: TeacherPerformanceMetrics = formatTeacherMetrics(
-      metricsData as Partial<TeacherPerformanceMetrics>
-    );
-
-    // Generate 12-month trends (fill missing months with zeros)
-    const trends: TeacherLessonTrend[] = generate12MonthTrends(trendsData as TeacherLessonTrend[]);
-
-    return NextResponse.json({
-      metrics,
-      trends,
-    });
-  } catch (error) {
-    logger.error('[API /api/teachers/performance] ERROR:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  if (metricsError) {
+    log.error('Metrics read failed', undefined, { code: metricsError.code });
+    return NextResponse.json({ error: 'Failed to fetch performance metrics' }, { status: 500 });
   }
+
+  const { data: trendsData, error: trendsError } = await supabase
+    .from('v_teacher_lesson_trends')
+    .select('*')
+    .eq('teacher_id', teacherId)
+    .order('month', { ascending: true });
+
+  if (trendsError) {
+    log.error('Trends read failed', undefined, { code: trendsError.code });
+    return NextResponse.json({ error: 'Failed to fetch lesson trends' }, { status: 500 });
+  }
+
+  // Metrics with nulls handled, and 12 months of trends with the gaps as zeros.
+  const metrics: TeacherPerformanceMetrics = formatTeacherMetrics(
+    metricsData as Partial<TeacherPerformanceMetrics>
+  );
+  const trends: TeacherLessonTrend[] = generate12MonthTrends(trendsData as TeacherLessonTrend[]);
+
+  return NextResponse.json({ metrics, trends });
 }

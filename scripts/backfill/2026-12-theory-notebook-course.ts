@@ -24,7 +24,7 @@ export const NOTEBOOK_COURSE: CourseSource = {
   dir: join(__dirname, 'theory-notebook-course'),
   title: 'Podstawy gitary — z notatnika',
   description:
-    'Kurs teoretyczny zebrany z odręcznych notatek: akordy, tonacje, gryf, strumowanie, capo, fingerpicking i czytanie tabulatury.',
+    'Podstawy teorii dla początkujących: akordy, tonacje, gryf, strumowanie, capo, fingerpicking i czytanie tabulatury.',
   level: 'beginner',
 };
 

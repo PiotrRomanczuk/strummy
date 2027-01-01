@@ -264,6 +264,23 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
       });
     });
 
+    // Which argument of the sort comparator is the older row depends on the Node version.
+    it.each([[['s1', 's2']], [['s2', 's1']]])(
+      'sorts a never-practiced student first when the rows come as %p',
+      async (order) => {
+        mockEq.mockResolvedValueOnce({
+          data: order.map((student_id) => ({ student_id })),
+          error: null,
+        });
+        const last: Record<string, string | null> = { s1: null, s2: '2025-07-01T00:00:00.000Z' };
+        newestPractice({ data: order.map((id) => practised(id, last[id])), error: null });
+
+        const students = await getAtRiskStudents('t1', NOW);
+
+        expect(students.map((s) => s.studentId)).toEqual(['s1', 's2']);
+      }
+    );
+
     it('leaves out a student with nothing to practise yet: no song and no session', async () => {
       mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       newestPractice({ data: [{ ...practised('s1', null), songs: [] }], error: null });

@@ -131,7 +131,12 @@ describe('course script arguments', () => {
     expect(parseArgs(['--dry-run'])).toBeNull();
     expect(parseArgs(['--owner', 'a@b.c'])).toBeNull();
     expect(parseArgs(['--owner', 'a@b.c', '--dry-run', '--commit'])).toBeNull();
+    expect(parseArgs(['--owner', 'a@b.c', '--dry-run', '--starter'])).toMatchObject({
+      starter: true,
+      publish: false,
+    });
     expect(parseArgs(['--owner', 'a@b.c', '--commit', '--publish'])).toEqual({
+      starter: false,
       owner: 'a@b.c',
       commit: true,
       remote: false,

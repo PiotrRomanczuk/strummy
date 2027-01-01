@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E: parent with two children, account lock, leads, deletion requests, public pages (#4199)</title>
+    <style>
+      body { font: 15px/1.5 system-ui; max-width: 960px; margin: 2rem auto; padding: 0 1rem }
+      table { border-collapse: collapse; width: 100% }
+      td, th { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; vertical-align: top }
+    </style>
+  </head>
+  <body>
+    <h1>E2E: parent with two children, account lock, leads, deletion requests, public pages (#4199)</h1>
+    <p>Tests only, no change in the app. Run 2026-12-28 on the dev stack against `next dev` built from dev (b5b2cb769), on the projects Desktop Chrome and iPhone SE.</p>
+    <h2>How to run</h2>
+    <pre>npx playwright test tests/e2e/parent/two-children.spec.ts tests/e2e/auth/account-lockout.spec.ts tests/e2e/admin/teacher-leads.spec.ts tests/e2e/admin/deletion-requests.spec.ts tests/e2e/public/information-pages.spec.ts tests/e2e/student/song-of-the-week.spec.ts --project=&quot;Desktop Chrome&quot;</pre>
+    <h2>What each test does</h2>
+    <table><tr><th>Spec</th><th>Steps</th><th>Expected</th><th>Result</th></tr><tr><td><code>two-children</code></td><td>A parent of two children switches from one to the other</td><td>The whole page changes to the chosen child</td><td>passed on both</td></tr><tr><td><code>account-lockout</code></td><td>Wrong passwords until the account locks, then the right one</td><td>The right password is refused while the lock lasts</td><td>passed on both</td></tr><tr><td><code>teacher-leads</code></td><td>Admin marks a lead as answered; a teacher opens the same address</td><td>The lead leaves the unhandled list; the teacher is sent away</td><td>passed on both</td></tr><tr><td><code>deletion-requests</code></td><td>Admin carries out a request older than 30 days; another is 3 days old</td><td>The first account is anonymised; the second has no button yet</td><td>passed on both</td></tr><tr><td><code>information-pages</code></td><td>A visitor goes between the privacy policy and the beta notice; opens a forged unsubscribe link</td><td>Both pages lead to each other; the forged link is refused</td><td>passed on both</td></tr><tr><td><code>song-of-the-week: new test</code></td><td>Admin picks another song in the song&#x27;s menu; the student opens the dashboard</td><td>The student sees the new pick and not the old one</td><td>passed on both</td></tr><tr><td><code>sign-out: changed</code></td><td>An admin and a student sign out, each with an account made for the test</td><td>Signing out no longer ends the shared session of the test beside it, which made access-control fail its first try in every full run</td><td>passed on both</td></tr><tr><td><code>lesson-change-notice: changed</code></td><td>Each worker uses its own year and minute</td><td>The notice on the screen is the one of this test (review of #1862)</td><td>passed on both</td></tr></table>
+    <h2>Notes</h2>
+    <ul><li>The date of the song of the week is marked optional but the form refuses to save without it (OpenProject #4204), so the test fills it in.</li><li>On phones the pick window has no dialog role (OpenProject #4205), so the test finds its fields by label.</li><li>A successful unsubscribe is covered by the RLS suite of the route, not here: the E2E environments have no signing secret for the link.</li><li>2026-12-29, after the review of #1866: the song-of-the-week spec retires and gives back the live picks of every category. Checked with a temporary pick of the other category on the dev stack: it was active again after the run (3 passed on Desktop Chrome and on iPhone SE).</li><li>After the runs no row created by these specs was left on the dev stack.</li></ul>
+  </body>
+</html>

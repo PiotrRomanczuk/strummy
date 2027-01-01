@@ -118,7 +118,7 @@ _Closed on inspection, no code needed: **NOT-5** ("Enable All" reads off while c
 correct behaviour; two preferences in other categories genuinely were off, and the switch spans all 17. A count ("15 of 17 on") was added so it can't be misread again. **ADM-4** (API-keys table forces
 page scroll) — measured: the table scrolls inside its own `overflow-x: auto` container (715px in a
 622px wrapper) and the page does not scroll horizontally at all. **THY-2** (theory unreachable) —
-`theory` is in `CORE_LOOP_HIDDEN_ITEMS`, deliberately, and already commented as such._
+it was left out of the menu on purpose then; back in it since 2026-12-30 (#4269)._
 
 _Shipped 2026-07-27 (first pass, click-through audit, branch `fix/teacher-audit-findings`): lesson
 status filter matched nothing (upper-case column vs lower-case param) · filter chip counts derived
@@ -166,7 +166,7 @@ Still open:
 | ID      | What                                                                              | Brief                         |
 | ------- | --------------------------------------------------------------------------------- | ----------------------------- |
 | PRA-2   | Tempo ladder (BPM logging already ships; the ladder view is the feature)          | [04](04-practice-progress.md) |
-| THY-1   | Theory LMS activation — blocked on content authoring, not on usage data           | [05](05-chords-theory.md)     |
+| THY-1   | Theory LMS activation — in the menu since 2026-12-30; what is left is content     | [05](05-chords-theory.md)     |
 | SNG-1…4 | Song requests UI · SOTW student card · Spotify match review · song-sections write | [03](03-songs-repertoire.md)  |
 | SKL-4   | Student self-assessment — new schema + new student surface; genuinely gated       | [11](11-skills-assessment.md) |
 | SKL-5   | Assess skills from the lesson write-up instead of a separate tab                  | [11](11-skills-assessment.md) |
@@ -276,6 +276,7 @@ _Shipped 2026-11-13: SNG-8 — chord review queue, "Chord sources" card, empty-f
 | SNG-15 | AI proposals (genre, level, artist) from a home machine, accepted by an admin                                          | SNG-13 |
 | SNG-16 | `song_segments` + loader + staff song map card (parts, chords and loops, drum groove, bass riff)                       | SNG-12 |
 | SNG-17 | Interactive song card: YouTube clock, parts, chords in time, strum grid, backing track, teacher approval, student view | SNG-16 |
+| SNG-18 | Teacher's recordings: YouTube / TikTok links with a kind, YouTube played on the song page                              | —      |
 
 Suggested order: CNT-7 (one afternoon, no AI, no schema) → BIL-11 (after the BIL-7
 answers) → CNT-6 → CNT-8.

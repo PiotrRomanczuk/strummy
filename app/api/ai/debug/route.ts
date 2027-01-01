@@ -9,6 +9,7 @@
 
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getGlobalQueueStats } from '@/lib/ai/queue-manager';
 import { getRateLimitStats } from '@/lib/ai/rate-limiter';
@@ -19,9 +20,7 @@ import type { AIDebugResponse, AgentSummary, RecentGeneration } from '@/types/he
 
 async function verifyAdmin() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
 
   const { data: profile } = await supabase

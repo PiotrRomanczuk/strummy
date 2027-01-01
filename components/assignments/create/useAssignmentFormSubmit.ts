@@ -12,7 +12,7 @@ import {
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 
-import { borrowedTitle, sendToStudents } from './assignment-submit.helpers';
+import { borrowedTitle, sendToStudents, type HomeworkLesson } from './assignment-submit.helpers';
 
 type FieldErrors = { student?: string; title?: string; hasEmptyStep?: boolean };
 
@@ -21,6 +21,7 @@ type SubmitArgs = {
   initialAssignmentId?: string;
   /** Create sends one assignment per student; edit carries exactly one. */
   studentIds: string[];
+  lesson?: HomeworkLesson;
   title: string;
   /** Used for the title when none is typed — the song's title. */
   fallbackTitle: string;
@@ -36,12 +37,15 @@ type SubmitArgs = {
   onSent: (studentIds: string[]) => void;
   /** The form is on the homework list, where a batch returns to: it stays mounted. */
   isOnList?: boolean;
+  /** Gets the focus when there is neither a song nor a task; the forms start with different ones. */
+  emptyFieldId?: string;
 };
 
 export function useAssignmentFormSubmit({
   mode,
   initialAssignmentId,
   studentIds,
+  lesson,
   title,
   fallbackTitle,
   description,
@@ -54,13 +58,14 @@ export function useAssignmentFormSubmit({
   alsoSaveAsTemplate,
   onSent,
   isOnList = false,
+  emptyFieldId = 'assignment-notes',
 }: SubmitArgs) {
   const router = useRouter();
   const tError = useTranslations('Assignments.actionErrors');
   const t = useTranslations('Assignments');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  // The mockup has no title field up front: fall back to the song, then the brief.
+  // The title field is folded away: without one, use the song, then the brief.
   const resolvedTitle = title.trim() || borrowedTitle(fallbackTitle || description);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -87,10 +92,13 @@ export function useAssignmentFormSubmit({
         const firstInvalid = errs.student
           ? 'assignment-student'
           : errs.title
-            ? 'assignment-song'
+            ? emptyFieldId
             : `step-${emptyStep?.id}`;
         // By id within this form; ids of steps are not safe in a `#…` selector.
-        event.currentTarget.querySelector<HTMLElement>(`[id="${firstInvalid}"]`)?.focus();
+        const field = event.currentTarget.querySelector<HTMLElement>(`[id="${firstInvalid}"]`);
+        field?.focus();
+        // Focus alone leaves a field behind the bar at the bottom of a phone.
+        field?.scrollIntoView({ block: 'center' });
         return;
       }
 
@@ -120,7 +128,7 @@ export function useAssignmentFormSubmit({
         return;
       }
 
-      const { sent, error: sendError } = await sendToStudents(base, studentIds);
+      const { sent, error: sendError } = await sendToStudents(base, studentIds, lesson);
       if (sent.length > 0) onSent(sent.map((item) => item.studentId));
       if (sendError) {
         const partly =
@@ -150,6 +158,7 @@ export function useAssignmentFormSubmit({
       isSaving,
       mode,
       studentIds,
+      lesson,
       resolvedTitle,
       description,
       dueDate,
@@ -161,6 +170,7 @@ export function useAssignmentFormSubmit({
       alsoSaveAsTemplate,
       onSent,
       isOnList,
+      emptyFieldId,
       initialAssignmentId,
       router,
       tError,

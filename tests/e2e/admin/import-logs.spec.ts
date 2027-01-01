@@ -54,8 +54,8 @@ test.describe('Admin Import Logs', { tag: ['@admin', '@import-logs'] }, () => {
       { timeout: 15_000 }
     );
 
-    // The list (DataList) with the seeded row in it.
-    await expect(page.locator('.ui-datalist-grid').first()).toBeVisible();
-    await expect(page.getByText(SONG_TITLE).first()).toBeVisible();
+    // The seeded row. Not the list's grid: its first one is the column header,
+    // which is hidden on phones and tablets.
+    await expect(page.getByText(SONG_TITLE).filter({ visible: true }).first()).toBeVisible();
   });
 });

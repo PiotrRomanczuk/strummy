@@ -41,7 +41,10 @@ set of `published` posts, so the video row is always an accurate rollup of its d
 **`drive_files` polymorphic attachment + visibility model**: one row per Drive file, attached via
 `entity_type` (`song/lesson/assignment/profile`) + `entity_id`; `file_type` in
 `audio/pdf/video/document/image`; soft-delete via `deleted_at`; ordered by `display_order`.
-Visibility is a three-level enum: **`private`** (uploader/teacher only), **`students`** (visible
+Staff read a file when they uploaded it, are an admin, or may attach there: any teacher for a
+song, the teacher of that lesson for a lesson (also after the collaboration ended), the student's
+present teacher for an assignment or a profile (OpenProject #4282).
+For students, visibility is a three-level enum: **`private`** (staff only), **`students`** (visible
 to students linked to the entity), **`public`** (any authenticated user). Enforced by RLS plus
 the `/api/drive/files*` handlers; binary content streams through
 `/api/drive/files/[fileId]/stream` so Drive credentials never reach the client.
@@ -62,7 +65,9 @@ the `/api/drive/files*` handlers; binary content streams through
 - **API** — `/api/content/{posts,posts/[id],posts/[id]/metrics,hashtag-sets,calendar}` (RLS-scoped,
   teacher/admin only; ADR-0001 — handlers don't re-filter ownership);
   `/api/song/[id]/videos*` for per-song recordings; `/api/admin/drive-videos*` for the admin
-  video pool; `/api/drive/files*` for generic attachments.
+  video pool; `/api/drive/files*` for generic attachments. The imports from the owner's own
+  accounts are admin only (OpenProject #4281): `/api/admin/drive-sync`,
+  `/api/admin/drive-videos/create-from-spotify` and `/api/spotify/send-to-strummy` (the Shortcut).
 
 ## UI surfaces
 
@@ -192,13 +197,14 @@ catalog-backed items; mentions, guesses and unmatched reviewed songs need a clic
 values from weaker models degrade to "not pre-ticked" rather than failing the draft. Student
 and teacher names — including Polish diminutives (Jakub → Kuba) and inflections — are replaced
 before the text leaves; `ai_generations` logs metadata only. Marking the lesson COMPLETED is
-opt-in because it queues the recap email. A draft is claimed (`ready → applied`) before writing,
-so it applies once.
+opt-in because it queues the recap email. The database function `apply_lesson_draft` writes the
+whole draft and marks it `applied` in one transaction: it applies once, and a failure writes nothing
+and leaves it `ready`. An empty note keeps the one already stored on the song or the skill.
 **Files**: `lib/ai/agents/lesson-transcript-draft*.ts` · `lib/ai/schemas/lesson-transcript-draft.ts` ·
 `lib/services/lesson-transcript-draft*.ts` · `schemas/LessonDraftApplySchema.ts` ·
 `app/api/lessons/[id]/transcript-draft/(apply/)route.ts` · `app/dashboard/lessons/transcript-draft-actions.ts` ·
 `components/lessons/detail/LessonDetail.TranscriptDraft*.tsx` · migration
-`20261019100000_lesson_transcript_drafts.sql`. **Accept**: on the owner's 2026-10-18 lesson
+`20261019100000_lesson_transcript_drafts.sql`, `20261231230000_apply_lesson_draft.sql`. **Accept**: on the owner's 2026-10-18 lesson
 (kept out of the repo) the draft proposes _Now I'm Here_ and _Cocaine_ with statuses and
 per-song tips, homework _Blitzkrieg Bop_ (from the misheard "Blitzkrieg Pub"), skills palm
 muting + power chords, the teacher's "send the tabs" promise — and no names, no small talk.

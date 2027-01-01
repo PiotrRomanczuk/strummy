@@ -102,7 +102,14 @@ export async function cookies() {
   };
 }
 
-/** `next/headers` `headers()`: a request without headers. */
+let requestIp: string | null = null;
+
+/** Run app code as called from this network address; null (the default) for an unknown one. */
+export function comeFrom(ip: string | null): void {
+  requestIp = ip;
+}
+
+/** `next/headers` `headers()`: a request with no header but the address of {@link comeFrom}. */
 export async function headers(): Promise<Headers> {
-  return new Headers();
+  return new Headers(requestIp ? { 'x-forwarded-for': requestIp } : {});
 }

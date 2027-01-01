@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { openAssignmentExtras, pickFirstAssignmentStudent } from '../../helpers/assignment-form';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * Assignment AI
@@ -21,6 +22,8 @@ const aiFailure = (page: Page) =>
   page.getByRole('alert').filter({ hasText: /could not generate/i });
 
 test.describe('Assignment AI', { tag: ['@ai', '@assignments'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   test.beforeEach(async ({ page, loginAs }) => {
     await loginAs('admin');
     await page.goto('/dashboard/assignments/new');

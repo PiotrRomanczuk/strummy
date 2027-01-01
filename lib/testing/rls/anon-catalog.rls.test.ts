@@ -10,7 +10,8 @@
  *   - no policy applies to anon, by name or through PUBLIC. Together with the
  *     two points above that leaves it no row to read or to write,
  *   - every view that anon or a signed-in user can use has `security_invoker`,
- *     so the policies of the tables behind it decide,
+ *     so the policies of the tables behind it decide. The views that run with
+ *     their owner's rights instead are a fixed list, closed to anon,
  *   - the tables with a grant to anon are a fixed list that only shrinks.
  *
  * ## Running this suite
@@ -28,7 +29,7 @@ const title = 'signed-out callers (anon) get no row from a table or view of publ
 type AnonRole = { superuser: boolean; bypass_rls: boolean; member_of: string[] };
 type TableRow = { name: string; rls: boolean; granted: boolean };
 type PolicyRow = { name: string; roles: string[] };
-type ViewRow = { name: string; usable: boolean; invoker: boolean };
+type ViewRow = { name: string; anon: boolean; usable: boolean; invoker: boolean };
 
 const ANON_ROLE_SQL = `
   select r.rolsuper as superuser, r.rolbypassrls as bypass_rls,
@@ -58,6 +59,8 @@ const POLICIES_SQL = `
 // A materialized view ('m') cannot have security_invoker: it has to stay closed.
 const VIEWS_SQL = `
   select c.relname as name,
+         has_any_column_privilege('anon', c.oid, 'select, insert, update')
+           or has_table_privilege('anon', c.oid, 'delete') as anon,
          exists (select 1 from unnest(array['anon', 'authenticated']) as role
                   where has_any_column_privilege(role, c.oid, 'select, insert, update')
                      or has_table_privilege(role, c.oid, 'delete')) as usable,
@@ -103,6 +106,14 @@ const GRANTED_TO_ANON = [
   ...PARTITIONS_GRANTED_TO_ANON,
 ];
 
+/**
+ * Views that run with their owner's rights on purpose: the WHERE of the view is
+ * the access rule, so each one needs a suite of its own that proves it.
+ * `teacher_cards` shows a student four columns of a teacher whose profile they
+ * may not read (lib/testing/rls/teacher-cards.rls.test.ts). Signed-in users only.
+ */
+const OWNER_RIGHTS_VIEWS = ['teacher_cards'];
+
 const namesOf = (rows: ReadonlyArray<{ name: string }>): string[] => rows.map((row) => row.name);
 
 // Each "none of them" below first shows that the query finds the opposite case:
@@ -136,11 +147,13 @@ describeWithDb(url ? title : `${title} — RLS_TEST_DB_URL unset`, () => {
     expect([...appliedTo('anon'), ...appliedTo('public')]).toEqual([]);
   });
 
-  it("runs every view that anon or a signed-in user can use with its reader's rights", () => {
+  it("runs every view that anon or a signed-in user can use with its reader's rights, except the listed ones", () => {
     const usable = views.filter((view) => view.usable);
 
     expect(namesOf(usable.filter((view) => view.invoker))).not.toEqual([]);
-    expect(namesOf(usable.filter((view) => !view.invoker))).toEqual([]);
+    const ownerRights = usable.filter((view) => !view.invoker);
+    expect(namesOf(ownerRights)).toEqual(OWNER_RIGHTS_VIEWS);
+    expect(namesOf(ownerRights.filter((view) => view.anon))).toEqual([]);
   });
 
   it('grants anon nothing on a table outside the list, and the list has no stale entry', () => {

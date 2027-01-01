@@ -100,7 +100,8 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
     expect(oldError).toBeNull();
     const { error: endError } = await fx.service
       .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
+      // Ahead of this machine's clock, which may run behind the database's (ended_at >= created_at).
+      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
       .eq('teacher_id', fx.teacherB.id)
       .eq('student_id', former.id)
       .is('ended_at', null);

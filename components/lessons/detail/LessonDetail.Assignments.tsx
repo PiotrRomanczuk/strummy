@@ -11,17 +11,17 @@ import { LessonQuickAssignAll } from './LessonDetail.QuickAssignAll';
 
 const ADD_LINK = 'text-[12.5px] text-[var(--gold-ink)] hover:underline max-md:py-3';
 
-/** "+ Dodaj": new assignment for this lesson's student (desktop card and phone section). */
-export const LessonAddAssignmentLink = async ({ studentId }: { studentId?: string }) => {
+/** "+ Dodaj": new assignment on this lesson, for its student (desktop card and phone section). */
+export const LessonAddAssignmentLink = async ({ lessonId }: { lessonId?: string }) => {
   if (!isModuleEnabled('assignments')) return null;
   const t = await getTranslations('Lessons');
   return (
     <Link
-      // Carry the lesson's student through so the teacher isn't asked to re-pick
-      // the person whose lesson they're already looking at.
+      // The form takes the student from the lesson, so the teacher isn't asked to
+      // re-pick them, and the homework stays listed on this lesson.
       href={
-        studentId
-          ? `/dashboard/assignments/new?studentId=${encodeURIComponent(studentId)}`
+        lessonId
+          ? `/dashboard/assignments/new?lessonId=${encodeURIComponent(lessonId)}`
           : '/dashboard/assignments/new'
       }
       className={ADD_LINK}
@@ -89,7 +89,7 @@ export const LessonAssignmentsCard = async ({
       <DesignCardHeader
         eyebrow={t('homeworkEyebrow')}
         title={t('assignmentsTitle', { count: assignments.length })}
-        action={canEdit ? <LessonAddAssignmentLink studentId={studentId} /> : undefined}
+        action={canEdit ? <LessonAddAssignmentLink lessonId={lessonId} /> : undefined}
       />
       {assignments.length === 0 ? (
         <p className="m-0 border-t border-[var(--rule-2)] px-6 py-3 text-[13px] text-[var(--ink-3)]">

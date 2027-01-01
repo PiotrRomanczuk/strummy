@@ -437,8 +437,8 @@ describe('AssignmentSchema', () => {
       );
     });
 
-    it('should mark completed and cancelled as terminal states', () => {
-      expect(VALID_STATUS_TRANSITIONS.completed).toEqual([]);
+    it('should let a completed one go back to work only, and keep cancelled terminal', () => {
+      expect(VALID_STATUS_TRANSITIONS.completed).toEqual(['in_progress']);
       expect(VALID_STATUS_TRANSITIONS.cancelled).toEqual([]);
     });
   });
@@ -457,6 +457,7 @@ describe('AssignmentSchema', () => {
       ['overdue', 'in_progress'],
       ['overdue', 'completed'],
       ['overdue', 'cancelled'],
+      ['completed', 'in_progress'],
     ])('should allow %s -> %s', (from, to) => {
       expect(validateStatusTransition(from, to)).toEqual({ valid: true });
     });
@@ -475,11 +476,11 @@ describe('AssignmentSchema', () => {
       );
     });
 
-    it('should reject leaving the terminal completed state', () => {
-      const result = validateStatusTransition('completed', 'in_progress');
+    it('should reject cancelling a completed one', () => {
+      const result = validateStatusTransition('completed', 'cancelled');
       expect(result.valid).toBe(false);
       expect(result.error).toBe(
-        'Invalid status transition: completed → in_progress. Allowed: none (terminal state)'
+        'Invalid status transition: completed → cancelled. Allowed: in_progress'
       );
     });
 
@@ -551,7 +552,11 @@ describe('ChordDrillSchema (ASG-4)', () => {
   });
 
   it('carries chord_drill through AssignmentInputSchema, optional', () => {
-    const base = { title: 'Drill', teacher_id: crypto.randomUUID(), student_id: crypto.randomUUID() };
+    const base = {
+      title: 'Drill',
+      teacher_id: crypto.randomUUID(),
+      student_id: crypto.randomUUID(),
+    };
     expect(AssignmentInputSchema.safeParse(base).success).toBe(true); // absent is fine
     expect(
       AssignmentInputSchema.safeParse({ ...base, chord_drill: { chord_ids: ['C-open'] } }).success
@@ -563,8 +568,11 @@ describe('ChordDrillSchema (ASG-4)', () => {
 describe('ChordDrillResultSchema (ASG-4)', () => {
   it('accepts a well-formed result', () => {
     expect(
-      ChordDrillResultSchema.safeParse({ score: 8, total: 10, completed_at: '2026-07-22T10:00:00Z' })
-        .success
+      ChordDrillResultSchema.safeParse({
+        score: 8,
+        total: 10,
+        completed_at: '2026-07-22T10:00:00Z',
+      }).success
     ).toBe(true);
   });
 

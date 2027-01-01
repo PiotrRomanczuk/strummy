@@ -6,13 +6,15 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
 import { RecurringLessonInputSchema } from '@/schemas/RecurringLessonSchema';
-import type { LessonFormat, LessonStatus } from '@/schemas/LessonSchema';
+import type { LessonFormat, LessonSaveWarning, LessonStatus } from '@/schemas/LessonSchema';
 import { generateRecurringDates } from '@/lib/lessons/recurring-dates';
-import { syncLessonCreation } from '@/lib/services/calendar-lesson-sync';
+import { finishSeries } from './recurring-actions.helpers';
 
 interface RecurringLessonResult {
   created: number;
   lessons: { id: string; scheduled_at: string }[];
+  /** What at least one of the saved lessons went without. */
+  warnings?: LessonSaveWarning[];
 }
 
 interface RecurringLessonError {
@@ -100,47 +102,13 @@ export async function generateRecurringLessons(input: {
     return { error: insertError.message };
   }
 
-  // Best-effort per-date Google Calendar sync, mirroring single-lesson
-  // creation (app/actions/lesson-edit.ts). syncLessonCreation never throws
-  // — it logs and no-ops when the teacher has no integration — so a failed
-  // sync never rolls back the lessons that were already inserted.
-  if (inserted) {
-    await Promise.all(
-      inserted.map((lesson) =>
-        syncLessonCreation(supabase, {
-          id: lesson.id,
-          title: lesson.title ?? '',
-          scheduled_at: lesson.scheduled_at,
-          student_id: lesson.student_id,
-          teacher_id: lesson.teacher_id,
-          status: lesson.status,
-          duration_minutes: lesson.duration_minutes,
-        })
-      )
-    );
-  }
-
-  // Link songs if provided
-  if (songIds && songIds.length > 0 && inserted) {
-    const songRows = inserted.flatMap((lesson) =>
-      songIds.map((songId) => ({
-        lesson_id: lesson.id,
-        song_id: songId,
-        status: 'to_learn' as const,
-      }))
-    );
-
-    const { error: songError } = await supabase.from('lesson_songs').insert(songRows);
-
-    if (songError) {
-      logger.error('[generateRecurringLessons] Song link error:', songError);
-    }
-  }
+  const warnings = await finishSeries(supabase, inserted ?? [], songIds);
 
   revalidatePath('/dashboard/lessons');
 
   return {
     created: inserted?.length ?? 0,
     lessons: (inserted ?? []).map((l) => ({ id: l.id, scheduled_at: l.scheduled_at })),
+    ...(warnings.length > 0 && { warnings }),
   };
 }

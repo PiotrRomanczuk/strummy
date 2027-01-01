@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * SNG-13: repertoire statistics are an admin page. An admin reaches every view; a teacher is sent away by the
@@ -32,6 +33,20 @@ const VIEWS: [RegExp, (page: Page) => Locator][] = [
   ],
 ];
 
+/** Pills from `md` up; on a phone the same views are one select. */
+async function openView(page: Page, view: RegExp): Promise<void> {
+  if (isPhoneViewport(page)) {
+    const select = page.getByRole('combobox', { name: /^(Views|Widoki)$/ });
+    const label = await select.locator('option').filter({ hasText: view }).innerText();
+    await select.selectOption({ label });
+    await expect(select.locator('option:checked')).toHaveText(view);
+    return;
+  }
+  const views = page.getByRole('navigation', { name: /^(Views|Widoki)$/ });
+  await views.getByRole('link', { name: view }).click();
+  await expect(views.getByRole('link', { name: view })).toHaveAttribute('aria-current', 'page');
+}
+
 test.describe('Repertoire statistics', { tag: ['@admin', '@access-control'] }, () => {
   test('an admin switches between the views', async ({ page, loginAs }) => {
     await loginAs('admin');
@@ -40,10 +55,8 @@ test.describe('Repertoire statistics', { tag: ['@admin', '@access-control'] }, (
     await expect(
       page.getByRole('heading', { name: /^(Data coverage|Pokrycie danych)$/ })
     ).toBeVisible();
-    const views = page.getByRole('navigation', { name: /^(Views|Widoki)$/ });
     for (const [view, shown] of VIEWS) {
-      await views.getByRole('link', { name: view }).click();
-      await expect(views.getByRole('link', { name: view })).toHaveAttribute('aria-current', 'page');
+      await openView(page, view);
       await expect(shown(page).first()).toBeVisible();
     }
   });

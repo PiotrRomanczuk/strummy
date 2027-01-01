@@ -1,5 +1,5 @@
 import { ALL_CHORD_NAMES, CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
-import { buildSession, pickDistractors, shuffle } from './chord-quiz.helpers';
+import { buildSession, newAttemptId, pickDistractors, shuffle } from './chord-quiz.helpers';
 
 /** Deterministic RNG for repeatable tests. Mulberry32 PRNG. */
 function seededRng(seed: number): () => number {
@@ -12,6 +12,16 @@ function seededRng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+describe('newAttemptId', () => {
+  it('makes a different version 4 uuid every time', () => {
+    const ids = Array.from({ length: 50 }, newAttemptId);
+    expect(new Set(ids).size).toBe(50);
+    for (const id of ids) {
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+  });
+});
 
 describe('shuffle', () => {
   it('returns an array of the same length', () => {

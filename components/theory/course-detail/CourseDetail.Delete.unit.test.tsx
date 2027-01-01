@@ -61,4 +61,15 @@ describe('CourseDeleteDialog (pl)', () => {
     expect(screen.queryByText('db exploded')).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
+
+  it('a lost connection shows the message and the dialog can be closed', async () => {
+    mockDelete.mockRejectedValue(new TypeError('Failed to fetch'));
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Usuń kurs' }));
+    expect(
+      await screen.findByText('Nie udało się usunąć kursu. Spróbuj ponownie.')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

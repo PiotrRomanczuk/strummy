@@ -207,3 +207,29 @@ describe('strumFromRule edge cases', () => {
     expect(strumFromRule('ąę.')).toEqual(['down', 'up', null]);
   });
 });
+
+describe('a recording shorter than the last downbeat', () => {
+  const card = buildSongCard({
+    sourceUrl: null,
+    analysedOn: null,
+    duration: 3,
+    grid: { bpm: 120, beats_per_bar: 4, beats_s: [], downbeats_s: [0, 2, 4] },
+    key: null,
+    chords: [],
+    rhythm: [],
+    capo: null,
+    segments: null,
+  });
+
+  it('does not end a bar before it starts', () => {
+    expect(card.bars.map((bar) => [bar.start, bar.end])).toEqual([
+      [0, 2],
+      [2, 4],
+      [4, 4],
+    ]);
+  });
+
+  it.each([4, 4.5])('gives slot 0 of the empty last bar at %p s', (t) => {
+    expect(cardPosition(card, t)).toEqual({ bar: 2, slot: 0, half: 0, part: -1 });
+  });
+});

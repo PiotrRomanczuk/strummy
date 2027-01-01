@@ -1,6 +1,6 @@
 ---
 created: 2026-10-13
-updated: 2026-12-25
+updated: 2026-12-30
 domain: Billing & Payments
 tables:
   [lesson_packages, package_purchases, lesson_credit_entries, billing_settings, billing_customers]
@@ -35,17 +35,18 @@ ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
-| Question              | Decision                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                       |
-| Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                |
-| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)      |
-| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                        |
-| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable` |
-| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)        |
-| Invoice               | Issued automatically in inFakt for every package                                                               |
-| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                   |
-| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)    |
+| Question              | Decision                                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who runs billing      | Only the admin (2026-12-29). Another teacher sees no price list, sales, rates or "count it", and cannot take back a "count it" the admin set on the lesson page; a student and a parent see their own balance |
+| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                                                                                                                      |
+| Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                                                                                                               |
+| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)                                                                                                     |
+| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                                                                                                                       |
+| Absence, cancellation | Free, unless the admin answers "did not take place, count it" (2026-12-06, 2026-12-29). `CANCELLED` + `absence_billable`                                                                                      |
+| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)                                                                                                       |
+| Invoice               | Issued automatically in inFakt for every package                                                                                                                                                              |
+| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                                                                                                                  |
+| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)                                                                                                   |
 
 ## Data model
 
@@ -90,9 +91,10 @@ credit themselves.
    leaves `COMPLETED` or is soft-deleted, the entry is removed. With no `billing_start_on` set,
    nothing is charged; the first sale sets it to the day of the sale (2026-12-25): older `COMPLETED` rows came from the historical calendar import and say
    nothing about what was paid.
-   A lesson that did not take place costs nothing, unless the teacher counts the absence
+   A lesson that did not take place costs nothing, unless the admin counts the absence
    (`lessons.absence_billable`): then it takes the same −1. The mark goes when the lesson is no
-   longer cancelled. A lesson that was simply cancelled can still be charged by a manual correction.
+   longer cancelled. Only an admin sets it or takes it back; the trigger
+   `trg_lessons_guard_absence_billable` refuses anybody else, a change of status included. The teacher can still delete or move such a lesson, as any other of theirs, and the charge follows the lesson. A lesson that was simply cancelled can still be charged by a manual correction.
 2. **A paid package adds N — once.** Marking a purchase `paid` writes one `purchase` entry of
    `+lesson_count`. The unique index makes a second credit for the same purchase impossible,
    whether the sync runs twice or the teacher clicks twice.
@@ -157,12 +159,18 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 
 ## UI surfaces
 
+"The teacher" in this document is the teacher who runs billing: an account with the admin flag
+(`canManageBilling`, `lib/access/billing-access.ts`; every write a signed-in person makes goes
+through `requireBillingTeacher`). Two things run without a person and follow the teacher's stored
+settings, whatever their flags: an online booking sells the first lesson, and the lesson trigger
+counts from the start day.
+
 All four surfaces exist. The pay link and invoice numbers appear once BIL-11 fills `payment_url` and `invoice_number`.
 
 | Surface                                     | Role            | What it shows                                                                                                                       |
 | ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term, first lesson price, transfer details                          |
-| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
+| `/dashboard/settings` → "Płatności"         | admin           | Price list (add, edit, switch off), billing start date, payment term, first lesson price, transfer details                          |
+| `/dashboard/users/[id]` → tab "Rozliczenia" | admin           | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
 | `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history                                                   |
 | Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing                                              |
 
@@ -356,7 +364,8 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
   `syncPurchasePayments` never credits twice; the architecture test for `lib/invoicing/`.
 - **RLS** (`npm run test:rls`, `billing.rls.test.ts`): teacher ↔ teacher and student ↔ student
   isolation; a parent reads the child's rows; `authenticated` cannot insert, update or delete;
-  one credit per purchase. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
+  one credit per purchase. `billing-fields-admin-only.rls.test.ts`: only an admin writes
+  `lesson_rate`, `billing_cycle` and `absence_billable`. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
   database, including the start-date boundary by the Europe/Warsaw calendar day.
 - **E2E** (≤ 3, Desktop Chrome): F13 (BIL-13) · the student billing page (BIL-12). Never mocked;
   inFakt is `skipped` on the dev stack and checked by hand with one real invoice.

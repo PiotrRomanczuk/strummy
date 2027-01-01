@@ -1,13 +1,13 @@
 /**
- * Component tests for AssignmentCreate — the Claude Design "New *assignment*."
- * form: student pills (one or more students), song / drill + task, due date &
- * daily target, submission type, and a collapsed "extras" section (custom
- * title, checklist, chord drill, templates). Also verifies AssignmentAI is
+ * Component tests for AssignmentCreate: student pills (one or more students),
+ * task, song, due date, daily target, submission type, and a folded part
+ * (custom title, checklist, chord drill, templates). Also verifies AssignmentAI is
  * wired into the form. Mocks the server actions + useAIStream.
  *
  * AssignmentAI is hidden in production behind SHOW_AI_FEATURES; this suite
  * forces the flag on so the wiring guard stays meaningful for when the feature
- * is re-enabled.
+ * is re-enabled. SHOW_ASSIGNMENT_EXTRAS is on for the same reason; the form
+ * without the extras is covered in AssignmentCreate.core.test.tsx.
  */
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -16,7 +16,10 @@ import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { createAssignmentAction, updateAssignmentAction } from '@/app/actions/assignment-edit';
 
-jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: true }));
+jest.mock('@/lib/config/features', () => ({
+  SHOW_AI_FEATURES: true,
+  SHOW_ASSIGNMENT_EXTRAS: true,
+}));
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -85,7 +88,7 @@ const studentPill = (name: string) =>
 
 /** Opens the searchable song picker and chooses the only song. */
 const pickSong = () => {
-  fireEvent.click(screen.getByLabelText(/^Song \/ drill/));
+  fireEvent.click(screen.getByLabelText(/^Song/));
   fireEvent.click(screen.getByRole('option', { name: /Wonderwall/ }));
 };
 
@@ -124,14 +127,12 @@ describe('AssignmentCreate — AI wiring', () => {
 describe('AssignmentCreate — form fields, validation, submit', () => {
   it('renders the create-mode header and sections', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: /^New\s+assignment\s*\.$/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'New assignment' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Student' })).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(/^Song \/ drill/));
+    fireEvent.click(screen.getByLabelText(/^Song/));
     expect(screen.getByPlaceholderText(/^Search 1 songs/)).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Wonderwall/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('Task description')).toBeInTheDocument();
+    expect(screen.getByLabelText('What to do')).toBeInTheDocument();
     expect(screen.getByLabelText('Due date')).toBeInTheDocument();
     expect(screen.getByLabelText('Daily target')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Self-report' })).toBeInTheDocument();
@@ -143,7 +144,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
 
   it('keeps the extras section (custom title, checklist, drill) collapsed on create', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
-    const extras = screen.getByRole('button', { name: /Expand/ });
+    const extras = screen.getByRole('button', { name: 'Title, checklist & drills' });
     expect(extras).toHaveAttribute('aria-expanded', 'false');
     // Hidden rather than unmounted, so the title still belongs to the form.
     expect(document.querySelector('#assignment-title')).not.toBeVisible();
@@ -195,7 +196,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
-    fireEvent.change(screen.getByLabelText('Task description'), {
+    fireEvent.change(screen.getByLabelText('What to do'), {
       target: { value: 'Spider exercise at 80 bpm\nThen 90 bpm' },
     });
     fireEvent.click(sendButton());
@@ -277,7 +278,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
     fireEvent.click(studentPill('Emma'));
     pickSong();
-    fireEvent.click(screen.getByRole('button', { name: /Expand/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Title, checklist & drills' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Add checklist item' }));
     fireEvent.click(sendButton());
 
@@ -308,10 +309,14 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     expect(screen.getByText('Dla: Emma Stone')).toBeInTheDocument();
   });
 
-  it('counts the description characters', () => {
+  it('counts the description characters once the limit is near', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
-    fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'abcd' } });
-    expect(screen.getByText('4 / 2000')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('What to do'), { target: { value: 'abcd' } });
+    expect(screen.queryByText('4 / 2000')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('What to do'), {
+      target: { value: 'a'.repeat(1800) },
+    });
+    expect(screen.getByText('1800 / 2000')).toBeInTheDocument();
   });
 
   it('edit mode pre-fills fields and submits via updateAssignmentAction', async () => {
@@ -334,9 +339,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
       />
     );
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /^Edit\s+assignment\s*\.$/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Edit assignment' })).toBeInTheDocument();
     // The student is fixed on edit — no picker.
     expect(screen.queryByRole('group', { name: 'Student' })).not.toBeInTheDocument();
     // A populated extras section opens on edit.

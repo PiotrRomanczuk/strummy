@@ -25,7 +25,13 @@ test.describe('Song sections', { tag: ['@teacher', '@cross-role', '@songs'] }, (
     const db = adminClient();
     const { data, error } = await db
       .from('songs')
-      .insert({ title: TITLE, author: 'E2E', level: 'beginner', is_draft: false })
+      .insert({
+        title: TITLE,
+        author: 'E2E',
+        level: 'beginner',
+        is_draft: false,
+        created_by: await getTeacherId(db),
+      })
       .select('id')
       .single();
     expect(error, `song seed failed: ${error?.message}`).toBeNull();

@@ -235,9 +235,9 @@ describe('student-detail-queries', () => {
       });
     });
 
-    it('returns empty array and logs on error', async () => {
+    it('throws a fixed text and logs on error', async () => {
       mockChainResults.push({ data: null, error: { message: 'db err', code: 'ERR' } });
-      expect(await getStudentRepertoire('s1')).toEqual([]);
+      await expect(getStudentRepertoire('s1')).rejects.toThrow('Failed to load the repertoire');
       expect(logger.warn).toHaveBeenCalledWith('[student-detail-queries] repertoire error', {
         error: 'db err',
         code: 'ERR',
@@ -378,9 +378,9 @@ describe('student-detail-queries', () => {
       expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: false });
     });
 
-    it('returns empty array and logs on error', async () => {
+    it('throws a fixed text and logs on error', async () => {
       mockLimit.mockResolvedValueOnce({ data: null, error: { message: 'db err', code: 'ERR' } });
-      expect(await getStudentRecentLessons('s1')).toEqual([]);
+      await expect(getStudentRecentLessons('s1')).rejects.toThrow('Failed to load recent lessons');
       expect(logger.warn).toHaveBeenCalledWith('[student-detail-queries] lessons error', {
         error: 'db err',
         code: 'ERR',

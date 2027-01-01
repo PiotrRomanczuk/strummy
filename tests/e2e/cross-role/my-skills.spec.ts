@@ -1,3 +1,4 @@
+import { SHOW_TOOL_PAGES } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
 import { openNav } from '../../helpers/dashboard';
@@ -89,6 +90,7 @@ test.describe('My Skills (student self-view)', { tag: ['@cross-role', '@skills']
     page,
     loginAs,
   }) => {
+    test.skip(!SHOW_TOOL_PAGES, 'Out of the menu with the tool pages');
     await loginAs('student');
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');

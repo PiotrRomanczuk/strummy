@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Lesson tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests and test helpers only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Tests of the lesson routes (list, one lesson, bulk, search, admin), the lesson form data, homework edits and lesson transcripts now run on the dev database where they used to repeat a stub. Two small helpers were added: one runs every clean-up step even when one fails, one narrows a shared list to the suite's own rows.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest app/actions/assignment-edit app/api/lessons app/api/admin/lessons lib/services/lesson lib/testing/rls</code></li>
+<li><code>npx jest --config jest.config.rls.ts app/api/lessons app/api/admin/lessons app/api/transcripts lesson-form-data assignment-edit</code> (dev stack)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Drop <code>key, category</code> or <code>.order('title')</code> in <code>lib/services/lesson-form-data.ts</code></td><td><code>lesson-form-data.rls.test.ts</code></td></tr>
+<tr><td>Ignore the page number in the lesson list</td><td><code>app/api/lessons/route.list.rls.test.ts</code></td></tr>
+<tr><td>Make the title of a lesson not writable</td><td><code>app/api/lessons/[id]/route.rls.test.ts</code></td></tr></table></li>
+</ol>
+</body></html>

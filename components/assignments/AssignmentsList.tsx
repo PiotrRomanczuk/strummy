@@ -4,6 +4,7 @@ import { QuickAssign } from '@/components/assignments/list/QuickAssign';
 import { QuickAssignCollapse } from '@/components/assignments/list/QuickAssign.Collapse';
 import { StudentAssignmentsList } from '@/components/assignments/student/StudentAssignments.List';
 import { StudentAssignmentPane } from '@/components/assignments/student/StudentAssignments.Pane';
+import { studentHomeworkHref } from '@/components/assignments/assignment-href.helpers';
 import { StudentAssignmentPickOne } from '@/components/assignments/student/StudentAssignments.PickOne';
 import type {
   AssignmentListCounts,
@@ -70,7 +71,14 @@ export const AssignmentsList = async ({
           totalPages={totalPages}
         />
         <div className="hidden min-w-0 flex-1 md:block">
-          {openId ? <StudentAssignmentPane assignmentId={openId} /> : <StudentAssignmentPickOne />}
+          {openId ? (
+            <StudentAssignmentPane
+              assignmentId={openId}
+              pinHref={selected ? undefined : studentHomeworkHref({ page, selected: openId })}
+            />
+          ) : (
+            <StudentAssignmentPickOne />
+          )}
         </div>
       </div>
     );

@@ -24,12 +24,14 @@ const TAB_KEY: Record<SettingsTab, string> = {
 
 /** Tabs every signed-in user sees; the rest are studio-operator tools (teachers/admins). */
 const MEMBER_TABS: SettingsTab[] = ['profile', 'notifications'];
-const OPERATOR_TABS: SettingsTab[] = ['billing', 'integrations', 'apiKeys'];
+const OPERATOR_TABS: SettingsTab[] = ['integrations', 'apiKeys'];
 
 type Props = {
   active: SettingsTab;
-  /** Payments, integrations and API keys are studio-operator tools (teachers/admins). */
+  /** Integrations and API keys are studio-operator tools (teachers/admins). */
   showOperatorTabs: boolean;
+  /** Payments: only who runs billing (`canManageBilling`). */
+  showBillingTab: boolean;
   /** Line under the page heading; each tab says what it is for. */
   sub?: string;
   /** The tab's own content: one or more `SettingsCard`s (or anything else). */
@@ -42,9 +44,19 @@ type Props = {
  * heading and whatever the tab hands in as `children`. A tab brings its own
  * content; the shell only draws the rail and the heading.
  */
-export async function SettingsShell({ active, showOperatorTabs, sub, children }: Props) {
+export async function SettingsShell({
+  active,
+  showOperatorTabs,
+  showBillingTab,
+  sub,
+  children,
+}: Props) {
   const t = await getTranslations('Settings');
-  const tabs = showOperatorTabs ? [...MEMBER_TABS, ...OPERATOR_TABS] : MEMBER_TABS;
+  const tabs: SettingsTab[] = [
+    ...MEMBER_TABS,
+    ...(showBillingTab ? (['billing'] as const) : []),
+    ...(showOperatorTabs ? OPERATOR_TABS : []),
+  ];
   const title = t(TAB_KEY[active]);
 
   return (

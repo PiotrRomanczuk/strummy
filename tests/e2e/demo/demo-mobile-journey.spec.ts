@@ -2,6 +2,7 @@ import { test, expect } from '../../fixtures';
 import { purgeByToken } from '../../helpers/purge';
 import { openNav } from '../../helpers/dashboard';
 import { suppressDemoTour } from '../../helpers/demo-tour';
+import { lessonLinks } from '../../helpers/lessons-list';
 import { captureStep } from '../../helpers/screenshot';
 import { isPhoneViewport } from '../../helpers/viewport';
 
@@ -68,7 +69,7 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
       await page.goto('/for-teachers');
       await captureStep(page, GROUP, 3, 'form-polish', { fullPage: true });
 
-      await expect(page.getByRole('heading', { level: 1, name: /nauczyciel/i })).toBeVisible({
+      await expect(page.getByRole('heading', { level: 1, name: /uczę gitary/i })).toBeVisible({
         timeout: 20_000,
       });
       expect(await hasHorizontalOverflow(page)).toBeFalsy();
@@ -94,22 +95,19 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
     await captureStep(page, GROUP, 5, 'dashboard');
     expect(await hasHorizontalOverflow(page)).toBeFalsy();
 
-    // The drawer is the only way to move around below `md`; if it does not
-    // open, the whole studio is a single page to a phone visitor.
+    // The "More" sheet holds every page the bottom bar has no room for.
     await openNav(page);
-    await expect(page.getByTestId('sidebar-mobile')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-more-sheet')).toBeVisible();
     await captureStep(page, GROUP, 6, 'nav-drawer-open');
     await page.keyboard.press('Escape');
 
     // Each surface is asserted on what it actually shows at 375px, not on one
     // shared pattern: the phone lesson list leads with the lesson title and
-    // drops the student name for space, so looking for names there fails on a
+    // shortens the student name, so looking for names there fails on a
     // layout that is working exactly as designed.
     await page.goto('/dashboard/lessons');
     await captureStep(page, GROUP, 7, 'lessons', { fullPage: true });
-    await expect(page.getByRole('link', { name: /#\d+\s+\S/ }).first()).toBeVisible({
-      timeout: 20_000,
-    });
+    await expect(lessonLinks(page).first()).toBeVisible({ timeout: 20_000 });
     expect(await hasHorizontalOverflow(page)).toBeFalsy();
 
     await page.goto('/dashboard/users');
@@ -138,15 +136,16 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
     expect(await hasHorizontalOverflow(page)).toBeFalsy();
 
     // Tap targets: a form that cannot be hit with a thumb converts nobody.
-    for (const id of ['lead-name', 'lead-email', 'lead-submit']) {
+    for (const id of ['lead-name', 'lead-email', 'lead-time', 'lead-more', 'lead-submit']) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box, `${id} has no box`).not.toBeNull();
-      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(40);
+      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(44);
     }
 
     const email = `e2e-mobile-${RUN}-${Math.random().toString(36).slice(2, 8)}@example.com`;
     await page.getByTestId('lead-name').fill('Anna Testowa');
     await page.getByTestId('lead-email').fill(email);
+    await page.getByTestId('lead-more').click();
     await page.getByTestId('lead-pain').fill('Zgłoszenie z testu mobilnego — do usunięcia.');
     await captureStep(page, GROUP, 12, 'form-filled', { fullPage: true });
 

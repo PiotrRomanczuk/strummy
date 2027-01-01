@@ -98,6 +98,8 @@ const validSongInput = {
 // Tests
 // ---------------------------------------------------------------------------
 
+// Who may change which song is proven on the real database in app/api/song/route.rls.test.ts.
+jest.mock('@/lib/access/song-author', () => ({ songChangeRefusal: async () => null }));
 describe('Song Handlers – Integration Tests', () => {
   afterEach(() => jest.clearAllMocks());
 

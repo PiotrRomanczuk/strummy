@@ -264,3 +264,22 @@ describe('parseAnswer edge cases', () => {
     expect(parseAnswer('author', reply([item(0, 'Kult')]), frozen)).toHaveLength(1);
   });
 });
+
+describe('parseAnswer with a broken item in the batch', () => {
+  const songs = [song('a'), song('b'), song('c')];
+
+  it.each([
+    ['a fractional index', { i: 1.5, value: 'Pop', confidence: 0.5 }],
+    ['a null value', { i: 1, value: null, confidence: 0.5 }],
+    ['no confidence', { i: 1, value: 'Pop' }],
+    ['not an object', 7],
+    ['null', null],
+  ])('keeps the other suggestions when one has %s', (_name, broken) => {
+    const content = reply([item(0, 'Rock'), broken, item(2, 'Pop')]);
+    const out = parseAnswer('category', content, songs);
+    expect(out.map((s) => [s.songId, s.value])).toEqual([
+      ['a', 'Rock'],
+      ['c', 'Pop'],
+    ]);
+  });
+});

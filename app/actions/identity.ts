@@ -1,10 +1,10 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { unlinkSessionIdentity } from '@/lib/auth/session';
 import { runAction } from '@/lib/auth/action-auth';
 
 export async function listIdentities() {
-  return runAction({}, async ({ user }) => {
+  return runAction({ name: 'listIdentities' }, async ({ user }) => {
     const identities = user.identities ?? [];
 
     return {
@@ -12,29 +12,30 @@ export async function listIdentities() {
       identities: identities.map((i) => ({
         id: i.id,
         provider: i.provider,
-        createdAt: i.created_at,
-        lastSignInAt: i.last_sign_in_at,
+        createdAt: i.createdAt,
+        lastSignInAt: i.lastSignInAt,
       })),
     };
   });
 }
 
 export async function unlinkIdentity(identityId: string) {
-  return runAction({ write: true }, async ({ user }) => {
+  return runAction({ name: 'unlinkIdentity', write: true }, async ({ user }) => {
     const identities = user.identities ?? [];
 
     if (identities.length <= 1) {
       return { error: 'Cannot remove your only sign-in method. Add another method first.' };
     }
 
-    const identity = identities.find((i) => i.id === identityId);
-    if (!identity) {
+    if (!identities.some((i) => i.id === identityId)) {
       return { error: 'Identity not found.' };
     }
 
-    const supabase = await createClient();
-    const { error } = await supabase.auth.unlinkIdentity(identity);
+    const { error } = await unlinkSessionIdentity(identityId);
 
+    if (error === 'not-found') {
+      return { error: 'Could not read your sign-in methods. Try again.' };
+    }
     if (error) {
       return { error: error.message };
     }

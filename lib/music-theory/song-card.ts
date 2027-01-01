@@ -96,7 +96,9 @@ export function cardBars(grid: CardGrid, chords: CardChord[], duration: number):
     const chord = byBar.get(i + 1);
     const first = chord?.halves?.[0] ?? chord?.chord ?? NO_CHORD;
     const second = chord?.halves?.[1] ?? first;
-    return { start, end: starts[i + 1] ?? duration, halves: [first, second] };
+    // A recording length short of the last downbeat would end the bar before it starts.
+    const end = Math.max(start, starts[i + 1] ?? duration);
+    return { start, end, halves: [first, second] };
   });
 }
 

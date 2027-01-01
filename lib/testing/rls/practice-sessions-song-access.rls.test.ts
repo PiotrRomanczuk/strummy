@@ -1,6 +1,7 @@
 /**
  * Who logs practice, and for which song (docs/PRD.md, 5.4; migration
- * 20261224152359). A session is added and changed by the person who practised:
+ * 20261224152359). A session is added by the person who practised, and nobody
+ * changes it afterwards:
  *   - an account with a role: a student, or staff keeping a log of their own.
  *     A parent and an account without a role keep none;
  *   - for a song they can open and that is not in the bin, or for no song.
@@ -200,58 +201,44 @@ describeIfRls('practice sessions — who logs them, and for which song', () => {
     });
   });
 
-  // The app has no edit (a session is undone and logged again), the table does:
-  // a changed session answers to the same rule as a new one.
-  describe('a changed session', () => {
-    /** A session of the user, which they read: what then refuses the change is its own policy. */
-    const seedOwn = async (user: SeededUser) => {
-      const row = session(user, null);
+  // A session is undone and logged again, never edited (migration 20261231231010).
+  describe('a logged session', () => {
+    /** A session of student A1 the caller reads: what refuses the change is not a missing row. */
+    const seedRead = async (owner: SeededUser, reader: SeededUser) => {
+      const row = session(owner, null);
       const { data, error } = await fx.service
         .from('practice_sessions')
         .insert(row)
         .select('*')
         .single();
       if (error) throw new Error(`seed practice_sessions failed: ${error.message}`);
-      const read = await user.client.from('practice_sessions').select('id').eq('id', data.id);
+      const read = await reader.client.from('practice_sessions').select('id').eq('id', data.id);
       expect(read.data).toEqual([{ id: data.id }]);
       return data;
     };
-    const change = ({ client }: SeededUser, id: string, changes: Record<string, unknown>) =>
-      client.from('practice_sessions').update(changes).eq('id', id);
 
-    const expectUnchanged = async (user: SeededUser, changes: Record<string, unknown>) => {
-      const row = await seedOwn(user);
-      const { error } = await change(user, row.id, changes);
-      expect(error?.code).toBe('42501');
+    it.each<[who: string, owner: () => SeededUser, caller: () => SeededUser]>([
+      ['the student', () => fx.studentA1, () => fx.studentA1],
+      ['their teacher', () => fx.studentA1, () => fx.teacherA],
+      ['their parent', () => fx.studentA1, () => parent],
+      ['a teacher, on a session of their own,', () => fx.teacherA, () => fx.teacherA],
+      ['an admin, on a session of their own,', () => admin, () => admin],
+    ])('%s cannot change it', async (_who, owner, caller) => {
+      const row = await seedRead(owner(), caller());
+      for (const changes of [
+        { duration_minutes: 25 },
+        { bpm_practiced: 90 },
+        { song_id: await SONG['a song from the library']() },
+      ]) {
+        const { data, error } = await caller()
+          .client.from('practice_sessions')
+          .update(changes)
+          .eq('id', row.id)
+          .select('id');
+        expect(error).toBeNull();
+        expect(data).toEqual([]);
+      }
       expect(await stored()).toEqual([row]);
-    };
-
-    it('the student changes the minutes and names a song from the library', async () => {
-      const row = await seedOwn(fx.studentA1);
-      const changes = {
-        duration_minutes: 25,
-        song_id: await SONG['a song from the library'](),
-      };
-      const { error } = await change(fx.studentA1, row.id, changes);
-      expect(error).toBeNull();
-      expect(await stored()).toEqual([{ ...row, ...changes, updated_at: expect.any(String) }]);
-    });
-
-    it.each<[who: string, song: keyof typeof SONG, user: () => SeededUser]>([
-      ['the student', 'a draft they were not given', () => fx.studentA1],
-      ['the student', 'a song in the bin', () => fx.studentA1],
-      ['an admin', 'a song in the bin', () => admin],
-    ])('%s cannot name %s', async (_who, song, user) => {
-      await expectUnchanged(user(), { song_id: await SONG[song]() });
-    });
-
-    it.each(NO_LOG)('%s cannot change one', async (_who, user) => {
-      await expectUnchanged(user(), { duration_minutes: 25 });
-    });
-
-    // The teacher reads their student's sessions, so only the update policy is left to refuse.
-    it("a teacher cannot make their own session their student's", async () => {
-      await expectUnchanged(fx.teacherA, { student_id: fx.studentA1.id });
     });
   });
 });

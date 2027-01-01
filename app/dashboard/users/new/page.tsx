@@ -13,7 +13,7 @@ export default async function NewStudentPage() {
 
   return (
     <div className={themeFontClass}>
-      <CreateStudentForm />
+      <CreateStudentForm canSetRate={isAdmin} />
     </div>
   );
 }

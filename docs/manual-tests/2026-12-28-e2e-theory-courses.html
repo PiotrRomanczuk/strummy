@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E: theory courses (#4197)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>E2E: theory courses (#4197)</h1>
+    <p>
+      Tests only, no change in the app. Run 2026-12-28 on the dev stack against `next dev` built
+      from dev (b5b2cb769), on the projects Desktop Chrome and iPhone SE.
+    </p>
+    <h2>How to run</h2>
+    <pre>
+npx playwright test tests/e2e/teacher/theory-course.spec.ts tests/e2e/cross-role/theory-reading.spec.ts --project=&quot;Desktop Chrome&quot;</pre>
+    <h2>What each test does</h2>
+    <table>
+      <tr>
+        <th>Spec</th>
+        <th>Steps</th>
+        <th>Expected</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td><code>theory-course: new course</code></td>
+        <td>Teacher fills in the course form and saves</td>
+        <td>The course opens as a draft with the chosen level</td>
+        <td>Desktop passed; skipped on phones (#4202)</td>
+      </tr>
+      <tr>
+        <td><code>theory-course: publishing</code></td>
+        <td>Teacher opens More, clicks Publish, reloads</td>
+        <td>The badge says Published before and after the reload</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>theory-course: chapter</code></td>
+        <td>Teacher writes a chapter, then edits its text</td>
+        <td>The reader shows the new text and not the old one</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>theory-course: access</code></td>
+        <td>Teacher grants a student access, then revokes it</td>
+        <td>The message names the student; the access row appears and goes</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>theory-reading: permissions</code></td>
+        <td>Student opens the list, then a course and a chapter that were not granted</td>
+        <td>Only the granted course is listed; the other two addresses say not found</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>theory-reading: order</code></td>
+        <td>Student opens the second chapter, finishes the first</td>
+        <td>The second is locked at first, then opens; the course shows 1 of 2</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>theory-reading: question</code></td>
+        <td>Student asks, teacher answers on the course page, student returns</td>
+        <td>The answer is under the chapter</td>
+        <td>passed on both</td>
+      </tr>
+    </table>
+    <h2>Notes</h2>
+    <ul>
+      <li>
+        Found on the way: on a phone the bottom navigation covers the save button of the course form
+        (OpenProject #4202). The chapter form does not have this problem.
+      </li>
+      <li>
+        Deleting a course or a chapter is switched off in the app, so there is nothing to test yet.
+      </li>
+    </ul>
+  </body>
+</html>

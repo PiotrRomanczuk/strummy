@@ -45,10 +45,12 @@ export async function GET(request: Request) {
     logCronStart('process-notification-queue');
 
     // Due queue rows (up to 100), then failed ones — unless another drain runs.
-    const { skipped, queue: queueResult, retry: retryResult } = await drainNotificationQueue(100);
-
-    // Cleanup expired auth rate limit entries
-    await cleanupExpiredAuthEntries();
+    // The clean-up of expired auth rate limit entries runs whatever the drain says.
+    const {
+      skipped,
+      queue: queueResult,
+      retry: retryResult,
+    } = await drainNotificationQueue(100).finally(() => cleanupExpiredAuthEntries());
 
     // What is still late after this run — read last, so it reflects the drain.
     const backlog = await readQueueBacklog();

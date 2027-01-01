@@ -1,10 +1,16 @@
 import 'server-only';
+import {
+  confirmAccountEmail,
+  createAccount,
+  createSignInLink,
+  findAccountIdByEmail,
+} from '@/lib/auth/accounts';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 
 // Sign-in account helpers for a student, moved out of `app/dashboard/actions.ts`
-// (a `'use server'` file, where every export is a callable endpoint). They take
-// the admin client from the caller, which must have checked role and scope.
+// (a `'use server'` file, where every export is a callable endpoint). The
+// caller must have checked role and scope.
 //
 // No caller since `createShadowUser` switched to `createShadowProfileFor`: kept
 // for review, not deleted (they create an auth account and rewrite, move and
@@ -13,50 +19,20 @@ import { logger } from '@/lib/logger';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /** The auth user id for `studentEmail`: an existing account, or a new confirmed one. */
-export async function findOrCreateAuthUser(
-  supabaseAdmin: AdminClient,
-  studentEmail: string
-): Promise<string> {
-  // 1. Search existing auth users
-  let page = 1;
-  while (page <= 5) {
-    const {
-      data: { users },
-      error,
-    } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
+export async function findOrCreateAuthUser(studentEmail: string): Promise<string> {
+  const existingId = await findAccountIdByEmail(studentEmail);
+  if (existingId) return existingId;
 
-    if (error || !users || users.length === 0) break;
-
-    const found = users.find((u) => u.email?.toLowerCase() === studentEmail.toLowerCase());
-    if (found) return found.id;
-    page++;
-  }
-
-  // 2. Try generateLink, then createUser as fallback
-  const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-    type: 'magiclink',
-    email: studentEmail,
-    options: {
-      data: { is_student: true },
-    },
-  });
-
-  if (linkError) {
-    const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: studentEmail,
-      email_confirm: true,
-      user_metadata: { is_student: true },
-    });
-
-    if (createError) throw new Error(`Failed to create/find user: ${createError.message}`);
-    return newUser.user.id;
-  }
-
-  if (linkData?.user) {
-    if (!linkData.user.email_confirmed_at) {
-      await supabaseAdmin.auth.admin.updateUserById(linkData.user.id, { email_confirm: true });
-    }
-    return linkData.user.id;
+  // A sign-in link makes the account too; creating it outright is the fallback.
+  const metadata = { is_student: true };
+  const link = await createSignInLink(studentEmail, metadata);
+  if (link.error) {
+    const created = await createAccount(studentEmail, metadata);
+    if (created.error) throw new Error(`Failed to create/find user: ${created.error.message}`);
+    if (created.accountId) return created.accountId;
+  } else if (link.accountId) {
+    if (!link.emailVerified) await confirmAccountEmail(link.accountId);
+    return link.accountId;
   }
 
   throw new Error('Could not obtain user ID for shadow user');

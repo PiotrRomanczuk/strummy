@@ -23,7 +23,7 @@ export default async function ChordMapPage() {
 
   // `profileId`, never `user.id`: lessons and repertoire are keyed by profile.
   const features = await getStudentFeatures(profileId);
-  if (!features.includes('chord-map')) redirect('/dashboard/repertoire');
+  if (!features.includes('chord-map')) redirect('/dashboard/repertoire?notice=chord-map');
 
   const [songs, known] = await Promise.all([getChordMapCatalogue(), getKnownShapes(profileId)]);
 

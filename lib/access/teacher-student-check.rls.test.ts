@@ -23,7 +23,7 @@ import {
 import { studentAccess } from '@/lib/access/StudentAccess';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { getAtRiskStudents } from '@/lib/services/teacher-dashboard-backfill-queries';
-import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
+import { hasActiveTeacherStudentLink, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { getStudentIdsForTeacher } from '@/lib/services/user.repository';
 import {
   canActOnStudent,
@@ -61,10 +61,10 @@ describeIfRls('teacher-student-check against the SQL definition', () => {
       extra.push(user);
       ids[name] = user.id;
     }
-    const link = (teacher: string, student: string) =>
-      service.rpc('ensure_teacher_student_link', { p_teacher_id: teacher, p_student_id: student });
-    expect((await link(teacherA.id, ids.linkOnly)).error).toBeNull();
-    expect((await link(teacherA.id, ids.removed)).error).toBeNull();
+    for (const studentId of [ids.linkOnly, ids.removed]) {
+      const { error } = await linkStudentToTeacher(service, teacherA.id, studentId);
+      expect(error).toBeNull();
+    }
     const removed = await service
       .from('teacher_student_links')
       .delete()
@@ -120,6 +120,26 @@ describeIfRls('teacher-student-check against the SQL definition', () => {
   it('the fixture holds a lesson with B but no active link for "ended"', async () => {
     const { data } = await fx.service.from('lessons').select('id').eq('id', lessonId);
     expect(data).toHaveLength(1);
+  });
+
+  it('linkStudentToTeacher: a link marked as created, and one only, however often it is asked', async () => {
+    const links = async () => {
+      const { data, error } = await fx.service
+        .from('teacher_student_links')
+        .select('id, teacher_id, source, ended_at')
+        .eq('student_id', ids.linkOnly);
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const before = await links();
+    expect(before).toEqual([
+      expect.objectContaining({ teacher_id: fx.teacherA.id, source: 'created', ended_at: null }),
+    ]);
+
+    await expect(linkStudentToTeacher(fx.service, fx.teacherA.id, ids.linkOnly)).resolves.toEqual({
+      error: null,
+    });
+    expect(await links()).toEqual(before);
   });
 
   it.each(['A', 'B'] as const)('teacher %s: helpers equal teacher_teaches_student', async (t) => {

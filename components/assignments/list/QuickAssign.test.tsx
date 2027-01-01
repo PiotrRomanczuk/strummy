@@ -7,6 +7,13 @@ import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 
 import { QuickAssign } from './QuickAssign';
 
+const mockFlags = { extras: false };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -41,12 +48,14 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  mockFlags.extras = false;
   mockPush.mockClear();
   mockRefresh.mockClear();
   mockCreate.mockReset();
 });
 
 it('sends the homework to one student and opens it', async () => {
+  mockFlags.extras = true;
   mockCreate.mockResolvedValue({ assignmentId: 'a1' });
   renderWithIntl(<QuickAssign students={students} songs={[]} />);
   await add('Emma Stone');
@@ -113,4 +122,28 @@ it('after sending to several students, another click does not send it to them ag
   fireEvent.click(send());
   expect(mockCreate).toHaveBeenCalledTimes(2);
   expect(screen.getByRole('alert')).toHaveTextContent('Choose a student.');
+});
+
+it('without the extras asks for no target and no submission type, and sends the defaults', async () => {
+  mockCreate.mockResolvedValue({ assignmentId: 'a1' });
+  renderWithIntl(<QuickAssign students={students} songs={[]} />);
+  expect(screen.queryByLabelText('Daily target')).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  await add('Emma Stone');
+  describeTask('Scales');
+  fireEvent.click(send());
+
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+  expect(mockCreate.mock.calls[0][0]).toMatchObject({
+    dailyTargetMinutes: null,
+    submissionType: 'self_report',
+  });
+});
+
+it('without a song and a task puts the focus on the song', async () => {
+  renderWithIntl(<QuickAssign students={students} songs={[]} />);
+  await add('Emma Stone');
+  fireEvent.click(send());
+  expect(document.activeElement).toBe(document.querySelector('#assignment-song'));
+  expect(mockCreate).not.toHaveBeenCalled();
 });

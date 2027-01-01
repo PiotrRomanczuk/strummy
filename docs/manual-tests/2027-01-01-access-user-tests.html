@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Access and user tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Access and user tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests and test configuration only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Who sees and changes whom is now proved on the dev database instead of on a stub: the users list with its filters, order and pages, the profile an invite waits with, a role added to an account that already exists, the accounts a teacher may invite, the deletion request of an account. The rule that a sign-in id is never used as a profile id also scans component props and helper functions, and checks that it still finds the mistake.</p>
+<p>Two files now covered mostly by database tests (<code>app/actions/account.ts</code>, <code>lib/auth/invite-scope.ts</code>) have a coverage lock in <code>jest.config.rls.ts</code> and an entry with the reason in <code>scripts/ci/.changed-coverage-exceptions.json</code>.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest __tests__/architecture/profile-id-space app/actions/__tests__/account app/actions/__tests__/dashboard-actions lib/services/users-list lib/services/expected-profile lib/services/existing-account lib/services/teacher-students lib/auth/invite-scope schemas/__tests__/UserApiSchema</code></li>
+<li><code>npx jest --config jest.config.rls.ts users-list-queries expected-profile existing-account-role account.rls shadow-and-invite teacher-student-check app/dashboard/actions</code> (dev stack)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Drop the search when a role is also chosen in <code>lib/services/users-list-queries.ts</code></td><td><code>users-list-queries.test.ts</code>, &ldquo;sends every filter at once&rdquo;</td></tr>
+<tr><td>Let the second page of the list start one row early</td><td><code>users-list-queries.filters.rls.test.ts</code></td></tr>
+<tr><td>Write the invited address to <code>email</code> instead of <code>invite_email</code> in <code>lib/services/expected-profile.ts</code></td><td><code>expected-profile.rls.test.ts</code></td></tr></table></li>
+</ol>
+</body></html>

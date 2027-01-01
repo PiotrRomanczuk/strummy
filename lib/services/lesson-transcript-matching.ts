@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
+import { clampLessonMinutes } from '@/lib/lessons/lesson-duration';
 import { createLogger } from '@/lib/logger';
 import type { TranscriptIngestInput } from '@/schemas/LessonTranscriptSchema';
 
@@ -101,7 +102,7 @@ export async function lessonIsOwnedBy(
 export function durationMinutes(startedAt: string, endedAt?: string): number {
   if (!endedAt) return DEFAULT_DURATION_MINUTES;
   const ms = new Date(endedAt).getTime() - new Date(startedAt).getTime();
-  return ms > 0 ? Math.round(ms / 60_000) : DEFAULT_DURATION_MINUTES;
+  return ms > 0 ? clampLessonMinutes(ms / 60_000) : DEFAULT_DURATION_MINUTES;
 }
 
 /**

@@ -26,6 +26,11 @@ type Props = {
   showSubmitOnPhone?: boolean;
 };
 
+type PlainProps = Pick<Props, 'crumbLabel' | 'crumbHref' | 'current' | 'sub'> & {
+  /** What the back chevron is called; phones only, a desktop has the breadcrumb. */
+  backLabel: string;
+};
+
 /** The one gold-italic word in a form title ("Schedule a *lesson*."). */
 export const FormTitleAccent = ({ children }: { children: ReactNode }) => (
   <em className="italic text-[var(--gold-2)]">{children}</em>
@@ -109,4 +114,27 @@ export const FormPageHeader = (props: Props) => (
       </div>
     </div>
   </>
+);
+
+/**
+ * Header of a form that ends with its own Cancel and submit: only where you are
+ * and the way back. On a phone the chevron and the title share one line.
+ */
+export const PlainFormHeader = ({ crumbLabel, crumbHref, current, sub, backLabel }: PlainProps) => (
+  <div className="mb-5 md:mb-6">
+    <Breadcrumb href={crumbHref} label={crumbLabel} current={current} />
+    <div className="flex items-center gap-1">
+      <Link
+        href={crumbHref}
+        aria-label={backLabel}
+        className="-ml-3 inline-flex size-11 shrink-0 items-center justify-center text-[var(--ink-2)] md:hidden"
+      >
+        <ChevronLeft size={24} aria-hidden="true" />
+      </Link>
+      <h1 className="m-0 font-[family-name:var(--serif)] text-2xl leading-tight font-normal md:text-[32px]">
+        {current}
+      </h1>
+    </div>
+    {sub && <p className="mt-1 text-base text-[var(--ink-3)] md:text-sm">{sub}</p>}
+  </div>
 );

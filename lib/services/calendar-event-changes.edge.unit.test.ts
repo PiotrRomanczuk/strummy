@@ -83,6 +83,15 @@ describe('lessonChangeFor: edges', () => {
     expect(lessonChangeFor(lesson(), event).kind).toBe(kind);
   });
 
+  it.each([
+    ['missing (an all-day event)', undefined],
+    ['empty', ''],
+    ['unreadable', 'some day'],
+  ])('leaves the lesson alone when the start of the event is %s', (_label, startTime) => {
+    const event = { startTime: startTime as string, durationMinutes: 90 };
+    expect(lessonChangeFor(lesson(), event)).toEqual({ kind: 'none' });
+  });
+
   it('does not change the lesson or the event it reads', () => {
     const l = Object.freeze(lesson());
     const e = Object.freeze({ startTime: '2026-12-03T17:00:00Z', durationMinutes: 90 });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { apiErrorResponse, dbErrorResponse } from '@/lib/api/error-response';
+import { songChangeRefusal } from '@/lib/access/song-author';
 import { parseId } from '@/lib/api/validate-id';
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -11,8 +12,8 @@ import { EXTERNAL_SONG_READ, EXTERNAL_SONG_WRITE } from '../external-songs.const
 /**
  * External Song by ID API Handler — API key or cookie session.
  *
- * Songs are one shared library: every role reads live songs, teachers and
- * admins write (songs_select_active / songs_*_staff). The gate checks the
+ * Songs are one shared library: every role reads live songs, a teacher changes
+ * the ones they added, an admin all (songs_select_active / songs_*_staff). The gate checks the
  * role; the queries below go through the admin client because an API-key
  * caller has no Supabase session — a user client would run as anon and RLS
  * would return nothing. So the library's scope is repeated by hand: only an
@@ -55,7 +56,11 @@ async function readSong({ roles }: AuthedProfile, rawId: string): Promise<Respon
   return NextResponse.json({ song });
 }
 
-async function updateSong(request: Request, rawId: string): Promise<Response> {
+async function updateSong(
+  { profileId, roles }: AuthedProfile,
+  request: Request,
+  rawId: string
+): Promise<Response> {
   const parsed = parseId(rawId, 'Song');
   if (!parsed.ok) return parsed.response;
 
@@ -64,6 +69,12 @@ async function updateSong(request: Request, rawId: string): Promise<Response> {
     return NextResponse.json({ error: 'Invalid song', issues: body.error.issues }, { status: 400 });
   }
   if (Object.keys(body.data).length === 0) return apiErrorResponse('No fields to update', 400);
+
+  const refusal = await songChangeRefusal(createAdminClient(), parsed.id, {
+    profileId,
+    isAdmin: roles.isAdmin,
+  });
+  if (refusal) return apiErrorResponse(refusal.error, refusal.status);
 
   const { data: song, error } = await createAdminClient()
     .from('songs')
@@ -109,8 +120,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
-  return withApiAuth(request, EXTERNAL_SONG_WRITE, async () =>
-    handled('PUT', async () => updateSong(request, (await params).id))
+  return withApiAuth(request, EXTERNAL_SONG_WRITE, async (authed) =>
+    handled('PUT', async () => updateSong(authed, request, (await params).id))
   );
 }
 

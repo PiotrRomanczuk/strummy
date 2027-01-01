@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { headers } from 'next/headers';
+import { currentClientIp } from '@/lib/auth/client-ip';
 import { logger } from '@/lib/logger';
 
 type AuthEventType =
@@ -40,20 +40,10 @@ interface AuthEventPayload {
   metadata?: Record<string, unknown>;
 }
 
-async function getClientIp(): Promise<string> {
-  try {
-    const headersList = await headers();
-    const forwarded = headersList.get('x-forwarded-for');
-    return forwarded?.split(',')[0].trim() || headersList.get('x-real-ip') || 'unknown';
-  } catch {
-    return 'unknown';
-  }
-}
-
 export async function logAuthEvent(payload: AuthEventPayload): Promise<string | null> {
   try {
     const supabase = createAdminClient();
-    const ipAddress = await getClientIp();
+    const ipAddress = await currentClientIp();
 
     const { data, error } = await supabase
       .from('auth_events' as never)

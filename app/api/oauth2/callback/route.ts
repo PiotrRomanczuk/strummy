@@ -1,4 +1,5 @@
 import { getGoogleOAuth2Client } from '@/lib/google';
+import { getSessionUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { canConnectGoogle } from '@/lib/auth/google-integration-access';
 import {
@@ -10,7 +11,7 @@ import {
 import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { NextRequest } from 'next/server';
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session';
 import { logger } from '@/lib/logger';
 
 /** Reads the `state` cookie set by /api/auth/google and expires it: one use. */
@@ -23,7 +24,7 @@ async function takeExpectedState(request: NextRequest): Promise<string | undefin
 }
 
 /** Why this signed-in account may not finish the flow (a redirect target), or null. */
-async function refusalFor(user: User, owner: string): Promise<string | null> {
+async function refusalFor(user: SessionUser, owner: string): Promise<string | null> {
   // The flow belongs to the account that started it, and only staff connect.
   if (owner !== user.id) return '/dashboard?error=google_auth_state';
   if (!(await canConnectGoogle(user))) return '/dashboard?error=google_auth_forbidden';
@@ -76,12 +77,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
-    if (userError || !user) {
+    if (!user) {
       return redirect('/login?error=unauthorized');
     }
     const refusal = await refusalFor(user, expected.owner);

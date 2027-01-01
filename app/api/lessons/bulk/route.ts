@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { LessonInputSchema, LessonSchema, type LessonInput, type Lesson } from '@/schemas';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
+import { insertLessonRecord } from '../utils';
 
 /**
  * Safely parses a JSON request body.
@@ -26,7 +27,7 @@ async function parseJsonBody(
 }
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles }) => {
+  return withApiAuth(request, async ({ roles }) => {
     try {
       const supabase = await createClient();
       const parsed = await parseJsonBody(request);
@@ -92,39 +93,14 @@ export async function POST(request: NextRequest) {
       for (let i = 0; i < validatedLessons.length; i++) {
         try {
           const lessonData = validatedLessons[i];
-
-          // Calculate the next lesson_teacher_number for this teacher-student pair
-          const { data: existingLessons } = await supabase
-            .from('lessons')
-            .select('lesson_teacher_number')
-            .eq('teacher_id', lessonData.teacher_id)
-            .eq('student_id', lessonData.student_id)
-            .order('lesson_teacher_number', { ascending: false })
-            .limit(1);
-
-          const nextLessonNumber =
-            (existingLessons && existingLessons.length > 0
-              ? existingLessons[0].lesson_teacher_number
-              : 0) + 1;
-
-          const { data: lesson, error } = await supabase
-            .from('lessons')
-            .insert({
-              teacher_id: lessonData.teacher_id,
-              student_id: lessonData.student_id,
-              lesson_teacher_number: nextLessonNumber,
-              scheduled_at: lessonData.scheduled_at,
-              notes: lessonData.notes || null,
-              status: lessonData.status || 'SCHEDULED',
-              creator_user_id: user.id,
-            })
-            .select()
-            .single();
+          // The same insert as a single lesson; the database numbers it.
+          const { data: lesson, error } = await insertLessonRecord(supabase, lessonData);
 
           if (error) {
+            logger.error('Bulk lesson insert failed', { code: error.code });
             results.errors.push({
               index: i,
-              error: error.message,
+              error: 'Failed to create lesson',
               data: lessonData,
             });
             results.failed++;

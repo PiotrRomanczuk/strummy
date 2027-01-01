@@ -18,8 +18,10 @@ import {
   rlsRunId,
   rlsUserMetadata,
   seedExpectedInvitee,
+  seedRow,
+  updateRow,
 } from '@/lib/testing/rls';
-import { LOCKOUT_DURATION_MS } from '@/lib/auth/account-lockout';
+import { FAILED_SIGN_IN, LOCKOUT_DURATION_MS } from '@/lib/auth/account-lockout';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import { resendVerificationEmail, resetPassword, signIn, signUp } from './actions';
 
@@ -41,20 +43,24 @@ describeIfRls('the account actions on the real auth server', () => {
     userIds.push(made.userId);
     return made;
   };
-  const lockOf = async (id: string) => {
+  /** Wrong passwords counted for an address, newest first. */
+  const failuresOf = async (email: string) => {
     const { data, error } = await service
-      .from('profiles')
-      .select('failed_login_attempts, locked_until')
-      .eq('id', id)
-      .single();
+      .from('auth_rate_limits')
+      .select('attempted_at')
+      .eq('operation', FAILED_SIGN_IN)
+      .like('identifier', `${email}:%`)
+      .order('attempted_at', { ascending: false });
     if (error) throw new Error(error.message);
-    return { attempts: data.failed_login_attempts, lockedUntil: data.locked_until };
+    return data.map((row) => Date.parse(row.attempted_at));
   };
-  const setLock = async (id: string, lockedUntil: Date) => {
+  /** Moves the wrong passwords of an address back in time. */
+  const age = async (email: string, ms: number) => {
     const { error } = await service
-      .from('profiles')
-      .update({ failed_login_attempts: 5, locked_until: lockedUntil.toISOString() })
-      .eq('id', id);
+      .from('auth_rate_limits')
+      .update({ attempted_at: new Date(Date.now() - ms).toISOString() })
+      .eq('operation', FAILED_SIGN_IN)
+      .like('identifier', `${email}:%`);
     if (error) throw new Error(error.message);
   };
   const profilesOf = async (email: string) => {
@@ -96,17 +102,17 @@ describeIfRls('the account actions on the real auth server', () => {
 
   describe('signIn', () => {
     it('starts a session with the right password and forgets the failures before it', async () => {
-      const { id, email, password } = await student('in');
+      const { email, password } = await student('in');
       for (let attempt = 0; attempt < 4; attempt++) {
         expect(await signIn(email, WRONG)).toEqual(WRONG_ANSWER);
       }
-      expect(await lockOf(id)).toEqual({ attempts: 4, lockedUntil: null });
+      expect(await failuresOf(email)).toHaveLength(4);
       expect(currentSession().size).toBe(0);
 
       expect(await signIn(email, password)).toEqual({ success: true });
 
       expect(currentSession().size).toBeGreaterThan(0);
-      expect(await lockOf(id)).toEqual({ attempts: 0, lockedUntil: null });
+      expect(await failuresOf(email)).toEqual([]);
       expect(await loggedFor(email, 'signin_succeeded')).toEqual([
         ...Array.from({ length: 4 }, () => 'signin_failed'),
         'signin_succeeded',
@@ -114,15 +120,11 @@ describeIfRls('the account actions on the real auth server', () => {
     });
 
     it('locks the account for 30 minutes at the fifth wrong password, for the right one too', async () => {
-      const { id, email, password } = await student('lock');
+      const { email, password } = await student('lock');
       for (let attempt = 0; attempt < 5; attempt++) {
         expect(await signIn(email, WRONG)).toEqual(WRONG_ANSWER);
       }
-      const { attempts, lockedUntil } = await lockOf(id);
-      expect(attempts).toBe(5);
-      const left = Date.parse(lockedUntil) - Date.now();
-      expect(left).toBeGreaterThan(LOCKOUT_DURATION_MS - 30_000);
-      expect(left).toBeLessThanOrEqual(LOCKOUT_DURATION_MS);
+      expect(await failuresOf(email)).toHaveLength(5);
 
       expect(await signIn(email, password)).toEqual({
         error: expect.stringMatching(/^Account temporarily locked .* Try again in 30 minutes\.$/),
@@ -137,21 +139,23 @@ describeIfRls('the account actions on the real auth server', () => {
     });
 
     it('starts again from zero when the lock has run out', async () => {
-      const { id, email, password } = await student('after');
-      await setLock(id, new Date(Date.now() + 60_000));
+      const { email, password } = await student('after');
+      for (let attempt = 0; attempt < 5; attempt++) await signIn(email, WRONG);
+      await age(email, LOCKOUT_DURATION_MS - 60_000);
       expect(await signIn(email, password)).toMatchObject({ locked: true });
 
-      await setLock(id, new Date(Date.now() - 1_000));
+      await age(email, LOCKOUT_DURATION_MS + 1_000);
       expect(await signIn(email, WRONG)).toEqual(WRONG_ANSWER);
-      expect(await lockOf(id)).toEqual({ attempts: 1, lockedUntil: null });
       expect(await signIn(email, password)).toEqual({ success: true });
     });
 
     it('answers an address nobody has like a wrong password and makes nothing', async () => {
       const email = address('nobody');
-      for (let attempt = 0; attempt < 6; attempt++) {
+      for (let attempt = 0; attempt < 5; attempt++) {
         expect(await signIn(email, WRONG)).toEqual(WRONG_ANSWER);
       }
+      // The lock says nothing about whether the address has an account.
+      expect(await signIn(email, WRONG)).toMatchObject({ locked: true });
       expect(await profilesOf(email)).toEqual([]);
     });
   });
@@ -179,6 +183,33 @@ describeIfRls('the account actions on the real auth server', () => {
         .eq('id', profileId)
         .single();
       expect(data).toEqual({ user_id: null, is_shadow: true, invite_email: email });
+    });
+
+    // The answer is the same either way; the account log shows who got as far as the auth server.
+    it('asks the auth server only for an address a profile waits for, however it is typed', async () => {
+      const taken = (await student('taken')).email;
+      const deleted = address('deleted');
+      const byInvite = address('by-invite');
+      const byEmail = address('by-email');
+      const deletedId = await seedExpectedInvitee(service, deleted);
+      profileIds.push(deletedId);
+      profileIds.push(await seedExpectedInvitee(service, byInvite));
+      profileIds.push(await seedRow(service, 'profiles', { email: byEmail, is_shadow: true }));
+      await updateRow(service, 'profiles', deletedId, { deleted_at: new Date().toISOString() });
+
+      const capitalised = `R${byInvite.slice(1)}`;
+      for (const email of [taken, deleted, capitalised, byEmail]) {
+        expect(await register(email)).toEqual({ error: SIGNUP_CLOSED_ERROR });
+      }
+
+      for (const email of [capitalised, byEmail]) {
+        expect(await loggedFor(email, 'signup_failed')).toContain('signup_failed');
+      }
+      const { data, error } = await service
+        .from('auth_events')
+        .select('event_type')
+        .in('user_email', [taken, deleted]);
+      expect({ data, error }).toEqual({ data: [], error: null });
     });
   });
 

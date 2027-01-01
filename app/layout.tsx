@@ -6,6 +6,7 @@ import { unstable_rethrow } from 'next/navigation';
 
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthHashErrorBanner } from '@/components/auth/AuthHashErrorBanner';
+import { RecoveryLinkForwarder } from '@/components/auth/recovery-link/RecoveryLinkForwarder';
 import { Providers } from '@/components/providers/QueryProvider';
 import { PostHogProvider } from '@/components/providers/PostHogProvider';
 import { PostHogPageView } from '@/components/providers/PostHogPageView';
@@ -84,13 +85,13 @@ export default async function RootLayout({
     <NextIntlClientProvider>
       {/* Inside the provider: the banner's sentences are translated. */}
       <AuthHashErrorBanner />
+      <RecoveryLinkForwarder />
       <PostHogProvider>
         <Suspense fallback={null}>
           <PostHogPageView />
         </Suspense>
         <PostHogIdentify
           userId={user?.id ?? null}
-          email={user?.email ?? null}
           isAdmin={isAdmin}
           isTeacher={isTeacher}
           isStudent={isStudent}

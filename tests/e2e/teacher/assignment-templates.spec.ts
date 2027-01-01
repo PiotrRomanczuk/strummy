@@ -1,3 +1,4 @@
+import { SHOW_ASSIGNMENT_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import {
   openAssignmentExtras,
@@ -121,6 +122,7 @@ test.describe('Teacher Assignment Templates', { tag: ['@teacher', '@assignments'
   test('starts a new assignment from a template, inheriting title + checklist', async ({
     page,
   }) => {
+    test.skip(!SHOW_ASSIGNMENT_EXTRAS, 'Hidden with the assignment extras');
     test.skip(!seededTemplateId, 'Template failed to seed');
 
     await page.goto('/dashboard/assignments/new');

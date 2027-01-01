@@ -71,10 +71,10 @@ export function CourseForm({ mode, courseId, defaultValues, coverImageUrl }: Cou
       description: values.description || undefined,
       cover_image_url: coverImageUrl || undefined,
     };
-    const result =
-      mode === 'create'
-        ? await createTheoryCourse(input)
-        : await updateTheoryCourse(courseId!, input);
+    const save =
+      mode === 'create' ? createTheoryCourse(input) : updateTheoryCourse(courseId!, input);
+    // A lost connection rejects the call: the same as a refusal, so the form unlocks.
+    const result = await save.catch(() => ({ success: false as const }));
 
     if (!result.success) {
       setIsSubmitting(false);
@@ -98,7 +98,7 @@ export function CourseForm({ mode, courseId, defaultValues, coverImageUrl }: Cou
       showBack
       className="mx-auto w-full max-w-xl"
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5 px-4 pb-28 pt-4 md:pb-8">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5 pb-28 pt-4 md:pb-8">
         {hasServerError && <FormAlert message={t('courseFormServerError')} />}
         <CourseFormFields
           values={values}
@@ -108,7 +108,8 @@ export function CourseForm({ mode, courseId, defaultValues, coverImageUrl }: Cou
           }}
           titleError={titleError}
         />
-        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur max-md:[&>*]:flex-1 md:static md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        {/* On phones above the app's bottom nav (4rem), like the chapter form. */}
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 flex gap-3 border-t border-border bg-background/95 p-3 backdrop-blur max-md:[&>*]:flex-1 md:static md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
           <Button type="button" variant="outline" disabled={isSubmitting} onClick={handleCancel}>
             {t('courseFormCancelButton')}
           </Button>

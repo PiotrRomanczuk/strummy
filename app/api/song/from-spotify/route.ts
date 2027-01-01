@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   return withApiAuth(
     request,
     { requiredRole: ['admin', 'teacher'], allowApiKey: true },
-    async () => {
+    async ({ profileId }) => {
       try {
         // Parse spotify_url from query param (?url=...) or JSON body
         let spotifyUrl: string | null = null;
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
         const supabase = createAdminClient();
         const { data: song, error: dbError } = await supabase
           .from('songs')
-          .insert(validationResult.data)
+          .insert({ ...validationResult.data, created_by: profileId })
           .select()
           .single();
 

@@ -3,8 +3,8 @@
  *
  * Guards auth gating, the empty-result path, the happy path (queues an alert
  * per newly-overdue assignment WITHOUT persisting 'overdue' — derived at read
- * time since 2026-07-27), the 24h notify-once window, and graceful
- * degradation on a DB error and a single failed queueNotification call.
+ * time since 2026-07-27), and graceful degradation on a DB error and a single
+ * failed queueNotification call.
  */
 
 import { NextRequest } from 'next/server';
@@ -61,25 +61,22 @@ function makeRequest(): Request {
 }
 
 /**
- * Builds a Supabase client stub for the single query the route makes:
- * `.from('assignments').select(...).in().lt().gte()` to find assignments that
- * became overdue inside the 24h window. An `update` spy is kept ONLY to prove
- * the route never persists 'overdue' (retired 2026-07-27, derived at read time).
+ * A Supabase client that answers the route's one query with `selectResult`.
+ * Which homework the query finds, and that it is told once, is proven on the real
+ * database (app/api/cron/daily-jobs.rls.test.ts). The `update` spy is kept ONLY to
+ * prove the route never persists 'overdue' (derived at read time since 2026-07-27).
  */
 function mockAssignmentsClient(selectResult: { data: unknown; error: unknown }) {
-  const gte = jest.fn().mockResolvedValue(selectResult);
-  const lt = jest.fn(() => ({ gte }));
-  const inSelect = jest.fn(() => ({ lt }));
-  const select = jest.fn(() => ({ is: () => ({ in: inSelect }) }));
-
-  const update = jest.fn();
-
-  return {
-    from: jest.fn(() => ({ select, update })),
-    __update: update,
-    __lt: lt,
-    __gte: gte,
+  const query = {
+    select: () => query,
+    is: () => query,
+    in: () => query,
+    lt: () => query,
+    gte: () => query,
+    then: (resolve: (result: typeof selectResult) => void) => resolve(selectResult),
   };
+  const update = jest.fn();
+  return { from: jest.fn(() => ({ ...query, update })), __update: update };
 }
 
 describe('GET /api/cron/assignment-overdue-check', () => {
@@ -140,12 +137,6 @@ describe('GET /api/cron/assignment-overdue-check', () => {
     expect(body.total).toBe(1);
     // 'overdue' is derived at read time — the route must NEVER write status
     expect(client.__update).not.toHaveBeenCalled();
-    // Stateless notify-once: both window bounds applied (lt now, gte now-24h)
-    expect(client.__lt).toHaveBeenCalledWith('due_date', expect.any(String));
-    expect(client.__gte).toHaveBeenCalledWith('due_date', expect.any(String));
-    const ltArg = new Date((client.__lt as jest.Mock).mock.calls[0][1] as string).getTime();
-    const gteArg = new Date((client.__gte as jest.Mock).mock.calls[0][1] as string).getTime();
-    expect(ltArg - gteArg).toBe(24 * 60 * 60 * 1000);
     expect(queueNotification).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'assignment_overdue_alert',
@@ -181,7 +172,8 @@ describe('GET /api/cron/assignment-overdue-check', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('1 of 1 overdue alerts were not queued');
     expect(body.queued).toBe(0);
     expect(body.failed).toBe(1);
   });
@@ -195,5 +187,33 @@ describe('GET /api/cron/assignment-overdue-check', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+  });
+
+  it('queues a relative link when no app URL is set', async () => {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    delete process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE;
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockAssignmentsClient({
+        data: [
+          {
+            id: 'a1',
+            title: 'Practice scales',
+            due_date: new Date(Date.now() + -24 * 60 * 60 * 1000).toISOString(),
+            student_id: 'student-1',
+            student_profile: null,
+          },
+        ],
+        error: null,
+      })
+    );
+    (queueNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await GET(makeRequest());
+
+    expect(queueNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateData: expect.objectContaining({ assignmentLink: '/dashboard/assignments/a1' }),
+      })
+    );
   });
 });

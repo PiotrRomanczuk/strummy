@@ -8,7 +8,7 @@ import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import {
   checkAccountLockout,
-  incrementFailedAttempts,
+  recordFailedAttempt,
   resetFailedAttempts,
 } from '@/lib/auth/account-lockout';
 import { updateLastSignIn } from '@/app/actions/account';
@@ -24,6 +24,8 @@ import {
   logSignupSuccess,
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
+import { sendPasswordLink } from '@/lib/auth/accounts';
+import { RESET_PASSWORD_PATH } from '@/lib/auth/recovery-session';
 import { createLogger } from '@/lib/logger';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
@@ -58,14 +60,15 @@ function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: Rat
 
 /**
  * What a refused sign-in answers. Only a wrong password counts towards the
- * account lock: an auth server that is down, or the right password for an
- * address not confirmed yet, would otherwise lock the person out for 30 minutes.
+ * account lock (per address and place, and per address in all places): an auth server that
+ * is down, or the right password for an address not confirmed yet, would
+ * otherwise lock the person out for 30 minutes.
  */
-async function signInRefusal(email: string, message: string) {
+async function signInRefusal(email: string, identifier: string, message: string) {
   logSigninFailure(email, message);
 
   if (message === 'Invalid login credentials') {
-    await incrementFailedAttempts(email);
+    await recordFailedAttempt(identifier);
     return {
       error:
         'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
@@ -96,7 +99,7 @@ export async function signIn(email: string, password: string) {
   }
 
   // Account lockout check
-  const lockout = await checkAccountLockout(email);
+  const lockout = await checkAccountLockout(identifier);
   if (lockout.locked) {
     logSigninLocked(email);
     const minutes = Math.ceil((lockout.retryAfterMs ?? 0) / 60000);
@@ -112,10 +115,10 @@ export async function signIn(email: string, password: string) {
     password,
   });
 
-  if (error) return signInRefusal(email, error.message);
+  if (error) return signInRefusal(email, identifier, error.message);
 
   if (data.user) {
-    await resetFailedAttempts(email);
+    await resetFailedAttempts(identifier);
     await updateLastSignIn(data.user.id);
     logSigninSuccess(email, data.user.id);
 
@@ -231,7 +234,6 @@ export async function resetPassword(email: string) {
 
   if (!rateLimit.allowed) return rateLimitError('password reset', rateLimit);
 
-  const supabase = await createClient();
   const headersList = await headers();
   const origin = headersList.get('origin') || process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -242,11 +244,11 @@ export async function resetPassword(email: string) {
     return { error: 'Configuration error: Could not determine site origin' };
   }
 
-  // Plain /auth/callback: GoTrue matches redirect URLs exactly, so a `?next=`
-  // query is rejected. The callback recognises the recovery session itself.
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback`,
-  });
+  // Straight to the form, which reads the session from the link: the mail is
+  // often opened on another device. While the address is not on the auth
+  // server's allow-list the link lands on the site URL, and
+  // `RecoveryLinkForwarder` takes it to the form.
+  const { error } = await sendPasswordLink(email, `${origin}${RESET_PASSWORD_PATH}`);
 
   if (error) {
     log.error('Password reset failed', error, { action: 'resetPassword' });

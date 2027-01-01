@@ -60,12 +60,16 @@ export function linksAreValid(song: SongQualityRecord): boolean {
   return true;
 }
 
+/** Letters NFD does not split into a base letter and a mark. */
+const UNDECOMPOSED: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ß: 'ss', æ: 'ae', œ: 'oe' };
+
 /** Lowercase, no diacritics, no "(Live)"/"- Remastered" tails, no punctuation. */
 export function normaliseSongText(value: string | null): string {
   return (value ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .replace(/[łøđßæœ]/g, (letter) => UNDECOMPOSED[letter])
     .replace(/\(.*?\)|\[.*?\]/g, ' ')
     .replace(/\s-\s.*(remaster|live|version|edit).*$/, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')

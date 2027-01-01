@@ -5,8 +5,8 @@
  *
  * `createAssignmentAction` asks `canActOnStudent` before the insert and the
  * insert policy asks `teacher_teaches_student` again; `updateAssignmentAction`
- * relies on RLS alone. The mocked assignment-edit.test.ts stubs both, so only
- * a real database shows that a refused call writes nothing.
+ * relies on RLS alone. The unit tests (assignment-edit.create.test.ts, .update.test.ts)
+ * stub both, so only a real database shows that a refused call writes nothing.
  *
  * @see app/actions/assignment-edit.ts
  * @see supabase/migrations/20261203133000_assignments_own_students.sql
@@ -23,6 +23,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { getAssignmentLesson } from '@/lib/services/assignment-lesson';
 import { getLessonAssignments } from '@/lib/services/lesson-detail-queries';
 import { createAssignmentAction, updateAssignmentAction } from './assignment-edit';
 
@@ -112,9 +113,80 @@ describeIfRls('assignment form actions — own students only, on the real databa
       createdIds.push(result.assignmentId);
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(2);
     });
+
+    it("teacher B cannot put homework on teacher A's lesson, even for their own student", async () => {
+      await actAs(fx.teacherB);
+      await expect(
+        createAssignmentAction({
+          studentId: fx.studentB1.id,
+          lessonId: fx.lessonA.id,
+          title: 'RLS foreign lesson',
+        })
+      ).resolves.toEqual({ error: 'lesson_unavailable' });
+      expect(await pairCount(fx.teacherB.id, fx.studentB1.id)).toBe(0);
+    });
+
+    it("teacher A's homework from a lesson is listed on that lesson", async () => {
+      await actAs(fx.teacherA);
+      const result = await createAssignmentAction({
+        studentId: fx.studentA1.id,
+        lessonId: fx.lessonA.id,
+        title: `${title} (from lesson)`,
+      });
+      if (!('assignmentId' in result)) throw new Error(result.error);
+      createdIds.push(result.assignmentId);
+      const listed = await getLessonAssignments(fx.lessonA.id);
+      expect(listed.map((row) => row.id)).toEqual([result.assignmentId]);
+      // The edit test below expects the lesson to hold only its own row.
+      await fx.service.from('assignments').delete().eq('id', result.assignmentId);
+    });
+
+    it('a deleted lesson takes no homework', async () => {
+      const gone = await seedRow(fx.service, 'lessons', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: `${title} (deleted lesson)`,
+        scheduled_at: '2031-01-01T10:00:00Z',
+        deleted_at: new Date().toISOString(),
+      });
+      await actAs(fx.teacherA);
+      const result = await createAssignmentAction({
+        studentId: fx.studentA1.id,
+        lessonId: gone,
+        title: 'RLS deleted lesson',
+      });
+      await fx.service.from('lessons').delete().eq('id', gone);
+      expect(result).toEqual({ error: 'lesson_unavailable' });
+    });
+  });
+
+  describe('getAssignmentLesson (the form opened from a lesson)', () => {
+    const open = (user: { id: string }, lessonId?: string) =>
+      getAssignmentLesson({ profileId: user.id, isAdmin: false, isTeacher: true }, lessonId);
+
+    it('gives teacher A their lesson with its student, and teacher B nothing', async () => {
+      await actAs(fx.teacherA);
+      const lesson = { id: fx.lessonA.id, studentId: fx.studentA1.id };
+      expect(await open(fx.teacherA, fx.lessonA.id)).toEqual(lesson);
+      await actAs(fx.teacherB);
+      expect(await open(fx.teacherB, fx.lessonA.id)).toBeUndefined();
+    });
+
+    it.each([undefined, '', 'not-a-uuid'])('ignores %p', async (lessonId) => {
+      await actAs(fx.teacherA);
+      expect(await open(fx.teacherA, lessonId)).toBeUndefined();
+    });
   });
 
   describe('updateAssignmentAction', () => {
+    it('refuses an anonymous caller (unchanged)', async () => {
+      actAsAnonymous();
+      await expect(
+        updateAssignmentAction(assignmentA, { studentId: fx.studentA1.id, title: 'RLS anon' })
+      ).resolves.toEqual({ error: 'unauthorized' });
+      expect(await titleOf(assignmentA)).toBe(title);
+    });
+
     it("teacher B cannot edit teacher A's assignment (not found, unchanged)", async () => {
       await actAs(fx.teacherB);
       await expect(

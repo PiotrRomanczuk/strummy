@@ -112,7 +112,7 @@ describeIfRls('teacher ticks a homework step', () => {
   ])('%s is refused and the list stays as it was', async (_who, who) => {
     const list = steps(2);
     const id = await homework(list);
-    expect((await tick(who(), id, 's0')).error?.code).toBe('P0002');
+    expect(await tick(who(), id, 's0')).toMatchObject({ status: 404, error: { code: 'PT404' } });
     expect(await stored(id)).toEqual(list);
   });
 
@@ -131,7 +131,10 @@ describeIfRls('teacher ticks a homework step', () => {
     ['deleted homework', steps(2), { deleted_at: '2026-01-01T00:00:00Z' }, 's0'],
   ])('refuses %s', async (_what, list, extra, itemId) => {
     const id = await homework(list, extra);
-    expect((await tick(fx.teacherA.client, id, itemId)).error?.code).toBe('P0002');
+    expect(await tick(fx.teacherA.client, id, itemId)).toMatchObject({
+      status: 404,
+      error: { code: 'PT404' },
+    });
     expect(await stored(id)).toEqual(list);
   });
 });

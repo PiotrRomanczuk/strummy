@@ -1,6 +1,6 @@
 /**
  * Clearing a field in the student edit form removes the stored value (#4054):
- * the note (student_private_notes) and the guardian / schedule / rate columns,
+ * the note (student_private_notes) and the guardian / schedule columns,
  * saved as the student's teacher (teacher_update_student) and as admin (the
  * direct profiles update of PUT /api/users/[id]). Another teacher cannot clear.
  */
@@ -32,11 +32,11 @@ const CLEARED_FIELDS = {
   parentName: null,
   parentEmail: null,
   lessonTimeLocal: null,
-  lessonRate: null,
   instrument: null,
   goals: null,
 };
-const CLEARED_COLUMNS = toProfileColumns(CLEARED_FIELDS);
+// The rate belongs to the admin (billing-fields-admin-only.rls.test.ts).
+const CLEARED_COLUMNS = toProfileColumns({ ...CLEARED_FIELDS, lessonRate: null });
 
 describeIfRls('student edit form: clearing a field', () => {
   let fx: TwoTeacherFixture;
@@ -82,7 +82,7 @@ describeIfRls('student edit form: clearing a field', () => {
         parent_name: null,
         parent_email: null,
         lesson_time_local: null,
-        lesson_rate: null,
+        lesson_rate: 120,
         instrument: null,
       },
       note: null,

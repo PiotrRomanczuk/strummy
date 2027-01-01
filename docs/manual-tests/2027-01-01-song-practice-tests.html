@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Song, practice and assistant tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Song, practice and assistant tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests and test configuration only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Five test files that repeated a stub are gone. What they stood for is proved on the dev database under real sessions: a student's repertoire, skill assessments, the assistant's chats and the rows it reads, the songs route with real API keys, the search in the top bar, the health of a child's practice in the parent view, practice sessions, profiles and the song side tables. No test calls an AI provider.</p>
+<p>Four files now covered mostly by database tests (<code>app/actions/ai-conversations.ts</code>, <code>app/actions/student-skills.ts</code>, <code>lib/services/student-skills-queries.ts</code>, <code>lib/ai/registry/context-fetcher.ts</code>) have a coverage lock in <code>jest.config.rls.ts</code> and an entry with the reason in <code>scripts/ci/.changed-coverage-exceptions.json</code>.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest app/actions/__tests__/repertoire app/api/song/handlers lib/services/parent-health-queries</code></li>
+<li><code>npx jest --config jest.config.rls.ts ai-conversations app/actions/repertoire student-skills topbar-search app/api/song/route.apikey context-fetcher parent-health-queries practice-undo-day lib/testing/rls/__tests__/lessons lib/testing/rls/__tests__/profiles song-extras</code> (dev stack)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Let a teacher assess a student they do not teach in <code>app/actions/student-skills.ts</code></td><td><code>student-skills.rls.test.ts</code></td></tr>
+<tr><td>Drop the filter on deleted songs in the top-bar search</td><td><code>topbar-search.rls.test.ts</code></td></tr>
+<tr><td>Show deleted lessons in the lesson list</td><td><code>lib/testing/rls/__tests__/lessons.rls.test.ts</code>, &ldquo;a deleted lesson leaves the list of its teacher and its student&rdquo;</td></tr></table></li>
+</ol>
+</body></html>

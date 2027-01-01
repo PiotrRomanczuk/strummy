@@ -14,6 +14,7 @@ import { hashApiKey } from '@/lib/api-keys';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { authenticateRequest, requireAuth } from './api-auth';
+import { toSessionUser } from './session-user';
 
 jest.mock('@/lib/supabase/admin');
 jest.mock('@/lib/supabase/server');
@@ -87,7 +88,8 @@ describe('authenticateRequest', () => {
       const result = await authenticateRequest(makeRequest());
 
       expect(result.status).toBe(200);
-      expect(result.user).toEqual(MOCK_USER);
+      // The application's own shape, not the auth server's user.
+      expect(result.user).toEqual(toSessionUser(MOCK_USER as never));
       expect(result.via).toBe('session');
     });
 
@@ -127,7 +129,7 @@ describe('authenticateRequest', () => {
       const result = await authenticateRequest(makeRequest({ Authorization: `Bearer ${API_KEY}` }));
 
       expect(result.status).toBe(200);
-      expect(result.user).toEqual(MOCK_USER);
+      expect(result.user).toEqual(toSessionUser(MOCK_USER as never));
       expect(result.via).toBe('api-key');
       expect(createAdminClient).toHaveBeenCalled();
       // Never queries the DB with the plaintext key — only its hash.
@@ -177,7 +179,7 @@ describe('authenticateRequest', () => {
       const result = await authenticateRequest(makeRequest({ Authorization: `Bearer ${API_KEY}` }));
 
       expect(result.status).toBe(200);
-      expect(result.user).toEqual(MOCK_USER);
+      expect(result.user).toMatchObject(MOCK_USER);
     });
   });
 
@@ -192,7 +194,7 @@ describe('authenticateRequest', () => {
       );
 
       expect(result.status).toBe(200);
-      expect(result.user).toEqual(MOCK_USER);
+      expect(result.user).toMatchObject(MOCK_USER);
       expect(result.via).toBe('session');
       expect(createAdminClient).not.toHaveBeenCalled();
     });
@@ -221,7 +223,7 @@ describe('requireAuth', () => {
     const result = await requireAuth(makeRequest());
 
     expect(result.errorResponse).toBeUndefined();
-    expect(result.user).toEqual(MOCK_USER);
+    expect(result.user).toMatchObject(MOCK_USER);
   });
 
   it('returns an errorResponse with the right status and body when auth fails', async () => {

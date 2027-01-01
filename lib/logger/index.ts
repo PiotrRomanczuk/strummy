@@ -37,8 +37,7 @@ function makeLogger(prefix: string): BoundLogger {
   // Dynamic require keeps pino-backend (which uses process.stdout) out of
   // Edge and browser bundles — static imports would cause an Edge Runtime warning.
   /* eslint-disable @typescript-eslint/no-require-imports */
-  const { makePinoLogger } =
-    require('./pino-backend') as typeof import('./pino-backend');
+  const { makePinoLogger } = require('./pino-backend') as typeof import('./pino-backend');
   /* eslint-enable @typescript-eslint/no-require-imports */
   return makePinoLogger(prefix);
 }

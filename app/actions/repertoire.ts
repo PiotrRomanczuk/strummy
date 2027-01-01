@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
@@ -11,7 +12,8 @@ import {
 } from '@/schemas/StudentRepertoireSchema';
 import { UUIDPattern } from '@/schemas/CommonSchema';
 import { canStudentRemove } from '@/lib/services/repertoire.helpers';
-import type { StudentRepertoireWithSong } from '@/types/StudentRepertoire';
+import { saveAssignmentTerms } from '@/lib/services/repertoire-terms';
+import type { RepertoireUpdateError, StudentRepertoireWithSong } from '@/types/StudentRepertoire';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('repertoire-actions');
@@ -20,12 +22,9 @@ export async function getStudentRepertoireAction(
   studentId: string
 ): Promise<{ data: StudentRepertoireWithSong[] } | { error: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -44,8 +43,8 @@ export async function getStudentRepertoireAction(
     .order('sort_order', { ascending: true });
 
   if (error) {
-    log.error('Failed to fetch repertoire', { studentId, error });
-    return { error: error.message };
+    log.error('Failed to fetch repertoire', { code: error.code });
+    return { error: 'Could not load the repertoire' };
   }
 
   const mapped = (data || []).map((row) => ({
@@ -73,12 +72,9 @@ export async function addSongToRepertoireAction(input: {
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user || !profileId) {
+  if (!user || !profileId) {
     return { error: 'Unauthorized' };
   }
 
@@ -101,8 +97,8 @@ export async function addSongToRepertoireAction(input: {
     if (error.code === '23505') {
       return { error: 'This song is already in the student repertoire' };
     }
-    log.error('Failed to add song to repertoire', { input, error });
-    return { error: error.message };
+    log.error('Failed to add song to repertoire', { code: error.code });
+    return { error: 'Could not add the song to the repertoire' };
   }
 
   revalidatePath(`/dashboard/users/${input.student_id}`);
@@ -119,9 +115,9 @@ const AssignSongToStudentsInputSchema = z.object({
 /**
  * Teacher/admin "quick assign" — assigns one song to several students at
  * once from the song detail page's sidebar. Uses upsert with
- * ignoreDuplicates so a student who already has this song in their
- * repertoire is silently skipped rather than failing the whole batch (the
- * `uq_student_repertoire (student_id, song_id)` constraint backs this).
+ * ignoreDuplicates so a student who already has this song keeps their entry
+ * (the `uq_student_repertoire (student_id, song_id)` constraint backs this);
+ * a given due date or goal is then written onto it too.
  */
 export async function assignSongToStudentsAction(input: {
   song_id: string;
@@ -134,12 +130,9 @@ export async function assignSongToStudentsAction(input: {
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user || !profileId) {
+  if (!user || !profileId) {
     return { error: 'Unauthorized' };
   }
 
@@ -162,34 +155,36 @@ export async function assignSongToStudentsAction(input: {
     .select('id');
 
   if (error) {
-    log.error('Failed to assign song to students', { input, error });
-    return { error: error.message };
+    log.error('Failed to assign song to students', { code: error.code });
+    return { error: 'Could not assign the song' };
   }
 
-  revalidatePath(`/dashboard/songs/${parsed.data.song_id}`);
-  for (const studentId of parsed.data.student_ids) {
+  const { song_id, student_ids } = parsed.data;
+  const withTerms = await saveAssignmentTerms(supabase, song_id, student_ids, parsed.data);
+
+  // Before the error below: the song itself is assigned by now.
+  revalidatePath(`/dashboard/songs/${song_id}`);
+  for (const studentId of student_ids) {
     revalidatePath(`/dashboard/users/${studentId}`);
   }
+  if (withTerms === null) return { error: 'Could not save the due date and goal' };
 
-  return { success: true, assignedCount: data?.length ?? 0 };
+  return { success: true, assignedCount: withTerms || (data?.length ?? 0) };
 }
 
 export async function updateRepertoireEntryAction(
   repertoireId: string,
   input: Record<string, unknown>
-): Promise<{ success: true } | { error: string }> {
+): Promise<{ success: true } | { error: RepertoireUpdateError }> {
   const { isDevelopment, isAdmin, isTeacher } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  if (guard) return { error: 'demo_account' };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
-    return { error: 'Unauthorized' };
+  if (!user) {
+    return { error: 'unauthorized' };
   }
 
   // Column-level guard: the RLS policy `sr_update_own_notes` does NOT restrict
@@ -198,17 +193,14 @@ export async function updateRepertoireEntryAction(
   const isStaff = isAdmin || isTeacher;
   if (!isStaff) {
     const STUDENT_ALLOWED_KEYS = ['student_notes', 'difficulty_rating'];
-    const disallowed = Object.keys(input).filter((k) => !STUDENT_ALLOWED_KEYS.includes(k));
-    if (disallowed.length > 0) {
-      return {
-        error: `You can only edit your notes and difficulty (rejected: ${disallowed.join(', ')})`,
-      };
+    if (Object.keys(input).some((k) => !STUDENT_ALLOWED_KEYS.includes(k))) {
+      return { error: 'student_fields' };
     }
   }
 
   const parsed = UpdateRepertoireInputSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
+    return { error: 'invalid' };
   }
 
   const updateData: Record<string, unknown> = { ...parsed.data };
@@ -228,7 +220,7 @@ export async function updateRepertoireEntryAction(
     .single();
 
   if (fetchError || !existing) {
-    return { error: 'Repertoire entry not found' };
+    return { error: 'not_found' };
   }
 
   // RLS refusing an update is not an error: it changes no row. Read the row back.
@@ -240,10 +232,10 @@ export async function updateRepertoireEntryAction(
 
   if (error) {
     log.error('Failed to update repertoire entry', { repertoireId, code: error.code });
-    return { error: 'Could not save the repertoire entry' };
+    return { error: 'save_failed' };
   }
   if (!updated || updated.length === 0) {
-    return { error: 'You cannot change this repertoire entry' };
+    return { error: 'forbidden' };
   }
 
   revalidatePath(`/dashboard/users/${existing.student_id}`);
@@ -258,12 +250,9 @@ export async function removeFromRepertoireAction(
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -300,12 +289,9 @@ export async function addSongToNextLessonAction(
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -342,8 +328,8 @@ export async function addSongToNextLessonAction(
     .insert({ lesson_id: lesson.id, song_id: songId });
 
   if (insertError) {
-    log.error('Failed to add song to next lesson', { studentId, songId, error: insertError });
-    return { error: insertError.message };
+    log.error('Failed to add song to next lesson', { songId, code: insertError.code });
+    return { error: 'Could not add the song to the lesson' };
   }
 
   revalidatePath(`/dashboard/users/${studentId}`);
@@ -368,12 +354,9 @@ export async function searchSongsForRepertoireAction(
   | { error: string }
 > {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -396,8 +379,8 @@ export async function searchSongsForRepertoireAction(
   const { data: songs, error } = await songQuery;
 
   if (error) {
-    log.error('Failed to search songs', { query, error });
-    return { error: error.message };
+    log.error('Failed to search songs', { code: error.code });
+    return { error: 'Could not search the songs' };
   }
 
   // Filter out already-in-repertoire songs on the client
@@ -424,12 +407,9 @@ export async function getStudentSongProgressAction(
   if (!studentId) return { progressMap: {} };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -439,8 +419,8 @@ export async function getStudentSongProgressAction(
     .eq('student_id', studentId);
 
   if (error) {
-    log.error('Failed to fetch song progress', { studentId, error });
-    return { error: error.message };
+    log.error('Failed to fetch song progress', { code: error.code });
+    return { error: 'Could not load the song progress' };
   }
 
   const progressMap: SongProgressMap = {};

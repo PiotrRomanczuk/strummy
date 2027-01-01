@@ -11,6 +11,7 @@ import { createOllamaProvider } from './providers/ollama';
 import { createOpenAIProvider } from './providers/openai';
 import { createFallbackProvider } from './providers/fallback';
 import { mapToOllamaModel } from './model-mappings';
+import { assertAiEnabled } from '@/lib/config/ai';
 import { logger } from '@/lib/logger';
 
 /**
@@ -92,6 +93,8 @@ const createAutoProvider = async (): Promise<AIProvider> =>
  * Gets the current provider based on configuration
  */
 const getProvider = async (): Promise<AIProvider> => {
+  assertAiEnabled();
+
   // Return cached provider if available
   if (cachedProvider) {
     return cachedProvider;

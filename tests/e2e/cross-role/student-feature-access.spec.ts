@@ -1,3 +1,4 @@
+import { SHOW_SONG_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
 
@@ -56,6 +57,7 @@ test.describe('Per-student feature access', { tag: ['@cross-role', '@access-cont
   });
 
   test('the card appears once the feature is on for that student', async ({ page, loginAs }) => {
+    test.skip(!SHOW_SONG_EXTRAS, 'Hidden with the song extras');
     const { error } = await db
       .from('student_feature_access')
       .insert({ student_id: studentId, feature_key: 'song-harmony' });

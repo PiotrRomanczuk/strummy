@@ -29,9 +29,13 @@ export type NotificationType =
   | 'student_welcome'
   | 'trial_ending_reminder'
   | 'student_joined'
+  // To the teacher, in-app only: a Cal.com booking made a card like one they have
+  | 'possible_duplicate_student'
   // Theory questions (in-app only)
   | 'theory_question_asked'
   | 'theory_question_answered'
+  // Song requests (in-app only)
+  | 'song_request_submitted'
   // Billing: the first two go to the payer, then the teacher, then the student
   | 'payment_requested'
   | 'payment_reminder'
@@ -76,8 +80,10 @@ export const NOTIFICATION_CATEGORIES = {
     'student_welcome',
     'trial_ending_reminder',
     'student_joined',
+    'possible_duplicate_student',
     'theory_question_asked',
     'theory_question_answered',
+    'song_request_submitted',
     'payment_requested',
     'payment_reminder',
     'payment_received',
@@ -172,10 +178,12 @@ export interface NotificationResult {
   logId?: string;
   error?: string;
   /** Machine-readable reason for a failure the caller may need to branch on. */
-  errorCode?: 'no_email_address';
+  errorCode?: 'no_email_address' | 'preference_unreadable';
   skipped?: boolean;
   /** The person gets nothing, by mail or in the app: a deactivated or deleted account. */
   isWithheld?: boolean;
+  /** The parent's copy went to the queue for a later attempt: they have not been told yet. */
+  isParentCopyQueued?: boolean;
 }
 
 // ============================================================================
@@ -212,7 +220,7 @@ export interface LessonCancellationData {
   lessonTime: string;
   reason?: string;
   rescheduleLink?: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;
@@ -225,7 +233,7 @@ export interface LessonRescheduledData {
   oldTime: string;
   newDate: string;
   newTime: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;
@@ -379,8 +387,8 @@ export interface NotificationTypeInfo {
 
 export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeInfo> = {
   lesson_reminder_24h: {
-    label: '24h Lesson Reminders',
-    description: 'Get reminded 24 hours before your scheduled lesson',
+    label: 'Lesson Reminders',
+    description: 'Get reminded the day before your scheduled lesson',
     defaultEnabled: true,
     category: 'lessons',
   },
@@ -456,6 +464,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  possible_duplicate_student: {
+    label: 'Possible Duplicate Student',
+    description: 'In the app, when a Cal.com booking adds a student who looks like one you have',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   theory_question_asked: {
     label: 'Theory Question',
     description: 'In the app, when a student asks a question under a theory chapter',
@@ -465,6 +479,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
   theory_question_answered: {
     label: 'Theory Answer',
     description: 'In the app, when your teacher answers your question under a theory chapter',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  song_request_submitted: {
+    label: 'Song Request',
+    description: 'In the app, when your student asks for a song',
     defaultEnabled: true,
     category: 'lifecycle',
   },
@@ -536,16 +556,18 @@ export type NotificationAudience = 'admin' | 'teacher' | 'student';
 
 /**
  * Types shown only to some roles on the preferences page (design v2, 4a/4b).
- * A type missing here is for everybody. Display only: the database still holds
- * a row for every type, and sending is unchanged.
+ * A type missing here is for everybody. Display only: sending is unchanged.
  */
 export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   Record<NotificationType, readonly NotificationAudience[]>
 > = {
   teacher_daily_summary: ['teacher', 'admin'],
+  student_joined: ['teacher', 'admin'],
+  possible_duplicate_student: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
-  payment_received: ['teacher', 'admin'],
+  song_request_submitted: ['teacher', 'admin'],
+  payment_received: ['admin'],
   calendar_conflict_alert: ['teacher', 'admin'],
   webhook_expiration_notice: ['teacher', 'admin'],
   admin_error_alert: ['admin'],

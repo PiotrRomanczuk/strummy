@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server';
 import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
+import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import {
   logCronStart,
   logCronComplete,
@@ -18,6 +19,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { reminderWindow } from '@/lib/notifications/reminder-window';
 import { formatLongDate, recipientLocale } from '@/lib/email/recipient-dates';
 
@@ -82,10 +84,8 @@ export async function GET(request: Request) {
       });
     }
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-      'https://example.com';
+    // No configured URL: a relative link, never a placeholder domain.
+    const baseUrl = getConfiguredBaseUrl() ?? '';
 
     let queued = 0;
     let failed = 0;
@@ -139,7 +139,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(failed, assignments.length, 'reminders were not queued'),
       queued,
       failed,
       total: assignments.length,

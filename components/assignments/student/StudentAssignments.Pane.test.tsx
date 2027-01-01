@@ -10,13 +10,23 @@ import { renderServerTree } from '@/lib/testing/intl-test-utils';
 
 import { StudentAssignmentPane } from './StudentAssignments.Pane';
 
+const mockFlags = { extras: true };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
 jest.mock('@/lib/services/assignment-detail-queries', () => ({
   getAssignmentDetail: jest.fn(),
   getPracticeWeek: jest.fn(),
 }));
 jest.mock('../detail/AssignmentDetail.SubmitPanel', () => ({
-  AssignmentSubmitPanel: ({ canAct, effectiveStatus }: Record<string, unknown>) => (
-    <div data-testid="submit-panel">{`${effectiveStatus}, may act: ${canAct}`}</div>
+  AssignmentSubmitPanel: ({ canAct, effectiveStatus, pinHref }: Record<string, unknown>) => (
+    <div
+      data-testid="submit-panel"
+      data-pin={String(pinHref)}
+    >{`${effectiveStatus}, may act: ${canAct}`}</div>
   ),
 }));
 
@@ -52,6 +62,7 @@ const markedLate = () =>
   );
 
 beforeEach(() => {
+  mockFlags.extras = true;
   jest.clearAllMocks();
   jest.mocked(getPracticeWeek).mockResolvedValue([]);
 });
@@ -74,6 +85,13 @@ it('says who gave it, by when and how much a day', async () => {
     'href',
     '/dashboard/assignments/a1'
   );
+});
+
+it('says nothing about a daily target without the extras, in the practice log either', async () => {
+  mockFlags.extras = false;
+  await show();
+  expect(screen.getByText('due August 1, 2020')).toBeInTheDocument();
+  expect(screen.queryByText(/target/)).not.toBeInTheDocument();
 });
 
 it('is named after its song and counts the practice of that song', async () => {
@@ -99,4 +117,10 @@ describe('late homework', () => {
     expect(markedLate()).toEqual([]);
     expect(screen.getByTestId('submit-panel')).toHaveTextContent('completed, may act: true');
   });
+});
+
+it('hands the address that keeps it open on to the hand-in', async () => {
+  jest.mocked(getAssignmentDetail).mockResolvedValue(homework);
+  await renderServerTree(<StudentAssignmentPane assignmentId="a1" pinHref="/x?selected=a1" />);
+  expect(screen.getByTestId('submit-panel')).toHaveAttribute('data-pin', '/x?selected=a1');
 });

@@ -16,9 +16,19 @@ describe('LandingGettingStarted', () => {
     const steps = within(screen.getByRole('list')).getAllByRole('heading', { level: 3 });
     expect(steps.map((h) => h.textContent)).toEqual([
       'Leave your details',
-      'You get a teacher account',
+      'We book a 20-minute showing',
       'Add students and a first lesson',
     ]);
+  });
+
+  it('says in both languages that a showing comes before the account', () => {
+    expect(pl.Landing.gettingStarted.step2Title).toBe('Umawiamy 20 minut pokazu');
+    expect(pl.Landing.gettingStarted.step2Body).toBe(
+      'Czytam każde zgłoszenie i odpisuję osobiście. Pokazuję Ci Strummy na swoim ekranie, a jeśli uznasz, że warto, zakładam Ci pracownię.'
+    );
+    expect(en.Landing.gettingStarted.step2Body).toBe(
+      "I read every message and reply personally. I show you Strummy on my screen, and if you think it's worth it, I set up your studio."
+    );
   });
 
   it('sends the visitor to the contact form, with the same words as the final call to action', async () => {

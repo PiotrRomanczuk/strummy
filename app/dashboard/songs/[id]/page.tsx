@@ -4,6 +4,7 @@ import '@/app/design-tokens.css';
 
 import { notFound } from 'next/navigation';
 
+import { SHOW_SONG_EXTRAS } from '@/lib/config/features';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -15,6 +16,7 @@ import {
 } from '@/lib/services/song-detail-queries';
 import { getStudentOptions } from '@/lib/services/lesson-form-data';
 import { getSongQuality } from '@/lib/services/data-quality-queries';
+import { mayChangeAuthored } from '@/lib/access/song-content-author';
 import { isPrivateDataAvailable } from '@/lib/private-data/config';
 import { findEntityByStrummySongId } from '@/lib/private-data/songs';
 import { SongDetail } from '@/components/songs/SongDetail';
@@ -22,7 +24,7 @@ import type { Song, SongSection } from '@/components/songs/types';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 
 const SONG_COLUMNS =
-  'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, tab_notation, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, recording_queued_at, recorded_at, created_at, updated_at';
+  'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, tab_notation, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, recording_queued_at, recorded_at, created_at, updated_at, created_by';
 
 async function loadSong(songId: string): Promise<Song | null> {
   const supabase = await createClient();
@@ -97,7 +99,7 @@ export default async function SongDetailPage({ params }: PageProps) {
   ] = await Promise.all([
     getSongUsageStats(song.id),
     getSongLearners(song.id),
-    getRelatedSongs(song.id, song.level ?? null),
+    SHOW_SONG_EXTRAS ? getRelatedSongs(song.id, song.level ?? null) : Promise.resolve([]),
     // Staff read the learners list instead; skip the extra round trip for them.
     isStudent ? getViewerSongEntry(song.id, profileId) : Promise.resolve(null),
     loadSongSections(song.id),
@@ -115,12 +117,13 @@ export default async function SongDetailPage({ params }: PageProps) {
         stats={stats}
         learners={learners}
         related={related}
+        viewerProfileId={profileId}
         viewerEntry={viewerEntry}
         sections={sections}
         students={students}
         canPickToLearn={isStudent}
         canSeeProduction={isStaffViewer}
-        canEdit={isStaffViewer}
+        canEdit={isStaffViewer && mayChangeAuthored(song.created_by, profileId, isAdmin)}
         canSeeHarmony={isStaffViewer || features.includes('song-harmony')}
         newShapes={newShapes}
         admin={

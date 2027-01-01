@@ -120,7 +120,7 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
     expect(again.calls.map((call) => call.method)).toEqual(['GET']);
   });
 
-  it('waits for the buyer without calling inFakt, then issues once one exists', async () => {
+  it('waits for the buyer without calling inFakt, and releases the sale as failed', async () => {
     const id = await seedPurchase(fx.studentB1.id, { teacher_id: fx.teacherB.id });
     const first = fakeInfakt([]);
     expect(await syncPurchaseInvoice(first.deps, id)).toBe('failed');

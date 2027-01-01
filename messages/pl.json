@@ -282,6 +282,8 @@
     "songNotesHide": "Ukryj notatki i historię",
     "songNotesShow": "Notatki i historia",
     "songNotesAdd": "Dodaj notatkę",
+    "songNoteShow": "Pokaż notatkę",
+    "songNoteHide": "Ukryj notatkę",
     "songNotesPlaceholder": "Notatka do utworu w tej lekcji…",
     "songHistoryLabel": "Historia",
     "assignAsHomework": "Zadaj jako pracę domową",
@@ -333,6 +335,8 @@
     "draftApplying": "Zapisuję…",
     "draftDismiss": "Odrzuć szkic",
     "draftApplyFailed": "Nie udało się zapisać: {error}",
+    "draftErrorNotSaved": "nic nie zostało zmienione. Spróbuj ponownie.",
+    "draftErrorNotReady": "szkic już nie czeka na zatwierdzenie. Odśwież stronę.",
     "draftStatus": {
       "to_learn": "Do nauki",
       "started": "Zaczęte",
@@ -353,10 +357,11 @@
     "quickAssignFailed": "Nie udało się zadać {count, plural, one {# utworu} other {# utworów}}.",
     "notesSavedAt": "✓ Zapisano {time}",
     "notesSaving": "Zapisywanie…",
-    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "notesAutosaveHint": "Zapisuje się w trakcie pisania i po wyjściu z pola.",
     "songKey": "tonacja {key}",
     "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
+    "notesRetry": "Spróbuj ponownie",
     "previousLabel": "Poprzednie",
     "mobileLessonNumber": "Lekcja #{number}",
     "mobileSongs": "Utwory",
@@ -369,8 +374,6 @@
     "stageNext": "Etap →",
     "stagePreviousAria": "Poprzedni etap utworu {title}",
     "stageNextAria": "Następny etap utworu {title}",
-    "mobileFinishLesson": "Zakończ lekcję",
-    "mobileFinishFailed": "Nie udało się zakończyć lekcji.",
     "notFoundTitle": "Nie ma takiej lekcji",
     "notFoundBody": "Została usunięta albo nie masz do niej dostępu.",
     "notFoundBack": "← Lekcje",
@@ -378,6 +381,8 @@
     "summaryTitle": "Podsumowanie lekcji",
     "summaryGenerate": "✦ Wygeneruj z AI",
     "summaryRegenerate": "✦ Wygeneruj ponownie",
+    "summaryFill": "Uzupełnij z lekcji",
+    "summaryManualPlaceholder": "Napisz kilka słów do ucznia albo uzupełnij z piosenek, notatek i pracy domowej tej lekcji.",
     "summaryWorking": "Piszę…",
     "summaryEmpty": "Brak podsumowania. Wygeneruj je z piosenek, notatek i pracy domowej tej lekcji, popraw i wyślij uczniowi.",
     "summarySave": "Zapisz",
@@ -405,7 +410,13 @@
     "errorTeacherOnly": "Tylko nauczyciel może planować lekcje.",
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
+    "errorSongsNotSaved": "Lekcja została zapisana, ale nie wszystkie zmiany utworów. Zapisz jeszcze raz.",
+    "warningSongsNotSaved": "Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.",
+    "warningCalendarNotUpdated": "Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.",
+    "warningSeriesSongsNotSaved": "Lekcje zostały zapisane, ale utwory nie. Dodaj je w każdej lekcji.",
+    "warningSeriesCalendarNotUpdated": "Lekcje zostały zapisane, ale nie wszystkie trafiły do Kalendarza Google.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
+    "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
     "errorEmailNotStudent": "Ten adres e-mail należy do konta, które nie jest uczniem. Wybierz ucznia z listy.",
     "errorTestAccount": "To działanie jest niedostępne na kontach testowych.",
@@ -427,6 +438,7 @@
     "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
     "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
     "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",
+    "summaryErrorAlreadySent": "To podsumowanie jest właśnie wysyłane albo przed chwilą zostało wysłane. Aby wysłać ten sam tekst ponownie, odczekaj minutę.",
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {
@@ -461,8 +473,8 @@
       "approved": "Zatwierdzona",
       "rejected": "Odrzucona",
       "undo": "Cofnij",
-      "notInLibrary": "Zatwierdzenie nie dodaje utworu do biblioteki.",
-      "addSong": "Dodaj ten utwór →",
+      "inRepertoire": "Utwór jest w repertuarze ucznia. Zostanie tam, jeśli cofniesz decyzję.",
+      "openSong": "Otwórz utwór →",
       "error": {
         "notAuthenticated": "Sesja wygasła. Zaloguj się ponownie.",
         "notAllowed": "Nie możesz zmienić tej prośby.",
@@ -478,8 +490,10 @@
     "missingLinks": "Brakujące linki",
     "linksTitle": "Utwory bez nagrania",
     "linksIntro": "Te utwory nie mają linku do YouTube, więc nie da się policzyć dla nich tempa i akordów. Znajdź właściwy film i wklej link albo oznacz pozycję jako ćwiczenie lub inne, jeśli nie ma nagrania.",
+    "linksIntroOwn": "Te dodane przez Ciebie utwory nie mają linku do YouTube, więc nie da się policzyć dla nich tempa i akordów. Znajdź właściwy film i wklej link albo oznacz pozycję jako ćwiczenie lub inne, jeśli nie ma nagrania.",
     "linksCount": "{count, plural, =0 {Nic do podlinkowania} one {# utwór do podlinkowania} few {# utwory do podlinkowania} many {# utworów do podlinkowania} other {# utworu do podlinkowania}}",
     "linksEmpty": "Każdy utwór ma swoje nagranie.",
+    "linksEmptyOwn": "Każdy dodany przez Ciebie utwór ma swoje nagranie.",
     "linksLoadFailed": "Nie udało się wczytać utworów.",
     "linksBack": "Wróć do utworów",
     "linksNoAuthor": "Brak autora",
@@ -1095,6 +1109,11 @@
       "deleteTitle": "Usunąć „{title}”?",
       "deleteBody": "Utwór zniknie z biblioteki i ze wszystkich lekcji; zadania domowe z nim zostaną, ale bez utworu. Tej operacji nie można cofnąć.",
       "deleteBodyStudents": "Utwór zniknie z biblioteki, ze wszystkich lekcji i z repertuaru {count, plural, one {# ucznia} other {# uczniów}}; zadania domowe z nim zostaną, ale bez utworu. Tej operacji nie można cofnąć.",
+      "makeCopy": "Zrób własną kopię",
+      "sharedHint": "Ten utwór jest wspólny. Zmienia go tylko nauczyciel, który go dodał, albo administrator; Ty możesz edytować własną kopię.",
+      "deleteInLesson": "Ten utwór jest w zaplanowanej lekcji. Najpierw usuń go z lekcji.",
+      "deleteUsedByOthers": "Z tego utworu korzysta lekcja, zadanie albo uczeń innego nauczyciela, więc nie można go usunąć.",
+      "deleteFailed": "Nie udało się usunąć utworu. Spróbuj ponownie.",
       "duplicated": "Zduplikowano.",
       "openCopy": "Otwórz kopię",
       "sotwError": "Nie udało się ustawić utworu tygodnia. Spróbuj ponownie.",
@@ -1366,7 +1385,7 @@
     "inviteTeacherEmailLabel": "E-mail",
     "createFormBackLink": "← Uczniowie",
     "createFormTitle": "Dodaj ucznia",
-    "createFormDescription": "Dane kontaktowe, rozliczenia i harmonogram lekcji. Do rozpoczęcia wystarczą imię i nazwisko oraz poziom.",
+    "createFormDescription": "Do rozpoczęcia wystarczą imię i nazwisko oraz poziom.",
     "createFormSubmitPending": "Dodawanie…",
     "createFormSubmitButton": "Dodaj ucznia",
     "previewNameFallback": "Nowy uczeń",
@@ -1428,7 +1447,10 @@
     "inviteTeacherNamePlaceholder": "Imię i nazwisko",
     "inviteTeacherEmailPlaceholder": "nauczyciel@email.com",
     "inviteTeacherSendButton": "Wyślij zaproszenie",
-    "inviteTeacherSentLabel": "Nauczyciel zaproszony",
+    "inviteTeacherSentLabel": "Zaproszenie wysłane",
+    "inviteTeacherRoleOnlyLabel": "Ta osoba ma już konto i rolę nauczyciela. Mail nie był potrzebny.",
+    "inviteTeacherErrorRole": "Zaproszenie wysłane. Sprawdź w profilu tej osoby, czy ma rolę nauczyciela.",
+    "inviteTeacherErrorMailOnly": "Ta osoba ma rolę nauczyciela, ale mail nie wyszedł. Wyślij jeszcze raz.",
     "inviteTeacherErrorFallback": "Nie udało się wysłać zaproszenia",
     "inviteErrorDeactivated": "To konto jest dezaktywowane. Najpierw je aktywuj.",
     "inviteShadowOpenButton": "Zaproś do Strummy",
@@ -1488,6 +1510,7 @@
     "detailSkillsTitleStudent": "Umiejętności i postępy",
     "detailSkillsIntroStudent": "Umiejętności, które śledzi z Tobą nauczyciel.",
     "skillsEmptyLevel": "Brak umiejętności skatalogowanych na tym poziomie.",
+    "skillSaveError": "Nie udało się zapisać umiejętności. Spróbuj ponownie.",
     "skillNoteAdd": "Dodaj notatkę",
     "skillNoteEdit": "Edytuj notatkę",
     "skillNoteLabel": "Notatka",
@@ -1501,6 +1524,18 @@
     "skillLevelBeginner": "Początkujący",
     "skillLevelIntermediate": "Średnio zaawansowany",
     "skillLevelAdvanced": "Zaawansowany",
+    "skillCategories": {
+      "Chords": "Akordy",
+      "Ear Training": "Kształcenie słuchu",
+      "Gear & Setup": "Sprzęt i ustawienia",
+      "Improvisation": "Improwizacja",
+      "Performance": "Występy",
+      "Reading": "Czytanie zapisu",
+      "Repertoire": "Repertuar",
+      "Rhythm": "Rytm",
+      "Technique": "Technika",
+      "Theory": "Teoria"
+    },
     "skillStatusNotStarted": "Nierozpoczęte",
     "skillStatusDeveloping": "Rozwija się",
     "skillStatusProgressing": "W trakcie",
@@ -1511,7 +1546,20 @@
     "skillsLessonEmpty": "W tej lekcji nie ma jeszcze umiejętności.",
     "skillsLessonUngrouped": "Dodatkowe umiejętności",
     "detailRepertoireEyebrow": "Repertuar",
+    "repertoireError_demo_account": "Konto demonstracyjne nie zapisuje zmian.",
+    "repertoireError_unauthorized": "Zaloguj się ponownie, aby zapisać.",
+    "repertoireError_student_fields": "Możesz zmienić tylko swoje notatki i trudność.",
+    "repertoireError_invalid": "Tej wartości nie można zapisać.",
+    "repertoireError_not_found": "Tego utworu nie ma już w repertuarze.",
+    "repertoireError_forbidden": "Nie możesz zmienić tej pozycji repertuaru.",
+    "repertoireError_save_failed": "Nie udało się zapisać zmiany w repertuarze.",
     "repertoireStudentPicked": "Wybór ucznia",
+    "repertoireRemoveLabel": "Usuń {title} z repertuaru",
+    "repertoireRemoveTitle": "Usunąć {title} z repertuaru?",
+    "repertoireRemoveDescription": "Etap, notatki, ocena trudności i suma ćwiczeń tej piosenki znikną na stałe. Dziennik ćwiczeń i historia lekcji zostają. Piosenka wróci, gdy dodasz ją do lekcji lub zmienisz jej etap na lekcji albo gdy uczeń sam ją doda lub zapisze jej ćwiczenie.",
+    "repertoireRemoveKeep": "Zostaw",
+    "repertoireRemoveConfirm": "Usuń",
+    "repertoireRemoveFailed": "Nie udało się usunąć piosenki. Spróbuj ponownie.",
     "detailRepertoireTitle": "Utwory, których uczeń się uczy",
     "detailHealthNeverPracticed": "Brak zarejestrowanych ćwiczeń",
     "detailHealthDaySingular": "dzień",
@@ -1522,6 +1570,8 @@
     "detailMessageLabel": "Wiadomość",
     "detailScheduleLessonLink": "Zaplanuj lekcję",
     "detailImportSongsLink": "Importuj utwory",
+    "detailExportPdfLink": "Pobierz raport (PDF)",
+    "detailExportXlsxLink": "Pobierz dane (Excel)",
     "detailChordMapLink": "Mapa akordów",
     "detailJoinedLabel": "Uczeń · w nauce od {date}",
     "detailStatSongsInProgress": "Utwory w trakcie nauki",
@@ -1577,6 +1627,7 @@
     "fieldsScheduleDurationMinSuffix": "{minutes} min",
     "fieldsBillingNumeral": "IV · ROZLICZENIA",
     "fieldsBillingTitle": "Stawka i notatki",
+    "fieldsNotesTitle": "Notatki",
     "fieldsBillingRateLabel": "Stawka za lekcję",
     "fieldsBillingCycleLabel": "Cykl rozliczeniowy",
     "fieldsBillingGoalsLabel": "Cele / notatki",
@@ -1589,6 +1640,7 @@
     "formCardCount": "{populated} z {total}",
     "fieldsContactGuardianShow": "+ Opiekun (opcjonalnie) — imię i e-mail",
     "fieldsContactGuardianHide": "− Ukryj pola opiekuna",
+    "fieldsContactStudentEmailHintManual": "Zaproszenie wyślesz z profilu ucznia, kiedy zechcesz.",
     "fieldsContactStudentEmailPlaceholder": "np. emilia@example.com",
     "fieldsContactStudentPhonePlaceholder": "np. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "np. anna@example.com",
@@ -1601,6 +1653,8 @@
     "createFormErrorLevelRequired": "Wybierz poziom.",
     "createFormErrorEmailInvalid": "To nie wygląda na adres e-mail.",
     "createFormErrorEmailTaken": "Ten adres ma już profil w Strummy. Sprawdź listę uczniów; ucznia innego nauczyciela przypisze Ci administrator. Możesz też zostawić pole puste.",
+    "createFormSameName": "Uczeń został dodany. Masz już ucznia o tym samym imieniu i nazwisku: {name}. Sprawdź, czy to nie ta sama osoba.",
+    "createFormSamePhone": "Uczeń został dodany. Masz już ucznia z tym samym numerem telefonu: {name}. Sprawdź, czy to nie ta sama osoba.",
     "createFormErrorFix": "Popraw zaznaczone pola.",
     "createFormErrorSaveFailed": "Nie udało się dodać ucznia. Spróbuj ponownie.",
     "detailTileStreak": "Seria ćwiczeń",
@@ -1812,7 +1866,7 @@
       "step2Body": "Zaznacz, co każdy uczeń zagrał i jak mu idzie. Ich repertuar i status postępów przesuwają się do przodu same, nigdy przypadkiem się nie cofając.",
       "step3Title": "Wchodzisz na lekcję z planem",
       "step3Body": "Zanim zacznie się lekcja, notatki z ostatniej sesji, lista utworów i to, nad czym pracować dalej, są już na ekranie.",
-      "step3Chip": "Notatki z lekcji tworzone przez AI"
+      "step3Chip": "Notatki i podsumowanie lekcji"
     },
     "dayInTheLife": {
       "kicker": "Pewien czwartek",
@@ -1856,7 +1910,7 @@
       "feature1Body": "Synchronizacja z Google Calendar oznacza koniec podwójnych rezerwacji o 16:00. Zadania i notatki są przy każdej sesji — gdy ją zamykasz, zapis jest już gotowy.",
       "feature1Bullet0": "Dwukierunkowa synchronizacja z Google Calendar",
       "feature1Bullet1": "Zadania ze śledzeniem ćwiczeń",
-      "feature1Bullet2": "Podsumowania lekcji tworzone przez AI",
+      "feature1Bullet2": "Podsumowania lekcji dla ucznia",
       "feature1Alt": "Lekcje pogrupowane według daty z filtrami statusu i liczbą utworów na lekcję",
       "feature2Kicker": "Biblioteka",
       "feature2Title": "Setki utworów, tabulatury już znalezione.",
@@ -1938,8 +1992,8 @@
       "subheadline": "Konta nauczycieli zakładam osobiście, żeby każda nowa pracownia zaczęła z działającą konfiguracją.",
       "step1Title": "Zostaw kontakt",
       "step1Body": "Krótki formularz: imię i e-mail są obowiązkowe, reszta pomaga mi zrozumieć, jak uczysz. Żadnej listy mailingowej.",
-      "step2Title": "Dostajesz konto nauczyciela",
-      "step2Body": "Czytam każde zgłoszenie i odpisuję osobiście, a potem zakładam Ci pracownię.",
+      "step2Title": "Umawiamy 20 minut pokazu",
+      "step2Body": "Czytam każde zgłoszenie i odpisuję osobiście. Pokazuję Ci Strummy na swoim ekranie, a jeśli uznasz, że warto, zakładam Ci pracownię.",
       "step3Title": "Dodaj uczniów i pierwszą lekcję",
       "step3Body": "Wpisz uczniów i zaplanuj lekcje w Strummy albo zsynchronizuj je z Kalendarzem Google. Uczeń dostaje od Ciebie zaproszenie e-mailem.",
       "note": "Za darmo w becie — bez karty."
@@ -2077,7 +2131,7 @@
     },
     "types": {
       "lesson_reminder_24h": {
-        "label": "Przypomnienia o lekcji (24 h wcześniej)",
+        "label": "Przypomnienia o lekcji (dzień wcześniej)",
         "description": "Przypomnienie dzień przed zaplanowaną lekcją."
       },
       "lesson_recap": {
@@ -2128,6 +2182,10 @@
         "label": "Dołączenie ucznia",
         "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
       },
+      "possible_duplicate_student": {
+        "label": "Możliwy duplikat ucznia",
+        "description": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich."
+      },
       "theory_question_asked": {
         "label": "Pytanie do teorii",
         "description": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii."
@@ -2135,6 +2193,10 @@
       "theory_question_answered": {
         "label": "Odpowiedź na pytanie",
         "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
+      },
+      "song_request_submitted": {
+        "label": "Prośba o utwór",
+        "description": "W aplikacji, gdy Twój uczeń poprosi o utwór."
       },
       "payment_requested": {
         "label": "Płatności do uregulowania",
@@ -2284,6 +2346,11 @@
     "attendanceNotHeld": "Nie odbyła się",
     "attendanceNotHeldBillable": "Nie odbyła się, policz",
     "attendanceFailed": "Nie udało się zapisać. Odśwież stronę i spróbuj ponownie.",
+    "attendanceEnded": "Współpraca z tym uczniem się zakończyła, więc lekcji nie można już zmienić.",
+    "attendanceQuestion": "Czy lekcja się odbyła?",
+    "attendanceNotHeldCounted": "Nie odbyła się, policzona",
+    "attendanceChange": "Zmień",
+    "attendanceKeep": "Zostaw bez zmian",
     "attendanceStudentColumn": "Uczeń",
     "attendanceHeldColumn": "Odbyte",
     "attendanceNotHeldColumn": "Nieodbyte",
@@ -2302,6 +2369,7 @@
       "invalid": "Sprawdź pola formularza.",
       "not_found": "Nie znaleziono tego zadania.",
       "not_your_student": "Możesz dawać zadania tylko swoim uczniom.",
+      "lesson_unavailable": "Tej lekcji już nie ma albo jest z innym uczniem. Zamknij formularz i zacznij od nowa z lekcji.",
       "invalid_transition": "Tej zmiany statusu nie da się zrobić.",
       "failed": "Nie udało się zapisać. Spróbuj ponownie."
     },
@@ -2329,7 +2397,6 @@
     "createFormEyebrowNew": "Nowe zadanie",
     "createFormHeadingEdit": "Edytuj zadanie",
     "createFormHeadingNew": "Ustal zadanie",
-    "createFormNumeralWho": "I · KTO",
     "createFormSectionStudentTitle": "Uczeń",
     "createFormStudentLabel": "Uczeń",
     "createFormSelectStudentPlaceholder": "Wybierz ucznia…",
@@ -2346,7 +2413,6 @@
     "createFormNoSongOption": "Brak utworu",
     "createFormBriefLabel": "Opis",
     "createFormBriefPlaceholder": "Co uczeń powinien zrobić przed kolejną lekcją…",
-    "createFormNumeralProof": "IV · DOWÓD",
     "createFormSectionProofTitle": "Sposób zaliczenia i lista kontrolna",
     "createFormSaveTemplateCheckbox": "Zapisz to również jako szablon do ponownego użycia",
     "createFormSavingButton": "Zapisywanie…",
@@ -2455,6 +2521,13 @@
     "statusActionsStartWorking": "Rozpocznij pracę",
     "statusActionsMarkComplete": "Oznacz jako ukończone",
     "statusActionsCancelAssignment": "Anuluj zadanie",
+    "statusActionsReopen": "Cofnij ukończenie",
+    "statusActionsReopened": "Zadanie jest znowu otwarte",
+    "handInTitle": "Oddać zadanie?",
+    "handInDescription": "Nauczyciel zobaczy je jako ukończone. Cofnąć może to tylko nauczyciel.",
+    "handInNotYet": "Jeszcze nie",
+    "handInConfirm": "Oddaj",
+    "handInDone": "Zadanie oddane",
     "statusActionsNoFurtherActions": "Brak dalszych działań",
     "statusActionsCancelDialogTitle": "Anulować to zadanie?",
     "statusActionsCancelDialogDescription": "Czy na pewno chcesz anulować to zadanie? Tej czynności nie można cofnąć.",
@@ -2466,31 +2539,21 @@
     "panelEyebrow": "Zadanie",
     "openFullPage": "Otwórz pełną stronę",
     "closePanel": "Zamknij",
-    "createFormSectionStudentsTitle": "Uczniowie",
     "createFormFindStudent": "Znajdź ucznia…",
-    "createFormNumeralWhat": "II · CO",
-    "createFormNumeralWhen": "III · KIEDY",
-    "createFormSectionSongTitle": "Utwór lub ćwiczenie",
     "createFormSongDrillLabel": "Utwór / ćwiczenie",
     "createFormTaskLabel": "Opis zadania",
-    "createFormSectionDueTitle": "Termin i cel",
-    "createFormSectionSubmissionTitle": "Forma oddania",
-    "createFormNumeralExtras": "V · DODATKI",
     "createFormSectionExtrasTitle": "Tytuł, lista i ćwiczenia",
     "createFormCrumb": "Zadania",
-    "createFormTitleNewLead": "Nowe",
-    "createFormTitleEditLead": "Edytuj",
-    "createFormTitleNoun": "zadanie",
-    "createFormSubtitle": "Jedno zadanie powstaje dla każdego wybranego ucznia.",
     "createFormSendButton": "Wyślij zadanie",
-    "createFormCollapse": "Zwiń ▴",
-    "createFormExpand": "Rozwiń ▾",
+    "createFormWhatLabel": "Co ma zrobić",
+    "createFormMoreStudents": "+ Więcej uczniów",
+    "createFormDueNextLesson": "{count, plural, one {Dzień następnej lekcji ucznia.} other {Dzień najwcześniejszej z ich następnych lekcji.}}",
     "createFormSelectedCount": "{count, plural, =0 {Nie wybrano uczniów.} one {Wybrano # ucznia.} other {Wybrano #.}}",
-    "createFormSongOrTaskHint": "Wymagany jest utwór albo opis.",
     "validationStudent": "Wybierz co najmniej jednego ucznia.",
     "validationSongOrTask": "Wybierz utwór albo opisz zadanie.",
     "previewTitle": "Podgląd",
     "previewSummary": "{steps, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}} · {chords, plural, one {# akord} few {# akordy} many {# akordów} other {# akordu}} · {form}",
+    "previewSummaryCore": "{steps, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}} · {chords, plural, one {# akord} few {# akordy} many {# akordów} other {# akordu}}",
     "checklistEditorLimitHint": "Maks. 20 pozycji.",
     "checklistEditorEmptyStepError": "Wpisz treść kroku albo usuń pozycję.",
     "aiWriting": "Piszę propozycję opisu…",
@@ -2502,7 +2565,6 @@
     "aiDismiss": "Odrzuć",
     "aiNoOverwriteHint": "Propozycja nie nadpisuje opisu bez kliknięcia „Wstaw do opisu”.",
     "createFormSubtitleEdit": "Dla: {student}",
-    "createFormEditNotice": "W edycji nie zmienia się ucznia ani szablonu. Sekcja „Dodatki” jest rozwinięta, gdy zawiera treść.",
     "createFormSaveErrorTitle": "Nie udało się zapisać zadania.",
     "createFormSaveErrorKept": "Twoje zmiany zostały w formularzu. Spróbuj ponownie.",
     "createFormPartlySent": "{count, plural, one {# uczeń już je dostał i nie jest już zaznaczony.} few {# uczniów już je dostało i nie są już zaznaczeni.} many {# uczniów już je dostało i nie są już zaznaczeni.} other {# ucznia już je dostało i nie są już zaznaczeni.}}",
@@ -2607,6 +2669,7 @@
   },
   "Repertoire": {
     "pageTitle": "Repertuar",
+    "chordMapOff": "Mapę akordów włącza nauczyciel. Poproś o nią na lekcji.",
     "chordMapLink": "Mapa akordów →",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
@@ -2617,6 +2680,8 @@
     "saveButton": "Zapisz",
     "savedToast": "Zapisano",
     "colStage": "Etap",
+    "goal": "Cel: {goal}",
+    "due": "Termin: {date}",
     "colLastPracticed": "Ostatnie ćwiczenie",
     "hasNoteLabel": "Notatka",
     "toggleDetailsAriaLabel": "Notatki i trudność dla {title}",
@@ -2802,9 +2867,14 @@
     "courseDeletedToast": "Kurs usunięty",
     "courseListDraftCount": "{count, plural, one {# szkic} few {# szkice} many {# szkiców} other {# szkicu}}",
     "courseCardDraftHidden": "niewidoczny dla uczniów",
+    "courseCardStudentCount": "{count, plural, one {# uczeń} few {# uczniów} many {# uczniów} other {# ucznia}}",
+    "courseMissingTitle": "Nie ma takiego kursu",
+    "courseNotGivenTitle": "Ten kurs nie jest dla Ciebie dostępny",
+    "courseNotGivenDescription": "Zapytaj nauczyciela, jeśli chcesz go dostać.",
+    "courseUnavailableBack": "Wróć do teorii",
     "courseDetailStartFirst": "Zacznij od rozdziału 1",
     "courseDetailChaptersLabel": "Rozdziały",
-    "accessManagerHint": "Kurs widzą tylko uczniowie z tej listy.",
+    "accessManagerHint": "Uczeń widzi kurs, gdy dasz mu dostęp.",
     "accessManagerRevokeButton": "Odbierz",
     "accessManagerRevokeLabel": "Odbierz dostęp: {name}",
     "accessManagerRevokeConfirm": "Odebrać?",
@@ -2814,6 +2884,10 @@
     "accessManagerSelectPlaceholder": "Wybierz ucznia",
     "accessManagerGrantAction": "Nadaj",
     "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
+    "courseStarter": "Startowy",
+    "courseReadOnlyStarter": "Gotowy kurs, który możesz dać swoim uczniom. Treści nie da się zmienić.",
+    "courseReadOnly": "Kurs innego nauczyciela: możesz go czytać, ale nie zmieniać.",
+    "accessManagerNoOwnStudents": "Nie masz jeszcze uczniów.",
     "accessManagerGranted": "Nadano dostęp: {name}.",
     "accessManagerRevoked": "Odebrano dostęp: {name}.",
     "accessManagerError": "Nie udało się zmienić dostępu.",
@@ -2896,10 +2970,21 @@
     "resultsKeepAt": "Nie poddawaj się. Powtarzanie czyni mistrza.",
     "resultsSaving": "Zapisywanie wyników…",
     "resultsSaved": "Wyniki zapisane.",
-    "resultsSaveErrorGeneric": "Nie udało się zapisać wyników.",
-    "resultsSaveErrorWithDetail": "Nie udało się zapisać wyników: {error}",
     "resultsChordsToReview": "Akordy do powtórki",
     "resultsYouPickedLabel": "Wybrano",
+    "resultsSaveError_save_failed": "Nie udało się zapisać wyników.",
+    "resultsSaveError_drill_closed": "To zadanie nie przyjmuje już wyników.",
+    "resultsSaveError_drill_not_yours": "To nie Twoje zadanie, więc wynik nie został na nim zapisany.",
+    "resultsSaveError_drill_missing": "Tego zadania już nie ma.",
+    "resultsSaveError_signed_out": "Sesja wygasła. Zaloguj się w drugiej karcie i zapisz ponownie.",
+    "resultsSaveError_demo_account": "To konto demo, więc wyniki nie są zapisywane.",
+    "resultsSaveError_invalid": "Nie udało się odczytać tej rundy, więc nie została zapisana.",
+    "resultsSaveRetry": "Zapisz ponownie",
+    "leaveTitle": "Wyjść bez zapisu?",
+    "leaveRound": "Odpowiedzi z tej rundy nie zostaną zapisane.",
+    "leaveUnsavedResult": "Ten wynik nie jest jeszcze zapisany. Po wyjściu przepadnie.",
+    "leaveStay": "Zostań",
+    "leaveConfirm": "Wyjdź bez zapisu",
     "resultsPlayAgainButton": "Zagraj ponownie",
     "resultsBackToAssignmentButton": "Wróć do zadania",
     "diagramAriaLabel": "Diagram akordu {name}",
@@ -3103,6 +3188,14 @@
         "title": "Uczeń dołączył",
         "body": "{name} ustawił(a) hasło i może się już logować"
       },
+      "possible_duplicate_student": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia o tym samym imieniu i nazwisku: {similar}"
+      },
+      "possible_duplicate_student_phone": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia z tym samym numerem telefonu: {similar}"
+      },
       "theory_question_asked": {
         "title": "Nowe pytanie",
         "body": "{student} pyta o rozdział „{chapter}”"
@@ -3110,6 +3203,10 @@
       "theory_question_answered": {
         "title": "Jest odpowiedź",
         "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
+      },
+      "song_request_submitted": {
+        "title": "Nowa prośba o utwór",
+        "body": "{student} prosi o utwór „{song}”"
       },
       "payment_requested": {
         "title": "Do zapłaty",
@@ -3180,6 +3277,7 @@
         "renewNow": "Odnów teraz",
         "viewLogs": "Zobacz logi",
         "viewStudent": "Zobacz ucznia",
+        "viewRequests": "Zobacz prośby",
         "answerQuestion": "Odpowiedz",
         "readAnswer": "Przeczytaj odpowiedź",
         "viewPayment": "Zobacz płatność",
@@ -3323,8 +3421,8 @@
     "notifPrefsCategoryDigestsDescription": "Codzienne i tygodniowe podsumowania e-mail",
     "notifPrefsCategorySystemName": "System",
     "notifPrefsCategorySystemDescription": "Ważne alerty i ostrzeżenia systemowe",
-    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji (24h)",
-    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie 24 godziny przed zaplanowaną lekcją",
+    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji",
+    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie dzień przed zaplanowaną lekcją",
     "notifPrefsTypeLessonRecapLabel": "Podsumowania lekcji",
     "notifPrefsTypeLessonRecapDescription": "Otrzymuj podsumowanie po każdej zakończonej lekcji",
     "notifPrefsTypeLessonCancelledLabel": "Odwołania lekcji",
@@ -3347,10 +3445,14 @@
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
     "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
     "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
+    "notifPrefsTypePossibleDuplicateStudentLabel": "Możliwy duplikat ucznia",
+    "notifPrefsTypePossibleDuplicateStudentDescription": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich",
     "notifPrefsTypeTheoryQuestionAskedLabel": "Pytanie do teorii",
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
+    "notifPrefsTypeSongRequestSubmittedLabel": "Prośba o utwór",
+    "notifPrefsTypeSongRequestSubmittedDescription": "W aplikacji, gdy Twój uczeń poprosi o utwór",
     "notifPrefsTypePaymentRequestedLabel": "Płatności do uregulowania",
     "notifPrefsTypePaymentRequestedDescription": "Po zakupie pakietu: ile zapłacić, do kiedy i jak.",
     "notifPrefsTypePaymentReminderLabel": "Przypomnienia o płatności",
@@ -3373,6 +3475,11 @@
     "notifPrefsTypeWebhookExpirationNoticeDescription": "Alert, gdy integracja z kalendarzem wymaga odnowienia",
     "notifPrefsTypeAdminErrorAlertLabel": "Błędy systemowe",
     "notifPrefsTypeAdminErrorAlertDescription": "Powiadomienia o krytycznych błędach systemu (tylko administrator)",
+    "exportCardEyebrow": "Twoje dane",
+    "exportCardTitle": "Pobierz swoje dane",
+    "exportCardDescription": "Twoje imię, nazwisko i e-mail, lekcje z notatkami oraz utwory z Twojego repertuaru. Plik Excel zawiera całość, a PDF to krótki raport z dziesięcioma ostatnimi lekcjami.",
+    "exportPdfButton": "Pobierz PDF",
+    "exportXlsxButton": "Pobierz Excel",
     "dangerZoneCardEyebrow": "Konto",
     "dangerZoneCardTitle": "Strefa zagrożenia",
     "dangerZoneDescription": "Możesz poprosić o usunięcie konta. Prośbę wykonuje ręcznie administrator, nie wcześniej niż 30 dni po jej złożeniu. Do tego czasu możesz ją tutaj wycofać.",
@@ -3516,6 +3623,9 @@
     "emailCopied": "Skopiowano!",
     "emailSend": "Wyślij",
     "emailSubject": "Temat:",
+    "emailNoSubject": "Szkic nie ma tematu. Dopisz go przed wysłaniem.",
+    "emailAmountRequired": "Wpisz kwotę, aby wygenerować przypomnienie o płatności.",
+    "emailAchievementRequired": "Wpisz osiągnięcie, aby wygenerować gratulacje.",
     "emailBody": "Treść:",
     "chatBubbleAssistantLabel": "Strummy AI",
     "chatBubbleFeedbackThanks": "Dziękujemy za opinię",
@@ -3530,6 +3640,8 @@
     "historyTableColType": "Typ",
     "historyTableColContent": "Treść",
     "historyTableColDate": "Data",
+    "historyTableAuthor": "Autor: {name}",
+    "historyTableAuthorDemo": "konto demo",
     "historyTableColActions": "Akcje",
     "historyTableGenerationFailed": "Generowanie nie powiodło się",
     "historyTableTimeJustNow": "przed chwilą",
@@ -3585,18 +3697,85 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy dla nauczycieli gitary",
-      "description": "Zobacz demo pracowni, a potem opowiedz, jak wygląda Twój tydzień z uczniami."
+      "description": "Uczę gitary i zrobiłem to dla siebie. Pokażę Ci w 20 minut, online."
     },
     "hero": {
-      "eyebrow": "Dla nauczycieli",
-      "headline": "Zrobione przez nauczyciela gitary, dla nauczycieli gitary",
-      "lede": "Strummy trzyma lekcje, zadania, repertuar i ćwiczenia w jednym miejscu — żeby tydzień nie mieszkał w zeszycie i czterech rozmowach na Messengerze. W wersji beta jest za darmo.",
-      "demoCta": "Otwórz demo pracowni",
-      "demoNote": "Pełna pracownia z czwórką uczniów, semestrem notatek z lekcji i aktywnymi zadaniami. Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+      "eyebrow": "Dla nauczycieli gitary",
+      "headline": "Uczę gitary i zrobiłem to <em>dla siebie</em>. Pokażę Ci w 20 minut, online.",
+      "lede": "Strummy pamięta, co każdy uczeń grał i co ma ćwiczyć. Wchodzisz na lekcję i wiesz, gdzie skończyliście.",
+      "cta": "Umów 20 minut",
+      "photoAlt": "Piotr Romańczuk z gitarą",
+      "caption": "<name>Piotr Romańczuk.</name> Uczę gitary w Warszawie od 13 lat, przez ten czas miałem ponad 200 uczniów."
+    },
+    "does": {
+      "eyebrow": "Co robi",
+      "heading": "Trzy rzeczy, które robisz <em>po każdej lekcji</em>",
+      "afterLesson": {
+        "title": "Po lekcji",
+        "body": "Zapisujesz, co graliście i co uczeń ma ćwiczyć. Zajmuje to minutę.",
+        "alt": "Ekran telefonu: dwa utwory z lekcji, każdy z etapem i notatką, co ćwiczyć"
+      },
+      "songs": {
+        "title": "Utwory ucznia",
+        "body": "Każdy uczeń ma swoją listę utworów. Widzisz, na jakim etapie jest każdy z nich.",
+        "alt": "Ekran telefonu: repertuar ucznia, cztery utwory z etapem i czasem ćwiczenia"
+      },
+      "homework": {
+        "title": "Zadanie domowe",
+        "body": "Zadajesz z terminem i widzisz, kiedy jest zrobione.",
+        "alt": "Ekran telefonu: jedno zadanie domowe z terminem, opisem i statusem „Ukończone”"
+      }
+    },
+    "student": {
+      "eyebrow": "Druga strona",
+      "heading": "Co widzi uczeń",
+      "lede": "Uczeń otwiera aplikację i widzi, co ma ćwiczyć przed następną lekcją.",
+      "assignment": "Zadanie na ten tydzień, z terminem.",
+      "songs": "Swoje utwory i etap każdego z nich.",
+      "nextLesson": "Termin następnej lekcji.",
+      "photoAlt": "Uczennica z gitarą i nauczyciel patrzą razem w tablet",
+      "screenAlt": "Trzy fragmenty ekranów ucznia: termin następnej lekcji, zadanie domowe z terminem i utwory z etapami"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Uczciwie: to jest <em>beta</em>",
+      "photoAlt": "Dłonie na gryfie gitary akustycznej",
+      "who": {
+        "label": "Kto już używa",
+        "body": "Używam tego na co dzień z dziesiątką swoich uczniów. Teraz szukam pięciu nauczycieli, którzy sprawdzą to na swoich."
+      },
+      "start": {
+        "label": "Jak zaczynamy",
+        "body": "Najpierw pokażę Ci wszystko na swoim ekranie, w rozmowie wideo. Jeśli uznasz, że warto, założę Ci konto."
+      },
+      "price": {
+        "label": "Ile kosztuje",
+        "body": "Za darmo w czasie testów."
+      },
+      "ask": {
+        "label": "O co proszę",
+        "body": "W zamian proszę o 15 minut rozmowy po dwóch tygodniach: co działa, co przeszkadza."
+      },
+      "limits": {
+        "label": "Ograniczenia",
+        "body": "Czego jeszcze nie ma: faktur, aplikacji w sklepie, a synchronizacja z Kalendarzem Google jest na razie wyłączona dla nowych kont."
+      }
+    },
+    "demo": {
+      "heading": "Pokażę Ci to w 20 minut",
+      "line": "Na swoim ekranie, w rozmowie wideo.",
+      "cta": "Umów 20 minut",
+      "link": "Zobacz przykładową pracownię",
+      "note": "Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+    },
+    "contact": {
+      "call": "Wolisz zadzwonić?",
+      "beta": "O becie",
+      "privacy": "Prywatność"
     },
     "form": {
-      "heading": "Przydałoby się to w Twojej pracowni?",
-      "lede": "Zostaw kontakt, a odezwę się osobiście. Dwa pola są obowiązkowe, reszta pomaga mi zrozumieć, dla kogo to buduję.",
+      "heading": "Umów 20 minut",
+      "lede": "Zostaw kontakt i napisz, kiedy Ci pasuje. Potwierdzę termin i wyślę link do rozmowy wideo.",
       "name": "Imię i nazwisko",
       "namePlaceholder": "Anna Kowalska",
       "email": "E-mail",
@@ -3604,14 +3783,9 @@
       "phone": "Telefon",
       "optional": "opcjonalnie",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Gdzie uczysz?",
-        "placeholder": "Wybierz jedno",
-        "private": "Prywatnie, własni uczniowie",
-        "school": "W szkole muzycznej",
-        "online": "Tylko online",
-        "mixed": "Po trochu"
-      },
+      "time": "Kiedy Ci pasuje?",
+      "timePlaceholder": "np. wtorek po 18 albo sobota rano",
+      "more": "Opowiedz więcej",
       "students": {
         "label": "Ilu masz uczniów?",
         "placeholder": "Wybierz jedno",
@@ -3624,17 +3798,15 @@
         "label": "Co zjada Ci teraz najwięcej czasu?",
         "placeholder": "Dopytywanie kto co ćwiczył, przepisywanie tego samego zadania, szukanie notatek sprzed miesiąca…"
       },
-      "consent": "Możesz do mnie pisać w sprawie Strummy",
       "retry": "Wyślij ponownie",
       "honeypot": "Strona WWW",
-      "submit": "Wyślij",
+      "submit": "Umów pokaz",
       "submitting": "Wysyłam…",
-      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz <beta>notę o becie</beta>."
+      "privacy": "Użyję tych danych tylko po to, żeby się z Tobą umówić. Żadnej listy mailingowej. Zobacz <beta>notę o becie</beta>."
     },
     "success": {
-      "heading": "Dziękuję — wiadomość dotarła",
-      "body": "Czytam każde takie zgłoszenie osobiście i odpiszę na podany adres. W międzyczasie demo pracowni zostaje otwarte.",
-      "backToDemo": "Wróć do demo"
+      "heading": "Dziękuję.",
+      "body": "Odezwę się, żeby potwierdzić termin."
     },
     "banner": {
       "text": "Rozglądasz się po demo? Napisz, czy chciałbyś mieć to dla swoich uczniów.",
@@ -3647,6 +3819,7 @@
       "emailInvalid": "Podaj poprawny adres e-mail",
       "emailTooLong": "Ten adres e-mail jest za długi",
       "phoneTooLong": "Ten numer telefonu jest za długi",
+      "timeTooLong": "Zmieść się proszę w 200 znakach",
       "painTooLong": "Zmieść się proszę w 1000 znaków",
       "sourceTooLong": "Nieprawidłowe źródło",
       "generic": "Sprawdź proszę formularz i spróbuj ponownie"
@@ -4096,7 +4269,8 @@
     "noLessonsEmptyTitle": "Dziś żadnych lekcji",
     "emptyScheduleHint": "Zaplanuj pierwszą lekcję, a pojawi się tu plan dnia.",
     "emptyStudioTitle": "Studio jest jeszcze puste",
-    "emptyStudioHint": "Dodaj ucznia albo zaimportuj listę.",
+    "emptyStudioHint": "Dodaj pierwszego ucznia, wystarczy imię.",
+    "firstLessonTitle": "Pierwsza lekcja",
     "addStudent": "Dodaj ucznia",
     "emptyLibraryTitle": "Biblioteka jest pusta",
     "emptyLibraryHint": "Dodaj pierwszy utwór, żeby przypisywać go uczniom.",
@@ -4163,7 +4337,7 @@
     "errorInvalidCredentials": "Nieprawidłowy e-mail lub hasło. Jeśli nie masz jeszcze hasła, użyj „Nie pamiętasz hasła?”, żeby je ustawić.",
     "errorEmailNotConfirmed": "Zanim się zalogujesz, potwierdź adres e-mail — link jest w skrzynce (sprawdź też spam).",
     "errorRateLimited": "Za dużo prób. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} other {# minut}}.",
-    "errorLocked": "Konto chwilowo zablokowane po zbyt wielu nieudanych próbach. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} other {# minut}}.",
+    "errorLocked": "Konto chwilowo zablokowane po zbyt wielu nieudanych próbach. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} other {# minut}} albo użyj „Nie pamiętasz hasła?”: link z maila zaloguje Cię od razu.",
     "errorTryAgain": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
     "errorUnexpected": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
     "forgotEyebrow": "Reset hasła",
@@ -4186,9 +4360,10 @@
     "acceptTitle": "Przyjmij zaproszenie",
     "acceptSubtitle": "Ustaw hasło, żeby zacząć korzystać ze Strummy.",
     "verifyingInvite": "Sprawdzamy zaproszenie…",
-    "inviteExpired": "To zaproszenie wygasło. Poproś nauczyciela o nowe.",
+    "inviteExpired": "To zaproszenie wygasło.",
     "inviteInvalid": "Ten link z zaproszeniem jest nieprawidłowy albo wygasł.",
-    "inviteAskTeacher": "Poproś nauczyciela o wysłanie nowego zaproszenia.",
+    "inviteAskTeacher": "Wyślemy Ci nowy link na adres, na który przyszło zaproszenie. Jeśli nie dojdzie, poproś osobę, która Cię zaprosiła.",
+    "inviteNewLink": "Wyślij mi nowy link",
     "inviteSignInPrompt": "Masz już ustawione hasło?",
     "inviteSignInLink": "Zaloguj się",
     "createPassword": "Utwórz hasło",
@@ -4208,8 +4383,8 @@
     "resetting": "Zapisywanie…",
     "resetPasswordButton": "Ustaw hasło",
     "requestNewLink": "Poproś o nowy link",
-    "hashExpired": "Link z zaproszeniem wygasł. Poproś nauczyciela o nowe zaproszenie.",
-    "hashDenied": "Brak dostępu. Poproś o nowy link z zaproszeniem.",
+    "hashExpired": "Ten link wygasł albo został już użyty. Jeśli chodzi o hasło, użyj „Nie pamiętasz hasła?” na stronie logowania. Jeśli o zaproszenie, poproś o nowe osobę, która Cię zaprosiła.",
+    "hashDenied": "Brak dostępu. Poproś o nowy link.",
     "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie.",
     "acceptSignedInAs": "Jesteś zalogowany jako {email}.",
     "acceptSignedInBody": "Wyloguj się na tym urządzeniu, żeby przyjąć zaproszenie. Twoje konto pozostanie bez zmian.",
@@ -4229,6 +4404,7 @@
     "acceptRule_number": "cyfra",
     "acceptMismatch": "Hasła się różnią. Wpisz je jeszcze raz.",
     "acceptMatch": "Hasła są takie same",
+    "acceptPrivacy": "Jak dbamy o Twoje dane: <link>polityka prywatności</link>.",
     "acceptSaving": "Zapisujemy hasło…",
     "acceptHaveAccount": "Masz już hasło?",
     "acceptNotYou": "Nie Ty?",
@@ -4245,7 +4421,7 @@
     "reqRule_letter": "1 litera",
     "reqRule_number": "1 cyfra",
     "reqSpecialOptional": "znak specjalny (opcjonalnie)",
-    "accountDeactivated": "To konto jest wyłączone. Napisz do swojego nauczyciela, jeśli to pomyłka.",
+    "accountDeactivated": "To konto jest wyłączone. Jeśli to pomyłka, napisz do osoby, która Cię zaprosiła.",
     "profileUnavailable": "Nie udało się wczytać Twojego profilu. Spróbuj zalogować się ponownie.",
     "emailPlaceholder": "adres@example.com",
     "demoOpening": "Otwieramy studio demo…",
@@ -4262,7 +4438,7 @@
     "resetSaveFailed": "Nie udało się zapisać hasła. Spróbuj ponownie.",
     "passwordSameAsOld": "To jest Twoje obecne hasło. Zaloguj się nim albo wpisz inne.",
     "passwordTooLong": "Hasło jest za długie. Użyj najwyżej 72 znaków (polskie litery liczą się podwójnie).",
-    "goToDashboardNow": "Przejdź do panelu teraz",
+    "goToDashboardNow": "Przejdź dalej teraz",
     "acceptStepsLabel": "Kroki zakładania konta",
     "acceptStep1": "Hasło",
     "acceptStep2": "O Tobie",
@@ -4331,13 +4507,11 @@
       "unhandled": "Nieobsłużone"
     },
     "column": {
-      "date": "Data",
       "name": "Imię i nazwisko",
       "email": "E-mail",
-      "language": "Język",
-      "source": "Źródło",
-      "status": "Status",
-      "action": "Akcja"
+      "phone": "Telefon",
+      "preferredTime": "Kiedy pasuje",
+      "status": "Status"
     },
     "status": {
       "new": "Nowe",
@@ -4875,7 +5049,7 @@
         },
         "chords-verified": {
           "label": "Akordy niezgodne z nagraniem",
-          "hint": "Chord ID Logica słyszy w nagraniu inne akordy niż zapisane. Otwórz piosenkę: karta „Źródła akordów” pokazuje, gdzie."
+          "hint": "Chord ID Logica słyszy w nagraniu inne akordy niż zapisane. Sprawdź je z nagraniem."
         }
       }
     }
@@ -5413,6 +5587,39 @@
     "loadError": {
       "message": "Nie udało się wczytać ćwiczeń.",
       "retry": "Ponów"
+    }
+  },
+  "SongRecordings": {
+    "eyebrow": "Wideo",
+    "title": "Nagrania nauczyciela",
+    "empty": "Nie ma jeszcze nagrań. Dodaj link do swojego filmu na YouTube albo TikToku.",
+    "loadError": "Nie udało się wczytać nagrań. Odśwież stronę.",
+    "playerTitle": "Nagranie: {name}",
+    "watch": "Obejrzyj",
+    "watchNamed": "Obejrzyj: {name}",
+    "openNamed": "Otwórz na {site}: {name}",
+    "add": "Dodaj",
+    "addTitle": "Dodaj nagranie",
+    "addHint": "Wklej link do jednego filmu. Zobaczą go uczniowie, którzy mają ten utwór w repertuarze albo na lekcji. Film niepubliczny na YouTube zadziała, prywatny nie.",
+    "urlLabel": "Link do YouTube albo TikToka",
+    "kindLabel": "Co pokazuje",
+    "save": "Dodaj",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "deleteNamed": "Usuń nagranie: {name}",
+    "confirmPrompt": "Usunąć ten link? Film zostanie na swojej stronie.",
+    "deleteFailed": "Nie udało się usunąć.",
+    "kinds": {
+      "full": "Całość",
+      "slow": "Wolno",
+      "fragment": "Trudny fragment",
+      "short": "Short"
+    },
+    "errors": {
+      "invalid_link": "To nie jest link do jednego filmu na YouTube albo TikToku.",
+      "duplicate": "To nagranie jest już na liście.",
+      "forbidden": "To konto nie może dodawać nagrań.",
+      "failed": "Nie udało się zapisać. Spróbuj ponownie."
     }
   },
   "SongProgress": {
@@ -6016,7 +6223,7 @@
   },
   "AdminDebug": {
     "title": "Stan systemu",
-    "subtitle": "Usługi zewnętrzne, zadania cykliczne i infrastruktura AI.",
+    "subtitle": "Usługi zewnętrzne i zadania cykliczne.",
     "checkedAt": "Sprawdzono o {time}.",
     "refresh": "Odśwież",
     "refreshing": "Odświeżanie…",

@@ -16,7 +16,12 @@ type HomeworkProps = {
   onChange: (assignment: ApplyAssignment) => void;
 };
 
-export function TranscriptDraftHomework({ assignment, include, onInclude, onChange }: HomeworkProps) {
+export function TranscriptDraftHomework({
+  assignment,
+  include,
+  onInclude,
+  onChange,
+}: HomeworkProps) {
   const t = useTranslations('Lessons');
   if (!assignment) return null;
 
@@ -25,7 +30,11 @@ export function TranscriptDraftHomework({ assignment, include, onInclude, onChan
       <h4 className={DRAFT_SECTION_LABEL}>{t('draftHomework')}</h4>
       <div data-testid="draft-homework" className={`${DRAFT_ROW} ${include ? '' : 'opacity-60'}`}>
         <div className="flex items-center gap-2">
-          <Checkbox id="draft-homework" checked={include} onCheckedChange={(c) => onInclude(c === true)} />
+          <Checkbox
+            id="draft-homework"
+            checked={include}
+            onCheckedChange={(c) => onInclude(c === true)}
+          />
           <input
             aria-label={t('draftHomeworkTitle')}
             value={assignment.title}
@@ -38,9 +47,14 @@ export function TranscriptDraftHomework({ assignment, include, onInclude, onChan
             aria-label={t('draftHomeworkChecklist')}
             placeholder={t('draftHomeworkChecklist')}
             value={assignment.checklist.join('\n')}
-            onChange={(e) => onChange({ ...assignment, checklist: e.target.value.split('\n').slice(0, 20) })}
+            onChange={(e) =>
+              onChange({ ...assignment, checklist: e.target.value.split('\n').slice(0, 20) })
+            }
             onBlur={() =>
-              onChange({ ...assignment, checklist: assignment.checklist.map((s) => s.trim()).filter(Boolean) })
+              onChange({
+                ...assignment,
+                checklist: assignment.checklist.map((s) => s.trim()).filter(Boolean),
+              })
             }
             rows={Math.max(2, assignment.checklist.length)}
             className={`${DRAFT_FIELD} mt-2 resize-y`}
@@ -62,7 +76,10 @@ export function TranscriptDraftSkills({ rows, onChange }: SkillsProps) {
       <h4 className={DRAFT_SECTION_LABEL}>{t('draftSkills')}</h4>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {rows.map((row) => (
-          <li key={row.key} className="flex items-center gap-2 rounded-full border border-[var(--rule)] px-3 py-1">
+          <li
+            key={row.key}
+            className="flex items-center gap-2 rounded-full border border-[var(--rule)] px-3 py-1"
+          >
             <Checkbox
               id={row.key}
               checked={row.include}

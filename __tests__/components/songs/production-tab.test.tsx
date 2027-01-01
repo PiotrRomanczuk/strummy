@@ -9,6 +9,11 @@ import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl, renderServerTree } from '@/lib/testing/intl-test-utils';
 
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  SHOW_SONG_EXTRAS: true,
+}));
+
 // Stub out heavy children so the render stays fast.
 jest.mock('@/components/songs/production/RecordingList', () => ({
   __esModule: true,
@@ -27,6 +32,15 @@ jest.mock('@/components/songs/production/PostList', () => ({
 // The staff-only exercises card fetches its own rows (SongExercisesCard.test.tsx covers it).
 jest.mock('@/lib/services/song-exercises', () => ({
   listExercisesOfSong: jest.fn().mockResolvedValue([]),
+}));
+
+// And the teacher's recordings (SongRecordingsCard.test.tsx).
+jest.mock('@/lib/services/song-recordings', () => ({
+  listRecordingsOfSong: jest.fn().mockResolvedValue([]),
+}));
+jest.mock('@/app/actions/song-recordings', () => ({
+  addSongRecording: jest.fn(),
+  deleteSongRecording: jest.fn(),
 }));
 
 jest.mock('next/navigation', () => ({

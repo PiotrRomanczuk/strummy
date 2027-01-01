@@ -48,8 +48,8 @@ export type TheoryLessonInput = z.infer<typeof TheoryLessonInputSchema>;
 // ---- Access schema ----
 
 export const TheoryCourseAccessInputSchema = z.object({
-  course_id: z.string().uuid(),
-  user_ids: z.array(z.string().uuid()).min(1, 'Select at least one student'),
+  course_id: z.guid(),
+  user_ids: z.array(z.guid()).min(1, 'Select at least one student'),
 });
 
 export type TheoryCourseAccessInput = z.infer<typeof TheoryCourseAccessInputSchema>;

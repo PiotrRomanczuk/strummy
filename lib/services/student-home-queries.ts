@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { pieceMinutes } from '@/lib/services/piece-minutes';
 import { lastStudioDays, studioDay, studioDayQueryStart } from '@/lib/utils/studio-day';
 
 /**
@@ -35,7 +36,6 @@ export type HomeworkItem = { id: string; task: string; isDone: boolean; daysPrac
 export type StudentLastLesson = { id: string; scheduledAt: string; notes: string | null };
 
 const PERSON_COLS = 'full_name, email, avatar_color';
-const DEFAULT_PIECE_MINUTES = 10;
 
 type PersonRow = { full_name: string | null; email: string | null; avatar_color: string | null };
 const one = <T>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -53,7 +53,7 @@ export async function getStudentHomeNextLesson(
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      `id, scheduled_at, duration_minutes, format, notes, teacher:profiles!lessons_teacher_id_fkey(${PERSON_COLS})`
+      `id, scheduled_at, duration_minutes, format, notes, teacher:teacher_cards!lessons_teacher_id_fkey(${PERSON_COLS})`
     )
     .eq('student_id', studentId)
     .is('deleted_at', null)
@@ -164,7 +164,7 @@ export async function getStudentPracticeSet(
       title: song?.title ?? row.title ?? '—',
       sub: row.description ?? null,
       musicalKey: song?.key ?? null,
-      minutes: row.daily_target_minutes ?? DEFAULT_PIECE_MINUTES,
+      minutes: pieceMinutes(row.daily_target_minutes),
       isSong: Boolean(song),
       isDoneToday: row.song_id ? practised.has(row.song_id) : false,
     };

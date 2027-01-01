@@ -38,7 +38,11 @@ import type {
   NotificationResult,
 } from '@/types/notifications';
 import type { Json } from '@/types/database.types';
-import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
+import {
+  isStudentEmailEnabled,
+  isStudentSideMail,
+  LESSON_CHANGE_TYPES,
+} from './student-email-gate';
 import {
   combineWithParentCopy,
   guardianInAppContent,
@@ -63,6 +67,8 @@ export async function sendNotification(
   const result = await sendToRecipient(params);
   // Nobody is notified about somebody who has left, the parent included.
   if (result.isWithheld) return result;
+  // Nothing went out: the next attempt sends both, so the parent is not told twice.
+  if (result.errorCode === 'preference_unreadable') return result;
   const parentCopy = await sendParentCopy(params, sendToRecipient);
   return combineWithParentCopy(result, parentCopy);
 }
@@ -137,7 +143,15 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
         : DEFAULT_LOCALE;
 
     // 2. Check user preferences
-    const preferenceEnabled = await checkUserPreference(recipientUserId, type);
+    const preferenceEnabled = await checkUserPreference(recipientUserId, type).catch(() => null);
+
+    if (preferenceEnabled === null) {
+      return {
+        success: false,
+        error: PREFERENCE_UNREADABLE,
+        errorCode: 'preference_unreadable',
+      };
+    }
 
     if (!preferenceEnabled) {
       // Log as skipped
@@ -198,6 +212,12 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
           }
         );
       }
+    }
+
+    // The lessons triggers have already put it into the inbox: the pipeline only mails it.
+    if (LESSON_CHANGE_TYPES.has(type)) {
+      if (deliveryChannel === 'in_app') return { success: true, skipped: true };
+      deliveryChannel = 'email';
     }
 
     const results: { email: boolean | null; inApp: boolean | null } = {
@@ -422,12 +442,14 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
 export { queueNotification } from '@/lib/notifications/queue-notification';
 
 /**
- * Cancel pending queued notifications for a specific entity
+ * Cancel pending queued notifications for a specific entity, optionally of one
+ * type and for one recipient only
  */
 export async function cancelPendingQueueEntries(
   entityType: string,
   entityId: string,
-  notificationType?: NotificationType
+  notificationType?: NotificationType,
+  recipientProfileId?: string
 ): Promise<void> {
   try {
     const supabase = createAdminClient();
@@ -441,6 +463,9 @@ export async function cancelPendingQueueEntries(
 
     if (notificationType) {
       query = query.eq('notification_type', notificationType);
+    }
+    if (recipientProfileId) {
+      query = query.eq('recipient_profile_id', recipientProfileId);
     }
 
     const { error } = await query;
@@ -476,11 +501,18 @@ export async function acceptsNotification(
     .maybeSingle();
   if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
   if (!data || withheldReason(data)) return false;
-  return checkUserPreference(profileId, notificationType);
+  // Unreadable (logged there) counts as "on" here, unlike in sendNotification: these
+  // notices have no queue to try again, and an unwanted inbox row costs less than a lost one.
+  return checkUserPreference(profileId, notificationType).catch(() => true);
 }
 
+const PREFERENCE_UNREADABLE = 'Notification preference could not be read';
+
 /**
- * Check if user has enabled a specific notification type
+ * Check if user has enabled a specific notification type. No row means enabled.
+ *
+ * @throws when the preference cannot be read: "not switched off" and "could not
+ * look" must not end the same way. The caller leaves the attempt for later.
  */
 export async function checkUserPreference(
   userId: string,
@@ -494,21 +526,17 @@ export async function checkUserPreference(
       .select('enabled')
       .eq('profile_id', userId)
       .eq('notification_type', notificationType)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      // If no preference found, default to enabled
-      return true;
-    }
+    if (error) throw new Error(`preference lookup failed (${error.code})`);
 
-    return data.enabled;
+    return data?.enabled ?? true;
   } catch (error) {
     logError(
       'checkUserPreference error',
       error instanceof Error ? error : new Error('Unknown error'),
       { profile_id: userId, notification_type: notificationType }
     );
-    // Default to enabled on error
-    return true;
+    throw new Error(PREFERENCE_UNREADABLE);
   }
 }

@@ -56,14 +56,14 @@ jest.mock('@/app/dashboard/actions', () => ({
   deleteShadowUser: (...args: unknown[]) => mockDeleteShadowUser(...args),
 }));
 
-/** Practice is off in production; mocked mutably so both states stay covered. */
-jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: false }));
+/** On, as in the app; mutable so that the switched-off state stays covered too. */
+jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: true }));
 const featuresMock = jest.requireMock('@/lib/config/features') as {
   SHOW_PRACTICE_FEATURES: boolean;
 };
 
 beforeEach(() => {
-  featuresMock.SHOW_PRACTICE_FEATURES = false;
+  featuresMock.SHOW_PRACTICE_FEATURES = true;
 });
 
 import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
@@ -207,6 +207,7 @@ describe('StudentDetail', () => {
   // days-since-practice verdicts, so they go dark together and the CTA falls
   // back to the neutral "Message".
   it('hides the health badge and reach-out CTA when practice is off', async () => {
+    featuresMock.SHOW_PRACTICE_FEATURES = false;
     await renderDetail({ canEdit: true });
     expect(screen.queryByTestId('student-health-badge')).not.toBeInTheDocument();
     expect(screen.queryByText(/No practice logged yet/)).not.toBeInTheDocument();
@@ -215,7 +216,6 @@ describe('StudentDetail', () => {
   });
 
   it('shows an at-risk health badge and reach-out CTA when the student has never practiced', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail();
     const badge = screen.getByTestId('student-health-badge');
     expect(badge).toHaveAttribute('data-status', 'at_risk');
@@ -228,7 +228,6 @@ describe('StudentDetail', () => {
   });
 
   it('shows an on-track badge and a Message CTA for a recently-practiced student', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail({
       repertoire: [buildRepertoireRow({ lastPracticedAt: daysAgoIso(2) })],
       canEdit: true,
@@ -239,14 +238,12 @@ describe('StudentDetail', () => {
   });
 
   it('does not flag a student added today as at risk before they have had a chance', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail({ profile: buildProfile({ createdAt: daysAgoIso(0) }) });
     expect(screen.getByTestId('student-health-badge')).toHaveAttribute('data-status', 'on_track');
     expect(screen.queryByText('Needs attention ·')).not.toBeInTheDocument();
   });
 
   it('counts a practice session logged today even when no repertoire row was touched', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail({
       practiceSessions: [
         {
@@ -352,7 +349,7 @@ describe('StudentDetail', () => {
   });
 
   it('shows zeroed tiles and no attendance figure for a brand-new student', async () => {
-    await renderDetail();
+    await renderDetail({ profile: buildProfile({ createdAt: daysAgoIso(0) }) });
     expect(tile('Repertoire')).toHaveTextContent(/0\s*songs/);
     expect(tile('Lessons')).toHaveTextContent(/0\s*completed/);
     expect(tile('Attendance')).toHaveTextContent(/—\s*last 0/);
@@ -374,7 +371,6 @@ describe('StudentDetail', () => {
   });
 
   it('swaps the streak tile for "Last practiced" when an at-risk student has no streak', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail({ repertoire: [buildRepertoireRow({ lastPracticedAt: daysAgoIso(20) })] });
     expect(tile('Last practiced')).toHaveTextContent(/20\s*days ago/);
     expect(screen.getByText('Needs attention ·')).toBeInTheDocument();
@@ -387,12 +383,12 @@ describe('StudentDetail', () => {
     }));
 
   it('omits the practice chart from the Overview tab when practice is off', async () => {
+    featuresMock.SHOW_PRACTICE_FEATURES = false;
     await renderDetail({ practiceHistory: PRACTICE_HISTORY() });
     expect(screen.queryByText('Practice minutes')).not.toBeInTheDocument();
   });
 
   it('renders the practice chart with the trailing-week total on the Overview tab', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail({ practiceHistory: PRACTICE_HISTORY() });
     expect(screen.getByText('Practice minutes')).toBeInTheDocument();
     // trailing 7 days * 10 min = 70, and the same as the week before
@@ -438,7 +434,6 @@ describe('StudentDetail', () => {
   });
 
   it('turns the empty next-lesson nudge into "Schedule now" for an at-risk student', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDetail();
     expect(screen.getByRole('link', { name: /Schedule now/ })).toHaveAttribute(
       'href',
@@ -596,13 +591,13 @@ describe('StudentDetail', () => {
   ];
 
   it('drops the Practice Log tab entirely when practice is off', async () => {
+    featuresMock.SHOW_PRACTICE_FEATURES = false;
     await renderDetail({ practiceSessions: PRACTICE_SESSIONS() });
     expect(screen.queryByRole('tab', { name: /Practice Log/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Slow but steady')).not.toBeInTheDocument();
   });
 
   it('shows logged practice sessions on the Practice Log tab', async () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     const practiceSessions = PRACTICE_SESSIONS();
     await renderDetail({ practiceSessions });
     openTab(/Practice Log/);

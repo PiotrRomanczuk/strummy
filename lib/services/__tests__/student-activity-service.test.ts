@@ -26,13 +26,12 @@ jest.mock('@/lib/logger', () => ({
 describe('student-activity-service (smoke)', () => {
   // Chainable supabase client mock. Every builder method returns `mock`
   // itself so the chain composes; terminal calls (`.in`, `.maybeSingle`,
-  // `.eq` on `.update`) are stubbed per test where needed.
+  // `.rpc`) are stubbed per test where needed.
   const buildMockSupabase = () => {
     const mock = {
       from: jest.fn(),
       select: jest.fn(),
-      insert: jest.fn(),
-      update: jest.fn(),
+      rpc: jest.fn(),
       eq: jest.fn(),
       in: jest.fn(),
       is: jest.fn(),
@@ -44,8 +43,7 @@ describe('student-activity-service (smoke)', () => {
 
     mock.from.mockReturnValue(mock);
     mock.select.mockReturnValue(mock);
-    mock.insert.mockResolvedValue({ error: null });
-    mock.update.mockReturnValue(mock);
+    mock.rpc.mockResolvedValue({ data: true, error: null });
     mock.eq.mockReturnValue(mock);
     mock.is.mockReturnValue(mock);
     mock.gte.mockReturnValue(mock);
@@ -73,6 +71,7 @@ describe('student-activity-service (smoke)', () => {
       processed: 0,
       activatedCount: 0,
       deactivatedCount: 0,
+      failed: 0,
       activated: [],
       deactivated: [],
     });
@@ -87,8 +86,7 @@ describe('student-activity-service (smoke)', () => {
     mockSupabase.in.mockResolvedValueOnce({ data: students, error: null });
 
     // Each student triggers two `.maybeSingle()` lookups (last completed, next
-    // scheduled). Return "no rows" for all of them so no status change
-    // fires and the test stays a pure smoke check.
+    // scheduled). Return "no rows" for all of them.
     mockSupabase.maybeSingle.mockResolvedValue({ data: null, error: null });
 
     const result = await updateStudentActivityStatus();
@@ -134,13 +132,19 @@ function buildDispatchSupabase(config: {
   students: Student[];
   /** FIFO of `.maybeSingle()` results: two per student — last completed, then next scheduled. */
   lessons?: QueryResult[];
-  updateError?: unknown;
-  /** Rows the profile update changed; none when somebody else changed the status meanwhile. */
-  updatedRows?: Array<{ id: string }>;
-  historyError?: unknown;
+  writeError?: unknown;
+  /** False when somebody else changed the status meanwhile. */
+  isChanged?: boolean;
 }) {
   const lessonQueue = [...(config.lessons ?? [])];
-  const spies = { update: jest.fn(), updateFilter: jest.fn(), insert: jest.fn() };
+  // The one write: the status together with its history entry.
+  const rpc = jest.fn(() =>
+    Promise.resolve(
+      config.writeError
+        ? { data: null, error: config.writeError }
+        : { data: config.isChanged ?? true, error: null }
+    )
+  );
 
   // Every table gets a fresh chain exposing all terminals; which one resolves is
   // decided by the method the caller actually ends on.
@@ -150,41 +154,18 @@ function buildDispatchSupabase(config: {
       chain[method] = jest.fn(() => chain);
     }
 
-    // profiles: the roster select terminates on `.in()`, the write on
-    // `.update().eq(id).eq(status read before).select()`.
+    // profiles: the roster select terminates on `.in()`.
     chain.in = jest.fn(() => Promise.resolve({ data: config.students, error: null }));
-    chain.update = jest.fn((payload: unknown) => {
-      spies.update(payload);
-      const write: Record<string, unknown> = {};
-      write.eq = jest.fn((...filter: unknown[]) => {
-        spies.updateFilter(...filter);
-        return write;
-      });
-      write.select = jest.fn(() =>
-        Promise.resolve(
-          config.updateError
-            ? { data: null, error: config.updateError }
-            : { data: config.updatedRows ?? [{ id: 'stu-1' }], error: null }
-        )
-      );
-      return write;
-    });
 
     // lessons: both lookups terminate on `.maybeSingle()`.
     chain.maybeSingle = jest.fn(() =>
       Promise.resolve(lessonQueue.shift() ?? { data: null, error: null })
     );
 
-    // user_history: a bare insert.
-    chain.insert = jest.fn((payload: unknown) => {
-      spies.insert(payload);
-      return Promise.resolve({ error: config.historyError ?? null });
-    });
-
     return chain;
   };
 
-  return { client: { from: jest.fn(() => chainFor()) }, spies };
+  return { client: { from: jest.fn(() => chainFor()), rpc }, rpc };
 }
 
 const student = (over: Partial<Student> = {}): Student => ({
@@ -219,7 +200,7 @@ describe('student-activity-service — status transitions', () => {
   };
 
   it('archives an active student with no recent and no future lesson', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'active' })],
       lessons: [{ data: null }, { data: null }],
     });
@@ -231,16 +212,17 @@ describe('student-activity-service — status transitions', () => {
       { id: 'stu-1', email: 'emma@example.com', full_name: 'Emma' },
     ]);
     expect(result.activatedCount).toBe(0);
-    expect(spies.update).toHaveBeenCalledWith(
-      expect.objectContaining({ student_status: 'archived' })
-    );
-    expect(spies.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ change_type: 'status_changed' })
-    );
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('set_student_status_with_history', {
+      p_student_id: 'stu-1',
+      p_from: 'active',
+      p_to: 'archived',
+      p_notes: expect.stringContaining('active → archived'),
+    });
   });
 
   it('reactivates an archived student who has a future lesson', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'archived' })],
       lessons: [{ data: null }, { data: { scheduled_at: FUTURE } }],
     });
@@ -251,8 +233,9 @@ describe('student-activity-service — status transitions', () => {
     expect(result.activated).toEqual([
       { id: 'stu-1', email: 'emma@example.com', full_name: 'Emma' },
     ]);
-    expect(spies.update).toHaveBeenCalledWith(
-      expect.objectContaining({ student_status: 'active' })
+    expect(rpc).toHaveBeenCalledWith(
+      'set_student_status_with_history',
+      expect.objectContaining({ p_from: 'archived', p_to: 'active' })
     );
   });
 
@@ -266,7 +249,7 @@ describe('student-activity-service — status transitions', () => {
   });
 
   it('leaves an archived student archived when the last lesson predates the cutoff', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'archived' })],
       lessons: [{ data: { scheduled_at: STALE } }, { data: null }],
     });
@@ -275,21 +258,21 @@ describe('student-activity-service — status transitions', () => {
 
     expect(result.activatedCount).toBe(0);
     expect(result.deactivatedCount).toBe(0);
-    expect(spies.update).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('leaves an active student active when a recent lesson exists', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'active' })],
       lessons: [{ data: { scheduled_at: RECENT } }, { data: null }],
     });
 
     expect((await updateStudentActivityStatus()).deactivatedCount).toBe(0);
-    expect(spies.update).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('ignores a student whose status is neither active nor archived', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'lead' })],
       lessons: [{ data: null }, { data: null }],
     });
@@ -299,22 +282,22 @@ describe('student-activity-service — status transitions', () => {
     expect(result.processed).toBe(1);
     expect(result.activatedCount).toBe(0);
     expect(result.deactivatedCount).toBe(0);
-    expect(spies.update).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('logs and skips the history write when the profile update fails', async () => {
-    const { spies } = arm({
+  it('counts a refused write as failed and reports no change', async () => {
+    arm({
       students: [student({ student_status: 'active' })],
       lessons: [{ data: null }, { data: null }],
-      updateError: { message: 'rls denied' },
+      writeError: { message: 'rls denied' },
     });
 
     const result = await updateStudentActivityStatus();
 
     expect(logger.error).toHaveBeenCalledWith('Failed to update student stu-1:', expect.anything());
-    expect(spies.insert).not.toHaveBeenCalled();
     // Nothing changed, so nothing is reported as changed.
     expect(result).toMatchObject({ processed: 1, deactivatedCount: 0, deactivated: [] });
+    expect(result.failed).toBe(1);
   });
 
   const failed = { data: null, error: { message: 'statement timeout' } };
@@ -324,7 +307,7 @@ describe('student-activity-service — status transitions', () => {
   ])(
     'keeps the status when %s could not be read, and goes on with the rest',
     async (_what, first) => {
-      const { spies } = arm({
+      const { rpc } = arm({
         students: [
           student(),
           student({ id: 'stu-2', email: 'noah@example.com', full_name: 'Noah' }),
@@ -334,8 +317,9 @@ describe('student-activity-service — status transitions', () => {
 
       const result = await updateStudentActivityStatus();
 
+      expect(result.failed).toBe(1);
       expect(result.deactivated.map(({ id }) => id)).toEqual(['stu-2']);
-      expect(spies.update).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledTimes(1);
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to read lessons of student stu-1:',
         failed.error
@@ -344,34 +328,20 @@ describe('student-activity-service — status transitions', () => {
   );
 
   it('does not report or log a change somebody else made first', async () => {
-    const { spies } = arm({
+    const { rpc } = arm({
       students: [student({ student_status: 'archived' })],
       lessons: [{ data: null }, { data: { scheduled_at: FUTURE } }],
-      updatedRows: [],
+      isChanged: false,
     });
 
     const result = await updateStudentActivityStatus();
 
     // The write is tied to the status this run read.
-    expect(spies.updateFilter).toHaveBeenCalledWith('student_status', 'archived');
-    expect(result).toMatchObject({ processed: 1, activatedCount: 0, activated: [] });
-    expect(spies.insert).not.toHaveBeenCalled();
-    expect(logger.error).not.toHaveBeenCalled();
-  });
-
-  it('logs when the history write fails but still counts the change', async () => {
-    arm({
-      students: [student({ student_status: 'active' })],
-      lessons: [{ data: null }, { data: null }],
-      historyError: { message: 'history table full' },
-    });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result.deactivatedCount).toBe(1);
-    expect(logger.error).toHaveBeenCalledWith(
-      'Failed to log history for student stu-1:',
-      expect.anything()
+    expect(rpc).toHaveBeenCalledWith(
+      'set_student_status_with_history',
+      expect.objectContaining({ p_from: 'archived' })
     );
+    expect(result).toMatchObject({ processed: 1, activatedCount: 0, activated: [] });
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });

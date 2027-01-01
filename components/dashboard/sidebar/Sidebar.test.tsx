@@ -76,16 +76,21 @@ describe('Sidebar (desktop)', () => {
     expect(screen.getByRole('link', { name: 'Songs' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Assignments' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Students' })).toBeInTheDocument();
-    // Tools = Calendar, Fretboard, AI Assistant (Claude Design `SidebarNav`)
+    // Tools = Calendar, AI Assistant; the tool pages are out while SHOW_TOOL_PAGES is off
     expect(screen.getByRole('link', { name: 'Calendar' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Fretboard' })).toBeInTheDocument();
+    for (const name of ['Fretboard', 'Skills', 'Exercises']) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
     expect(screen.getByRole('link', { name: 'AI Assistant' })).toBeInTheDocument();
     // Settings lives in the footer account menu, Notifications on the top-bar bell
     expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Notifications' })).not.toBeInTheDocument();
 
     // Gated / stub items stay out of the nav entirely
-    expect(screen.queryByRole('link', { name: 'Theory' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Theory' })).toHaveAttribute(
+      'href',
+      '/dashboard/theory'
+    );
     expect(screen.queryByRole('link', { name: 'Health Monitor' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Cohorts' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Logs' })).not.toBeInTheDocument();
@@ -104,12 +109,17 @@ describe('Sidebar (desktop)', () => {
     expect(screen.getByRole('link', { name: 'Song Library' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My Assignments' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My Repertoire' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Practice Tools' })).toBeInTheDocument();
+    for (const name of ['Practice Tools', 'My Skills', 'Fretboard']) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
 
     // Teacher-only / stub / flagged-off items are not shown to a student
     expect(screen.queryByRole('link', { name: 'Students' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'My Stats' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Theory' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Theory' })).toHaveAttribute(
+      'href',
+      '/dashboard/theory'
+    );
 
     // On at SHOW_PRACTICE_FEATURES since 2026-08-19, and the only surviving
     // member of the Progress group now that My Stats is hidden.

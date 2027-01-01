@@ -115,6 +115,20 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
     pattern: /^(.*) set a password and can now sign in$/,
     values: ['name'],
   },
+  possible_duplicate_student: [
+    {
+      title: 'Possible Duplicate Student',
+      pattern: /^(.*) booked a lesson\. You already have a student with the same name: (.*)$/,
+      values: ['student', 'similar'],
+    },
+    {
+      key: 'possible_duplicate_student_phone', // gitleaks:allow
+      title: 'Possible Duplicate Student',
+      pattern:
+        /^(.*) booked a lesson\. You already have a student with the same phone number: (.*)$/,
+      values: ['student', 'similar'],
+    },
+  ],
   theory_question_asked: {
     title: 'New Question',
     pattern: /^(.*) asked about "(.*)"$/,
@@ -124,6 +138,11 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
     title: 'Question Answered',
     pattern: /^Your question about "(.*)" has an answer$/,
     values: ['chapter'],
+  },
+  song_request_submitted: {
+    title: 'New Song Request',
+    pattern: /^(.*) asked for "(.*)"$/,
+    values: ['student', 'song'],
   },
   payment_requested: {
     title: 'Payment Due',
@@ -217,6 +236,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
   'View Student': 'viewStudent',
+  'View Requests': 'viewRequests',
   Answer: 'answerQuestion',
   'Read Answer': 'readAnswer',
   'View Payment': 'viewPayment',

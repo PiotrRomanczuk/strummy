@@ -44,4 +44,18 @@ describe('inviteMetadataFor', () => {
       password_pending: true,
     });
   });
+
+  it('marks a teacher for the text of the mail, also without a name or after a failed lookup', async () => {
+    const named = adminReturning({ data: { full_name: 'Ola' }, error: null });
+    await expect(inviteMetadataFor(named.admin, 'auth-1', true)).resolves.toEqual({
+      inviter_name: 'Ola',
+      invited_as_teacher: true,
+      password_pending: true,
+    });
+    const threw = adminReturning(new Error('network'));
+    await expect(inviteMetadataFor(threw.admin, 'auth-1', true)).resolves.toEqual({
+      invited_as_teacher: true,
+      password_pending: true,
+    });
+  });
 });

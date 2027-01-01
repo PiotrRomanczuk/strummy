@@ -17,6 +17,10 @@ jest.mock('@/lib/google', () => ({
   deleteGoogleCalendarEvent: (...args: unknown[]) => mockDelete(...args),
 }));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+const mockHasConnectedGoogle = jest.fn();
+jest.mock('./calendar-teacher-connection', () => ({
+  hasConnectedGoogle: (authUserId: string) => mockHasConnectedGoogle(authUserId),
+}));
 
 const TEACHER_PROFILE = 'profile-teacher';
 const TEACHER_AUTH = 'auth-teacher';
@@ -28,9 +32,16 @@ interface Tables {
   profiles?: Record<string, Row>;
   user_integrations?: Row;
   lessons?: Row;
+  /** The database's rules refuse the lesson update (no row, no error). */
+  isIdRefused?: boolean;
+  /** The teacher's integration cannot be read. */
+  isConnectionUnreadable?: boolean;
 }
 
-/** A client whose `.single()` answers from `tables`; records lesson updates. */
+/**
+ * A client whose `.single()` answers from `tables`; records lesson updates. As
+ * under RLS for an admin, it shows nobody's integration.
+ */
 function client(overrides: Tables = {}) {
   const tables: Tables = {
     profiles: {
@@ -42,7 +53,12 @@ function client(overrides: Tables = {}) {
     ...overrides,
   };
   const lessonUpdates: unknown[] = [];
-  const from = (table: keyof Tables) => {
+  const lessonRow = (table: string) => (table === 'lessons' ? (tables.lessons ?? null) : null);
+  mockHasConnectedGoogle.mockImplementation(async (authUserId: string) => {
+    if (tables.isConnectionUnreadable) throw new Error('not read');
+    return authUserId === TEACHER_AUTH && !!tables.user_integrations?.access_token;
+  });
+  const from = (table: 'profiles' | 'user_integrations' | 'lessons') => {
     let id: unknown;
     const chain = {
       select: () => chain,
@@ -52,14 +68,18 @@ function client(overrides: Tables = {}) {
       },
       single: async () => {
         const row =
-          table === 'profiles'
-            ? (tables.profiles?.[id as string] ?? null)
-            : (tables[table] ?? null);
+          table === 'profiles' ? (tables.profiles?.[id as string] ?? null) : lessonRow(table);
         return { data: row, error: row ? null : { code: 'PGRST116' } };
       },
       update: (values: unknown) => {
         lessonUpdates.push(values);
-        return chain;
+        const result = { data: tables.isIdRefused ? [] : [{ id }], error: null };
+        const written = {
+          eq: () => written,
+          select: async () => result,
+          then: (resolve: (r: unknown) => void) => resolve(result),
+        };
+        return written;
       },
     };
     return chain;
@@ -134,7 +154,7 @@ describe('syncLessonCreation', () => {
   it('logs a Google error instead of failing the lesson', async () => {
     mockCreate.mockRejectedValue(new Error('Google API error'));
 
-    await expect(syncLessonCreation(client().supabase, lesson)).resolves.toBeUndefined();
+    await expect(syncLessonCreation(client().supabase, lesson)).resolves.toEqual({ failed: true });
     expect(mockCreate).toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();
   });
@@ -210,14 +230,88 @@ describe('syncLessonUpdate', () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
+  it('says so when the teacher’s connection cannot be read', async () => {
+    const { supabase } = client({ isConnectionUnreadable: true });
+
+    await expect(syncLessonUpdate(supabase, lesson, { title: 'X' })).resolves.toEqual({
+      failed: true,
+    });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('logs a Google error instead of failing the edit', async () => {
     mockUpdate.mockRejectedValue(new Error('Google API error'));
 
-    await expect(
-      syncLessonUpdate(client().supabase, lesson, { title: 'X' })
-    ).resolves.toBeUndefined();
+    await expect(syncLessonUpdate(client().supabase, lesson, { title: 'X' })).resolves.toEqual({
+      failed: true,
+    });
     expect(mockUpdate).toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();
+  });
+});
+
+describe('syncLessonUpdate: cancelling and restoring', () => {
+  const cancelled = { ...lesson, status: 'CANCELLED' };
+  const restored = { ...lesson, status: 'SCHEDULED' };
+
+  it('deletes the event of a cancelled lesson and forgets its id', async () => {
+    const { supabase, lessonUpdates } = client();
+
+    await expect(syncLessonUpdate(supabase, cancelled, {})).resolves.toEqual({ failed: false });
+
+    expect(mockDelete).toHaveBeenCalledWith(TEACHER_AUTH, 'evt-1');
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(lessonUpdates).toEqual([{ google_event_id: null }]);
+  });
+
+  it('keeps the id when the event could not be deleted', async () => {
+    mockDelete.mockRejectedValueOnce(new Error('Google API error'));
+    const { supabase, lessonUpdates } = client();
+
+    await expect(syncLessonUpdate(supabase, cancelled, {})).resolves.toEqual({ failed: true });
+    expect(lessonUpdates).toEqual([]);
+  });
+
+  it('creates an event for a restored lesson', async () => {
+    const { supabase, lessonUpdates } = client();
+
+    await syncLessonUpdate(supabase, { ...restored, google_event_id: null }, {}, 'CANCELLED');
+
+    expect(mockCreate).toHaveBeenCalled();
+    expect(lessonUpdates).toEqual([{ google_event_id: 'evt-new' }]);
+  });
+
+  it('replaces an old event that Google no longer has', async () => {
+    mockDelete.mockRejectedValueOnce(Object.assign(new Error('Gone'), { code: 410 }));
+    const { supabase, lessonUpdates } = client();
+
+    await syncLessonUpdate(supabase, restored, {}, 'CANCELLED');
+
+    expect(lessonUpdates).toEqual([{ google_event_id: null }, { google_event_id: 'evt-new' }]);
+  });
+
+  it('creates nothing for a scheduled lesson that never had an event', async () => {
+    await syncLessonUpdate(
+      client().supabase,
+      { ...restored, google_event_id: null },
+      {},
+      'SCHEDULED'
+    );
+
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('creates nothing for a lesson saved as cancelled', async () => {
+    await syncLessonCreation(client().supabase, cancelled);
+
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('deletes the new event when its id cannot be stored', async () => {
+    const { supabase } = client({ isIdRefused: true });
+
+    await expect(syncLessonCreation(supabase, lesson)).resolves.toEqual({ failed: true });
+    expect(mockDelete).toHaveBeenCalledWith(TEACHER_AUTH, 'evt-new');
   });
 });
 

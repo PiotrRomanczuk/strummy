@@ -29,7 +29,7 @@ interface FieldsProps {
   onChange: (patch: Partial<EmailFieldValues>) => void;
 }
 
-/** Inputs that depend on the kind of message (all optional). */
+/** Inputs that depend on the kind of message; amount and achievement are required. */
 export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
   const t = useTranslations('AI');
 

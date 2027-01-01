@@ -38,6 +38,11 @@ const EXTRA_TITLES: ReadonlyArray<{ path: string; id: string }> = [
   { path: '/dashboard/theory', id: 'theory' },
   { path: '/dashboard/practice', id: 'practice' },
   { path: '/dashboard/calendar', id: 'calendar' },
+  // Out of the menu while SHOW_TOOL_PAGES is off, still open by address.
+  { path: '/dashboard/exercises', id: 'exercises' },
+  { path: '/dashboard/fretboard', id: 'fretboard' },
+  { path: '/dashboard/skills', id: 'practice-tools' },
+  { path: '/dashboard/my-skills', id: 'my-skills' },
   { path: '/dashboard/admin/debug', id: 'debug' },
   { path: '/dashboard/admin/prompts', id: 'prompts' },
 ];

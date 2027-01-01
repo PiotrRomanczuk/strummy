@@ -2,13 +2,13 @@
  * Who may write the notification tables, role by role, on the real database.
  * A notification goes out in the school's name, so only the service role queues
  * one (`notification_queue`) and logs its delivery (`notification_log`); the
- * service or an admin puts one in an inbox (`in_app_notifications`); a
- * preference row comes with the account and only its owner changes it
+ * service or an admin puts one in an inbox (`in_app_notifications`); only its
+ * owner changes a preference row, or adds the one a newer type lacks
  * (`notification_preferences`). A teacher does not read a student's rows either.
  *
- * Complements `notification-log-queue`, `notifications` and
- * `parent-notifications` in `__tests__/` (another student, another family) with
- * both teachers, an admin, a visitor and the recipient's own attempts.
+ * Complements `notification-log-queue` and `parent-notifications` in `__tests__/`
+ * (another student's preferences, another family) with both teachers, an admin, a
+ * visitor and the recipient's own attempts.
  *
  * Nothing here is ever sent: queue rows are due in 2099, log rows are already
  * `sent`, and every recipient is a fixture account.
@@ -163,7 +163,7 @@ describeIfRls('notification tables RLS — who may write', () => {
   });
 
   it.each(Object.keys(PROBE) as Table[])(
-    '%s: the recipient reads their row, neither teacher does',
+    '%s: the recipient reads their row, another student and both teachers do not',
     async (table) => {
       const id = await seed(table);
       const visibleTo = async (client: SupabaseClient) => {
@@ -172,6 +172,7 @@ describeIfRls('notification tables RLS — who may write', () => {
         return data;
       };
       expect(await visibleTo(fx.studentA1.client)).toEqual([{ id }]);
+      expect(await visibleTo(fx.studentB1.client)).toEqual([]);
       expect(await visibleTo(fx.teacherA.client)).toEqual([]);
       expect(await visibleTo(fx.teacherB.client)).toEqual([]);
     }
@@ -247,7 +248,34 @@ describeIfRls('notification tables RLS — who may write', () => {
   describe('notification_preferences', () => {
     const preferences = (client: SupabaseClient) => client.from('notification_preferences');
 
-    it.each([recipient, ...others])('%s cannot add a row', async (_who, client) => {
+    it('the owner adds a missing row, for themselves only', async () => {
+      const own = await freePreference('lesson_cancelled');
+      const added = await preferences(fx.studentA1.client)
+        .insert({ ...own, enabled: false })
+        .select('enabled');
+      expect(added).toMatchObject({ error: null, data: [{ enabled: false }] });
+
+      const theirs = { profile_id: fx.studentB1.id, notification_type: 'lesson_cancelled' };
+      const freed = await preferences(fx.service).delete().match(theirs);
+      expect(freed.error).toBeNull();
+      const forged = await preferences(fx.studentA1.client).insert(theirs);
+      expect(forged.error?.code).toBe('42501');
+      const { data } = await preferences(fx.service).select('id').match(theirs);
+      expect(data).toEqual([]);
+    });
+
+    it('the owner cannot hand their row to another student', async () => {
+      const own = await freePreference('milestone_reached');
+      const id = await seedRow(fx.service, 'notification_preferences', own);
+      const theirs = { profile_id: fx.studentB1.id, notification_type: 'milestone_reached' };
+      await preferences(fx.service).delete().match(theirs);
+      const { error } = await preferences(fx.studentA1.client)
+        .update({ profile_id: fx.studentB1.id })
+        .eq('id', id);
+      expect(error?.code).toBe('42501');
+    });
+
+    it.each(others)('%s cannot add a row', async (_who, client) => {
       const forged = await freePreference('lesson_cancelled');
       const { error } = await preferences(client()).insert(forged);
       expect(error?.code).toBe('42501');

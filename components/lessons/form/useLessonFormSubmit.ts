@@ -8,6 +8,7 @@ import type { LessonFormValues } from '@/app/actions/lesson-edit';
 import type { LessonFormat } from '@/schemas/LessonSchema';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 import { useLessonErrorText } from './useLessonErrorText';
+import { showLessonSaveWarnings } from './lesson-form-errors.helpers';
 
 type SubmitArgs = {
   mode: 'create' | 'edit';
@@ -125,6 +126,7 @@ export function useLessonFormSubmit({
           setError(errorText(recurringResult.error));
           return;
         }
+        showLessonSaveWarnings(recurringResult.warnings, t, true);
         router.push('/dashboard/lessons');
         router.refresh();
         return;
@@ -137,6 +139,8 @@ export function useLessonFormSubmit({
       ).catch(noAnswer);
       setIsSaving(false);
 
+      // Also next to an error: the lesson is saved, but its songs are not.
+      if ('warnings' in result) showLessonSaveWarnings(result.warnings, t);
       if ('error' in result) {
         setError(errorText(result.error));
         return;

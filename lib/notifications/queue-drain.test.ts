@@ -158,3 +158,15 @@ describe('drainNotificationQueue', () => {
     expect(DRAIN_LEASE_TTL_SECONDS).toBeGreaterThan(60 * 2);
   });
 });
+
+describe('drainNotificationQueue when the queue cannot be read', () => {
+  it('still runs the retries, releases the lease and rejects', async () => {
+    const leases = useFakeLease();
+    (processQueuedNotifications as jest.Mock).mockRejectedValue(new Error('unreadable queue'));
+
+    await expect(drainNotificationQueue(50, client)).rejects.toThrow('unreadable queue');
+
+    expect(retryFailedNotifications).toHaveBeenCalled();
+    expect(leases.size).toBe(0);
+  });
+});

@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getAdminId } from '../../helpers/seed-ids';
 import { purgeOwnedSince } from '../../helpers/purge';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * AI Assistant Chat
@@ -17,6 +18,8 @@ import { purgeOwnedSince } from '../../helpers/purge';
  * so that assertion is gated behind E2E_AI_PROVIDER.
  */
 test.describe('AI Assistant Chat', { tag: ['@ai', '@admin'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   // A few seconds back, so a clock that differs from the database's cannot hide a row.
   const startedAt = new Date(Date.now() - 5_000);
 

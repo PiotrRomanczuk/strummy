@@ -41,7 +41,7 @@ async function getAdminEmails(): Promise<string[]> {
 
   if (error || !admins) {
     logger.error('Failed to fetch admin emails:', error);
-    return [];
+    throw new Error('Failed to fetch admin emails');
   }
 
   return admins.map(getDeliverableEmail).filter((email): email is string => !!email);
@@ -50,7 +50,7 @@ async function getAdminEmails(): Promise<string[]> {
 /**
  * Send email to all admins
  */
-async function sendAdminEmail(subject: string, htmlContent: string): Promise<void> {
+export async function sendAdminEmail(subject: string, htmlContent: string): Promise<void> {
   const adminEmails = await getAdminEmails();
 
   if (adminEmails.length === 0) {
@@ -111,7 +111,7 @@ export async function checkFailureRate(): Promise<void> {
 
   if (error || !logs) {
     logger.error('Failed to check failure rate:', error);
-    return;
+    throw new Error('Failed to check failure rate');
   }
 
   const totalSent = logs.length;
@@ -236,7 +236,7 @@ export async function checkBounceRate(): Promise<void> {
 
   if (error) {
     logger.error('Failed to check bounce rate:', error);
-    return;
+    throw new Error('Failed to check bounce rate');
   }
 
   if (!stats || stats.length === 0) {
@@ -319,7 +319,7 @@ export async function checkQueueBacklog(): Promise<void> {
 
   if (error) {
     logger.error('Failed to check queue backlog:', error);
-    return;
+    throw new Error('Failed to check queue backlog');
   }
 
   const pendingCount = stats?.length || 0;
@@ -389,7 +389,8 @@ export async function sendDailyAdminSummary(): Promise<void> {
 
   if (error || !logs) {
     logger.error('Failed to fetch daily summary data:', error);
-    return;
+    // A throw keeps the once-a-day window open: nothing was sent.
+    throw new Error('Failed to fetch daily summary data');
   }
 
   const totalSent = logs.length;
@@ -408,11 +409,16 @@ export async function sendDailyAdminSummary(): Promise<void> {
     .map(([type, count]) => ({ type, count }));
 
   // Get queue status
-  const { data: queueStats } = await supabase
+  const { data: queueStats, error: queueError } = await supabase
     .from('notification_queue')
     .select('created_at')
     .eq('status', 'pending')
     .order('created_at', { ascending: true });
+
+  if (queueError) {
+    logger.error('Failed to fetch daily summary queue status:', queueError);
+    throw new Error('Failed to fetch daily summary queue status');
+  }
 
   const pendingCount = queueStats?.length || 0;
   const oldestNotification = queueStats?.[0]?.created_at || null;

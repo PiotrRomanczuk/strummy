@@ -28,23 +28,20 @@ import { GET as runPruneSystemLogs } from '../prune-system-logs/route';
 
 // --- Service functions (simple wrappers / special runtimes) ---
 import {
-  sendDailyAdminSummaryOnce,
   sendDailyReportOnce,
+  sendDeletionRequestReminderOnce,
   sendWeeklyInsightsOnce,
 } from '@/lib/cron/owner-mails';
 import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
-import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
-import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
-import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
+import {
+  monitorNotifications,
+  renewAndCleanWebhooks,
+  syncCalendarsAndUpdateStatus,
+} from '@/lib/cron/composite-jobs';
 import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
 import { runPackageExpiryJob } from '@/lib/services/billing/package-expiry';
-import {
-  checkFailureRate,
-  checkBounceRate,
-  checkQueueBacklog,
-} from '@/lib/services/notification-monitoring';
 import { logger } from '@/lib/logger';
 import { dailyWindowKey } from '@/lib/cron/cron-runs';
 import {
@@ -88,22 +85,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'drive-video-scan',
       fn: () => runDriveVideoScan(authRequest).then((r) => r.json()),
     },
-    {
-      name: 'sync-calendars-and-update-status',
-      fn: async () => {
-        const sync = await syncAllTeacherCalendars();
-        const status = await updateStudentActivityStatus();
-        return { sync, status };
-      },
-    },
-    {
-      name: 'renew-webhooks',
-      fn: async () => {
-        const renewal = await renewExpiringWebhooks();
-        const cleanup = await cleanupExpiredWebhooks();
-        return { renewal, cleanup };
-      },
-    },
+    { name: 'sync-calendars-and-update-status', fn: syncCalendarsAndUpdateStatus },
+    { name: 'renew-webhooks', fn: renewAndCleanWebhooks },
     {
       // GDPR: auth_events holds emails + IPs. This was a direct vercel.json
       // cron until 3d2f1c25 collapsed the schedule into this dispatcher and
@@ -125,16 +108,10 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     // Lessons left of a package past its last day leave the balance.
     { name: 'billing-package-expiry', fn: runPackageExpiryJob },
     {
-      name: 'admin-monitoring',
-      fn: async () => {
-        await checkFailureRate();
-        await checkBounceRate();
-        await checkQueueBacklog();
-        // Daily summary runs at 8 AM UTC in the original schedule;
-        // since the dispatcher runs at 6 AM, send it here too.
-        await sendDailyAdminSummaryOnce();
-      },
+      name: 'deletion-request-reminder',
+      fn: async () => outcomeToJobResult(await sendDeletionRequestReminderOnce()),
     },
+    { name: 'admin-monitoring', fn: monitorNotifications },
   ];
 }
 
@@ -143,8 +120,9 @@ const queueJob: Job = {
   name: 'process-notification-queue',
   fn: async () => {
     // Holds the drain lease: the uwh timer may be draining at the same minute.
-    const { skipped, queue, retry } = await drainNotificationQueue(100);
-    await cleanupExpiredAuthEntries();
+    const { skipped, queue, retry } = await drainNotificationQueue(100).finally(() =>
+      cleanupExpiredAuthEntries()
+    );
     return { skipped, queue, retry };
   },
 };

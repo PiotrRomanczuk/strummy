@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import type {
@@ -8,8 +8,14 @@ import type {
 import type { PracticeSessionRow } from '@/lib/services/student-health-queries';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
-jest.mock('@/app/actions/repertoire', () => ({ updateRepertoireEntryAction: jest.fn() }));
+const mockRefresh = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
+jest.mock('@/app/actions/repertoire', () => ({
+  updateRepertoireEntryAction: jest.fn(),
+  removeFromRepertoireAction: jest.fn(),
+}));
+
+import { removeFromRepertoireAction } from '@/app/actions/repertoire';
 
 import { LessonsCard } from './StudentDetail.Lessons';
 import { PracticeLogCard } from './practice/StudentDetail.PracticeLog';
@@ -82,7 +88,88 @@ describe('StudentDetailRepertoire', () => {
   it('the student sees the stage as a read-only badge', () => {
     renderPolish(<StudentDetailRepertoire repertoire={[row(1)]} studentId="s1" canEdit={false} />);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Usuń/ })).not.toBeInTheDocument();
     expect(screen.getByText('Rozpoczęty')).toBeInTheDocument();
+  });
+
+  describe('removing a song', () => {
+    const mockRemove = jest.mocked(removeFromRepertoireAction);
+    const askToRemove = () => {
+      const view = renderPolish(
+        <StudentDetailRepertoire repertoire={[row(1)]} studentId="s1" canEdit />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń Song 1 z repertuaru' }));
+      return view;
+    };
+    beforeEach(() => {
+      mockRemove.mockReset();
+      mockRefresh.mockClear();
+    });
+
+    it('asks first, and "Zostaw" changes nothing', () => {
+      askToRemove();
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('Usunąć Song 1 z repertuaru?');
+      fireEvent.click(screen.getByRole('button', { name: 'Zostaw' }));
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(mockRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes that entry and reloads the list', async () => {
+      mockRemove.mockResolvedValue({ success: true });
+      const view = askToRemove();
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+      expect(mockRemove).toHaveBeenCalledWith('r1');
+      // The reloaded page has no such row: the keyboard focus lands on the card.
+      view.rerender(<StudentDetailRepertoire repertoire={[]} studentId="s1" canEdit />);
+      expect(screen.getByRole('heading', { name: 'Repertuar' })).toHaveFocus();
+    });
+
+    it('a double click on "Usuń" removes once and shows no error', async () => {
+      mockRemove.mockResolvedValue({ success: true });
+      askToRemove();
+      const confirm = screen.getByRole('button', { name: 'Usuń' });
+      // Both clicks land while the dialog is still on the page, as during its exit animation.
+      act(() => {
+        confirm.click();
+        confirm.click();
+      });
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+      expect(mockRemove).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('leaves the focus alone when the teacher is already on another song', async () => {
+      mockRemove.mockResolvedValue({ success: true });
+      const card = (rows: StudentRepertoireRow[]) => (
+        <StudentDetailRepertoire repertoire={rows} studentId="s1" canEdit />
+      );
+      const view = renderPolish(card([row(1), row(2)]));
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń Song 1 z repertuaru' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+      // The closed dialog hands the focus back first.
+      const own = screen.getByRole('button', { name: 'Usuń Song 1 z repertuaru' });
+      await waitFor(() => expect(own).toHaveFocus());
+      const other = screen.getByRole('button', { name: 'Usuń Song 2 z repertuaru' });
+      other.focus();
+      view.rerender(card([row(2)]));
+      expect(other).toHaveFocus();
+    });
+
+    it.each([
+      ['a refusal', () => Promise.resolve({ error: 'Repertoire entry not found' })],
+      ['no connection', () => Promise.reject(new Error('Failed to fetch'))],
+    ])('%s shows a translated message under the row', async (_what, answer) => {
+      mockRemove.mockImplementation(answer);
+      askToRemove();
+      fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się usunąć piosenki');
+      expect(mockRefresh).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Usuń Song 1 z repertuaru' })).toHaveFocus()
+      );
+    });
   });
 
   it('shows 12 songs and expands on "show all"', () => {

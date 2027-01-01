@@ -15,11 +15,8 @@ jest.mock('@/lib/services/notification-service', () => ({
 }));
 
 import { getAssignmentsHandler, createAssignmentHandler } from '@/app/api/assignments/handlers';
-import {
-  getAssignmentHandler,
-  updateAssignmentHandler,
-  deleteAssignmentHandler,
-} from '@/app/api/assignments/[id]/handlers';
+import { getAssignmentHandler, deleteAssignmentHandler } from '@/app/api/assignments/[id]/handlers';
+import { updateAssignmentHandler } from '@/app/api/assignments/[id]/update-handler';
 
 /* ---------- Constants ---------- */
 const teacherCtx = createMockAuthContext('teacher');
@@ -233,18 +230,16 @@ describe('Assignment CRUD integration', () => {
       };
 
       // The handler calls supabase.from('assignments') twice:
-      //   1) .select('*').eq('id', ...).is('deleted_at', null).single()  -> fetch existing
-      //   2) .update(...).eq('id', ...).select(...).single()              -> perform update
+      //   1) .select(...).eq('id', ...).is('deleted_at', null).single()   -> fetch existing
+      //   2) .update(...).eq('id', ...).select(...).maybeSingle()          -> perform update
       // Both share the same builder via from('assignments').
-      // The single() mock will be called twice -- we chain resolved values.
       const qb = createMockQueryBuilder(existingAssignment);
-      // Override single to return existing on first call, updated on second
-      qb.single
-        .mockResolvedValueOnce({ data: existingAssignment, error: null })
-        .mockResolvedValueOnce({ data: updatedAssignment, error: null });
+      qb.maybeSingle.mockResolvedValueOnce({ data: updatedAssignment, error: null });
 
       const supabase = {
         from: jest.fn(() => qb),
+        // teacher_teaches_student
+        rpc: jest.fn().mockResolvedValue({ data: true, error: null }),
       };
 
       const input = { id: MOCK_DATA_IDS.assignment, title: 'Updated title' };
@@ -278,6 +273,8 @@ describe('Assignment CRUD integration', () => {
 
       const supabase = {
         from: jest.fn(() => qb),
+        // teacher_teaches_student
+        rpc: jest.fn().mockResolvedValue({ data: true, error: null }),
       };
 
       const result = await deleteAssignmentHandler(

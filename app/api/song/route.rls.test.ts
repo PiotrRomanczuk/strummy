@@ -60,6 +60,9 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
     ...over,
   });
 
+  /** A stored song that teacher A added. */
+  const mine = (label: string) => ({ ...input(label), created_by: fx.teacherA.id });
+
   /** Who may not write, and what the route answers. Teacher B stays a demo account. */
   const REFUSED: [who: string, status: number, act: () => Promise<void> | void][] = [
     ['a visitor', 401, () => actAsAnonymous()],
@@ -153,6 +156,7 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       const [row, ...others] = await rowsTitled(body.title);
       expect(others).toEqual([]);
       expect(row).toMatchObject({ ...body, spotify_link_url: null, id: json.id, is_draft: false });
+      expect(row.created_by).toBe(fx.teacherA.id);
     });
 
     it('a draft needs a title and nothing else', async () => {
@@ -191,7 +195,7 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
 
     it('a teacher changes the song; what was not sent stays', async () => {
       const id = await seedRow(fx.service, 'songs', {
-        ...input('to edit'),
+        ...mine('to edit'),
         chords: 'Am, F',
         recorded_at: '2026-01-02T03:04:05+00:00',
       });
@@ -212,6 +216,23 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       expect(search_vector).not.toEqual(before.search_vector);
     });
 
+    // `alpha` has no author: only an admin changes it.
+    it('does not let a teacher change or delete a song that is not theirs', async () => {
+      const before = await rowOf(song.alpha);
+      await actAs(fx.teacherA);
+
+      expect((await put(song.alpha, input('taken over'))).status).toBe(403);
+      const refused = await remove(song.alpha);
+      expect(refused.status).toBe(400);
+      expect(refused.json.error).toMatch(/Only the teacher who added the song/);
+      expect(await rowOf(song.alpha)).toEqual(before);
+    });
+
+    it('answers 404 to a song that is in the bin', async () => {
+      await actAs(fx.teacherA);
+      expect((await put(song.deleted, input('back'))).status).toBe(404);
+    });
+
     it('answers 400 to an id that is not an id', async () => {
       await actAs(fx.teacherA);
       expect((await put('nope', input('x'))).status).toBe(400);
@@ -227,7 +248,7 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
     });
 
     it('a teacher moves a song to the bin and is told what went with it', async () => {
-      const id = await seedRow(fx.service, 'songs', input('to delete'));
+      const id = await seedRow(fx.service, 'songs', mine('to delete'));
       const lesson = await seedRow(fx.service, 'lessons', {
         teacher_id: fx.teacherA.id,
         student_id: fx.studentA1.id,
@@ -249,7 +270,7 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
     });
 
     it('a song in a scheduled lesson stays, with a reason', async () => {
-      const id = await seedRow(fx.service, 'songs', input('in a lesson'));
+      const id = await seedRow(fx.service, 'songs', mine('in a lesson'));
       await seedRow(fx.service, 'lesson_songs', { lesson_id: fx.lessonA.id, song_id: id });
       await actAs(fx.teacherA);
 

@@ -44,7 +44,12 @@ derived at read time (`calculateAssignmentStatus`), not written by the student p
 ## Behavior & rules
 
 - **Create** (teacher/admin): form → `app/actions/assignment-edit.ts`; validates
-  teacher/student pairing, optional `lesson_id` must belong to the same pair; queues an
+  teacher/student pairing, optional `lesson_id` must be a lesson the caller may edit, with
+  that same student (`lesson_unavailable` otherwise). "+ Add" on a lesson opens the form with
+  `?lessonId=`: the lesson's student is preselected and only their homework is linked. An
+  edit through the form never moves the link. The due date starts as the day of the
+  student's next scheduled lesson (the one after `?lessonId=`; the earliest for several students)
+  and stays as the teacher sets or clears it (`lib/services/next-lesson-days.ts`). Create queues an
   `assignment_created` in-app notification **best-effort** — a notification failure logs and
   never blocks the create (delivery is 07's job). API twin: `POST /api/assignments`.
 - **Edit / soft-delete** (teacher/admin): full-field edit through the same form in edit
@@ -52,11 +57,15 @@ derived at read time (`calculateAssignmentStatus`), not written by the student p
 - **Student writes are status-only**: `updateAssignmentStatus` (server action consumed by
   `AssignmentStatusActions`) checks ownership, validates the transition against
   `VALID_STATUS_TRANSITIONS` (`schemas/AssignmentSchema.ts`), writes only `status` through
-  the cookie-bound client so RLS is exercised. Non-status fields from a student 403 at the
-  app layer (`validateStudentUpdate` on the PATCH route).
+  the cookie-bound client so RLS is exercised. `PATCH /api/assignments/[id]` follows the same
+  state machine and writes a student's status through the same RPC; other fields from a student
+  are a 403, and a linked lesson has to be a live one of the same teacher and student
+  (`app/api/assignments/[id]/update-handler.ts`). With an API key the route has no session, so its
+  own role, row and own-student checks apply; a student's key reads but does not write.
 - **State machine**: `not_started → in_progress | cancelled`; `in_progress → completed |
-cancelled`; `overdue → in_progress | completed | cancelled`; `completed`/`cancelled`
-  terminal; same-status no-op allowed. Terminal states render no buttons.
+cancelled`; `overdue → in_progress | completed | cancelled`; `completed → in_progress`
+  by the teacher or admin only (2026-12-30, #2375; a student is asked before handing in and
+  cannot take it back; completing again notifies the teacher again); `cancelled` terminal; same-status no-op allowed. Terminal states render no buttons.
 - **Roles in the list**: teachers/admins see student column + counts; a pure student
   (`isStudent && !isTeacher && !isAdmin`) gets the condensed "From your teacher" layout.
 - **AI assist**: the create form can draft the description via the AI action layer (08 owns
@@ -70,17 +79,17 @@ The assignments list follows `reference/LIST_TABLE_PATTERN.md`. All of its state
 lives in the query string, so any view is one shareable link and Back/Forward
 work.
 
-| Param     | Meaning                                    | Omitted when          |
-| --------- | ------------------------------------------ | --------------------- |
-| `status`  | Tab filter over **effective** status       | "All"                 |
-| `student` | Teacher/admin only — one student           | unset                 |
-| `q`       | Title search (`ilike`)                     | empty                 |
-| `sort`    | `due_date｜created_at｜updated_at｜title｜status` | needs-attention default |
-| `dir`     | `asc｜desc`                                 | no `sort`, or `asc`   |
-| `page`    | 1-based                                    | page 1                |
-| `selected`| Assignment open in the panel               | panel closed          |
+| Param      | Meaning                                           | Omitted when            |
+| ---------- | ------------------------------------------------- | ----------------------- |
+| `status`   | Tab filter over **effective** status              | "All"                   |
+| `student`  | Teacher/admin only — one student                  | unset                   |
+| `q`        | Title search (`ilike`)                            | empty                   |
+| `sort`     | `due_date｜created_at｜updated_at｜title｜status` | needs-attention default |
+| `dir`      | `asc｜desc`                                       | no `sort`, or `asc`     |
+| `page`     | 1-based                                           | page 1                  |
+| `selected` | Assignment open in the panel                      | panel closed            |
 
-**Filtering.** Status tabs carry counts tallied over the *whole* set, not the
+**Filtering.** Status tabs carry counts tallied over the _whole_ set, not the
 filtered one, so a badge still tells you what is behind a tab you are not on.
 Search is debounced ~350 ms and uses `router.replace`, so typing a title does
 not leave one history entry per keystroke. Every filter change resets to page 1.
@@ -89,8 +98,12 @@ not leave one history entry per keystroke. Every filter change resets to page 1.
 inactive column sorts ascending, clicking the active one flips `dir`. Progress
 is deliberately **not** sortable — it is a per-row checklist tally with no
 ordering behind it. With no `sort`, rows use the needs-attention default:
-overdue → not started → in progress → completed → cancelled, then by due date
-(undated last).
+overdue → open (not started or in progress) → finished (completed or
+cancelled), in each group by due date (undated last).
+
+**Overdue.** Open homework is overdue from the day **after** its due date, by the
+Warsaw calendar. The list decides it in SQL (`assignment_list_items`), the
+detail page in `calculateAssignmentStatus`; one RLS test holds them together.
 
 **Pagination.** `ASSIGNMENTS_PAGE_SIZE = 50`. The pager hides at one page and
 its ends are `aria-disabled` rather than removed, so the control does not jump.
@@ -120,17 +133,19 @@ and the standard mandates neither. Converging them is cosmetic churn on working
 code; revisit only if a fourth list makes the inconsistency actually cost
 something.
 
-
-| Surface                                                           | Route / component                                                                       | Maturity                                                      |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| List (role-aware, counts, status pills)                           | `/dashboard/assignments` → `AssignmentsList`                                   | mounted (nav "Assignments" / "My Assignments")                |
-| Create (student/song pickers, due date, AI description)           | `/dashboard/assignments/new` → `AssignmentCreate`                              | mounted                                                       |
-| Detail (links to lesson/song, student status controls, edit link) | `/dashboard/assignments/[id]` → `AssignmentDetail` + `AssignmentStatusActions` | mounted                                                       |
-| Edit (teacher/admin)                                              | `/dashboard/assignments/[id]/edit` → `AssignmentCreate` (edit mode)            | mounted                                                       |
-| Templates list / new / detail                                     | `/dashboard/assignments/templates{,/new,/[id]}` → `TemplatesList`                       | mounted (built 2026-07-20, reversing ASG-1)                   |
-| Assignment history timeline                                       | — (table written by trigger, read nowhere)                                              | unbuilt                                                       |
+| Surface                                                           | Route / component                                                              | Maturity                                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| List (role-aware, counts, status pills)                           | `/dashboard/assignments` → `AssignmentsList`                                   | mounted (nav "Assignments" / "My Assignments")                                                      |
+| Create (student/song pickers, due date, AI description)           | `/dashboard/assignments/new` → `AssignmentCreate`                              | mounted                                                                                             |
+| Detail (links to lesson/song, student status controls, edit link) | `/dashboard/assignments/[id]` → `AssignmentDetail` + `AssignmentStatusActions` | mounted                                                                                             |
+| Edit (teacher/admin)                                              | `/dashboard/assignments/[id]/edit` → `AssignmentCreate` (edit mode)            | mounted                                                                                             |
+| Templates list / new / detail                                     | `/dashboard/assignments/templates{,/new,/[id]}` → `TemplatesList`              | mounted (built 2026-07-20, reversing ASG-1); nav-hidden since 2026-12-29 (`SHOW_ASSIGNMENT_EXTRAS`) |
+| Assignment history timeline                                       | — (table written by trigger, read nowhere)                                     | unbuilt                                                                                             |
 
 ## Gaps & planned work
+
+_Hidden 2026-12-29 (`SHOW_ASSIGNMENT_EXTRAS`, owner decision): templates, daily target and
+submission type. The columns and pages stay; an edit keeps the stored values._
 
 _Shipped 2026-07-19: ASG-2 (`assignment_history` surfaced as a detail timeline) · ASG-3 (student status write column-scoped in the database)._
 _Shipped 2026-07-22: ASG-4 (assignable chord drills — the first v1.1 slice)._
@@ -148,9 +163,10 @@ rebuilding it cheap enough that the decision did not hold._
 ## Test plan
 
 - **E2E (existing)**: `tests/e2e/teacher/assignments-crud.spec.ts` (A5.1 lifecycle),
-  `tests/e2e/student/assignments-interact.spec.ts` (B5.1–B5.4: no create button, status
-  advance, content read-only, filter), cross-role isolation in
-  `tests/e2e/cross-role/rls-data-isolation.spec.ts`. Catalog: `reference/E2E_JOURNEYS.md` §A5,
+  `tests/e2e/student/assignments-interact.spec.ts` (B5.1, B5.3, B5.5: no create button,
+  content read-only, checklist), `tests/flows/f05-assignment.spec.ts` (B5.2 status
+  advance), cross-role isolation in
+  `lib/testing/rls/__tests__/core-tables.rls.test.ts`. Catalog: `reference/E2E_JOURNEYS.md` §A5,
   §B5.
 - **E2E (missing per journeys)**: A5.2 full link round-trip (integration-covered), A5.3
   templates (blocked on ASG-1).

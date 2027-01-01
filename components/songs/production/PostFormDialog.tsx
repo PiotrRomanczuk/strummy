@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ResponsiveDialog,
@@ -12,16 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import type { ContentPlatform, ContentPost, ContentPostStatus } from '@/types/ContentPost';
+import type { ContentPost } from '@/types/ContentPost';
 import HashtagSetPicker from './HashtagSetPicker';
-import { useCreateContentPost, useUpdateContentPost } from './hooks/useContentPosts';
+import { PostFormSelects } from './PostFormDialog.Selects';
+import { usePostForm } from './usePostForm';
 
 interface Props {
   songId: string;
@@ -30,46 +23,17 @@ interface Props {
   post?: ContentPost | null;
 }
 
-const PLATFORMS: { v: ContentPlatform; l: string }[] = [
-  { v: 'tiktok', l: 'TikTok' },
-  { v: 'instagram', l: 'Instagram' },
-  { v: 'youtube_shorts', l: 'YouTube Shorts' },
-];
-
-const STATUSES: {
-  v: ContentPostStatus;
-  labelKey:
-    | 'productionStatusPlanned'
-    | 'productionStatusScheduled'
-    | 'productionStatusPublished'
-    | 'productionStatusArchived';
-}[] = [
-  { v: 'planned', labelKey: 'productionStatusPlanned' },
-  { v: 'scheduled', labelKey: 'productionStatusScheduled' },
-  { v: 'published', labelKey: 'productionStatusPublished' },
-  { v: 'archived', labelKey: 'productionStatusArchived' },
-];
-
 export default function PostFormDialog({ songId, open, onOpenChange, post }: Props) {
   const t = useTranslations('Songs');
-  const [platform, setPlatform] = useState<ContentPlatform>(post?.platform ?? 'tiktok');
-  const [status, setStatus] = useState<ContentPostStatus>(post?.status ?? 'planned');
-  const [scheduledAt, setScheduledAt] = useState(post?.scheduled_at?.slice(0, 16) ?? '');
-  const [hook, setHook] = useState(post?.hook ?? '');
-  const [caption, setCaption] = useState(post?.caption ?? '');
-  const [extra, setExtra] = useState((post?.extra_hashtags ?? []).join(' '));
-  const [setIds, setSetIds] = useState<string[]>(post?.hashtag_set_ids ?? []);
-  const [externalUrl, setExternalUrl] = useState(post?.external_url ?? '');
-
-  const create = useCreateContentPost(songId);
-  const update = useUpdateContentPost(songId);
+  const { values, set, save, pending } = usePostForm(songId, post ?? null, () =>
+    onOpenChange(false)
+  );
   const isEdit = !!post;
-  const pending = create.isPending || update.isPending;
 
   // A post with no date and no content is meaningless — the form used to accept
   // a completely empty submission and create a blank row.
-  const hasContent = Boolean(hook.trim() || caption.trim() || externalUrl.trim());
-  const validationError = !scheduledAt
+  const hasContent = [values.hook, values.caption, values.externalUrl].some((v) => v.trim());
+  const validationError = !values.scheduledAt
     ? t('productionValidationMissingDate')
     : !hasContent
       ? t('productionValidationMissingContent')
@@ -77,26 +41,7 @@ export default function PostFormDialog({ songId, open, onOpenChange, post }: Pro
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (validationError) return;
-    const extraTokens = extra
-      .split(/\s+/)
-      .map((t) => t.trim())
-      .filter(Boolean);
-    const payload = {
-      platform,
-      status,
-      scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
-      hook: hook || undefined,
-      caption: caption || undefined,
-      hashtag_set_ids: setIds,
-      extra_hashtags: extraTokens,
-      external_url: externalUrl || undefined,
-    };
-    if (isEdit && post) {
-      update.mutate({ id: post.id, input: payload }, { onSuccess: () => onOpenChange(false) });
-    } else {
-      create.mutate({ song_id: songId, ...payload }, { onSuccess: () => onOpenChange(false) });
-    }
+    if (!validationError) save();
   };
 
   return (
@@ -108,58 +53,36 @@ export default function PostFormDialog({ songId, open, onOpenChange, post }: Pro
           </ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 px-1 pb-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label>{t('productionPlatformLabel')}</Label>
-              <Select value={platform} onValueChange={(v) => setPlatform(v as ContentPlatform)}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('productionSelectPlatformPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLATFORMS.map((p) => (
-                    <SelectItem key={p.v} value={p.v}>
-                      {p.l}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label>{t('productionStatusLabel')}</Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as ContentPostStatus)}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('productionSelectStatusPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUSES.map((s) => (
-                    <SelectItem key={s.v} value={s.v}>
-                      {t(s.labelKey)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <PostFormSelects
+            platform={values.platform}
+            status={values.status}
+            onPlatformChange={(v) => set('platform', v)}
+            onStatusChange={(v) => set('status', v)}
+          />
 
           <div className="space-y-1">
             <Label>{t('productionScheduledAtLabel')}</Label>
             <Input
               type="datetime-local"
-              value={scheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
+              value={values.scheduledAt}
+              onChange={(e) => set('scheduledAt', e.target.value)}
             />
           </div>
 
           <div className="space-y-1">
             <Label>{t('productionHookLabel')}</Label>
-            <Input value={hook} onChange={(e) => setHook(e.target.value)} maxLength={280} />
+            <Input
+              value={values.hook}
+              onChange={(e) => set('hook', e.target.value)}
+              maxLength={280}
+            />
           </div>
 
           <div className="space-y-1">
             <Label>{t('productionCaptionLabel')}</Label>
             <Textarea
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
+              value={values.caption}
+              onChange={(e) => set('caption', e.target.value)}
               rows={3}
               maxLength={2200}
             />
@@ -167,14 +90,14 @@ export default function PostFormDialog({ songId, open, onOpenChange, post }: Pro
 
           <div className="space-y-1">
             <Label>{t('productionHashtagSetsLabel')}</Label>
-            <HashtagSetPicker selectedIds={setIds} onChange={setSetIds} />
+            <HashtagSetPicker selectedIds={values.setIds} onChange={(v) => set('setIds', v)} />
           </div>
 
           <div className="space-y-1">
             <Label>{t('productionExtraHashtagsLabel')}</Label>
             <Input
-              value={extra}
-              onChange={(e) => setExtra(e.target.value)}
+              value={values.extra}
+              onChange={(e) => set('extra', e.target.value)}
               placeholder={t('productionExtraHashtagsPlaceholder')}
             />
           </div>
@@ -182,8 +105,8 @@ export default function PostFormDialog({ songId, open, onOpenChange, post }: Pro
           <div className="space-y-1">
             <Label>{t('productionExternalUrlLabel')}</Label>
             <Input
-              value={externalUrl}
-              onChange={(e) => setExternalUrl(e.target.value)}
+              value={values.externalUrl}
+              onChange={(e) => set('externalUrl', e.target.value)}
               placeholder={t('productionExternalUrlPlaceholder')}
             />
           </div>

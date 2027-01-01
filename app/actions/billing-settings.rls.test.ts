@@ -28,6 +28,8 @@ type Login = { email: string; password: string; id: string; userId: string };
 describeIfRls('billing settings actions on the real database', () => {
   let fx: TwoTeacherFixture;
   let demoTeacher: Login;
+  /** A teacher with no admin flag: every billing action refuses them. */
+  let plainTeacher: Login;
   let packageB: string;
 
   const packagesOf = async (teacherId: string) => {
@@ -59,10 +61,20 @@ describeIfRls('billing settings actions on the real database', () => {
     fx = await seedTwoTeachers();
     const tag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     // Fixture users are demo accounts by default, which the test-account guard blocks.
-    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
-      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+    for (const user of [fx.teacherA, fx.teacherB]) {
+      // Only an admin runs billing; the actions stay pinned to their own rows.
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false, is_admin: true });
     }
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { is_development: false });
     demoTeacher = await createRlsUser(fx.service, 'teacher', `settings-demo-${tag}`);
+    plainTeacher = await createRlsUser(
+      fx.service,
+      'teacher',
+      `billing-plain-${Date.now().toString(36)}`,
+      {
+        is_development: false,
+      }
+    );
     packageB = await seedRow(fx.service, 'lesson_packages', {
       teacher_id: fx.teacherB.id,
       name: 'B karnet 8',
@@ -72,7 +84,9 @@ describeIfRls('billing settings actions on the real database', () => {
   }, 60_000);
 
   afterAll(async () => {
-    if (demoTeacher) await fx?.service.auth.admin.deleteUser(demoTeacher.userId);
+    for (const user of [demoTeacher, plainTeacher]) {
+      if (user) await fx.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 
@@ -148,7 +162,12 @@ describeIfRls('billing settings actions on the real database', () => {
     });
 
     it.each([
-      ['a student', () => actAs(fx.studentA1), 'Only teachers and admins can manage billing'],
+      ['a student', () => actAs(fx.studentA1), 'Only an admin can manage billing'],
+      [
+        'a teacher who is not an admin',
+        () => actAs(plainTeacher),
+        'Only an admin can manage billing',
+      ],
       ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
       ['a demo teacher account', () => actAs(demoTeacher), TEST_ACCOUNT_MUTATION_ERROR],
     ])('refuses %s', async (_who, signIn, error) => {
@@ -182,7 +201,7 @@ describeIfRls('billing settings actions on the real database', () => {
     it('refuses a student and a malformed id', async () => {
       await actAs(fx.studentA1);
       await expect(setLessonPackageActive(packageB, false)).resolves.toEqual({
-        error: 'Only teachers and admins can manage billing',
+        error: 'Only an admin can manage billing',
       });
       await actAs(fx.teacherA);
       await expect(setLessonPackageActive('not-a-uuid', false)).resolves.toEqual({
@@ -313,7 +332,12 @@ describeIfRls('billing settings actions on the real database', () => {
     });
 
     it.each([
-      ['a student', () => actAs(fx.studentA1), 'Only teachers and admins can manage billing'],
+      ['a student', () => actAs(fx.studentA1), 'Only an admin can manage billing'],
+      [
+        'a teacher who is not an admin',
+        () => actAs(plainTeacher),
+        'Only an admin can manage billing',
+      ],
       ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
       ['a demo teacher account', () => actAs(demoTeacher), TEST_ACCOUNT_MUTATION_ERROR],
     ])('refuses %s', async (_who, signIn, error) => {

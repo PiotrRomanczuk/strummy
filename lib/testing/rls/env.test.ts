@@ -108,6 +108,23 @@ describe('readRlsEnv', () => {
 });
 
 describe('assertNotProductionUrl', () => {
+  it.each([
+    'http://0.0.0.0:54321',
+    'http://127.0.1.1:54321',
+    'postgresql://u:p@127.0.0.1:54322/postgres',
+    'http://uwh:54321',
+    'postgresql://u:p@elite:54322/postgres',
+  ])('refuses %s', (url) => {
+    expect(() => assertNotProductionUrl(url)).toThrow(/refuses to run/);
+  });
+
+  it.each(['http://127.0.0.1:55321', 'http://0.0.0.0:55322', 'http://uwh:55321'])(
+    'allows the dev ports at %s',
+    (url) => {
+      expect(() => assertNotProductionUrl(url)).not.toThrow();
+    }
+  );
+
   it('names the caller in the refusal', () => {
     expect(() => assertNotProductionUrl('http://localhost:54321', 'The verify CLI')).toThrow(
       /^The verify CLI refuses/

@@ -6,6 +6,7 @@
  *   other gated route it gets 403, while a cookie session still gets in.
  * - A demo account (`is_development`) may read but not write, on a route that
  *   has no demo check of its own (transcripts/ingest).
+ * - A key that was revoked, switched off or has expired gets 401.
  *
  * @see lib/auth/withApiAuth.ts
  */
@@ -21,6 +22,7 @@ import {
   createServiceClient,
   describeIfRls,
   type SeededUser,
+  updateRow,
 } from '@/lib/testing/rls';
 import {
   apiRequest,
@@ -30,6 +32,7 @@ import {
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { revokeApiKey } from '@/app/actions/api-keys';
 import { GET as getTeacherLessons } from '@/app/api/teacher/lessons/route';
 import { GET as getLessonStats } from '@/app/api/lessons/stats/route';
 import { POST as ingestTranscript } from '@/app/api/transcripts/ingest/route';
@@ -79,6 +82,55 @@ describeIfRls('withApiAuth — API key scope and demo accounts, on the real data
     const { status, json } = await lessonStats(teacherKey.key);
     expect(status).toBe(403);
     expect(json).toEqual({ error: 'API keys are not accepted on this endpoint' });
+  });
+
+  describe('a key that should no longer work', () => {
+    const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString();
+    const keys: string[] = [];
+    /** The teacher's second key, proven to work first: the one thing that changes is its state. */
+    const workingKey = async () => {
+      const made = await seedApiKey(service, teacher.userId, `${tag}-ended`);
+      keys.push(made.id);
+      expect((await teacherLessons(made.key)).status).toBe(200);
+      return made;
+    };
+
+    beforeEach(() => actAsAnonymous());
+    afterAll(() => deleteApiKeys(service, keys));
+
+    it('is refused once its owner revokes it; their other key goes on working', async () => {
+      const { id, key } = await workingKey();
+      await actAs(teacher);
+      expect(await revokeApiKey(id)).toEqual({ success: true });
+
+      actAsAnonymous();
+      expect(await teacherLessons(key)).toEqual({
+        status: 401,
+        json: { error: 'Invalid API key' },
+      });
+      expect((await teacherLessons(teacherKey.key)).status).toBe(200);
+    });
+
+    it('is refused while it is switched off', async () => {
+      const { id, key } = await workingKey();
+      await updateRow(service, 'api_keys', id, { is_active: false });
+      expect(await teacherLessons(key)).toEqual({
+        status: 401,
+        json: { error: 'Invalid API key' },
+      });
+    });
+
+    it('is refused after its expiry date, and not before', async () => {
+      const { id, key } = await workingKey();
+      await updateRow(service, 'api_keys', id, { expires_at: fromNow(3_600_000) });
+      expect((await teacherLessons(key)).status).toBe(200);
+
+      await updateRow(service, 'api_keys', id, { expires_at: fromNow(-60_000) });
+      expect(await teacherLessons(key)).toEqual({
+        status: 401,
+        json: { error: 'API key expired' },
+      });
+    });
   });
 
   it('a cookie session still gets into that route', async () => {

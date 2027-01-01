@@ -42,8 +42,8 @@ export const DERIVED_TABLES = new Set([
  * A spec that only changes a setting can make the trigger delete and re-insert
  * such a row: it is new, but nobody created it. `lesson_credit_entries` with
  * `reason = 'lesson'` mirror lessons (`sync_lesson_credit_entry`,
- * `rebuild_lesson_credit_entries`); billing.spec.ts moves the billing start and
- * back, which re-inserts the entry of every older counted lesson. Manual,
+ * `rebuild_lesson_credit_entries`); moving the billing start re-inserts the entry
+ * of every older counted lesson. Manual,
  * purchase and refund entries stay watched.
  */
 export const DERIVED_ROWS: Record<string, { column: string; value: string }> = {

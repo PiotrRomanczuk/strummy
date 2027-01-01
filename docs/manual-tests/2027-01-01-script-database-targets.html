@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Script database targets - manual test (2027-01-01)</title>
+<body>
+<h1>Script database targets, F01.5 cleanup, policy hygiene reasons</h1>
+<p><strong>Date:</strong> 2027-01-01. No UI change, so no screenshots.</p>
+<h2>What changed</h2>
+<ul>
+<li>The content import, Drive sync, database inspection and song seeding scripts have no built-in database address. They read the local pair (or the remote pair with <code>--remote</code>; inspection uses the local pair with <code>--local</code>), print the host and stop on a production address.</li>
+<li><code>seed:test-user</code> stops on a production address before it creates a client.</li>
+<li>The shared guard and the E2E guard know the production ports under the other local addresses and server names.</li>
+<li>F01.5 waits for the teacher request before it reads or deletes it.</li>
+<li>The two remaining policy hygiene findings are recorded as shared by design.</li>
+</ul>
+<h2>How to check (dev stack only; do not point anything at production)</h2>
+<ol>
+<li><code>npx jest __tests__/architecture lib/testing scripts/database</code> - expect all suites to pass.</li>
+<li>With an empty local address: <code>NEXT_PUBLIC_SUPABASE_LOCAL_URL= npx tsx scripts/database/inspect-db.ts --local</code> - expect "there is no default database" and exit code 1.</li>
+<li>With the dev stack in <code>.env.local</code>: <code>npx tsx scripts/database/inspect-db.ts --local</code> - expect the dev host printed, then the summary (read only).</li>
+<li><code>E2E_LEAK_CHECK=strict npm run test:flows -- --grep F01</code> - expect F01 green and no teacher request left.</li>
+</ol>
+<h2>Not run</h2>
+<p>Steps 2 to 4 were not run when this report was written. The database quality shell script was not changed.</p>
+</body>
+</html>

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       // Session: the RLS client decides visibility (ADR-0001). API key: the
       // service client plus an owner scope the handler applies — never the
       // bare admin client, which would read every lesson (#3735).
-      const { supabase, ownerScope } = await apiReadClient(authed);
+      const { supabase, ownerScope } = await apiReadClient(authed, request);
       const { searchParams } = new URL(request.url);
       const queryParams = { ...extractQueryParams(searchParams), ownerScope };
       if (queryParams.userId && !participantFilter(queryParams.userId)) {

@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       // The widget is called with an API key (no session); every query below
       // is limited to profileId explicitly, so the service client is safe and
       // is what makes the widget see anything at all (#3735).
-      const { supabase } = await apiReadClient(authed);
+      const { supabase } = await apiReadClient(authed, request);
 
       // Roles are already resolved (RLS-safe) by withApiAuth via
       // loadAuthedProfile — no need to re-query profiles for them. We still
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
             id,
             scheduled_at,
             notes,
-            teacher:profiles!lessons_teacher_id_fkey(full_name)
+            teacher:teacher_cards!lessons_teacher_id_fkey(full_name)
           `
           )
           .eq('student_id', profileId)
@@ -74,20 +74,21 @@ export async function GET(request: NextRequest) {
       // Fetch pending assignments (for students)
       let assignments: unknown[] = [];
       if (isStudent) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('assignments')
           .select(
             `
             id,
             due_date,
             status,
-            song:songs(title, artist)
+            song:songs(title, author)
           `
           )
           .eq('student_id', profileId)
-          .in('status', ['assigned', 'in_progress'])
+          .in('status', ['not_started', 'in_progress'])
           .order('due_date', { ascending: true })
           .limit(5);
+        if (error) throw new Error(`widget homework read failed (${error.code})`);
         assignments = data || [];
       }
 
@@ -113,9 +114,12 @@ export async function GET(request: NextRequest) {
           dueDate: assignment.due_date,
           status: assignment.status,
           song: assignment.song
-            ? `${(assignment.song as { title: string; artist: string }).title} - ${
-                (assignment.song as { title: string; artist: string }).artist
-              }`
+            ? [
+                (assignment.song as { title: string; author: string | null }).title,
+                (assignment.song as { title: string; author: string | null }).author,
+              ]
+                .filter(Boolean)
+                .join(' - ')
             : 'Unknown',
         })),
         lastUpdated: new Date().toISOString(),
