@@ -6,14 +6,15 @@
 <p><b>Date</b>: 2027-01-01 &middot; one migration (recreates one trigger) and one database suite, nothing to see in a browser</p>
 <h2>What changed</h2>
 <p>The trigger that deletes unsent post-lesson messages of an anonymised student compared two <code>citext</code> addresses without a cast. A dump cannot write which operator that is, so a restored database compares them as text. <code>db-parity</code> rebuilds a schema from a dump and therefore reported 4 lines of drift between two equal databases. The migration says <code>::text</code> itself; what the trigger does is unchanged.</p>
-<p>Nothing tested that trigger before. The new suite covers what it does and refuses the same kind of condition in any other trigger.</p>
+<p>What the trigger does was already tested (<code>lib/testing/rls/lesson-summary-drafts.rls.test.ts</code>). The new suite refuses the same kind of condition in any trigger, so the next one is found before <code>db-parity</code> reports a difference that is not there.</p>
 <h2>How to check</h2>
 <ol>
-<li><code>npx jest --config jest.config.rls.ts --coverage=false lib/testing/rls/__tests__/summary-drafts-trigger</code> on the dev stack: 2 tests pass, the third one needs <code>RLS_TEST_DB_URL</code> (CI sets it).</li>
+<li><code>npx jest --config jest.config.rls.ts --coverage=false lib/testing/rls/lesson-summary-drafts</code> on the dev stack: an ordinary change of address keeps the drafts, an anonymised account loses them.</li>
+<li><code>lib/testing/rls/__tests__/trigger-conditions.rls.test.ts</code> needs <code>RLS_TEST_DB_URL</code>; CI sets it.</li>
 <li>In CI <code>db-parity</code> of this pull request is green.</li>
 <li>Break it on purpose:
 <table><tr><th>Break</th><th>Red</th></tr>
-<tr><td>Recreate the trigger on a scratch database without <code>::text</code></td><td>&ldquo;compare no citext column without a cast&rdquo; lists the table and the trigger (checked: of three triggers it named only the old form)</td></tr>
-<tr><td>Drop the trigger on a scratch database</td><td>&ldquo;deletes those of the anonymised student and nobody else&rsquo;s&rdquo;</td></tr></table></li>
+<tr><td>Recreate the trigger on a scratch database without <code>::text</code></td><td><code>trigger-conditions</code> lists the table and the trigger (checked: of three triggers it named only the old form)</td></tr>
+<tr><td>Drop the trigger on a scratch database</td><td><code>lesson-summary-drafts</code>, &ldquo;takes them with it when it is anonymised&rdquo;</td></tr></table></li>
 </ol>
 </body></html>
