@@ -3,6 +3,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getWeeklyInsightsData, getLastWeekDateRange } from '@/lib/services/weekly-insights';
 import { generateWeeklyInsightsHtml } from '@/lib/email/templates/weekly-insights';
+import { getDeliverableEmail } from '@/lib/email/recipient';
 import transporter, { MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import { logger } from '@/lib/logger';
 
@@ -30,10 +31,12 @@ export async function sendWeeklyInsights(): Promise<SendWeeklyInsightsResult> {
     const supabase = createAdminClient();
 
     // Active teachers and admins (boolean role flags, not a `role` column),
-    // without the demo cohort (`is_development`).
+    // without the demo cohort (`is_development`). Who of them has an address is
+    // decided by getDeliverableEmail below, as for every other mail: the AI
+    // coach is a teacher nobody signs in as, and mail to it would only bounce.
     const { data: teachers, error: teachersError } = await supabase
       .from('profiles')
-      .select('id, full_name, email')
+      .select('id, email, invite_email, is_shadow, is_active, is_development, deleted_at')
       .or('is_teacher.eq.true,is_admin.eq.true')
       .eq('is_active', true)
       .eq('is_development', false);
@@ -52,7 +55,8 @@ export async function sendWeeklyInsights(): Promise<SendWeeklyInsightsResult> {
 
     // Send email to each teacher
     for (const teacher of teachers) {
-      if (!teacher.email) continue;
+      const address = getDeliverableEmail(teacher);
+      if (!address) continue;
       try {
         // Get weekly insights data for this teacher
         const insightsData = await getWeeklyInsightsData(supabase, teacher.id, start, end);
@@ -64,7 +68,7 @@ export async function sendWeeklyInsights(): Promise<SendWeeklyInsightsResult> {
         await transporter.sendMail({
           from: MAIL_FROM,
           replyTo: MAIL_REPLY_TO,
-          to: teacher.email,
+          to: address,
           subject: `📊 Your Weekly Insights - ${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
           html: html,
         });
@@ -73,10 +77,10 @@ export async function sendWeeklyInsights(): Promise<SendWeeklyInsightsResult> {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         logger.error(
-          `[sendWeeklyInsights] Failed to send email to ${teacher.email}:`,
+          `[sendWeeklyInsights] Failed to send email to teacher ${teacher.id}:`,
           errorMessage
         );
-        errors.push(`${teacher.email}: ${errorMessage}`);
+        errors.push(`${teacher.id}: ${errorMessage}`);
       }
     }
 

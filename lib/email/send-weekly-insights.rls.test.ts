@@ -1,6 +1,7 @@
 /**
  * Who gets the weekly insights mail, on the real database: open accounts of
- * teachers and admins, without the demo cohort, each with their own numbers.
+ * teachers and admins, without the demo cohort and without the AI coach (a
+ * teacher nobody signs in as), each with their own numbers.
  *
  * Only SMTP is faked. The job writes to every teacher in the database; nothing
  * leaves, and only the mails to this suite's accounts are looked at.
@@ -38,6 +39,7 @@ const PEOPLE: [who: string, role: RlsRole, profile: Record<string, unknown>, isM
     ['an admin who does not teach', 'admin', {}, true],
     ['a demo teacher', 'teacher', { is_development: true }, false],
     ['a deactivated teacher', 'teacher', { is_active: false }, false],
+    ['a teacher nobody signs in as', 'teacher', { is_shadow: true }, false],
     ['a student', 'student', {}, false],
   ];
 

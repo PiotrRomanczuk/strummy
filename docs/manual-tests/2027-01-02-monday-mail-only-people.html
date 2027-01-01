@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly insights mail: only to people</title>
+    <style>
+      body { font: 16px/1.6 system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #1c1b19; background: #fbfaf7; }
+      h1 { font-size: 26px; } h2 { font-size: 19px; margin-top: 32px; }
+      code, pre { background: #efece5; border-radius: 6px; padding: 2px 6px; font-size: 14px; }
+      pre { padding: 12px 14px; overflow-x: auto; }
+      table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #ddd8cc; padding: 8px 6px; text-align: left; }
+      @media (prefers-color-scheme: dark) { body { background: #171614; color: #eceae4; } code, pre { background: #26241f; } td, th { border-color: #3a372f; } }
+    </style>
+  </head>
+  <body>
+    <h1>Weekly insights mail: only to people</h1>
+    <p>2027-01-02 · <code>lib/email/send-weekly-insights.ts</code></p>
+
+    <h2>What changed</h2>
+    <p>
+      The Monday mail "Your Weekly Insights" goes to active teachers and admins. The app also holds
+      one teacher nobody signs in as, the AI coach created by a migration, and it was on the list:
+      a mail to its address can only bounce. The job now asks <code>getDeliverableEmail</code> who
+      has an address, the rule every other mail already uses. An account that was deleted or closed
+      is left out by the same rule.
+    </p>
+    <p>A failed send is logged with the teacher's id. It used to log the address.</p>
+
+    <h2>Who gets it</h2>
+    <table>
+      <tr><th>Account</th><th>Before</th><th>Now</th></tr>
+      <tr><td>Teacher, or admin who does not teach</td><td>mail</td><td>mail</td></tr>
+      <tr><td>AI coach (a teacher without a sign-in)</td><td>mail that bounces</td><td>none</td></tr>
+      <tr><td>Demo or deactivated teacher, student</td><td>none</td><td>none</td></tr>
+    </table>
+
+    <h2>How to check</h2>
+    <pre>npx jest lib/email/send-weekly-insights.test.ts
+npm run test:rls -- lib/email/send-weekly-insights.rls.test.ts</pre>
+    <p>
+      The second command works on the dev database with mail faked: 8 cases. The new one, "a teacher
+      nobody signs in as", failed before the change (one mail instead of none).
+    </p>
+    <p>
+      By hand, on the dev stack: call <code>/api/cron/weekly-insights</code> with the cron secret and
+      open the test mailbox. There is one mail per real teacher and none for
+      <code>Strummy AI Coach</code>.
+    </p>
+  </body>
+</html>
