@@ -79,8 +79,11 @@ function reminderMail({ overdue, dueSoon }: DueDeletionRequests) {
  * Tells the admins that deletion requests wait for them; no mail when none does.
  * Counts only: who asked is on the screen behind the link.
  */
-export async function sendDeletionRequestReminder(now: Date = new Date()) {
-  const due = await countDueDeletionRequests(now);
+export async function sendDeletionRequestReminder(
+  now: Date = new Date(),
+  countDue: (now: Date) => Promise<DueDeletionRequests> = countDueDeletionRequests
+) {
+  const due = await countDue(now);
   if (due.overdue + due.dueSoon === 0) return { success: true, mailed: false, ...due };
   const { subject, html } = reminderMail(due);
   await sendAdminEmail(subject, html);
