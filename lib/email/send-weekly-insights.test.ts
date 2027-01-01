@@ -5,6 +5,7 @@
  * holds: send-weekly-insights.rls.test.ts.
  */
 import { sendWeeklyInsights } from './send-weekly-insights';
+import { logger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getWeeklyInsightsData } from '@/lib/services/weekly-insights';
 
@@ -42,16 +43,21 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-/** The job finds these teachers. */
-function mockTeachers(teachers: Array<{ id: string; email: string | null; is_shadow: boolean }>) {
+type Teacher = { id: string; email: string | null; is_shadow: boolean };
+
+/** What the job's one read of teachers answers. */
+function mockRead(answer: { data: Teacher[] | null; error: { message: string } | null }) {
   const query = {
     select: () => query,
     or: () => query,
     eq: () => query,
-    then: (resolve: (v: unknown) => void) => resolve({ data: teachers, error: null }),
+    then: (resolve: (v: unknown) => void) => resolve(answer),
   };
   (createAdminClient as jest.Mock).mockReturnValue({ from: () => query });
 }
+
+/** The job finds these teachers. */
+const mockTeachers = (teachers: Teacher[]) => mockRead({ data: teachers, error: null });
 
 const ONE = { id: 't1', email: 't1@x.test', is_shadow: false };
 const TWO = { id: 't2', email: 't2@x.test', is_shadow: false };
@@ -84,5 +90,49 @@ describe('sendWeeklyInsights', () => {
     expect(getWeeklyInsightsData).toHaveBeenCalledTimes(1);
     expect(sent()).toEqual([['t2@x.test', 'insights of t2']]);
     expect(result.emailsSent).toBe(1);
+  });
+
+  it('goes on after a failed send, and names the teacher by id, not by address', async () => {
+    mockTeachers([ONE, TWO]);
+    mockSendMail.mockRejectedValueOnce(new Error('mailbox unavailable'));
+
+    const result = await sendWeeklyInsights();
+
+    expect(sent().map(([to]) => to)).toEqual(['t1@x.test', 't2@x.test']);
+    expect(result).toEqual({
+      success: false,
+      emailsSent: 1,
+      errors: ['t1: mailbox unavailable'],
+    });
+    expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('t1@x.test');
+  });
+
+  it('sends nothing and succeeds when there is no teacher', async () => {
+    mockTeachers([]);
+
+    expect(await sendWeeklyInsights()).toEqual({ success: true, emailsSent: 0 });
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
+
+  it('a failed read of the teachers is a failed job, not an empty one', async () => {
+    mockRead({ data: null, error: { message: 'timeout' } });
+
+    expect(await sendWeeklyInsights()).toEqual({
+      success: false,
+      emailsSent: 0,
+      errors: ['timeout'],
+    });
+  });
+
+  it('a crash before the first mail is a failed job', async () => {
+    (createAdminClient as jest.Mock).mockImplementation(() => {
+      throw new Error('no service key');
+    });
+
+    expect(await sendWeeklyInsights()).toEqual({
+      success: false,
+      emailsSent: 0,
+      errors: ['no service key'],
+    });
   });
 });
