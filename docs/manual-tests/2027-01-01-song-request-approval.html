@@ -70,6 +70,11 @@
         Jako uczeń otwórz <code>/dashboard/repertoire</code>. Oczekiwane: utwór na liście, etap „To
         learn”.
       </li>
+      <li>
+        Wyślij jako uczeń prośbę o opublikowany utwór z biblioteki, sam tytuł bez wykonawcy, i
+        zatwierdź ją. Oczekiwane: „Open song” prowadzi do utworu z biblioteki. Gdy dwa opublikowane
+        utwory mają ten tytuł, powstaje szkic nauczyciela.
+      </li>
       <li>Usuń testowy utwór, prośbę i powiadomienie.</li>
     </ol>
     <h3>Powiadomienie nauczyciela</h3>
@@ -105,8 +110,8 @@
     <h2>Co przeszło automatycznie</h2>
     <p>
       <code>tests/e2e/cross-role/song-requests.spec.ts</code> (3 testy, Chrome) i
-      <code>app/actions/song-requests.rls.test.ts</code> (12 testów na prawdziwej bazie). Krok 4
-      sprawdza test na bazie, nie przeglądarka.
+      <code>app/actions/song-requests.rls.test.ts</code> (15 testów na prawdziwej bazie). Kroki
+      4 i 6 sprawdza test na bazie, nie przeglądarka.
     </p>
   </body>
 </html>

@@ -102,8 +102,8 @@ describeIfRls('song request review on the real database', () => {
     if (extraRequests.length > 0) {
       await fx.service.from('song_requests').delete().in('id', extraRequests.splice(0));
     }
-    // The repertoire entries go with the songs.
-    await fx.service.from('songs').delete().like('title', `${token}%`);
+    // The repertoire entries go with the songs. Some titles here are upper case.
+    await fx.service.from('songs').delete().ilike('title', `${token}%`);
   });
 
   afterAll(async () => {
@@ -222,6 +222,41 @@ describeIfRls('song request review on the real database', () => {
     expect(await repertoireOf(fx.studentA1, published)).toMatchObject([
       { is_active: true, current_status: 'started' },
     ]);
+  });
+
+  it('a request without an artist uses the one published song with that title', async () => {
+    const title = `${token}-no-artist`;
+    const published = await seedRow(fx.service, 'songs', { title, author: 'Artist' });
+    const id = await newRequest(fx.studentA1, { title: ` ${title.toUpperCase()} `, artist: '  ' });
+    await actAs(fx.teacherA);
+    expect(await approve(id)).toBe(published);
+    expect(await songsTitled(title)).toHaveLength(1);
+    expect(await repertoireOf(fx.studentA1, published)).toHaveLength(1);
+  });
+
+  it('a request without an artist gets a draft when two artists share the title', async () => {
+    const title = `${token}-two-artists`;
+    const library = [
+      await seedRow(fx.service, 'songs', { title, author: 'Artist' }),
+      await seedRow(fx.service, 'songs', { title, author: 'Other artist' }),
+    ];
+    const id = await newRequest(fx.studentA1, { title });
+    await actAs(fx.teacherA);
+    const songId = await approve(id);
+    expect(library).not.toContain(songId);
+    expect((await songsTitled(title)).find((song) => song.id === songId)).toMatchObject({
+      author: null,
+      is_draft: true,
+      created_by: fx.teacherA.id,
+    });
+  });
+
+  it('a request that names another artist does not get the published song', async () => {
+    const title = `${token}-other-artist`;
+    const published = await seedRow(fx.service, 'songs', { title, author: 'Artist' });
+    const id = await newRequest(fx.studentA1, { title, artist: 'Somebody else' });
+    await actAs(fx.teacherA);
+    expect(await approve(id)).not.toBe(published);
   });
 
   it("does not hand out another teacher's draft", async () => {

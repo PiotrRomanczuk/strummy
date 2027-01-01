@@ -244,8 +244,8 @@ student's active teachers (`lib/services/song-request-notify.ts`; each can switc
 Approving calls `approve_song_request` with the teacher's own rights. In one transaction it saves the
 decision, finds the song and adds it to the student's repertoire (`to_learn`; a hidden entry is shown
 again and keeps its stage). The song is the one the request already points at, else a published or own
-song with the same title and artist, else a new draft owned by the teacher, with the link the student
-gave. Approving twice, or again after an undo, gives one song. Undo returns the request to pending and
+song with the same title and artist, else (a request without an artist) the one published song with that
+title, else a new draft owned by the teacher, with the link the student gave. Approving twice, or again after an undo, gives one song. Undo returns the request to pending and
 leaves the song and the repertoire entry in place.
 
 ### SNG-2 · Song of the Week resurfacing (v1.1)

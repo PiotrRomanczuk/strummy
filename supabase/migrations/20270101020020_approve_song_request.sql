@@ -6,7 +6,9 @@
 --
 -- Which song: the one this request was linked to before (approved, taken back,
 -- approved again), else a song with the same title and artist that is published
--- or the caller's own, else a new draft owned by the caller. The row lock lets one
+-- or the caller's own; else, for a request without an artist, the published song
+-- with that title when there is exactly one; else a new draft owned by the caller
+-- (several artists share the title: the teacher picks). The row lock lets one
 -- of two approvals of a request through; the advisory lock makes two requests for
 -- the same song, approved at once, share it.
 --
@@ -60,6 +62,15 @@ begin
        and (not s.is_draft or public.owns_content(s.created_by))
      order by s.is_draft, s.created_at, s.id
      limit 1;
+  end if;
+
+  if v_song_id is null and v_artist is null then
+    select (array_agg(s.id))[1] into v_song_id
+      from public.songs s
+     where s.deleted_at is null
+       and not s.is_draft
+       and lower(btrim(s.title)) = lower(v_title)
+    having count(*) = 1;
   end if;
 
   if v_song_id is null then
