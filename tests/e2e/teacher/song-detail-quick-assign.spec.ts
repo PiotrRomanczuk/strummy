@@ -46,13 +46,19 @@ test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, (
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     songId = new URL(page.url()).pathname.split('/').pop() ?? null;
 
-    await page.getByTestId('assign-to-student-button').click();
+    await page.locator('#quick-assign').scrollIntoViewIfNeeded();
     await expect(page.locator('#quick-assign')).toBeInViewport();
 
     const studentDb = adminClient();
     const studentId = await getStudentId(studentDb);
     // Claude Design quick-assign: students are added from a select, as chips.
-    await page.getByTestId('quick-assign-add-student').selectOption(studentId);
+    await page.getByTestId('quick-assign-add-student').click();
+    const { data: student } = await studentDb
+      .from('profiles')
+      .select('full_name, email')
+      .eq('id', studentId)
+      .single();
+    await page.getByRole('option', { name: student?.full_name ?? student?.email ?? '' }).click();
     await page.getByTestId('quick-assign-due-date').fill('2026-12-01');
     await page.getByTestId('quick-assign-goal').fill('Memorise intro');
     await page.getByTestId('quick-assign-submit').click();

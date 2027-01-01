@@ -46,19 +46,46 @@ export interface FretState {
   style: FretboardStyle;
 }
 
+/** What a link that says nothing opens; `stateToSearch` leaves these CAGED and style values out. */
+export const DEFAULT_STATE: FretState = {
+  key: 'A',
+  mode: 'scale',
+  scaleKey: 'pentatonic_minor',
+  chordKey: 'minor',
+  caged: 'none',
+  style: 'engraved',
+};
+
 export interface AnnotatedCell {
   note: NoteName;
   active: boolean;
   isRoot: boolean;
-  /** R, b3, 5, … relative to the root. */
+  /** R, b3, #4, … relative to the root, by scale degree or chord tone. */
   interval: string;
+  /** The note as written in the current key (Bb, E#, H …). */
+  name: string;
 }
+
+/** How a board's notes and intervals are named (useFretboardNames). */
+export interface BoardNaming {
+  noteName: (note: NoteName) => string;
+  intervalName: (semitones: number) => string;
+}
+
+const PLAIN_NAMING: BoardNaming = {
+  noteName: (note) => note,
+  intervalName: getIntervalName,
+};
 
 /**
  * Annotate the drawn board — 6 strings (high e first) × frets 0…LAST_FRET —
  * with each cell's note, scale/chord membership, root flag and interval.
  */
-export function annotateBoard(root: NoteName, activeNotes: NoteName[]): AnnotatedCell[][] {
+export function annotateBoard(
+  root: NoteName,
+  activeNotes: NoteName[],
+  naming: BoardNaming = PLAIN_NAMING
+): AnnotatedCell[][] {
   const activeSet = new Set(activeNotes);
   return DISPLAY_STRINGS.map((open) => {
     const cells: AnnotatedCell[] = [];
@@ -68,7 +95,8 @@ export function annotateBoard(root: NoteName, activeNotes: NoteName[]): Annotate
         note,
         active: activeSet.has(note),
         isRoot: note === root,
-        interval: getIntervalName(getSemitoneDistance(root, note)),
+        interval: naming.intervalName(getSemitoneDistance(root, note)),
+        name: naming.noteName(note),
       });
     }
     return cells;
@@ -112,8 +140,11 @@ export function parseStateFromSearch(search: string, fallback: FretState): FretS
   return {
     key: (rawKey && normalizeKey(rawKey)) || fallback.key,
     mode: rawMode === 'chord' || rawMode === 'off' || rawMode === 'scale' ? rawMode : fallback.mode,
-    scaleKey: scaleParam && SCALE_DEFINITIONS[scaleParam] ? scaleParam : fallback.scaleKey,
-    chordKey: chordParam && CHORD_DEFINITIONS[chordParam] ? chordParam : fallback.chordKey,
+    // Own keys only: `?scale=constructor` is not a scale, though every object has that name.
+    scaleKey:
+      scaleParam && Object.hasOwn(SCALE_DEFINITIONS, scaleParam) ? scaleParam : fallback.scaleKey,
+    chordKey:
+      chordParam && Object.hasOwn(CHORD_DEFINITIONS, chordParam) ? chordParam : fallback.chordKey,
     caged: parseCaged(params.get('caged'), fallback.caged),
     style: parseStyle(params.get('style'), fallback.style),
   };

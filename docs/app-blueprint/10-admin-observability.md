@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-10-21
+updated: 2026-12-16
 domain: Admin & Observability
 tables:
   [
@@ -17,6 +17,18 @@ tables:
     audit_log_2026_10,
     audit_log_2026_11,
     audit_log_2026_12,
+    audit_log_2027_01,
+    audit_log_2027_02,
+    audit_log_2027_03,
+    audit_log_2027_04,
+    audit_log_2027_05,
+    audit_log_2027_06,
+    audit_log_2027_07,
+    audit_log_2027_08,
+    audit_log_2027_09,
+    audit_log_2027_10,
+    audit_log_2027_11,
+    audit_log_2027_12,
     audit_log_default,
     system_logs,
   ]
@@ -34,13 +46,12 @@ production stack, not product.
 
 ## Data model — disposition table
 
-| Table                                       | Disposition                 | Detail / action                                                                                                                                                                                                                                                      |
-| ------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `audit_log` (parent, partitioned by month)  | **dormant / legacy**        | Restored 2026-06-19 as legacy design. The `tr_audit_{lessons,assignments,profiles,song_progress}` trigger **functions** exist (jsonb old/new diffs via `jsonb_diff`), but **no trigger attaches them** in the baseline — nothing writes here. Keep; do not build on. |
-| `audit_log_2026_01` … `audit_log_2026_12`   | **dormant** (12 partitions) | Monthly range partitions of the above; empty by construction.                                                                                                                                                                                                        |
-| `audit_log_default`                         | **dormant**                 | Catch-all partition.                                                                                                                                                                                                                                                 |
-| _(post-baseline drift)_ `audit_log_2027_01` | **dormant**                 | Auto-created on StrummyProd by the post-baseline `ensure_audit_partitions()` function. Not in the baseline file; expect it when diffing.                                                                                                                             |
-| `system_logs`                               | **live**                    | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                      |
+| Table                                      | Disposition              | Detail / action                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit_log` (parent, partitioned by month) | **dormant / legacy**     | Restored 2026-06-19 as legacy design. The `tr_audit_{lessons,assignments,profiles,song_progress}` trigger **functions** exist (jsonb old/new diffs via `jsonb_diff`), but **no trigger attaches them** in the baseline — nothing writes here. Keep; do not build on. |
+| `audit_log_2026_01` … `audit_log_2027_12`  | **live** (24 partitions) | Monthly range partitions of the above, months in UTC. Later ones are created at run time by `ensure_audit_partitions(6)` (dispatcher job `ensure-audit-partitions`), so schema checks leave `audit_log_YYYY_MM` out (`scripts/e2e-remote/schema-dump.lib.sh`).       |
+| `audit_log_default`                        | **live**, empty          | Catch-all partition. `create_audit_log_partition()` moves a month's rows out of it when that month's partition is created.                                                                                                                                           |
+| `system_logs`                              | **live**                 | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                      |
 
 **Superseded-by**: live audit actually flows to the per-domain `*_history` tables —
 `lesson_history`, `assignment_history`, `user_history`, `song_status_history` — documented in
@@ -51,9 +62,9 @@ their own domain docs (02, 06, 01, 03). Reference those; don't duplicate here.
 `tr_audit_*` classify the action (`created/updated/deleted/status_changed/rescheduled/cancelled/
 completed/role_changed`) and insert into `audit_log` with `auth.uid()` as actor.
 
-**Known live drift vs baseline** (StrummyProd, out-of-band): functions
-`ensure_audit_partitions()` and `refresh_song_matviews()` exist post-baseline; partition
-`audit_log_2027_01` auto-created. Recorded in 00-overview §Schema truth.
+**Partition upkeep**: `ensure_audit_partitions()` and the 2027 partitions come from migration
+`20261216220000_audit_log_partitions_2027.sql` (2026-12-16). The dev stack also runs it monthly
+through the pg_cron job `strummy-ensure-audit-partitions`.
 
 ## Required environment
 
@@ -80,7 +91,10 @@ error tracking had been inert. If Sentry ever looks quiet again, check this firs
 
 - **Logging** — unified pino logger (ADR 0003); warn/error entries are tee'd to `system_logs`
   via `lib/logger/supabase-destination.ts`. Admin read API: `app/api/admin/logs/route.ts`
-  (no UI consumer yet — see ADM-1).
+  (no UI consumer yet — see ADM-1). The destination uses the service-role client and is
+  `server-only`, so `instrumentation.ts` attaches it on the Node.js server
+  (`attachPersistStream`); the logger itself never imports it. Scripts (`tsx`) and Jest
+  attach nothing and log to stdout only.
 - **`logger.error` accepts a context wrapper** — `log.error(msg, { error, ...ctx })` is
   unwrapped by `lib/logger/normalize-error.ts` (ADR 0003 amendment 2026-07-29). Before that,
   the 90 call sites using this shape persisted as `message: '[object Object]'`. Passing a real
@@ -148,6 +162,7 @@ All run via the dispatcher at daily 06:00 UTC unless noted.
 | `process-notification-queue` | via dispatcher         | Drain `notification_queue` + retry failed (doc 07)                        |
 | `cleanup-auth-events`        | via dispatcher         | GDPR: delete `auth_events` (emails + IPs) older than 90d (doc 01)         |
 | `prune-system-logs`          | via dispatcher         | Retention for `system_logs`: warn 30d, error 90d                          |
+| `ensure-audit-partitions`    | via dispatcher         | Create the missing `audit_log` partitions up to 6 months ahead            |
 | `admin-monitoring`           | via dispatcher         | Notification failure/bounce/backlog checks + daily admin summary (doc 07) |
 | `weekly-digest`              | via dispatcher, Sun    | Weekly progress digest emails (opt-in; doc 07)                            |
 | `weekly-insights`            | via dispatcher, Mon    | Weekly insight emails to teachers                                         |
@@ -159,15 +174,15 @@ Analytics/logs nav ids (`logs`, `song-stats`, `lesson-stats`, `chord-analysis`, 
 placeholder** (honest status: unbuilt-behind-a-route), but the first two shipped on 2026-07-19 —
 this table claimed otherwise until 2026-07-30, contradicting the Gaps section right below it.
 
-| Route                                                               | Status                                                                                                                                                             |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/dashboard/admin/debug`                                            | **mounted** — renders `components/debug/*` (AIGenerationsPanel, AIProviderPanel, AIQueuePanel, CronStatusPanel, DatabaseStatus, ServicesGrid); polls `/api/health` |
-| `/dashboard/logs`                                                   | **mounted** — `system_logs` viewer over `app/api/admin/logs`                                                                                                       |
-| `/dashboard/admin/stats/{lessons,songs,chord-analysis}`             | placeholders — **unbuilt**                                                                                                                                         |
-| `/dashboard/admin/{spotify-connect,spotify-import,spotify-matches}` | placeholders — Spotify admin UIs **unbuilt** (doc 03 owns the pipeline)                                                                                            |
-| `/dashboard/admin/{notifications,drive-videos,documentation}`       | placeholders — **unbuilt** (docs 07 / 09 own the backends)                                                                                                         |
-| `/dashboard/admin/data-quality`                                     | **mounted** (admin-only nav) — data-quality profiles; songs scored, lessons/students not yet (ADM-9)                                                               |
-| Admin home cards                                                    | `/dashboard` admin view (platform metrics, pending invites, role switcher) — **mounted** (doc 01)                                                                  |
+| Route                                                               | Status                                                                                                                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard/admin/debug`                                            | **mounted** — renders `components/debug/*` (AIGenerationsPanel, AIProviderPanel, AIQueuePanel, CronStatusPanel, DatabaseStatus, ServicesGrid); polls `/api/health`         |
+| `/dashboard/logs`                                                   | **mounted** — `system_logs` viewer over `app/api/admin/logs`                                                                                                               |
+| `/dashboard/admin/stats/{lessons,songs,chord-analysis}`             | placeholders — **unbuilt**                                                                                                                                                 |
+| `/dashboard/admin/{spotify-connect,spotify-import,spotify-matches}` | placeholders — Spotify admin UIs **unbuilt** (doc 03 owns the pipeline)                                                                                                    |
+| `/dashboard/admin/{notifications,drive-videos,documentation}`       | placeholders — **unbuilt** (docs 07 / 09 own the backends)                                                                                                                 |
+| `/dashboard/admin/data-quality`                                     | redirect — the song report moved into `/dashboard/admin/repertoire-stats?view=quality` (2026-11-16, doc 03 SNG-13); `?rule=` kept. Lessons/students not scored yet (ADM-9) |
+| Admin home cards                                                    | `/dashboard` admin view (platform metrics, pending invites, role switcher) — **mounted** (doc 01)                                                                          |
 
 ## Gaps & planned work
 
@@ -191,7 +206,8 @@ no table, no migration._
   `skill_level`, `user_preferences.goals`, `start_date`, weekly slot, rate + billing cycle,
   `student_status` consistent with recent lessons.
 - **Files**: `lib/data-quality/{lesson,student}-profile.ts`, `lib/services/data-quality-queries.ts`,
-  `components/data-quality/DataQualityReport.tsx` (tabs), lesson and user detail pages.
+  a home for the lesson and student reports (the song report now lives in the repertoire statistics,
+  2026-11-16), lesson and user detail pages.
 - **Accept**: both tabs list real problems on dev; each row links to its edit page; unit tests
   cover every rule's applies/passes split.
 

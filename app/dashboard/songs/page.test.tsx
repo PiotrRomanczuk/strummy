@@ -66,6 +66,7 @@ const mockSongsResult = {
   totalPages: 1,
   breakdown: { beginner: 1, intermediate: 0, advanced: 0, unset: 0 },
   categories: [],
+  allCategoriesTotal: 1,
 };
 
 describe('SongsPage', () => {
@@ -152,5 +153,25 @@ describe('SongsPage', () => {
       { isAdmin: false, isTeacher: true, isStudent: false },
       expect.objectContaining({ level: 'beginner', search: 'wonder', sort: 'title', page: 1 })
     );
+  });
+
+  it.each([
+    ['an unknown key', { key: 'H' }, { key: undefined }],
+    ['a key only imported songs have', { key: 'Bb' }, { key: 'Bb' }],
+    ['a repeated value', { key: ['Am', 'H'], level: ['starter', 'x'] }, { key: 'Am' }],
+    ['an unknown level and sort', { level: 'expert', sort: 'drop' }, { sort: 'newest' }],
+    ['a page that is not a page', { page: '-1' }, { page: 1 }],
+    ['a page that is not a number', { page: '2nd' }, { page: 1 }],
+    ['blank text', { author: '  ', search: ' ' }, { author: undefined, search: undefined }],
+    ['an unknown technique', { technique: 'x', difficulty: 'y' }, { technique: undefined }],
+  ])('never passes %s on to the database', async (_what, searchParams, expected) => {
+    const person = { user: { id: 'teacher-1' }, isTeacher: true };
+    mockGetUserWithRolesSSR.mockResolvedValue(person as never);
+    mockGetSongsForList.mockResolvedValue(mockSongsResult);
+
+    await SongsPage({ searchParams: Promise.resolve(searchParams) });
+
+    const [, , filters] = mockGetSongsForList.mock.calls[0];
+    expect(filters).toMatchObject(expected);
   });
 });

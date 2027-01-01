@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { lastStudioDays, studioDayQueryStart } from '@/lib/utils/studio-day';
 import { bucketPracticeDays, type PracticeDay } from './parent-health.helpers';
 
 /**
@@ -13,12 +14,14 @@ export type UpcomingLesson = {
   id: string;
   scheduledAt: string;
   title: string | null;
+  teacherId: string | null;
   teacherName: string | null;
 };
 
 export type LatestNote = {
   lessonId: string;
   note: string;
+  teacherId: string | null;
   teacherName: string | null;
   lessonDate: string;
 };
@@ -32,15 +35,11 @@ export async function getStudentPracticeHistory(
   days: number = PRACTICE_WINDOW_DAYS
 ): Promise<PracticeDay[]> {
   const supabase = await createClient();
-  const since = new Date(now);
-  since.setUTCDate(since.getUTCDate() - (days - 1));
-  since.setUTCHours(0, 0, 0, 0);
-
   const { data, error } = await supabase
     .from('practice_sessions')
     .select('created_at, duration_minutes, songs:song_id(title)')
     .eq('student_id', studentId)
-    .gte('created_at', since.toISOString())
+    .gte('created_at', studioDayQueryStart(lastStudioDays(days, now)[0]))
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -66,7 +65,9 @@ export async function getStudentUpcomingLessons(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lessons')
-    .select('id, scheduled_at, title, teacher:profiles!lessons_teacher_id_fkey(full_name)')
+    .select(
+      'id, scheduled_at, title, teacher_id, teacher:profiles!lessons_teacher_id_fkey(full_name)'
+    )
     .eq('student_id', studentId)
     .is('deleted_at', null)
     .gte('scheduled_at', new Date().toISOString())
@@ -84,6 +85,7 @@ export async function getStudentUpcomingLessons(
       id: row.id as string,
       scheduledAt: row.scheduled_at as string,
       title: (row.title as string) ?? null,
+      teacherId: (row.teacher_id as string) ?? null,
       teacherName: (teacher?.full_name as string) ?? null,
     };
   });
@@ -98,7 +100,9 @@ export async function getStudentLatestNote(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lessons')
-    .select('id, scheduled_at, notes, teacher:profiles!lessons_teacher_id_fkey(full_name)')
+    .select(
+      'id, scheduled_at, notes, teacher_id, teacher:profiles!lessons_teacher_id_fkey(full_name)'
+    )
     .eq('student_id', studentId)
     .is('deleted_at', null)
     .not('notes', 'is', null)
@@ -117,6 +121,7 @@ export async function getStudentLatestNote(
   return {
     lessonId: data.id as string,
     note: data.notes as string,
+    teacherId: (data.teacher_id as string) ?? null,
     teacherName: (teacher?.full_name as string) ?? null,
     lessonDate: data.scheduled_at as string,
   };

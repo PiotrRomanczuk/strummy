@@ -1,109 +1,41 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+
+import { DataList, type DataListColumn } from '@/components/shared/DataList';
+import { resolveSortLink } from '@/components/shared/list-href.helpers';
+import { ImportLogsTableRow } from './ImportLogsTable.Row';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-  TableHead,
-} from '@/components/ui/table';
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { Badge } from '@/components/ui/badge';
-import { useSortableTable } from '@/hooks/useSortableTable';
+  IMPORT_LOG_SORT_PAIRS,
+  IMPORT_LOG_TEMPLATE,
+  parseImportLogSort,
+  sortImportLogs,
+} from './import-logs.helpers';
 import type { AppleShortcutSongImportLog } from './import-logs.types';
 
-interface ImportLogsTableProps {
-  logs: AppleShortcutSongImportLog[];
-}
+/** Sortable list; the sort lives in `?sort=` and is applied to the fetched rows. */
+export function ImportLogsTable({ logs }: { logs: AppleShortcutSongImportLog[] }) {
+  const t = useTranslations('ImportLogs.columns');
+  const active = parseImportLogSort(useSearchParams().get('sort'));
 
-export function ImportLogsTable({ logs }: ImportLogsTableProps) {
-  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(logs, {
-    getSortValue: (log, key) => {
-      if (key === 'song_title') return log.song_title ?? '';
-      return log[key as keyof AppleShortcutSongImportLog] as string;
-    },
-  });
+  const sortable = (label: string, pair: readonly [string, string]): DataListColumn => {
+    const { next, direction } = resolveSortLink<string>(pair, active);
+    return { label, sort: { href: `?sort=${next}`, direction } };
+  };
+  const columns: DataListColumn[] = [
+    sortable(t('song'), IMPORT_LOG_SORT_PAIRS.song),
+    sortable(t('date'), IMPORT_LOG_SORT_PAIRS.date),
+    sortable(t('status'), IMPORT_LOG_SORT_PAIRS.status),
+    { label: t('source') },
+    { label: t('message') },
+  ];
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <SortableTableHead
-            sortKey="created_at"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Date
-          </SortableTableHead>
-          <SortableTableHead
-            sortKey="song_title"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Song
-          </SortableTableHead>
-          <SortableTableHead
-            sortKey="status"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Status
-          </SortableTableHead>
-          <TableHead>Error Message</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sortedItems.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
-              No import logs found
-            </TableCell>
-          </TableRow>
-        ) : (
-          sortedItems.map((log) => (
-            <TableRow key={log.id}>
-              <TableCell className="whitespace-nowrap">
-                {new Date(log.created_at).toLocaleString('en-US')}
-              </TableCell>
-              <TableCell>
-                {log.song_title ? (
-                  <div className="flex flex-col">
-                    <span className="font-medium">{log.song_title}</span>
-                    {log.song_artist && (
-                      <span className="text-xs text-muted-foreground">by {log.song_artist}</span>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">-</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <Badge
-                  variant={
-                    log.status === 'success'
-                      ? 'completed'
-                      : log.status === 'error'
-                        ? 'destructive'
-                        : 'secondary'
-                  }
-                >
-                  {log.status}
-                </Badge>
-              </TableCell>
-              <TableCell
-                className="max-w-xs truncate text-muted-foreground"
-                title={log.error_message || ''}
-              >
-                {log.error_message || '-'}
-              </TableCell>
-            </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+    <DataList columns={columns} template={IMPORT_LOG_TEMPLATE} dense>
+      {sortImportLogs(logs, active).map((log) => (
+        <ImportLogsTableRow key={log.id} log={log} />
+      ))}
+    </DataList>
   );
 }

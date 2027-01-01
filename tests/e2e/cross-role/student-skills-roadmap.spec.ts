@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { pickSkillStatus, skillStatusControl } from '../../helpers/skill-status';
 
 /**
  * Cross-Role Tests: Skills Lesson Roadmap
@@ -62,6 +63,19 @@ test.describe('Skills Lesson Roadmap', { tag: ['@cross-role', '@skills'] }, () =
       .in('skill_id', [skillIdA, skillIdB]);
   });
 
+  // The fixture skill and the student's marks on it exist only for this file.
+  test.afterAll(async () => {
+    const db = adminClient();
+    const { data } = await db
+      .from('skills')
+      .select('id')
+      .in('name', [FIXTURE_SKILL_A, FIXTURE_SKILL_B]);
+    const ids = (data ?? []).map((row) => row.id as string);
+    if (ids.length === 0) return;
+    await db.from('student_skills').delete().in('skill_id', ids);
+    await db.from('skills').delete().in('id', ids);
+  });
+
   test('Teacher sees the beginner catalog grouped into lessons and can update progress', async ({
     page,
     loginAs,
@@ -80,9 +94,8 @@ test.describe('Skills Lesson Roadmap', { tag: ['@cross-role', '@skills'] }, () =
     // The last mapped beginner lesson (11) is the milestone checkpoint.
     await expect(page.getByText('Milestone')).toBeVisible();
 
-    const fixtureSelectA = page.getByLabel(`Skills: ${FIXTURE_SKILL_A}`);
-    await expect(fixtureSelectA).toBeVisible();
-    await fixtureSelectA.selectOption('mastered');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_A)).toBeVisible();
+    await pickSkillStatus(page, FIXTURE_SKILL_A, 'mastered');
     await page.waitForLoadState('networkidle');
 
     // Lesson-scoped progress label updates, not just the level tab's.
@@ -94,11 +107,10 @@ test.describe('Skills Lesson Roadmap', { tag: ['@cross-role', '@skills'] }, () =
     loginAs,
   }) => {
     await loginAs('student');
-    await page.goto(`/dashboard/users/${STUDENT_ID}`);
+    // The student's own card redirects to /dashboard; their read-only roadmap
+    // is /dashboard/my-skills (assessed skills only).
+    await page.goto('/dashboard/my-skills');
     await page.waitForLoadState('networkidle');
-
-    await page.getByRole('tab', { name: 'Skills' }).click();
-    await page.getByRole('tab', { name: /Beginner/ }).click();
 
     await expect(page.getByText('Lesson 999', { exact: true })).toBeVisible();
     await expect(page.getByText(FIXTURE_SKILL_A)).toBeVisible();

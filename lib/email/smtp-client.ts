@@ -38,6 +38,13 @@ export function isSmtpConfigured(): boolean {
   return !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 }
 
+/** A hung SMTP server must not hold a request or cron run open. Applies to every transport. */
+export const SMTP_TIMEOUTS = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
+} as const;
+
 function createTransport() {
   if (overrideHost) {
     // Auth is optional here: Inbucket needs none, but a real relay would.
@@ -48,6 +55,7 @@ function createTransport() {
       port: Number(process.env.SMTP_PORT) || 1025,
       secure: process.env.SMTP_SECURE === 'true',
       ...(user && pass ? { auth: { user, pass } } : {}),
+      ...SMTP_TIMEOUTS,
     });
   }
 
@@ -57,6 +65,7 @@ function createTransport() {
       port: 465,
       secure: true,
       auth: { user: 'resend', pass: resendApiKey },
+      ...SMTP_TIMEOUTS,
     });
   }
 
@@ -66,6 +75,7 @@ function createTransport() {
       user: process.env.GMAIL_USER,
       pass: process.env.GMAIL_APP_PASSWORD,
     },
+    ...SMTP_TIMEOUTS,
   });
 }
 

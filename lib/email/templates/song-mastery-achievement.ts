@@ -11,6 +11,7 @@ import {
   createParagraph,
   createCertificateCard,
   createDivider,
+  escapeHtml,
 } from './base-template';
 import type { SongMasteryAchievementData } from '@/types/notifications';
 
@@ -30,7 +31,7 @@ export function generateSongMasteryAchievementHtml(data: SongMasteryAchievementD
     })}
 
     ${createParagraph(
-      `This is a real achievement &mdash; &ldquo;${songTitle}&rdquo; asks for steady technique and patience, and you brought both. Your repertoire now stands at <strong>${totalSongsMastered} ${songWord}</strong>.`
+      `This is a real achievement &mdash; &ldquo;${escapeHtml(songTitle)}&rdquo; asks for steady technique and patience, and you brought both. Your repertoire now stands at <strong>${totalSongsMastered} ${songWord}</strong>.`
     )}
 
     ${createDivider()}

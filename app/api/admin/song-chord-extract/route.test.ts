@@ -55,6 +55,21 @@ describe('POST /api/admin/song-chord-extract', () => {
     expect(res.status).toBe(403);
   });
 
+  it('refuses a demo account without calling the model', async () => {
+    mockGetUser.mockResolvedValue({
+      user: { id: 'u1' } as never,
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isParent: false,
+      isDevelopment: true,
+    });
+
+    const res = await POST(makeRequest({ title: 'X', chordSheetText: 'G C D' }));
+    expect(res.status).toBe(403);
+    expect(mockGenerate).not.toHaveBeenCalled();
+  });
+
   it('requires title and chordSheetText', async () => {
     mockGetUser.mockResolvedValue({
       user: { id: 'u1' } as never,

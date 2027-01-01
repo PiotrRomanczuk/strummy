@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Przypomnienie o lekcji po dniu bez zadania</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>Przypomnienie o lekcji po dniu bez zadania, z podanym dniem</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/lessons-reminder-missed-run</code> (na <code>fix/lessons-reminder-job</code>)</p>
+
+<h2>Co zostało zrobione</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Jednego dnia zadanie nie ruszyło albo skończyło się błędem</td><td>lekcje z tego dnia nie dostają przypomnienia wcale</td><td>następne uruchomienie dobiera te, które jeszcze się nie zaczęły</td></tr>
+<tr><td>Przerwa trwała dłużej</td><td>jak wyżej, za każdy dzień</td><td>najwyżej lekcje z najbliższych 48 godzin, każda raz; żadnych zaległych powiadomień o lekcjach, które już były</td></tr>
+<tr><td>Uczeń otwiera powiadomienie w dniu lekcji</td><td>„Lekcja jutro. Masz lekcję o 17:00”</td><td>„Nadchodząca lekcja. Twoja lekcja: wtorek, 15 grudnia 2026, godz. 17:00”</td></tr>
+<tr><td>Kopia dla rodzica</td><td>po angielsku i bez dnia: „Zosia has a lesson at 17:00”</td><td>„Lekcja (Zosia): wtorek, 15 grudnia 2026, godz. 17:00”</td></tr>
+<tr><td>Podgląd maila na liście wiadomości</td><td>po angielsku także w polskim mailu</td><td>„Lekcja: wtorek, 15 grudnia 2026, godz. 17:00”</td></tr>
+</table>
+<p>Powiadomienia zapisane wcześniej zostają bez zmian i nadal są tłumaczone.</p>
+
+<h2>Jak przetestować ręcznie (stos dev)</h2>
+<ol>
+<li>W <code>cron_runs</code> usuń albo oznacz jako <code>error</code> wczorajszy wiersz <code>lesson-reminders</code>. Zaplanuj uczniowi lekcję na dziś wieczór i drugą na jutro po południu.</li>
+<li>Wywołaj <code>GET /api/cron/dispatcher</code> z nagłówkiem <code>Authorization: Bearer $CRON_SECRET</code>. Oczekiwane: dwa nowe powiadomienia, każde z dniem i godziną lekcji.</li>
+<li>Zaloguj się jako uczeń z polskim interfejsem i otwórz powiadomienia. Oczekiwane: „Nadchodząca lekcja” i pełna data po polsku.</li>
+<li>Usuń lekcje i powiadomienia testowe.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+<li>Okno przypomnień: tabela przypadków i symulacja 40 razy trzech tygodni z losowo opuszczonymi dniami i spóźnieniami. Każda lekcja w zasięgu jest brana dokładnie raz.</li>
+<li>Na prawdziwej bazie: dzień bez uruchomienia, dzień z błędem, następny dzień znowu zwykły, treść zapisanego powiadomienia, wybór ostatniego udanego uruchomienia.</li>
+<li>Polskie daty dla wszystkich siedmiu dni tygodnia, kopia dla rodzica, starsze powiadomienia, podgląd maila.</li>
+<li>Każdy warunek był osobno psuty (13 zmian) i za każdym razem co najmniej jeden test robił się czerwony.</li>
+</ul>
+
+<h2>Czego tu nie ma</h2>
+<ul>
+<li>Pominięcia lekcji, o której już przypomniano, gdy maile do uczniów są wyłączone: to osobna poprawka w kolejce powiadomień. Bez niej zadanie wywołane ręcznie poza dispatcherem może po dniu przerwy powtórzyć powiadomienie.</li>
+<li>Przypomnień o zadaniach domowych: tam opuszczony dzień nadal przepada.</li>
+</ul>
+</body></html>

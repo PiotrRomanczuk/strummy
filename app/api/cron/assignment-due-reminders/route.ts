@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { reminderWindow } from '@/lib/notifications/reminder-window';
+import { formatLongDate, recipientLocale } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +39,7 @@ export async function GET(request: Request) {
     // slice of the day (the same bug lesson-reminders had).
     const { start: startWindow, end: endWindow } = reminderWindow(new Date(), 48);
 
-    const { data: assignments, error } = await supabase
+    const { data: found, error } = await supabase
       .from('assignments')
       .select(
         `
@@ -45,13 +47,17 @@ export async function GET(request: Request) {
         title,
         description,
         due_date,
+        teacher_id,
         student_id,
-        student_profile:profiles!assignments_student_id_fkey(id, email, full_name)
+        student_profile:profiles!assignments_student_id_fkey(id, email, full_name, locale)
       `
       )
+      .is('deleted_at', null)
       .in('status', ['not_started', 'in_progress'])
       .gte('due_date', startWindow.toISOString())
-      .lte('due_date', endWindow.toISOString());
+      // `due_date` has no hour, so the window is one day. Its end belongs to the
+      // next run: with `lte` the same homework was reminded of on two days.
+      .lt('due_date', endWindow.toISOString());
 
     if (error) {
       logCronError(
@@ -64,7 +70,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!assignments || assignments.length === 0) {
+    const assignments = await withoutEndedPairs(supabase, found);
+    if (assignments.length === 0) {
       logCronComplete('assignment-due-reminders', Date.now() - startTime, {
         assignments_found: 0,
       });
@@ -87,20 +94,19 @@ export async function GET(request: Request) {
     for (const assignment of assignments) {
       try {
         const dueDate = new Date(assignment.due_date!);
-        const dueDateFormatted = dueDate.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
+        const dueDateFormatted = formatLongDate(
+          dueDate,
+          recipientLocale(assignment.student_profile?.locale)
+        );
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'assignment_due_reminder',
           recipientUserId: assignment.student_id,
           templateData: {
             studentName: assignment.student_profile?.full_name || 'Student',
             assignmentTitle: assignment.title,
             dueDate: dueDateFormatted,
+            dueOn: assignment.due_date,
             assignmentDescription: assignment.description || undefined,
             assignmentLink: `${baseUrl}/dashboard/assignments/${assignment.id}`,
           },
@@ -108,6 +114,7 @@ export async function GET(request: Request) {
           entityId: assignment.id,
           priority: 6,
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

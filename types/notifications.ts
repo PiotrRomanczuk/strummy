@@ -5,6 +5,8 @@
  * notification types, statuses, preferences, logs, and queue items.
  */
 
+import type { AppLocale } from '@/i18n/locales';
+
 // ============================================================================
 // ENUMS (matching database enums)
 // ============================================================================
@@ -26,6 +28,16 @@ export type NotificationType =
   // Student lifecycle
   | 'student_welcome'
   | 'trial_ending_reminder'
+  | 'student_joined'
+  // Theory questions (in-app only)
+  | 'theory_question_asked'
+  | 'theory_question_answered'
+  // Billing: the first two go to the payer, then the teacher, then the student
+  | 'payment_requested'
+  | 'payment_reminder'
+  | 'payment_received'
+  | 'credits_low'
+  | 'package_expiring'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -60,7 +72,18 @@ export const NOTIFICATION_CATEGORIES = {
     'assignment_completed',
   ] as const,
   achievements: ['song_mastery_achievement', 'milestone_reached'] as const,
-  lifecycle: ['student_welcome', 'trial_ending_reminder'] as const,
+  lifecycle: [
+    'student_welcome',
+    'trial_ending_reminder',
+    'student_joined',
+    'theory_question_asked',
+    'theory_question_answered',
+    'payment_requested',
+    'payment_reminder',
+    'payment_received',
+    'credits_low',
+    'package_expiring',
+  ] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
 } as const;
@@ -132,6 +155,12 @@ export interface SendNotificationParams {
    * (a student finishing an assignment); email still follows the preference.
    */
   alwaysInApp?: boolean;
+  /**
+   * This send is a parent's copy of a student's notification
+   * (`lib/services/notification-guardian.ts`). It follows the student e-mail
+   * kill switch like the student's own, and is never copied again.
+   */
+  isGuardianCopy?: boolean;
 }
 
 export interface QueueNotificationParams extends SendNotificationParams {
@@ -142,7 +171,11 @@ export interface NotificationResult {
   success: boolean;
   logId?: string;
   error?: string;
+  /** Machine-readable reason for a failure the caller may need to branch on. */
+  errorCode?: 'no_email_address';
   skipped?: boolean;
+  /** The person gets nothing, by mail or in the app: a deactivated or deleted account. */
+  isWithheld?: boolean;
 }
 
 // ============================================================================
@@ -179,6 +212,10 @@ export interface LessonCancellationData {
   lessonTime: string;
   reason?: string;
   rescheduleLink?: string;
+  /** Language of the parent notice (the body is English-only). */
+  locale?: AppLocale;
+  /** Set when the email goes to a parent: the child the lesson is for. */
+  guardianFor?: string;
 }
 
 export interface LessonRescheduledData {
@@ -188,6 +225,10 @@ export interface LessonRescheduledData {
   oldTime: string;
   newDate: string;
   newTime: string;
+  /** Language of the parent notice (the body is English-only). */
+  locale?: AppLocale;
+  /** Set when the email goes to a parent: the child the lesson is for. */
+  guardianFor?: string;
 }
 
 export interface AssignmentDueReminderData {
@@ -216,9 +257,10 @@ export interface SongMasteryAchievementData {
 
 export interface StudentWelcomeData {
   studentName: string;
-  teacherName: string;
-  loginLink: string;
+  /** Omitted (or a stale placeholder from an old queue row) → the email names no teacher. */
+  teacherName?: string;
   firstLessonDate?: string;
+  locale?: AppLocale;
 }
 
 export interface TeacherDailySummaryData {
@@ -408,6 +450,55 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  student_joined: {
+    label: 'Student Joined',
+    description: 'When an invited student sets their password and can sign in',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  theory_question_asked: {
+    label: 'Theory Question',
+    description: 'In the app, when a student asks a question under a theory chapter',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  theory_question_answered: {
+    label: 'Theory Answer',
+    description: 'In the app, when your teacher answers your question under a theory chapter',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  payment_requested: {
+    label: 'Payment Due',
+    description: 'What to pay, by when and how, after a package is sold',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  payment_reminder: {
+    label: 'Payment Overdue',
+    description: 'One reminder after the payment date has passed',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  payment_received: {
+    label: 'Payment Received',
+    description: 'When a student pays through the link on the invoice',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  credits_low: {
+    label: 'Lessons Running Out',
+    description: 'When the paid package has one lesson left or none',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  package_expiring: {
+    label: 'Package Expiring',
+    description:
+      'Two weeks before a package expires and again three days before, if it has unused lessons',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   teacher_daily_summary: {
     label: 'Daily Summary',
     description: 'Daily summary of lessons and student activity',
@@ -438,4 +529,24 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'system',
   },
+};
+
+/** Roles a notification type can be meant for (a user may hold several). */
+export type NotificationAudience = 'admin' | 'teacher' | 'student';
+
+/**
+ * Types shown only to some roles on the preferences page (design v2, 4a/4b).
+ * A type missing here is for everybody. Display only: the database still holds
+ * a row for every type, and sending is unchanged.
+ */
+export const NOTIFICATION_TYPE_AUDIENCE: Partial<
+  Record<NotificationType, readonly NotificationAudience[]>
+> = {
+  teacher_daily_summary: ['teacher', 'admin'],
+  theory_question_asked: ['teacher', 'admin'],
+  theory_question_answered: ['student'],
+  payment_received: ['teacher', 'admin'],
+  calendar_conflict_alert: ['teacher', 'admin'],
+  webhook_expiration_notice: ['teacher', 'admin'],
+  admin_error_alert: ['admin'],
 };

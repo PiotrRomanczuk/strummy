@@ -183,7 +183,7 @@ describe('Cleanup Auth Events Cron API', () => {
   });
 
   describe('Error Handling', () => {
-    it('should return 200 when database delete fails (cron always returns 200)', async () => {
+    it('answers 500 when the database delete fails', async () => {
       mockSelect.mockResolvedValue({
         data: null,
         error: { message: 'DB connection failed', code: '500' },
@@ -192,12 +192,12 @@ describe('Cleanup Auth Events Cron API', () => {
       const response = await GET(createMockRequest('Bearer test-cron-secret-12345'));
       const json = await response.json();
 
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(500);
       expect(json.success).toBe(false);
       expect(json.error).toBe('Database deletion failed');
     });
 
-    it('should return 200 on unexpected error (cron always returns 200)', async () => {
+    it('answers 500 on an unexpected error', async () => {
       mockFrom.mockImplementation(() => {
         throw new Error('Connection refused');
       });
@@ -205,7 +205,7 @@ describe('Cleanup Auth Events Cron API', () => {
       const response = await GET(createMockRequest('Bearer test-cron-secret-12345'));
       const json = await response.json();
 
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(500);
       expect(json.success).toBe(false);
       expect(json.error).toBe('Internal server error');
     });

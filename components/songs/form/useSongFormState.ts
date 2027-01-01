@@ -3,8 +3,9 @@
 import { useState } from 'react';
 
 import type { SongLevel } from '@/components/shared/level-label.helpers';
-import type { SpotifyAutoFill } from './SongForm.SpotifyAccelerator';
-import type { UltimateGuitarDraft } from './ultimate-guitar.types';
+import type { SpotifyAutoFill } from './spotify/SongForm.SpotifyAccelerator';
+import { countSongFormSections } from './song-form-sections.helpers';
+import type { UltimateGuitarDraft } from './ultimate-guitar/ultimate-guitar.types';
 
 export type SongFormInitial = Partial<{
   title: string;
@@ -79,16 +80,26 @@ export function useSongFormState(initial: SongFormInitial = {}) {
     if (draft.ultimateGuitarLink) setUltimateGuitarLink(draft.ultimateGuitarLink);
   };
 
-  const counts = {
-    essentials: [title, author, level, key].filter(Boolean).length,
-    resources: [youtubeUrl, spotifyLinkUrl, ultimateGuitarLink, tiktokShortUrl].filter(Boolean)
-      .length,
-    musical:
-      [capoFret, tempo, timeSignature, releaseYear].filter((v) => v !== null).length +
-      (strumming ? 1 : 0) +
-      (chords.length > 0 ? 1 : 0),
-    content: [lyrics, tabs, notes, coverImageUrl].filter(Boolean).length,
-  };
+  const counts = countSongFormSections({
+    title,
+    author,
+    level,
+    key,
+    youtubeUrl,
+    spotifyLinkUrl,
+    ultimateGuitarLink,
+    tiktokShortUrl,
+    capoFret,
+    tempo,
+    timeSignature,
+    releaseYear,
+    strumming,
+    chords,
+    lyrics,
+    tabs,
+    notes,
+    coverImageUrl,
+  });
 
   return {
     values: {

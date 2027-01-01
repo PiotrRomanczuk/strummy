@@ -7,29 +7,50 @@ updates:
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     open-pull-requests-limit: 5
-    target-branch: 'main'
-    # TypeScript majors (5 → 7) break lint/build and sat open for two months (#755,
-    # closed 2026-10-21). A major bump is a deliberate ticket, not a weekly PR.
+    target-branch: 'dev'
+    # A major bump is a deliberate task, not an automatic PR (2026-12-23; until
+    # then only TypeScript was excluded, after 5 → 7 broke lint/build, #755).
+    # Security fixes still arrive at once, majors included: `schedule` and
+    # `update-types` apply to version updates only.
     ignore:
-      - dependency-name: 'typescript'
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
+    # Two PRs a month at most, not one per package: every Dependabot PR costs a full CI
+    # run on the serial runner. `next` and `eslint-config-next` move together —
+    # #997 bumped eslint-config-next alone and lint broke (closed 2026-11-13).
+    groups:
+      next:
+        patterns: ['next', 'eslint-config-next', '@next/*']
+      minor-and-patch:
+        update-types: ['minor', 'patch']
+        exclude-patterns: ['next', 'eslint-config-next', '@next/*']
 
   # Second npm ecosystem in this repo (confirmed via existing Dependabot
   # security-update PR titles: "npm_and_yarn in /., /mcp/strummy-server for...").
   - package-ecosystem: 'npm'
     directory: '/mcp/strummy-server'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     open-pull-requests-limit: 5
-    target-branch: 'main'
+    target-branch: 'dev'
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      all:
+        update-types: ['minor', 'patch']
 
   # GitHub Actions versions (actions/checkout@v6 etc.) — not previously
-  # covered by anything.
+  # covered by anything. Majors stay on: most actions are pinned to a major tag,
+  # so a major is the only update there is, and all of them share one PR.
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     open-pull-requests-limit: 5
-    target-branch: 'main'
+    target-branch: 'dev'
+    groups:
+      actions:
+        patterns: ['*']

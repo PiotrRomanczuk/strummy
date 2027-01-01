@@ -1,69 +1,39 @@
 import Link from 'next/link';
-import { Music } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { getCurrentSongOfTheWeek } from '@/app/actions/song-of-the-week';
+import { Card } from '@/components/ui/card';
 
 import { AddSotwToRepertoireButton } from '../AddSotwToRepertoireButton';
-import { eyebrow, HomeCard } from './StudentHomePrimitives';
 
-/**
- * Song of the week, as a side card. The Claude Design dashboard has no slot
- * for it, but it is the teacher's weekly pick — so it sits under Achievements
- * in the same card chrome rather than as a banner above the hero.
- */
+/** "Song of the week": the teacher's weekly pick, with a one-tap add to the repertoire. */
 export async function StudentSongOfWeekCard() {
   const sotw = await getCurrentSongOfTheWeek();
   if (!sotw) return null;
   const t = await getTranslations('Dashboard');
 
   return (
-    <HomeCard>
-      <div
-        style={{
-          ...eyebrow,
-          color: 'var(--gold-2)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-        }}
-      >
-        <Music size={12} aria-hidden="true" /> {t('songOfTheWeek')}
+    <Card className="gap-0 p-4">
+      <div className="font-[family-name:var(--mono)] text-[11px] tracking-[.16em] text-[var(--ink-4)] uppercase">
+        {t('songOfTheWeek')}
       </div>
       <Link
         href={`/dashboard/songs/${sotw.song_id}`}
-        style={{ display: 'block', marginTop: 6, color: 'inherit', textDecoration: 'none' }}
+        className="mt-2 block text-inherit no-underline"
       >
-        <div
-          style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 20, fontWeight: 500 }}
-        >
-          {sotw.song.title}
-        </div>
+        <div className="font-[family-name:var(--serif)] text-[18px] italic">{sotw.song.title}</div>
         {sotw.song.author && (
-          <div style={{ fontSize: 12, color: 'var(--ink-4)', marginTop: 2 }}>
-            {sotw.song.author}
-          </div>
+          <div className="text-[12.5px] text-[var(--ink-3)]">{sotw.song.author}</div>
         )}
       </Link>
       {sotw.teacher_message && (
-        <div
-          style={{
-            marginTop: 10,
-            paddingLeft: 12,
-            borderLeft: '2px solid var(--gold-dim)',
-            fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
-            fontSize: 13,
-            lineHeight: 1.5,
-            color: 'var(--ink-2)',
-          }}
-        >
+        <div className="mt-2.5 border-l-2 border-[var(--gold)] pl-3 font-[family-name:var(--serif)] text-[13px] leading-[1.5] text-[var(--ink-2)] italic">
           &ldquo;{sotw.teacher_message}&rdquo;
         </div>
       )}
-      <div style={{ marginTop: 14 }}>
+      <div className="mt-3">
         <AddSotwToRepertoireButton />
       </div>
-    </HomeCard>
+    </Card>
   );
 }

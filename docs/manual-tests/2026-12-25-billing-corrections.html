@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Cofnięcie wpłaty, zwrot i korekta salda</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Cofnięcie wpłaty, zwrot i korekta salda (OpenProject #1487, #1488)</h1>
+  <p>
+    2026-12-25 · gałąź <code>feature/billing-corrections</code> · migracja
+    <code>20261225110000</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Pomyłki we wpłacie nie dało się odkręcić, zwrotu zapisać, a salda poprawić. Teraz nauczyciel
+    robi to w zakładce „Rozliczenia”. Strummy zapisuje zwrot; przelew i korektę faktury robi się
+    poza nim.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>
+        Uczeń z karnetem 4 lekcje za 480,00 zł bez faktury: „Wpłata”, potem „Cofnij wpłatę” i
+        potwierdzenie
+      </td>
+      <td>Karnet znów czeka na wpłatę, saldo wraca do poprzedniego, „Wpłata” działa ponownie</td>
+    </tr>
+    <tr>
+      <td>Ten sam karnet opłacony, jedna lekcja odbyta: „Zwrot”</td>
+      <td>
+        Okno: z salda zejdą 3 lekcje, do oddania 360,00 zł. Po potwierdzeniu saldo 0, w historii
+        wpis o zwrocie
+      </td>
+    </tr>
+    <tr>
+      <td>Karnet opłacony, wszystkie lekcje odbyte</td>
+      <td>Przycisku „Zwrot” nie ma</td>
+    </tr>
+    <tr>
+      <td>Karnet z fakturą w inFakt</td>
+      <td>Nie ma „Cofnij wpłatę”; przy zwrocie jest dopisek „Fakturę skoryguj w inFakt.”</td>
+    </tr>
+    <tr>
+      <td>„Popraw saldo”: 3, powód „Saldo sprzed Strummy”</td>
+      <td>Saldo +3, powód widoczny w historii</td>
+    </tr>
+    <tr>
+      <td>„Popraw saldo”: 0, 1,5 albo pusty powód</td>
+      <td>Nic się nie zapisuje</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Zestawy RLS rozliczeń na bazie deweloperskiej: 181 zielonych, 2 pominięte (dwóch nauczycieli,
+    uczeń, konto demo, niezalogowany, dwa zwroty naraz). Testy jednostkowe i komponentów rozliczeń:
+    213 zielonych.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>
+    Kroków z tabeli nie przeklikano jeszcze w przeglądarce, a zwrot nie był próbowany z prawdziwym
+    kontem inFakt.
+  </p>
+</html>

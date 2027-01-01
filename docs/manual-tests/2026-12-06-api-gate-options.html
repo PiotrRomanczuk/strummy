@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API gate: role list, demo writes, errors, API-key scope</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+        --no: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+          --no: #ff7b72;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--no);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>API gate: role list, demo writes, errors, API-key scope</h1>
+    <p class="meta">
+      2026-12-06 · branch <code>refactor/be-gate-api</code> (from <code>origin/dev</code> 42893182)
+      · OpenProject #3010 · backend only, no UI change (no screenshots)
+    </p>
+
+    <h2>What changed</h2>
+    <p>
+      <code>withApiAuth</code> (<code>lib/auth/withApiAuth.ts</code>) is the gate of every API route
+      that uses it. It now takes four options; options may come after the handler (as before) or
+      before it, so marking an existing route changes one line.
+    </p>
+    <table>
+      <tr>
+        <th>Option</th>
+        <th>Default</th>
+        <th>Behaviour</th>
+      </tr>
+      <tr>
+        <td><code>requiredRole</code></td>
+        <td>none</td>
+        <td>
+          One role or a list (<code>['admin', 'teacher']</code>): the caller needs any one of them.
+          An empty list admits nobody. Refusal is <code>403 { error: 'Forbidden' }</code> (was
+          <code>Forbidden. &lt;role&gt; role required.</code>; no test or client read that text).
+        </td>
+      </tr>
+      <tr>
+        <td><code>blockDemo</code></td>
+        <td>on for POST / PUT / PATCH / DELETE, off for GET / HEAD</td>
+        <td>
+          A demo account (<code>profiles.is_development</code>) gets
+          <code>403 { error: 'This action is not available on test accounts' }</code>, unless
+          <code>DEMO_WRITES_ENABLED=true</code> (same helper as the routes used:
+          <code>isDemoMutationBlocked</code>).
+        </td>
+      </tr>
+      <tr>
+        <td><code>allowApiKey</code></td>
+        <td>off</td>
+        <td>
+          A request signed with <code>Authorization: Bearer gcrm_…</code> gets
+          <code>403 { error: 'API keys are not accepted on this endpoint' }</code> on routes without
+          the opt-in. A session (cookie or session JWT in the same header) works everywhere, as
+          before. <code>authenticateRequest</code> now says how the caller signed in (<code
+            >via: 'api-key' | 'session'</code
+          >).
+        </td>
+      </tr>
+      <tr>
+        <td>errors</td>
+        <td>always</td>
+        <td>
+          Anything thrown by authentication, the profile lookup or the handler is logged (<code
+            >logger.error</code
+          >
+          with method and path; request id, user id and role come from the request context) and
+          answered with <code>500 { error: 'Internal server error' }</code>, never the raw message.
+          Next's <code>redirect()</code> / <code>notFound()</code> and dynamic-rendering errors pass
+          through (<code>unstable_rethrow</code>).
+        </td>
+      </tr>
+    </table>
+
+    <h2>Routes</h2>
+    <p>
+      <strong>Keep accepting API keys</strong> (<code>allowApiKey: true</code>, 60 calls in 40 route
+      files):
+    </p>
+    <ul>
+      <li>
+        known key callers: <code>/api/widget/dashboard</code>, <code>/api/widget/admin</code> (iOS
+        widget); <code>/api/spotify/send-to-strummy</code> (Apple Shortcut);
+        <code>/api/song/from-spotify</code> and <code>…/debug</code> (import script);
+        <code>/api/transcripts/ingest</code>, <code>/api/lessons/[id]/transcript-draft</code> and
+        <code>…/apply</code> (recorder); <code>/api/external/songs</code>,
+        <code>/api/external/songs/[id]</code>, <code>/api/external/database/status</code> (external
+        API);
+      </li>
+      <li>
+        documented REST: every gated route under <code>/api/song/**</code>,
+        <code>/api/lessons</code>, <code>/api/lessons/[id]</code>,
+        <code>/api/teacher/lessons</code>, <code>/api/assignments</code>,
+        <code>/api/assignments/[id]</code>;
+      </li>
+      <li>
+        called with keys by existing tests: <code>/api/lessons/stats/advanced</code>,
+        <code>/api/lessons/stats/daily</code>.
+      </li>
+    </ul>
+    <p>
+      <strong>Stop accepting API keys</strong> (sessions unchanged):
+      <code>/api/admin/lessons</code>, <code>/api/admin/logs</code>,
+      <code>/api/admin/notification-analytics</code>, <code>/api/admin/repertoire-stats/csv</code>,
+      <code>/api/lessons/[id]/songs</code>, <code>/api/lessons/[id]/summary</code>,
+      <code>/api/lessons/analytics</code>, <code>/api/lessons/bulk</code>,
+      <code>/api/lessons/export</code>, <code>/api/lessons/schedule</code>,
+      <code>/api/lessons/search</code>, <code>/api/lessons/songs</code>,
+      <code>/api/lessons/songs/[id]</code>, <code>/api/lessons/stats</code>,
+      <code>/api/lessons/templates</code>, <code>/api/spotify/authorize</code>,
+      <code>/api/spotify/now-playing</code>, <code>/api/student/lessons</code>.
+    </p>
+    <p>
+      <strong>Demo-account block, now from the gate's default</strong> (no route-level check here):
+      <code>POST /api/admin/lessons</code>, <code>POST /api/external/songs</code>,
+      <code>PUT/DELETE /api/external/songs/[id]</code>,
+      <code>POST/PUT/DELETE /api/lessons/bulk</code>, <code>POST /api/lessons/schedule</code>,
+      <code>POST /api/lessons/songs</code>, <code>PUT/DELETE /api/lessons/songs/[id]</code>,
+      <code>POST /api/lessons/templates</code>,
+      <code>PATCH/DELETE /api/song/[id]/videos/[videoId]</code>,
+      <code>POST /api/song/[id]/videos/upload-url</code>, <code>POST /api/song/from-spotify</code>,
+      <code>POST /api/spotify/send-to-strummy</code>, <code>POST /api/teacher/lessons</code>,
+      <code>POST /api/transcripts/ingest</code>. Routes that already checked keep their own check
+      too.
+    </p>
+    <p>
+      <strong><code>blockDemo: false</code></strong
+      >: <code>POST /api/external/database/status</code>
+      — its two actions reconnect and read; nothing is written.
+    </p>
+
+    <h2>How to check by hand (dev stack)</h2>
+    <p>
+      Start the app against <code>StrummyDevelopment</code> (<code>.env.local</code> →
+      <code>:55321</code>), sign in as the seeded teacher and create a key in
+      <strong>Settings → API Keys</strong>. Then:
+    </p>
+    <pre>
+TOKEN=…   # access token of teacher@dev.local (e.g. from the browser's sb-* cookie)
+KEY=gcrm_…
+
+# a route that does not accept keys: session 200, key 403
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:3000/api/lessons/stats
+curl -s -H "Authorization: Bearer $KEY" localhost:3000/api/lessons/stats
+#   → 403 {"error":"API keys are not accepted on this endpoint"}
+
+# routes that do: 200
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $KEY" localhost:3000/api/teacher/lessons
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $KEY" localhost:3000/api/widget/dashboard
+
+# a demo account (is_development = true) may read but not write
+curl -s -X POST -H "Authorization: Bearer $DEMO_KEY" -H 'Content-Type: application/json' \
+  -d '{}' localhost:3000/api/transcripts/ingest
+#   → 403 {"error":"This action is not available on test accounts"}</pre>
+    <p>Revoke the key afterwards in Settings → API Keys.</p>
+
+    <h2>Results (2026-12-06, on this branch)</h2>
+    <h3>By hand, through the running app (this branch on port 3100, dev stack)</h3>
+    <p>
+      Seeded <code>teacher@dev.local</code>: a session token and a temporary key made for the check
+      (deleted afterwards). Status and the <code>error</code> text, or the top-level keys of a 200.
+    </p>
+    <table>
+      <tr>
+        <th>Credential</th>
+        <th>Request</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>session</td>
+        <td><code>GET /api/lessons/stats</code></td>
+        <td class="ok">200 — total, byStatus, monthly, …</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/lessons/stats</code></td>
+        <td class="ok">403 — API keys are not accepted on this endpoint</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/lessons/analytics</code></td>
+        <td class="ok">403 — API keys are not accepted on this endpoint</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/admin/lessons</code></td>
+        <td class="ok">403 — API keys are not accepted on this endpoint</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/teacher/lessons</code></td>
+        <td class="ok">200 — lessons, count</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/song?limit=1</code></td>
+        <td class="ok">200 — songs, pagination</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/widget/dashboard</code></td>
+        <td class="ok">200 — user, lessons, assignments, lastUpdated</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>GET /api/lessons/stats/daily</code></td>
+        <td class="ok">200</td>
+      </tr>
+      <tr>
+        <td>API key</td>
+        <td><code>POST /api/external/database/status</code> (unknown action)</td>
+        <td class="ok">400 — the route's own validation, past the gate</td>
+      </tr>
+    </table>
+
+    <h3>Automated</h3>
+    <table>
+      <tr>
+        <th>Run</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>
+          Gate unit tests: <code>lib/auth/withApiAuth.options.unit.test.ts</code> (new, 25) +
+          <code>withApiAuth.edge.unit.test.ts</code> (11) — role list, demo on each method,
+          <code>blockDemo</code> both ways, <code>DEMO_WRITES_ENABLED</code>, key with and without
+          the opt-in, options before the handler, throws in auth / profile / handler → 500 without
+          the raw text, <code>redirect()</code> passes through
+        </td>
+        <td class="ok">36 / 36 passed</td>
+      </tr>
+      <tr>
+        <td>
+          Coverage of <code>lib/auth/withApiAuth.ts</code> and <code>lib/auth/api-auth.ts</code>
+          (gate + api-auth unit tests)
+        </td>
+        <td class="ok">lines 100 % / 100 %, statements 100 % / 100 %, branches 95.9 % / 94.9 %</td>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/auth/withApiAuth.rls.test.ts</code> (new, real database): a key on a route that
+          accepts keys 200; the same key on a gated route without the opt-in 403; a session on that
+          route 200; a demo account reads (200) but cannot write to
+          <code>/api/transcripts/ingest</code> (403, nothing stored)
+        </td>
+        <td class="ok">5 / 5 passed, nothing left behind</td>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td class="ok">577 suites, 7705 passed, 1 skipped</td>
+      </tr>
+      <tr>
+        <td><code>npm run test:integration</code></td>
+        <td class="ok">17 suites passed (1 skipped), 198 tests passed</td>
+      </tr>
+      <tr>
+        <td><code>npm run test:rls</code> (all 72 suites)</td>
+        <td>
+          69 / 72 suites, 485 / 501 tests. The 3 failing suites (<code>student-private-notes</code>,
+          <code>student-feature-access</code>, <code>child-teacher-names</code>) could not create
+          their fixed-address parent fixture: another RLS run (a different run id) on the shared dev
+          stack held the same addresses at that moment. Re-run once that run had cleaned up:
+          <span class="ok">4 / 4 suites, 21 / 21 tests</span> (those 3 + the new gate suite).
+        </td>
+      </tr>
+      <tr>
+        <td>
+          E2E <code>tests/e2e/cross-role/api-auth-roles.spec.ts</code>, Desktop Chrome, against this
+          branch
+        </td>
+        <td class="ok">6 / 6 passed</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run typecheck</code>, <code>npm run lint</code> (0 errors),
+          <code>npm run check:lint-baseline</code> (810 → 808, lowered),
+          <code>check-structure.sh --strict</code>
+        </td>
+        <td class="ok">clean</td>
+      </tr>
+      <tr>
+        <td><code>npm run test:flows -- --grep F01</code></td>
+        <td>
+          not run locally: in a worktree with a linked <code>node_modules</code> Turbopack cannot
+          find <code>next</code>, and the webpack dev server cannot build the sign-in page (<code
+            >node:async_hooks</code
+          >
+          in the client bundle) — both unrelated to this change. The Core flows job runs them on the
+          PR.
+        </td>
+      </tr>
+    </table>
+
+    <h2>Notes</h2>
+    <ul>
+      <li>
+        <code>check-structure.sh</code> C4 now counts a function name once per file, so TypeScript
+        overload signatures (the gate's two call orders) are not reported as duplicates; the
+        existing duplicates are reported as before.
+      </li>
+      <li>
+        <code>jest.setup.js</code> stubs <code>next/navigation</code>; the stub now forwards
+        <code>unstable_rethrow</code> to the real one, which the gate calls in its
+        <code>catch</code>.
+      </li>
+      <li>
+        The E2E accounts in <code>api-auth-roles.spec.ts</code> are no longer marked as demo
+        accounts: the external-songs write in that spec would now be refused for a demo account.
+      </li>
+      <li>
+        Not changed here: routes that authenticate without the gate, and
+        <code>/api/song/user-test-song</code> (calls <code>authenticateRequest</code> directly).
+      </li>
+    </ul>
+  </body>
+</html>

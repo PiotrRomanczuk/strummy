@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireTeacher } from '@/app/api/content/_lib/require-teacher';
+import { productionErrorResponse } from '@/lib/api/production-error-response';
 import { updateHashtagSet, deleteHashtagSet } from '../handlers';
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -10,8 +11,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
   const { id } = await params;
   const body = await req.json();
   const result = await updateHashtagSet(gate.ctx.supabase, id, body);
-  if ('error' in result)
-    return NextResponse.json({ error: result.error }, { status: result.status });
+  if ('error' in result) return productionErrorResponse(result);
   return NextResponse.json(result);
 }
 
@@ -20,7 +20,6 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
   if (!gate.ok) return gate.response;
   const { id } = await params;
   const result = await deleteHashtagSet(gate.ctx.supabase, id);
-  if ('error' in result)
-    return NextResponse.json({ error: result.error }, { status: result.status });
+  if ('error' in result) return productionErrorResponse(result);
   return NextResponse.json(result);
 }

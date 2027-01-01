@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -45,6 +46,7 @@ export function MobilePageShell({
   children,
   className,
 }: MobilePageShellProps) {
+  const tA11y = useTranslations('A11y');
   const router = useRouter();
 
   const handleBack = () => {
@@ -73,27 +75,17 @@ export function MobilePageShell({
                 size="icon"
                 onClick={handleBack}
                 className="shrink-0 min-h-[44px] min-w-[44px]"
-                aria-label="Go back"
+                aria-label={tA11y('goBack')}
               >
                 <ChevronLeft className="h-5 w-5" />
               </Button>
             )}
             <div className="min-w-0">
-              <h1 className="text-lg font-semibold text-foreground truncate">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="text-sm text-muted-foreground truncate">
-                  {subtitle}
-                </p>
-              )}
+              <h1 className="text-lg font-semibold text-foreground truncate">{title}</h1>
+              {subtitle && <p className="text-sm text-muted-foreground truncate">{subtitle}</p>}
             </div>
           </div>
-          {headerActions && (
-            <div className="flex items-center gap-1 shrink-0">
-              {headerActions}
-            </div>
-          )}
+          {headerActions && <div className="flex items-center gap-1 shrink-0">{headerActions}</div>}
         </div>
       </header>
 

@@ -1,11 +1,17 @@
-import { createClient } from '@/lib/supabase/server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { logger } from '@/lib/logger';
-import { ImportLogsTable } from '@/components/admin/import-logs/ImportLogsTable';
-import type { AppleShortcutSongImportLog } from '@/components/admin/import-logs/import-logs.types';
 
-export const metadata = { title: 'Import Logs' };
+import { ImportLogs } from '@/components/admin/import-logs/ImportLogs';
+import type { AppleShortcutSongImportLog } from '@/components/admin/import-logs/import-logs.types';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { logger } from '@/lib/logger';
+import { createClient } from '@/lib/supabase/server';
+
+export async function generateMetadata() {
+  const t = await getTranslations('ImportLogs');
+  return { title: t('title') };
+}
 
 export default async function ImportLogsPage() {
   const { user, isAdmin } = await getUserWithRolesSSR();
@@ -13,6 +19,7 @@ export default async function ImportLogsPage() {
   if (!user) redirect('/sign-in?redirect=/dashboard/admin/import-logs');
   if (!isAdmin) redirect('/dashboard');
 
+  const t = await getTranslations('ImportLogs');
   const supabase = await createClient();
   const { data: logs, error } = await supabase
     .from('apple_shortcut_song_import_log')
@@ -24,18 +31,11 @@ export default async function ImportLogsPage() {
     logger.error('Failed to fetch import logs:', error);
   }
 
-  const typedLogs = (logs as AppleShortcutSongImportLog[]) || [];
-
   return (
-    <div className="container mx-auto px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Import Logs</h1>
-        <p className="text-sm text-muted-foreground">Recent shortcut song import requests.</p>
-      </div>
+    <div className="container mx-auto space-y-6 px-4 py-8">
+      <ListPageHeader title={t('title')} subtitle={t('subtitle')} />
 
-      <div className="rounded-md border">
-        <ImportLogsTable logs={typedLogs} />
-      </div>
+      <ImportLogs logs={(logs as AppleShortcutSongImportLog[] | null) ?? []} hasError={!!error} />
     </div>
   );
 }

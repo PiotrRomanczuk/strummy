@@ -39,7 +39,7 @@ npm run test:coverage    # with coverage report
 
 # Integration (Jest, mocked Supabase)
 npm run test:integration
-npm run test:integration -- --testPathPatterns="lessons/__tests__/route.integration"
+npm run test:integration -- --testPathPatterns="lessons/route.integration"
 
 # All Jest (unit + integration)
 npm run test:all
@@ -68,7 +68,7 @@ E2E tests create data tagged with recognizable patterns (timestamps + `E2E`/`Tea
 
 - **Helper**: `tests/helpers/cleanup.ts` — pattern-matches test data by title/artist/name/email and deletes across all tables in FK-safe order: assignment templates → assignments → AI conversations (cascades messages) → songs → lessons → pending students → users (cascades practice sessions, song progress, lessons, assignments) → orphaned practice sessions / song progress.
 - **Global teardown**: `tests/global-teardown.ts`, wired via `globalTeardown` in `playwright.config.ts`. Runs automatically after the Playwright suite.
-- **Manual**: `scripts/cleanup-test-data.ts` (`npm run test:cleanup`) with a 3s abort countdown. Use after interrupted/failed runs or on a polluted DB.
+- **Manual**: `scripts/testing/cleanup-test-data.ts` (`npm run test:cleanup`) with a 3s abort countdown. Use after interrupted/failed runs or on a polluted DB.
 
 Recognized patterns (see `TEST_PATTERNS` in `cleanup.ts`):
 
@@ -118,17 +118,17 @@ Affected: `app/api/spotify/track-from-url/route.ts` and any route using server-c
 
 Full findings: former `docs/audits/2026-06-16-test-cicd-audit.md` (deleted 2026-07-18; git history). Remediation: [`../91-testing-strategy.md`](../91-testing-strategy.md). Measured state on 2026-06-16:
 
-| Area             | State                                                                                                          | Severity |
+| Area | State | Severity |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------- | --- |
-| **Unit suite**   | green (2,681/2,682) **only because ~51 files are quarantined** via `testPathIgnorePatterns`                    | S1       |
-| **Integration**  | **16 failing** (`__tests__/api/song/export.integration.test.ts` + 1 — Supabase client `undefined`)             | S2       |
-| **RLS**          | the only `*.rls.test.ts` is `describe.skip` — **0 RLS tests run** (ADR-0001 unverified)                        | S1       |
-| **Coverage**     | **53% lines** (goal 70%); CI check is **non-blocking**; jest thresholds 30–40%; README says 70%                | S2       |
-| **CI typecheck** | `tsc --noEmit` output **filtered with `grep -v`** + `                                                          |          | true` — real type errors pass the gate | S1  |
-| **E2E**          | Playwright runs **only on `production` pushes** (Desktop Chrome); never gates `main`/PRs                       | S1       |
-| **Hooks**        | pre-commit runs the full `npm run quality` (typecheck+lint+jest+coverage+DB+Lighthouse) → multi-minute commits | S2       |
-| **Lint**         | `@typescript-eslint/no-explicit-any` is `warn` (not `error`); ~37 prod `any`s                                  | S2       |
-| **Dead code**    | `cypress/` still present; `jest.config.simple.ts` unused                                                       | S3       |
+| **Unit suite** | green (2,681/2,682) **only because ~51 files are quarantined** via `testPathIgnorePatterns` | S1 |
+| **Integration** | **16 failing** (`__tests__/api/song/export.integration.test.ts` + 1 — Supabase client `undefined`) | S2 |
+| **RLS** | the only `*.rls.test.ts` is `describe.skip` — **0 RLS tests run** (ADR-0001 unverified) | S1 |
+| **Coverage** | **53% lines** (goal 70%); CI check is **non-blocking**; jest thresholds 30–40%; README says 70% | S2 |
+| **CI typecheck** | `tsc --noEmit` output **filtered with `grep -v`** + `                                                          |          | true` — real type errors pass the gate | S1 |
+| **E2E** | Playwright runs **only on `production` pushes** (Desktop Chrome); never gates `main`/PRs | S1 |
+| **Hooks** | pre-commit runs the full `npm run quality` (typecheck+lint+jest+coverage+DB+Lighthouse) → multi-minute commits | S2 |
+| **Lint** | `@typescript-eslint/no-explicit-any` is `warn` (not `error`); ~37 prod `any`s | S2 |
+| **Dead code** | `cypress/` still present; `jest.config.simple.ts` unused | S3 |
 
 > **The suite is green by exclusion.** Treat the all-pass unit result with suspicion until the quarantine is burned down (spec 11, Phase 11B) and RLS/integration are honest (Phase 11A).
 
@@ -164,7 +164,7 @@ Per-journey plans. Most scenarios are covered at the integration layer (Jest); t
 
 ### Teacher — Lessons (P0)
 
-- **Integration** (`app/api/lessons/__tests__/route.integration.test.ts`): create (valid → 201; missing student/teacher/scheduled_at → 400; student → 403), update (notes/status → 200; `handleLessonSongsUpdate` inserts `status: to_learn`; `RESCHEDULED` rejected by Zod), delete (soft-delete sets `deleted_at`, never hard delete; student → 403; unauth → 401), access control (teacher scoped via `.in(student_id)`; admin sees all; unauth list → 401), utils (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves), recap email (`sendLessonSummaryEmail` → `lesson_recap` + cancels queue; missing lesson → error).
+- **Integration** (`app/api/lessons/route.integration.test.ts`): create (valid → 201; missing student/teacher/scheduled_at → 400; student → 403), update (notes/status → 200; `handleLessonSongsUpdate` inserts `status: to_learn`; `RESCHEDULED` rejected by Zod), delete (soft-delete sets `deleted_at`, never hard delete; student → 403; unauth → 401), access control (teacher scoped via `.in(student_id)`; admin sees all; unauth list → 401), utils (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves), recap email (`sendLessonSummaryEmail` → `lesson_recap` + cancels queue; missing lesson → error).
 - **E2E** (`tests/e2e/teacher-full-journey.spec.ts`): (1) **Create happy path** — create lesson with 2 songs, verify detail (title/student/notes/songs, lesson #), edit → "Save Changes" → notes updated. (2) **Live Mode** — start lesson, advance song statuses on StatusStepper (to_learn → started → mastered, skips allowed), autosave notes (2000ms debounce → "Notes saved"), end lesson (no status change). (3) **Delete with confirm** — delete → accept `confirm()` → gone from list.
 - **Known gaps**: lesson form shows ALL students (list page scopes correctly); no date-range filter, duplicate detection, teacher auto-fill, or "Complete Lesson" in Live Mode; repertoire forward-sync trigger untested (needs local Supabase).
 
@@ -180,7 +180,7 @@ Three separate features (≤10 E2E each). CI uses a dedicated Google test accoun
 
 ### Teacher — Assignments (P0 CRUD / P2 Templates)
 
-- **Integration** (`app/api/assignments/__tests__/route.integration.test.ts`, 43 scenarios) covers all CRUD + templates; **no E2E** (fully covered at integration layer).
+- **Integration** (`app/api/assignments/route.integration.test.ts`, 43 scenarios) covers all CRUD + templates; **no E2E** (fully covered at integration layer).
 - **J8 CRUD** (`/dashboard/assignments`): list (title/student/status/due, status filter not_started|in_progress|completed|overdue) → create (validate required title) → detail → edit → delete. Overdue auto-detected by `assignment-overdue-check` cron.
 - **J9 Templates** (`/dashboard/assignments/templates`): create template → pre-fill a new assignment from it → delete. Teacher sees only own templates.
 
@@ -221,7 +221,7 @@ Covered at integration layer (`repertoire` 35, `song-of-the-week` 30); **no E2E*
 
 ### Cross-Role (P0 lifecycle/RBAC, P1 MFA)
 
-Covered at integration layer (`role-access-control` 12, `teacher-isolation` 8, `multi-role-visibility` 6); **no E2E** (MFA needs real auth stack).
+Covered at integration layer (`role-access-control` 12, `handlers.teacher-isolation` 8, `handlers.roles` 6); **no E2E** (MFA needs real auth stack).
 
 - **J26 Full lifecycle**: admin invites → student accepts (password setup, mismatch validated, expired link errors) → onboarding → admin sees Active student with prefs.
 - **J27 MFA** (TOTP via `otplib`): enroll (QR + secret + recovery codes) → sign-in challenge → success; wrong/expired code errors; repeated failures rate-limited; unenroll removes challenge.

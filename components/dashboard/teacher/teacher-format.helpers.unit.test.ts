@@ -2,8 +2,11 @@ import {
   formatClock,
   formatHourLabel,
   greetingKeyFor,
+  isCancelledStatus,
   levelLabel,
   narrowWeekday,
+  nextLessonIndex,
+  summariseActiveLessons,
 } from './teacher-format.helpers';
 import { attentionReasonText, buildAttentionFlags } from './teacher-attention.helpers';
 
@@ -95,19 +98,74 @@ describe('attention flags', () => {
     ]);
   });
 
-  it('puts new students to invite first, linking to their profile', () => {
-    const flags = buildAttentionFlags(
-      [{ studentId: 's2', name: 'B', email: 'b@x', lastPracticedAt: null, daysSincePractice: 9 }],
-      [],
-      now,
-      5,
-      [{ studentId: 's9', name: 'Nowa', email: 'n@x', firstLessonAt: '2026-10-12T17:30:00Z' }]
-    );
-    expect(flags[0]).toMatchObject({
-      key: 'i-s9',
-      href: '/dashboard/users/s9',
-      reason: { kind: 'inviteAfterFirstLesson' },
+  it('puts practice gaps before overdue homework and stops at the limit', () => {
+    const gap = (n: number) => ({
+      studentId: `s${n}`,
+      name: `Student ${n}`,
+      email: null,
+      lastPracticedAt: null,
+      daysSincePractice: 20 - n,
     });
-    expect(attentionReasonText(t, flags[0].reason)).toBe('reasonInviteAfterFirstLesson:{}');
+    const homework = {
+      id: 'as1',
+      title: 'Worksheet',
+      studentName: 'C',
+      studentEmail: null,
+      dueDate: null,
+    };
+    const keys = (gaps: number, limit?: number) =>
+      buildAttentionFlags(
+        Array.from({ length: gaps }, (_, n) => gap(n)),
+        [homework],
+        now,
+        limit
+      ).map((f) => f.key);
+    expect(keys(2)).toEqual(['p-s0', 'p-s1', 'a-as1']);
+    expect(keys(6)).toEqual(['p-s0', 'p-s1', 'p-s2', 'p-s3', 'p-s4']);
+    expect(keys(6, 3)).toEqual(['p-s0', 'p-s1', 'p-s2']);
+  });
+});
+
+describe('cancelled lessons', () => {
+  const mk = (status: string, at: string, durationMinutes: number | null = 45) => ({
+    status,
+    scheduledAt: at,
+    durationMinutes,
+  });
+
+  it('recognises CANCELLED in any casing and the US spelling', () => {
+    expect(isCancelledStatus('CANCELLED')).toBe(true);
+    expect(isCancelledStatus('cancelled')).toBe(true);
+    expect(isCancelledStatus('Canceled')).toBe(true);
+    expect(isCancelledStatus('SCHEDULED')).toBe(false);
+  });
+
+  it('leaves cancelled lessons out of the day totals', () => {
+    const lessons = [
+      mk('CANCELLED', '2026-07-20T10:00:00'),
+      mk('SCHEDULED', '2026-07-20T11:00:00', 60),
+      mk('COMPLETED', '2026-07-20T12:00:00', null),
+    ];
+    expect(summariseActiveLessons(lessons)).toEqual({ count: 2, totalMinutes: 105 });
+  });
+
+  it('picks the nearest upcoming lesson that is not cancelled', () => {
+    const now = new Date(2026, 6, 20, 14, 0, 0);
+    const lessons = [
+      mk('COMPLETED', new Date(2026, 6, 20, 9, 0).toISOString()),
+      mk('CANCELLED', new Date(2026, 6, 20, 15, 0).toISOString()),
+      mk('SCHEDULED', new Date(2026, 6, 20, 16, 0).toISOString()),
+    ];
+    expect(nextLessonIndex(lessons, now)).toBe(2);
+    expect(nextLessonIndex(lessons.slice(0, 2), now)).toBe(-1);
+  });
+
+  it('skips a later lesson already marked completed (#3749)', () => {
+    const now = new Date(2026, 6, 20, 14, 0, 0);
+    const lessons = [
+      mk('COMPLETED', new Date(2026, 6, 20, 20, 0).toISOString()),
+      mk('SCHEDULED', new Date(2026, 6, 20, 21, 0).toISOString()),
+    ];
+    expect(nextLessonIndex(lessons, now)).toBe(1);
   });
 });

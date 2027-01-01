@@ -5,6 +5,14 @@
 
 import { ZodError } from 'zod';
 import { logger } from '@/lib/logger';
+import {
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_INSUFFICIENT_PRIVILEGE,
+  PG_NOT_NULL_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+  PGRST_NO_ROWS,
+  PGRST_TIMEOUT,
+} from './pg-error-codes';
 
 /**
  * Standard API error response format
@@ -45,8 +53,10 @@ export class ApiError extends Error {
  * Common API errors
  */
 export const ApiErrors = {
-  unauthorized: () => new ApiError('UNAUTHORIZED', 'You must be logged in to perform this action', 401),
-  forbidden: () => new ApiError('FORBIDDEN', 'You do not have permission to perform this action', 403),
+  unauthorized: () =>
+    new ApiError('UNAUTHORIZED', 'You must be logged in to perform this action', 401),
+  forbidden: () =>
+    new ApiError('FORBIDDEN', 'You do not have permission to perform this action', 403),
   notFound: (resource: string) => new ApiError('NOT_FOUND', `${resource} not found`, 404),
   badRequest: (message: string) => new ApiError('BAD_REQUEST', message, 400),
   validation: (details: Record<string, string[]>) =>
@@ -60,25 +70,25 @@ export const ApiErrors = {
  */
 const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   // Auth errors
-  'invalid_credentials': 'Invalid email or password',
-  'email_not_confirmed': 'Please verify your email address',
-  'user_not_found': 'No account found with this email',
-  'user_already_exists': 'An account with this email already exists',
-  'weak_password': 'Password is too weak. Use at least 8 characters',
-  'expired_token': 'Your session has expired. Please log in again',
-  'invalid_token': 'Invalid or expired link',
+  invalid_credentials: 'Invalid email or password',
+  email_not_confirmed: 'Please verify your email address',
+  user_not_found: 'No account found with this email',
+  user_already_exists: 'An account with this email already exists',
+  weak_password: 'Password is too weak. Use at least 8 characters',
+  expired_token: 'Your session has expired. Please log in again',
+  invalid_token: 'Invalid or expired link',
 
   // Database errors
-  '23505': 'This record already exists',
-  '23503': 'Cannot delete - this record is referenced by other data',
-  '23502': 'Required field is missing',
-  '42501': 'You do not have permission to perform this action',
-  'PGRST116': 'Record not found',
-  'PGRST301': 'Request timeout - please try again',
+  [PG_UNIQUE_VIOLATION]: 'This record already exists',
+  [PG_FOREIGN_KEY_VIOLATION]: 'Cannot delete - this record is referenced by other data',
+  [PG_NOT_NULL_VIOLATION]: 'Required field is missing',
+  [PG_INSUFFICIENT_PRIVILEGE]: 'You do not have permission to perform this action',
+  [PGRST_NO_ROWS]: 'Record not found',
+  [PGRST_TIMEOUT]: 'Request timeout - please try again',
 
   // Rate limiting
-  'over_request_rate_limit': 'Too many requests. Please wait a moment',
-  'over_email_send_rate_limit': 'Too many emails sent. Please wait before trying again',
+  over_request_rate_limit: 'Too many requests. Please wait a moment',
+  over_email_send_rate_limit: 'Too many emails sent. Please wait before trying again',
 };
 
 /**
@@ -208,7 +218,8 @@ export function handleApiError(error: unknown): ApiErrorResponse {
   if (error instanceof Error) {
     return {
       error: 'INTERNAL_ERROR',
-      message: process.env.NODE_ENV === 'development' ? error.message : 'An unexpected error occurred',
+      message:
+        process.env.NODE_ENV === 'development' ? error.message : 'An unexpected error occurred',
       status: 500,
     };
   }
@@ -221,7 +232,8 @@ export function handleApiError(error: unknown): ApiErrorResponse {
 }
 
 /**
- * Create a NextResponse with error
+ * Create a NextResponse with error (legacy `{ error: CODE, message }` shape).
+ * New routes use `apiErrorResponse` / `dbErrorResponse` from `./error-response`.
  */
 export function errorResponse(error: ApiErrorResponse): Response {
   return Response.json(

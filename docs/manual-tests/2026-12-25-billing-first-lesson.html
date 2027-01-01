@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Pierwsza lekcja płatna osobno</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Pierwsza lekcja płatna osobno (OpenProject #2719)</h1>
+  <p>
+    2026-12-25 · gałąź <code>feature/billing-first-lesson</code> · migracja
+    <code>20261225100000</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Każda odbyta lekcja schodziła z karnetu, także pierwsza, choć jest płatna osobno. Teraz
+    nauczyciel wystawia pierwszą lekcję jako osobną pozycję z własną ceną, a karnet liczy się od
+    drugiej.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Ustawienia → Płatności → „Cena pierwszej lekcji (zł)”: 99,50, Zapisz</td>
+      <td>„✓ Zapisano”, po odświeżeniu nadal 99,50</td>
+    </tr>
+    <tr>
+      <td>To samo pole: „99o”</td>
+      <td>„Podaj cenę w złotych…”, nic się nie zapisuje</td>
+    </tr>
+    <tr>
+      <td>Nowy uczeń → Rozliczenia</td>
+      <td>
+        Na liście pierwsza jest „Pierwsza lekcja (osobno) · 99,50 zł”, przycisk „Wystaw pierwszą
+        lekcję”
+      </td>
+    </tr>
+    <tr>
+      <td>Wystaw, „Wpłata”, potem karnet 4 lekcje i „Wpłata”</td>
+      <td>„Zostało 5 lekcji”; pierwszej lekcji nie ma już na liście do wystawienia</td>
+    </tr>
+    <tr>
+      <td>Potwierdź pierwszą, potem drugą lekcję</td>
+      <td>Saldo 4, potem 3</td>
+    </tr>
+    <tr>
+      <td>Ustawienia: wyczyść cenę</td>
+      <td>Pierwsza lekcja znika z listy u uczniów</td>
+    </tr>
+    <tr>
+      <td>
+        Lekcja próbna odbyta wczoraj (przed dniem startu rozliczeń), dziś „Wystaw pierwszą lekcję”,
+        wpłata, potem karnet 4 lekcji i wpłata
+      </td>
+      <td>Saldo 4, nie 5</td>
+    </tr>
+  </table>
+  <h2>Sprawdzone automatycznie</h2>
+  <p>
+    Na bazie dev, prawdziwymi akcjami serwera: cena, saldo po pierwszej i drugiej lekcji, dwa
+    równoczesne kliknięcia dają jedną sprzedaż, ponowne wystawienie po anulowaniu, uczeń innego
+    nauczyciela. Formularze: testy komponentów.
+  </p>
+</html>

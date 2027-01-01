@@ -1,37 +1,28 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { spotifyFillFor } from '@/lib/services/song-spotify-fill';
+import { createTypedClient } from '@/lib/supabase/typed-server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
+import { guardDemoAI } from '@/lib/auth/test-account-guard';
+import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
+/** Match songs without Spotify data against Spotify. Admin only, never a demo account. */
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  // blockDemo is off because guardDemoAI refuses every demo account, also with DEMO_WRITES_ENABLED.
+  return withApiAuth(request, { requiredRole: 'admin', blockDemo: false }, async ({ flags }) => {
+    // The match asks a model about every song.
+    const demo = guardDemoAI(flags.isDevelopment);
+    if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
+    return runSync(request);
+  });
+}
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  // Check permissions (optional, but good practice)
-  const { data: profile } = await supabase
-    // `profiles`, not the `user_overview` view: that view selects
-    // `profiles.id AS user_id` and never exposes the auth linkage, so
-    // filtering it by an auth id matched nothing and this guard 403'd
-    // every caller, admins included.
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile?.is_admin && !profile?.is_teacher) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+async function runSync(request: Request) {
+  const supabase = await createTypedClient();
 
   // Parse query parameters
   const url = new URL(request.url);
@@ -43,7 +34,12 @@ export async function POST(request: Request) {
   const generateReport = url.searchParams.get('report') === 'true';
 
   // 1. Fetch songs
-  let queryBuilder = supabase.from('songs').select('id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at').is('deleted_at', null); // Only active songs
+  let queryBuilder = supabase
+    .from('songs')
+    .select(
+      'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at'
+    )
+    .is('deleted_at', null); // Only active songs
 
   if (!force) {
     // Prioritize songs missing Spotify data
@@ -53,7 +49,8 @@ export async function POST(request: Request) {
   const { data: songs, error } = await queryBuilder.limit(limit);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    logger.error('Spotify sync: failed to load songs:', error);
+    return NextResponse.json({ error: 'Failed to load songs' }, { status: 500 });
   }
 
   if (!songs || songs.length === 0) {
@@ -109,33 +106,11 @@ export async function POST(request: Request) {
         if (match.confidence >= 85 && track) {
           // High confidence match (85%+) - update the song directly
 
-          const updateData: {
-            spotify_link_url: string;
-            duration_ms: number;
-            release_year: number | null;
-            author?: string;
-            cover_image_url?: string;
-            updated_at: string;
-          } = {
-            spotify_link_url: track.external_urls.spotify,
-            duration_ms: track.duration_ms,
-            release_year: track.album.release_date
-              ? parseInt(track.album.release_date.split('-')[0])
-              : null,
+          // Only the fields the song does not have yet: a sync never replaces entered data.
+          const updateData = {
+            ...spotifyFillFor(song, track),
             updated_at: new Date().toISOString(),
           };
-
-          // Set author from Spotify artist
-          const artistName = track.artists?.[0]?.name;
-          if (artistName) {
-            updateData.author = artistName;
-          }
-
-          // Set cover image
-          const imageUrl = track.album.images[0]?.url;
-          if (imageUrl) {
-            updateData.cover_image_url = imageUrl;
-          }
 
           const { error: updateError } = await supabase
             .from('songs')
@@ -143,8 +118,9 @@ export async function POST(request: Request) {
             .eq('id', song.id);
 
           if (updateError) {
+            logger.error('Spotify sync: song update failed:', updateError);
             results.failed++;
-            results.errors.push(`Failed to update ${song.title}: ${updateError.message}`);
+            results.errors.push(`Failed to update ${song.title}`);
           } else {
             results.updated++;
             results.aiMatches++;
@@ -164,16 +140,7 @@ export async function POST(request: Request) {
             // Store the match for manual review
             const { error: insertError } = await supabase.from('spotify_matches').insert({
               song_id: song.id,
-              spotify_track_id: track.id,
-              spotify_track_name: track.name,
-              spotify_artist_name: track.artists[0]?.name || 'Unknown',
-              spotify_album_name: track.album.name,
-              spotify_url: track.external_urls.spotify,
-              spotify_preview_url: track.preview_url || null,
-              spotify_cover_image_url: track.album.images?.[0]?.url || null,
-              spotify_duration_ms: track.duration_ms,
-              spotify_release_date: track.album.release_date,
-              spotify_popularity: track.popularity,
+              ...matchColumnsFromTrack(track),
               confidence_score: match.confidence,
               search_query: match.searchQuery || `${song.title} ${song.author}`,
               match_reason: match.reason || 'AI-powered fuzzy match',
@@ -181,10 +148,9 @@ export async function POST(request: Request) {
             });
 
             if (insertError) {
+              logger.error('Spotify sync: storing a pending match failed:', insertError);
               results.failed++;
-              results.errors.push(
-                `Failed to store pending match for ${song.title}: ${insertError.message}`
-              );
+              results.errors.push(`Failed to store pending match for ${song.title}`);
             } else {
               results.pending++;
             }
@@ -200,9 +166,9 @@ export async function POST(request: Request) {
           }
         }
       } catch (e: unknown) {
-        const errorMessage = e instanceof Error ? e.message : 'Unknown error';
+        logger.error('Spotify sync: song processing failed:', e);
         results.failed++;
-        results.errors.push(`Error updating ${song.title}: ${errorMessage}`);
+        results.errors.push(`Error updating ${song.title}`);
       }
     }
 
@@ -221,7 +187,8 @@ export async function POST(request: Request) {
       const report = generateMatchReport(searchResults);
 
       // For now, just include summary in response
-      (results as Record<string, unknown>).report = report.split('\n').slice(0, 20).join('\n') + '\n... (truncated)';
+      (results as Record<string, unknown>).report =
+        report.split('\n').slice(0, 20).join('\n') + '\n... (truncated)';
     }
 
     return NextResponse.json(results);
@@ -231,7 +198,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: 'AI-enhanced sync failed',
-        details: error instanceof Error ? error.message : 'Unknown error',
         results: {
           ...results,
           processingTimeMs: Date.now() - startTime,

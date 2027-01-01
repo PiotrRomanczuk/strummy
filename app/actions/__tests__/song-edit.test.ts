@@ -8,7 +8,15 @@
  * @see app/actions/song-edit.ts
  */
 
-import { updateSongAction, type SongEditState } from '../song-edit';
+import { updateSongAction } from '../song-edit';
+import type { SongFormState } from '@/schemas/SongFormSchema';
+
+const mockGetUserWithRolesSSR = jest.fn();
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: () => mockGetUserWithRolesSSR(),
+}));
+
+const TEACHER = { user: { id: 'u-1' }, isTeacher: true, isAdmin: false, isDevelopment: false };
 
 const mockRedirect = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -29,7 +37,10 @@ jest.mock('@/lib/logger', () => ({
   },
 }));
 
-type UpdateResult = { error: { message: string; code: string } | null };
+type UpdateResult = {
+  data?: { id: string }[] | null;
+  error: { message: string; code: string } | null;
+};
 
 const mockUpdate = jest.fn();
 const mockEq = jest.fn();
@@ -44,7 +55,9 @@ jest.mock('@/lib/supabase/server', () => ({
           return {
             eq: (field: string, value: string) => {
               mockEq(field, value);
-              return Promise.resolve(mockUpdateResult);
+              // The action reads the row back: no row means nothing was saved.
+              const rows = { data: [{ id: value }], ...mockUpdateResult };
+              return { is: () => ({ select: () => Promise.resolve(rows) }) };
             },
           };
         },
@@ -54,7 +67,7 @@ jest.mock('@/lib/supabase/server', () => ({
 }));
 
 const SONG_ID = '550e8400-e29b-41d4-a716-446655440000';
-const emptyState: SongEditState = {};
+const emptyState: SongFormState = {};
 
 function buildFormData(entries: Record<string, string>): FormData {
   const formData = new FormData();
@@ -67,9 +80,31 @@ function buildFormData(entries: Record<string, string>): FormData {
 beforeEach(() => {
   jest.clearAllMocks();
   mockUpdateResult = { error: null };
+  mockGetUserWithRolesSSR.mockResolvedValue(TEACHER);
 });
 
 describe('updateSongAction', () => {
+  it.each([
+    ['a student', { user: { id: 'u-2' }, isTeacher: false, isAdmin: false, isDevelopment: false }],
+    ['a signed-out caller', { user: null, isTeacher: false, isAdmin: false, isDevelopment: false }],
+  ])('refuses %s with forbidden before touching the song', async (_who, roles) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(roles);
+
+    const result = await updateSongAction(emptyState, buildFormData({ id: SONG_ID }));
+
+    expect(result.errors).toEqual({ _form: 'forbidden' });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('blocks a demo teacher with demo_blocked', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ ...TEACHER, isDevelopment: true });
+
+    const result = await updateSongAction(emptyState, buildFormData({ id: SONG_ID }));
+
+    expect(result.errors).toEqual({ _form: 'demo_blocked' });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('updates the song, revalidates, and redirects on success', async () => {
     const formData = buildFormData({
       id: SONG_ID,
@@ -90,6 +125,7 @@ describe('updateSongAction', () => {
 
     expect(result).toBeUndefined();
     expect(mockUpdate).toHaveBeenCalledWith({
+      is_draft: false,
       title: 'Wonderwall',
       author: 'Oasis',
       level: 'beginner',
@@ -131,6 +167,7 @@ describe('updateSongAction', () => {
     await updateSongAction(emptyState, formData);
 
     expect(mockUpdate).toHaveBeenCalledWith({
+      is_draft: false,
       title: 'Minimal',
       author: 'Anon',
       level: 'advanced',
@@ -178,7 +215,7 @@ describe('updateSongAction', () => {
     expect(result.errors?.author).toBeDefined();
     expect(result.errors?.level).toBeDefined();
     // Key is optional ("don't know" saves null); level must be chosen.
-    expect(result.errors?.level).toBe('Choose a difficulty level.');
+    expect(result.errors?.level).toBe('level_required');
     expect(result.errors?.key).toBeUndefined();
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -214,14 +251,34 @@ describe('updateSongAction', () => {
 
     const result = await updateSongAction(emptyState, formData);
 
-    expect(result.errors?._form).toBe(
-      'Could not save the song. Check your role permissions or try again.'
-    );
+    expect(result.errors?._form).toBe('save_failed');
     expect(mockLoggerError).toHaveBeenCalledWith('[song-edit] update error', {
       error: 'permission denied',
       code: '42501',
     });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+  it('keeps a draft a draft when the form says so, and publishes it otherwise', async () => {
+    const fields = { id: SONG_ID, title: 'Song', author: 'Author', level: 'beginner', key: 'Am' };
+
+    await updateSongAction(emptyState, buildFormData({ ...fields, is_draft: 'true' }));
+    await updateSongAction(emptyState, buildFormData({ ...fields, is_draft: 'false' }));
+
+    expect(mockUpdate.mock.calls[0][0]).toMatchObject({ is_draft: true });
+    expect(mockUpdate.mock.calls[1][0]).toMatchObject({ is_draft: false });
+  });
+
+  it('reports a failed save when no row was updated (binned or unknown song)', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(TEACHER);
+    mockUpdateResult = { data: [], error: null };
+
+    const result = await updateSongAction(
+      emptyState,
+      buildFormData({ id: SONG_ID, title: 'Song', author: 'Author', level: 'beginner', key: 'Am' })
+    );
+
+    expect(result).toEqual({ errors: { _form: 'save_failed' } });
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

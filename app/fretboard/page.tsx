@@ -2,7 +2,6 @@ import '@/app/design-tokens.css';
 
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -10,25 +9,7 @@ import { FretboardPublic } from '@/components/fretboard/FretboardPublic';
 import { isAppLocale, type AppLocale } from '@/i18n/locales';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { siteUrl } from '@/lib/site';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 const CANONICAL = siteUrl('/fretboard');
 
@@ -112,10 +93,11 @@ export default async function PublicFretboardPage({
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'PLN' },
   };
 
-  const page = <FretboardPublic isSignedIn={!!user} />;
+  // `?lang=` wins over the cookie, so a language switch could not change anything there.
+  const page = <FretboardPublic isSignedIn={!!user} showLanguage={!explicit} />;
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <script
         type="application/ld+json"
         // Serialised from the literal above — no user input reaches this string.

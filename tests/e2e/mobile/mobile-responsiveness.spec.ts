@@ -90,29 +90,33 @@ test.describe('Mobile Responsiveness @mobile', { tag: '@mobile' }, () => {
     });
   }
 
-  // The dashboard's mobile nav affordance is the topbar sheet, not a bottom
-  // bar — MobileBottomNav renders only inside NavigationShell, and
-  // components/layout/AppShell deliberately bypasses it for /dashboard/*,
-  // which ships its own Sidebar + Topbar.
+  // The dashboard's phone nav is components/dashboard/mobile-nav (design v2):
+  // a bottom bar with four items and "More", which opens a sheet with the
+  // rest. (The older MobileBottomNav renders only inside NavigationShell,
+  // which /dashboard/* does not use.)
   //
-  // Guarded on the viewport width, not on Playwright's `isMobile`: the trigger
+  // Guarded on the viewport width, not on Playwright's `isMobile`: the bar
   // is `md:hidden`, and `iPad Pro` is `isMobile: true` at 834px — wide enough
-  // that the persistent sidebar is showing and the hamburger is correctly gone.
+  // that the persistent sidebar is showing and the bottom bar is correctly gone.
   // The tablet coverage for this lives in "iPad shows sidebar or tablet
   // navigation" below.
-  test('hamburger opens the nav drawer with dashboard links on mobile', async ({ page }) => {
+  test('bottom bar and its More sheet carry the dashboard links on mobile', async ({ page }) => {
     test.skip(!isPhoneViewport(page), 'Below-md layout only — a tablet renders the sidebar');
 
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    const trigger = page.getByTestId('sidebar-mobile-trigger');
-    await expect(trigger).toBeVisible({ timeout: 10_000 });
-    await trigger.click();
+    const bar = page.getByTestId('mobile-nav');
+    await expect(bar).toBeVisible({ timeout: 10_000 });
+    // Four role items plus "More" (mobile-nav.helpers: getMobileNav).
+    await expect(bar.locator('[data-nav-item]')).toHaveCount(4);
 
-    const drawer = page.getByTestId('sidebar-mobile');
-    await expect(drawer).toBeVisible({ timeout: 5_000 });
-    await expect(drawer.locator('[data-nav-item="Dashboard"]')).toBeVisible();
+    const sheet = page.getByTestId('mobile-nav-more-sheet');
+    await expect(async () => {
+      if (!(await sheet.isVisible())) await page.getByTestId('mobile-nav-more').click();
+      await expect(sheet).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(sheet.locator('[data-nav-item]').first()).toBeVisible();
   });
 
   test('touch targets meet 44px minimum on mobile', async ({ page, isMobile }) => {
@@ -209,7 +213,7 @@ test.describe('Mobile Responsiveness @mobile', { tag: '@mobile' }, () => {
     // duration, so it cannot grow to fit — content that does not fit spills
     // across the timeline. At 360px the clock line used to wrap to four lines
     // and do exactly that; page-level overflow never caught it.
-    const blocks = page.locator('.ui-dayspine-lesson');
+    const blocks = page.locator('[data-testid^="spine-lesson"]');
     await expect(blocks.first()).toBeVisible({ timeout: 15_000 });
 
     for (const block of await blocks.all()) {
@@ -265,17 +269,8 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
     const heroHeading = page.getByRole('heading', { level: 1 });
     await expect(heroHeading).toBeVisible();
 
-    // Anchored on the href, not the label: registration is closed and the
-    // primary call to action is now the demo, so pinning the wording here
-    // just breaks the layout test every time the copy is rewritten.
-    //
-    // Direct child on purpose. Two links in the bar point at the demo: this
-    // button, and a ghost one inside `.ui-land-nav-secondary` that is hidden
-    // below 860px by design. A descendant selector matches both and asserts on
-    // the hidden one. An unscoped `.first()` was worse still — it matched a
-    // hero link inside a scroll-reveal wrapper, which sits at
-    // `visibility: hidden` until it enters the viewport.
-    const primaryCta = page.locator('.ui-land-nav-inner > a[href="/sign-in?demo=true"]');
+    // The nav bar's demo button stays visible at every width.
+    const primaryCta = page.getByTestId('landing-nav-demo');
     await expect(primaryCta).toBeVisible();
 
     // Verify page doesn't have horizontal overflow
@@ -293,26 +288,23 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // The editorial landing header has no hamburger/drawer: below 860px both
-    // the nav links (.ui-land-nav-links) and the secondary cluster holding
-    // "Sign in" (.ui-land-nav-secondary) are display:none, leaving the logo
-    // and the primary CTA, which is the demo since registration closed. Branch on the real viewport width so
-    // wider isMobile projects (tablets) stay correct. Scope to the nav bar —
-    // the footer and final CTA band also contain "Sign in" links.
+    // Up to 860px the links and "Sign in" move into the full-screen menu;
+    // branch on the real width so wider isMobile projects (tablets) stay correct.
     const viewportWidth = await page.evaluate(() => window.innerWidth);
+    const nav = page.getByTestId('landing-nav');
+    const featuresLink = nav.getByRole('link', { name: 'Features' });
+    const signInLink = nav.getByRole('link', { name: 'Sign in' });
+    const primaryCta = page.getByTestId('landing-nav-demo');
 
-    const navLinks = page.locator('.ui-land-nav-links');
-    const signInLink = page.locator('a.ui-land-nav-secondary').filter({ hasText: 'Sign in' });
-    // Direct child: a second, ghost demo link lives in `.ui-land-nav-secondary`
-    // and is hidden at this width by design, so a descendant selector matches
-    // the hidden one and fails an assertion the page satisfies.
-    const primaryCta = page.locator('.ui-land-nav-inner > a[href="/sign-in?demo=true"]');
-
-    if (viewportWidth < 860) {
-      await expect(navLinks).toBeHidden();
+    if (viewportWidth <= 860) {
+      await expect(featuresLink).toBeHidden();
       await expect(signInLink).toBeHidden();
+      await page.getByTestId('landing-menu-open').click();
+      const menu = page.getByRole('dialog');
+      await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
+      await page.keyboard.press('Escape');
     } else {
-      await expect(navLinks).toBeVisible();
+      await expect(featuresLink).toBeVisible();
       await expect(signInLink).toBeVisible();
     }
 

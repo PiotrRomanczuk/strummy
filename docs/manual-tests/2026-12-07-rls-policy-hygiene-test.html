@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Higiena polityk RLS w testach RLS</title>
+    <style>
+      body {
+        font-family: system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+      }
+      code {
+        background: #f3f0e8;
+        padding: 1px 4px;
+      }
+      pre {
+        background: #f3f0e8;
+        padding: 0.5rem;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>
+      Funkcja <code>rls_staff_policy_hygiene_check()</code> jest częścią
+      <code>npm run test:rls</code>
+    </h1>
+    <p><b>Data</b>: 2026-12-07 · OpenProject #3033</p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Nowy plik <code>lib/testing/rls/__tests__/policy-hygiene.rls.test.ts</code>. Wywołuje
+        funkcję przez klienta service_role z harnessu RLS (tylko ta rola może ją wykonać) i
+        porównuje wynik ze stałą <code>KNOWN_FINDINGS</code>.
+      </li>
+      <li>
+        Test pada, gdy funkcja zwraca pozycję spoza listy (komunikat: popraw politykę albo migrację,
+        nie dopisuj do listy bez zadania), i gdy pozycja z listy już nie występuje (komunikat: usuń
+        ją z listy).
+      </li>
+      <li>
+        Porównanie to czysta funkcja w tym samym pliku z trzema testami bez bazy: nowa pozycja,
+        znikła pozycja, zgodność.
+      </li>
+      <li>Test nie tworzy wierszy, więc nie ma czego sprzątać. Bez <code>jest.mock</code>.</li>
+    </ul>
+    <h2>Sprawdzone automatycznie (stos dev, 2026-12-07)</h2>
+    <ul>
+      <li>
+        Funkcja na dev zwraca 6 pozycji; wszystkie są na liście, z odnośnikiem do zadania 3033.
+      </li>
+      <li>
+        <code
+          >npx jest -c jest.config.rls.ts lib/testing/rls/__tests__/policy-hygiene.rls.test.ts</code
+        >: 4 testy zielone (3 porównania + 1 na bazie).
+      </li>
+      <li>
+        Lista celowo zepsuta (jedna nazwa zmieniona): test na bazie czerwony, z oboma komunikatami
+        „new finding” i „no longer occurs”. Po przywróceniu zielony.
+      </li>
+      <li>eslint <code>lib/testing/rls</code> bez nowych ostrzeżeń, typecheck bez błędów.</li>
+    </ul>
+    <h2>Dowód, że funkcja łapie nową politykę (bez zmian na dev)</h2>
+    <p>Jedno wywołanie psql na dev, w transakcji zakończonej <code>rollback</code>:</p>
+    <pre>
+begin; set local lock_timeout = '3s'; set local statement_timeout = '10s';
+create policy tmp_hygiene_probe_select on public.sync_conflicts
+  for select to authenticated using (public.is_teacher());
+select count(*) from public.rls_staff_policy_hygiene_check();
+rollback;</pre>
+    <p>
+      W transakcji funkcja zwróciła 7 pozycji (6 znanych + sonda
+      <code>tmp_hygiene_probe_select</code>). Po <code>rollback</code>: 0 polityk o nazwie z
+      <code>tmp_hygiene_probe</code>, funkcja znowu zwraca 6.
+    </p>
+    <p>
+      Test Jest nie widzi niezatwierdzonej polityki z innej sesji, dlatego dowodem są: powyższa
+      sonda SQL i testy porównania.
+    </p>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        <code>npx jest -c jest.config.rls.ts --listTests | grep policy-hygiene</code>: plik jest w
+        zestawie RLS.
+      </li>
+      <li>Uruchom test jak wyżej: 4 zielone.</li>
+      <li>
+        Usuń jedną pozycję z <code>KNOWN_FINDINGS</code>: test na bazie pada z komunikatem „new
+        finding”.
+      </li>
+    </ol>
+    <p>Bez zmian w UI; w przeglądarce nie testowano.</p>
+  </body>
+</html>

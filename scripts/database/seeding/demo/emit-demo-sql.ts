@@ -477,6 +477,8 @@ for (const student of STUDENTS) {
     const at = new Date();
     at.setDate(at.getDate() - p.daysAgo);
     at.setHours(17, 30, 0, 0);
+    // Today's 17:30 is still ahead in the morning: a session must not be logged in the future.
+    if (at.getTime() > Date.now()) at.setTime(Date.now() - 60_000);
     const title = repertoire.length ? repertoire[i % repertoire.length] : null;
     practiceRows.push(
       `  (${lit(student.email)}, ${lit(title)}, ${num(p.minutes)}, ${num(p.bpm)}, ${lit(

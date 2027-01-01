@@ -59,7 +59,11 @@ test.describe('Settings Integrations', { tag: ['@settings', '@integrations'] }, 
       await expect(page.getByText('Not connected', { exact: true })).toBeVisible({
         timeout: 10_000,
       });
-      await expect(page.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
+      // Dormant integration: the button exists only with the flag on (#3738).
+      const connect = page.getByRole('button', { name: 'Connect Google Calendar' });
+      if (process.env.GOOGLE_CALENDAR_CONNECT_ENABLED === 'true')
+        await expect(connect).toBeVisible();
+      else await expect(connect).toHaveCount(0);
     }
   });
 
@@ -75,6 +79,10 @@ test.describe('Settings Integrations', { tag: ['@settings', '@integrations'] }, 
     test.skip(
       Boolean(integration),
       'Admin account is already connected to Google — no "Connect" button to exercise'
+    );
+    test.skip(
+      process.env.GOOGLE_CALENDAR_CONNECT_ENABLED !== 'true',
+      'Google Calendar is dormant: "Connect" is not offered (#3738)'
     );
 
     await page.goto('/dashboard/settings?tab=integrations');

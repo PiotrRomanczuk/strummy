@@ -13,6 +13,7 @@ import {
   createCardSection,
   createDetailRow,
   createStatusBadge,
+  escapeHtml,
 } from './base-template';
 
 interface WebhookExpirationNoticeData {
@@ -32,7 +33,7 @@ export function generateWebhookExpirationNoticeHtml(data: WebhookExpirationNotic
     ${createSectionHeading('Integration expiring soon')}
     ${createGreeting(teacherName)}
     ${createParagraph(
-      `Your <strong>${serviceName}</strong> calendar integration is expiring soon. Renew it to keep your schedule in sync.`
+      `Your <strong>${escapeHtml(serviceName)}</strong> calendar integration is expiring soon. Renew it to keep your schedule in sync.`
     )}
 
     ${createCardSection(`

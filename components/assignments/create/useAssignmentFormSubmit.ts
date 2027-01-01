@@ -1,18 +1,20 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import {
-  createAssignmentAction,
-  updateAssignmentAction,
-  type AssignmentFormValues,
-} from '@/app/actions/assignment-edit';
+import { useTranslations } from 'next-intl';
+import { updateAssignmentAction, type AssignmentFormValues } from '@/app/actions/assignment-edit';
 import { saveAssignmentAsTemplate } from '@/app/actions/assignment-templates';
 import {
   sanitizeChecklist,
   type ChecklistItem,
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
+
+import { borrowedTitle, sendToStudents } from './assignment-submit.helpers';
+
+type FieldErrors = { student?: string; title?: string; hasEmptyStep?: boolean };
 
 type SubmitArgs = {
   mode: 'create' | 'edit';
@@ -30,6 +32,10 @@ type SubmitArgs = {
   dailyTargetMinutes: number | null;
   submissionType: SubmissionType;
   alsoSaveAsTemplate?: boolean;
+  /** Students who have the homework now: drop them from the selection. */
+  onSent: (studentIds: string[]) => void;
+  /** The form is on the homework list, where a batch returns to: it stays mounted. */
+  isOnList?: boolean;
 };
 
 export function useAssignmentFormSubmit({
@@ -46,17 +52,19 @@ export function useAssignmentFormSubmit({
   dailyTargetMinutes,
   submissionType,
   alsoSaveAsTemplate,
+  onSent,
+  isOnList = false,
 }: SubmitArgs) {
   const router = useRouter();
+  const tError = useTranslations('Assignments.actionErrors');
+  const t = useTranslations('Assignments');
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ student?: string; title?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // The mockup has no title field up front: fall back to the song, then the brief.
-  const resolvedTitle = (title.trim() || fallbackTitle || description.trim().split('\n')[0] || '')
-    .slice(0, 120)
-    .trim();
+  const resolvedTitle = title.trim() || borrowedTitle(fallbackTitle || description);
   const [isSaving, setIsSaving] = useState(false);
 
-  const clearFieldError = useCallback((field: 'student' | 'title') => {
+  const clearFieldError = useCallback((field: 'student' | 'title' | 'hasEmptyStep') => {
     setFieldErrors((f) => ({ ...f, [field]: undefined }));
   }, []);
 
@@ -68,13 +76,21 @@ export function useAssignmentFormSubmit({
 
       // Validate every field at once, attach errors to the fields themselves,
       // and move focus to the first invalid one.
-      const errs: { student?: string; title?: string } = {};
-      if (mode === 'create' && studentIds.length === 0) errs.student = 'Choose a student.';
-      if (!resolvedTitle) errs.title = 'Pick a song or describe the task.';
-      setFieldErrors(errs);
-      if (errs.student || errs.title) {
-        const firstInvalid = errs.student ? 'assignment-student' : 'assignment-song';
-        document.getElementById(firstInvalid)?.focus();
+      const errs: FieldErrors = {};
+      if (mode === 'create' && studentIds.length === 0) errs.student = t('validationStudent');
+      if (!resolvedTitle) errs.title = t('validationSongOrTask');
+      const emptyStep = checklist.find((item) => !item.text.trim());
+      if (emptyStep) errs.hasEmptyStep = true;
+      // Rendered at once: an error unfolds its section, and hidden fields take no focus.
+      flushSync(() => setFieldErrors(errs));
+      if (errs.student || errs.title || emptyStep) {
+        const firstInvalid = errs.student
+          ? 'assignment-student'
+          : errs.title
+            ? 'assignment-song'
+            : `step-${emptyStep?.id}`;
+        // By id within this form; ids of steps are not safe in a `#…` selector.
+        event.currentTarget.querySelector<HTMLElement>(`[id="${firstInvalid}"]`)?.focus();
         return;
       }
 
@@ -89,51 +105,46 @@ export function useAssignmentFormSubmit({
         submissionType,
       };
 
+      // On success the form stays locked while the next page loads: a second
+      // click in that moment used to send the same homework again.
       setIsSaving(true);
       if (mode === 'edit' && initialAssignmentId) {
-        const updated = await updateAssignmentAction(initialAssignmentId, {
-          ...base,
-          studentId: studentIds[0] ?? '',
-        });
-        setIsSaving(false);
-        if ('error' in updated) return setError(updated.error);
+        const values = { ...base, studentId: studentIds[0] ?? '' };
+        const updated = await updateAssignmentAction(initialAssignmentId, values).catch(() => null);
+        if (!updated || 'error' in updated) {
+          setIsSaving(false);
+          return setError(tError(updated?.error ?? 'failed'));
+        }
         router.push(`/dashboard/assignments/${updated.assignmentId}`);
         router.refresh();
         return;
       }
 
-      // One row per student, sequentially so a failure stops the batch and is
-      // reported against the student it hit.
-      const createdIds: string[] = [];
-      for (const studentId of studentIds) {
-        const created = await createAssignmentAction({ ...base, studentId });
-        if ('error' in created) {
-          setIsSaving(false);
-          setError(created.error);
-          return;
-        }
-        createdIds.push(created.assignmentId);
+      const { sent, error: sendError } = await sendToStudents(base, studentIds);
+      if (sent.length > 0) onSent(sent.map((item) => item.studentId));
+      if (sendError) {
+        const partly =
+          sent.length > 0 ? ` ${t('createFormPartlySent', { count: sent.length })}` : '';
+        setIsSaving(false);
+        return setError(`${tError(sendError)}${partly}`);
       }
-      setIsSaving(false);
-      const result = { assignmentId: createdIds[0] };
+      const result = { assignmentId: sent[0].assignmentId };
 
       // Best-effort: copy the just-created assignment into a reusable template.
       // A template-save failure must not block navigation — the assignment is
       // the primary artifact (mirrors the notification-on-create policy).
       if (mode === 'create' && alsoSaveAsTemplate) {
-        try {
-          await saveAssignmentAsTemplate(result.assignmentId);
-        } catch {
-          // swallow: assignment created; template copy is a bonus
-        }
+        // A refusal comes back as { error }, a network failure as a rejection;
+        // the assignment stands either way.
+        await saveAssignmentAsTemplate(result.assignmentId).catch(() => undefined);
       }
 
+      const isBatch = sent.length > 1;
       router.push(
-        createdIds.length === 1
-          ? `/dashboard/assignments/${result.assignmentId}`
-          : '/dashboard/assignments'
+        isBatch ? '/dashboard/assignments' : `/dashboard/assignments/${result.assignmentId}`
       );
       router.refresh();
+      if (isBatch && isOnList) setIsSaving(false);
     },
     [
       isSaving,
@@ -148,8 +159,12 @@ export function useAssignmentFormSubmit({
       dailyTargetMinutes,
       submissionType,
       alsoSaveAsTemplate,
+      onSent,
+      isOnList,
       initialAssignmentId,
       router,
+      tError,
+      t,
     ]
   );
 

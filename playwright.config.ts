@@ -104,6 +104,20 @@ const selectedProjectCount = process.argv.filter(
   (arg) => arg === '--project' || arg.startsWith('--project=')
 ).length;
 
+/**
+ * Worker count forced by the machine, from PW_WORKERS (`2` or `25%`). The
+ * EliteDesk runners set it in their `.env`: they run inside a CPU quota (3 of 8
+ * CPUs, so the fan stays quiet), where the default `50%` would start four
+ * Chromium for three CPUs. Unset or invalid → undefined, so the defaults apply.
+ */
+function workersFromEnv(): number | string | undefined {
+  const raw = process.env.PW_WORKERS?.trim();
+  if (!raw) return undefined;
+  if (/^\d+%$/.test(raw)) return raw;
+  const count = Number(raw);
+  return Number.isInteger(count) && count > 0 ? count : undefined;
+}
+
 export default defineConfig({
   testDir: './tests',
   testMatch: /.*\.spec\.ts/,
@@ -138,8 +152,9 @@ export default defineConfig({
   // bugs and are not — a four-width run failed two different specs on two
   // different devices, and the same suite passed 40/40 serially.
   //
-  // So: one worker as soon as more than one project is selected.
-  workers: process.env.CI ? '50%' : selectedProjectCount > 1 ? 1 : 2,
+  // So: one worker as soon as more than one project is selected. PW_WORKERS
+  // (workersFromEnv) overrides all of this on machines that set it.
+  workers: workersFromEnv() ?? (process.env.CI ? '50%' : selectedProjectCount > 1 ? 1 : 2),
 
   // Reporter configuration
   reporter: [

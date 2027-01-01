@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-09 — Akcje utworu: rola, tryb demo, kody błędów (OpenProject #2864)</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1b1a17;
+        background: #faf7f0;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+        border-bottom: 1px solid #ddd6c6;
+      }
+      code {
+        background: #efe9dc;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd6c6;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #efe9dc;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Akcje utworu: kontrola roli, tryb demo, kody błędów</h1>
+    <p>
+      <strong>Data</strong>: 2026-12-09 · <strong>Zadanie</strong>: OpenProject #2864 ·
+      <strong>Gałąź</strong>: <code>fix/song-actions-role-codes</code>
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <code>createSongAction</code> i <code>updateSongAction</code> najpierw sprawdzają, kto
+        wywołuje akcję (<code>lib/songs/song-write-guard.ts</code>). Zapis może zrobić tylko
+        zalogowany nauczyciel albo admin. Pozostali dostają <code>forbidden</code>, a konto demo
+        dostaje <code>demo_blocked</code>. Wcześniej akcja edycji nie miała kontroli roli.
+      </li>
+      <li>
+        Obie akcje korzystają z jednego schematu <code>schemas/SongFormSchema.ts</code> i jednego
+        czytnika pól formularza (<code>lib/songs/song-form-data.ts</code>). Zamiast angielskich zdań
+        zwracają kody: <code>title_required</code>, <code>author_required</code>,
+        <code>level_required</code>, <code>url_invalid</code>, <code>duplicate</code>,
+        <code>save_failed</code>, <code>forbidden</code>, <code>demo_blocked</code> i
+        <code>invalid</code> (pozostałe błędy pól, np. tempo poza zakresem).
+      </li>
+      <li>
+        Formularz nowego utworu i edycji tłumaczy każdy kod przez
+        <code>Songs.formErrors.*</code> (<code>useSongFormErrors</code>). Komunikat demo po
+        angielsku jest identyczny z dotychczasowym, więc test E2E
+        <code>demo-mutation-guards</code> dalej przechodzi.
+      </li>
+      <li>Wygląd formularza się nie zmienia; to zadania #2860 i #2861.</li>
+    </ul>
+
+    <h2>Testy automatyczne</h2>
+    <table>
+      <tr>
+        <th>Polecenie</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>
+          <code
+            >npx jest app/actions/__tests__/song-form.test.ts
+            app/actions/__tests__/song-edit.test.ts components/songs/form
+            components/songs/edit</code
+          >
+        </td>
+        <td>
+          14 zestawów, 119 testów zielonych. Nowe przypadki: uczeń → <code>forbidden</code>,
+          niezalogowany → <code>forbidden</code>, demo → <code>demo_blocked</code> (obie akcje),
+          admin może tworzyć, zły link → <code>url_invalid</code>.
+        </td>
+      </tr>
+      <tr>
+        <td><code>npm run typecheck</code></td>
+        <td>bez błędów</td>
+      </tr>
+      <tr>
+        <td>
+          <code>check-gates</code>, <code>check:lint-baseline</code>, <code>check:structure</code>
+        </td>
+        <td>bez wzrostu</td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie (dev, <code>npm run dev</code>)</h2>
+    <ol>
+      <li>
+        Zaloguj się jako <code>teacher@dev.local</code> i otwórz <code>/dashboard/songs/new</code>.
+        Kliknij „Utwórz” z pustym formularzem. Pod polami są polskie komunikaty („Podaj tytuł
+        utworu.”, „Podaj wykonawcę.”, „Wybierz poziom trudności.”).
+      </li>
+      <li>
+        Wpisz tytuł i wykonawcę utworu, który już jest w bibliotece. Nad formularzem widać „Ten
+        utwór jest już w bibliotece…”.
+      </li>
+      <li>
+        Wpisz w polu YouTube tekst, który nie jest adresem. Pod polem widać „To nie jest poprawny
+        adres URL.”.
+      </li>
+      <li>
+        Edytuj istniejący utwór (<code>/dashboard/songs/&lt;id&gt;/edit</code>) i zapisz go. Zapis
+        działa i przekierowuje na stronę utworu.
+      </li>
+      <li>
+        Zaloguj się na konto demo. Próba zapisu kończy się komunikatem „Ta akcja nie jest dostępna
+        na kontach testowych.” (po angielsku tekstem dotychczasowym).
+      </li>
+      <li>
+        Uczeń nie ma przycisków zapisu w UI. Odmowę <code>forbidden</code> przy bezpośrednim
+        wywołaniu akcji pokazują testy jednostkowe.
+      </li>
+    </ol>
+    <p>
+      Zmiana dotyczy logiki akcji i tekstów błędów, wygląd się nie zmienił, dlatego raport nie ma
+      zrzutów.
+    </p>
+  </body>
+</html>

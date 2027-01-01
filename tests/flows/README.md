@@ -1,6 +1,6 @@
 ---
 created: 2026-10-11
-updated: 2026-10-12
+updated: 2026-12-25
 ---
 
 # Core flows — the definition of "basic full functionality"
@@ -28,34 +28,36 @@ Rules for a flow spec: it drives the UI as the real roles (`loginAs`), it seeds 
 ## Scope
 
 "Basic" = a teacher runs lessons with a handful of students and both sides see the same
-truth. In scope: F01–F11. Out of scope until there are users: Cal.com intake, Google Calendar
+truth. In scope: F01–F13. Out of scope until there are users: Cal.com intake, Google Calendar
 sync, AI surfaces, parent portal, Spotify/UG import and the admin stats stubs
 (`SHOW_AI_FEATURES` and `SHOW_PRACTICE_FEATURES` stay as they are; the flows just don't
 depend on them).
 
-## The flows and their state on 2026-10-12
+## The flows and their state
 
-Every step of F01–F11 is a real test: **50 steps, 0 fixme, 0 TODO skips.** Full run on `main`
-(`9ff6c10e`, 2026-10-12) against the dev stack with SMTP pointed at Mailpit (below): **50 passed,
+Every step is a real test: **60 steps, 0 fixme, 0 TODO skips** (2026-12-25). Full run on `main` (`9ff6c10e`,
+2026-10-12, F01–F11) against the dev stack with SMTP pointed at Mailpit (below): **50 passed,
 0 skipped, 0 failed**. (Earlier "40" was a miscount; the table always summed to more.) Run it
 while no CI E2E job is using the shared dev stack — its seed and teardown race a local run. In CI the
 `Core flows (Desktop Chrome)` job runs the same suite on every PR.
 
-| #   | Flow                                                                     | Steps | Spec                         |
-| --- | ------------------------------------------------------------------------ | ----- | ---------------------------- |
-| F01 | Sign in, wrong password, reset mail, sign out, teacher onboarding        | 5     | `f01-account.spec.ts`        |
-| F02 | Add student with e-mail → invited at once → claims → journey → roles     | 5     | `f02-student-invite.spec.ts` |
-| F03 | Schedule a lesson (incl. weekly) → student sees it → 24h reminder mail   | 4     | `f03-lesson.spec.ts`         |
-| F04 | Lesson content: songs, stage, notes → student sees them → recap mail     | 5     | `f04-lesson-content.spec.ts` |
-| F05 | Assignment: create → complete → teacher notified → overdue reminder mail | 6     | `f05-assignment.spec.ts`     |
-| F06 | Song library: create/edit → student browses, wants to learn              | 4     | `f06-songs.spec.ts`          |
-| F07 | Practice: at-risk before → log → dashboard → flag gone after             | 4     | `f07-practice.spec.ts`       |
-| F08 | Skills: chord quiz with SRS, checklist, roadmap, Skills in teacher nav   | 4     | `f08-skills.spec.ts`         |
-| F09 | Fretboard explorer + save preset                                         | 2     | `f09-fretboard.spec.ts`      |
-| F10 | Notifications: bell, inbox, preference toggle, queued mail delivered     | 4     | `f10-notifications.spec.ts`  |
-| F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav    | 7     | `f11-admin.spec.ts`          |
+| #   | Flow                                                                                                     | Steps | Spec                         |
+| --- | -------------------------------------------------------------------------------------------------------- | ----- | ---------------------------- |
+| F01 | Sign in, wrong password, reset mail, reset link to new password, sign out, teacher onboarding            | 6     | `f01-account.spec.ts`        |
+| F02 | Add student with e-mail → invited from their page → claims → journey → roles → teacher edits/archives    | 6     | `f02-student-invite.spec.ts` |
+| F03 | Schedule a lesson (incl. weekly) → student sees it → 24h reminder mail                                   | 4     | `f03-lesson.spec.ts`         |
+| F04 | Lesson content: songs, stage, notes → student sees them → recap mail                                     | 6     | `f04-lesson-content.spec.ts` |
+| F05 | Assignment: create → complete → teacher notified → overdue reminder mail                                 | 6     | `f05-assignment.spec.ts`     |
+| F06 | Song library: create/edit → student browses, wants to learn                                              | 4     | `f06-songs.spec.ts`          |
+| F07 | Practice: at-risk before → log → dashboard → flag gone after                                             | 4     | `f07-practice.spec.ts`       |
+| F08 | Skills: chord quiz with SRS, checklist, roadmap, Skills in teacher nav                                   | 4     | `f08-skills.spec.ts`         |
+| F09 | Fretboard explorer + save preset                                                                         | 2     | `f09-fretboard.spec.ts`      |
+| F10 | Notifications: bell, inbox, preference toggle, queued mail delivered                                     | 4     | `f10-notifications.spec.ts`  |
+| F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                                    | 7     | `f11-admin.spec.ts`          |
+| F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)                    | 3     | `f12-own-students.spec.ts`   |
+| F13 | Billing: price list → sale → payment → lessons held → the student sees the balance and what to pay (#99) | 4     | `f13-billing.spec.ts`        |
 
-**Mail-delivery steps** (F03.4, F04.5, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
+**Mail-delivery steps** (F03.4, F04.6, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
 dev stack's Mailpit and `STUDENT_EMAILS_ENABLED=true` — otherwise the app would use the real Gmail
 transport and the test would send a genuine mail. They report as _skipped_ with that message. Env
 for the Mac and for the runner's `~/.strummy-e2e/.env.local`:
@@ -104,12 +106,12 @@ admins (#870).
    the dev stack's Mailpit (`SMTP_HOST=192.168.1.75`, port 55325) with `STUDENT_EMAILS_ENABLED=true`
    and no `GMAIL_*`. The four mail steps guard on it and skip otherwise. **Still to do by the
    owner: set it in `~/.strummy-e2e/.env.local` on `uwh` and in the Mac's `.env.local`.**
-3. **Parent portal** stays out of scope until there are users — confirm, or add F12.
+3. **Parent portal** stays out of scope until there are users — confirm, or add a flow.
 4. ~~**Daily activity report / panel.**~~ Decided 2026-10-12: deferred until the first users. When
    it comes, it is an admin page `/dashboard/admin/activity` built from `auth_events`,
    `practice_sessions`, `assignment_history`, `chord_quiz_attempts` and `lessons` — not mails.
 5. ~~**Teacher onboarding `inviteEmails`.**~~ Decided 2026-10-12: the field and its wizard step are
-   gone. Students are invited from the roster (add with an e-mail → invited at once, F02); F01.5
+   gone. Students are invited from the roster (add with an e-mail → invite from their page, F02; a paid first lesson invites by itself); F01.5
    walks a new account through the teacher wizard without it.
 6. **CI mail spam (found 2026-10-11).** The ungated `bruno` job ran the `cron/` folder on every
    PR with real `GMAIL_*` credentials on the runner: two "Morning Briefing" mails and a bounce per

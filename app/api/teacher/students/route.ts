@@ -1,51 +1,29 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { logger } from '@/lib/logger';
+import { getTeacherStudentIds } from '@/lib/services/teacher-students';
 
-export async function GET() {
+// No UI calls this route; it stays until #2047 decides (do not delete).
+export async function GET(request: Request) {
+  return withApiAuth(request, { requiredRole: 'teacher' }, listOwnStudents);
+}
+
+async function listOwnStudents({ profileId }: AuthedProfile) {
   try {
     const supabase = await createClient();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    // Own students = active teacher_student_links (CONTEXT.md: not through
+    // `lessons`) — includes students added before their first lesson and
+    // drops those whose collaboration was ended.
+    const studentIds = await getTeacherStudentIds(supabase, profileId);
 
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Check teacher role from profiles table boolean flags
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, is_teacher')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!profile?.is_teacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    // Get student IDs from active (non-deleted) lessons where this user is the teacher
-    const { data: lessonData, error: lessonError } = await supabase
-      .from('lessons')
-      .select('student_id')
-      .eq('teacher_id', profile.id)
-      .is('deleted_at', null);
-
-    if (lessonError) {
-      return NextResponse.json({ error: lessonError.message }, { status: 500 });
-    }
-
-    // Extract unique student IDs
-    const studentIds = Array.from(new Set((lessonData || []).map((l) => l.student_id)));
-
-    // If teacher has no students via lessons, return empty list
     if (studentIds.length === 0) {
       return NextResponse.json({ students: [] });
     }
 
-    // Fetch only the profiles for students linked to this teacher via lessons
+    // Fetch only the profiles of this teacher's own students
     const { data: students, error: studentsError } = await supabase
       .from('profiles')
       .select('id, full_name')

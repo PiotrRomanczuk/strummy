@@ -6,35 +6,20 @@ import {
   type CreateRepertoireInput,
   type StudentRepertoireType,
 } from '@/schemas/StudentRepertoireSchema';
-import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
+  // POST: the gate also refuses a demo account.
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, ({ profileId }) =>
+    addEntries(request, profileId)
+  );
+}
+
+async function addEntries(request: NextRequest, profileId: string) {
   try {
     const supabase = await createClient();
     const body = await request.json();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, is_admin, is_teacher, is_development')
-      .eq('user_id', user.id)
-      .single();
-
-    if (profile?.is_development) {
-      return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-    }
-
-    if (!profile || (!profile.is_admin && !profile.is_teacher)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
 
     const { entries } = body;
 
@@ -94,7 +79,8 @@ export async function POST(request: NextRequest) {
           .from('student_repertoire')
           .insert({
             ...entry,
-            assigned_by: entry.assigned_by ?? profile.id,
+            // Always the caller: a client does not name who assigned the song.
+            assigned_by: profileId,
           })
           .select()
           .single();
@@ -107,9 +93,11 @@ export async function POST(request: NextRequest) {
               data: entry,
             });
           } else {
+            // 42501 = RLS: not this teacher's student.
+            logger.error('[repertoire-bulk] insert failed', { index: i, code: error.code });
             results.errors.push({
               index: i,
-              error: error.message,
+              error: error.code === '42501' ? 'Forbidden' : 'Failed to add the song',
               data: entry,
             });
           }
@@ -132,7 +120,6 @@ export async function POST(request: NextRequest) {
         results.errors.push({
           index: i,
           error: 'Unexpected error',
-          details: error instanceof Error ? error.message : 'Unknown error',
         });
         results.failed++;
       }

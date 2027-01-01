@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Maile cronów raz na okno — test ręczny</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1d1d1f;
+      }
+      code,
+      pre {
+        background: #f2f2f4;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow: auto;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.5rem;
+        text-align: left;
+      }
+      table {
+        border-collapse: collapse;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Maile wysyłane przez crony: najwyżej raz na dzień / tydzień</h1>
+    <p>
+      <em
+        >2026-12-07 · reguły 27 i 29 standardów backendu · test bez przeglądarki · wymaga tabeli
+        <code>cron_runs</code> (PR #1407)</em
+      >
+    </p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>lib/cron/once-per-window.ts</code>: <code>runOncePerWindow</code> bierze blokadę joba
+        <code>mail:&lt;nazwa&gt;</code> w <code>cron_runs</code>, sprawdza, czy w tym oknie
+        (<code>window_key</code>) jest już udany przebieg, i dopiero wtedy wysyła. Klucz jest w
+        bazie, nie w pamięci.
+      </li>
+      <li>
+        <code>lib/cron/owner-mails.ts</code>: trzy maile wysyłane wprost przez SMTP — poranny raport
+        (dzień UTC), podsumowanie powiadomień dla admina (dzień UTC), cotygodniowe podsumowanie dla
+        nauczycieli (tydzień ISO). Używają ich i dispatcher, i własne trasy cronów
+        (<code>daily-report</code>, <code>admin-monitoring</code>, <code>weekly-insights</code>).
+      </li>
+      <li>
+        Powtórzone wywołanie w tym samym oknie odpowiada
+        <code>{ success: true, skipped: true, reason: "already_sent" }</code>; równoległe —
+        <code>"in_progress"</code>.
+      </li>
+      <li>
+        Nieudana wysyłka jest zapisana jako <code>error</code>, więc kolejne wywołanie w oknie
+        próbuje znowu. Brak dostępu do <code>cron_runs</code> — mail idzie mimo to (log błędu).
+      </li>
+      <li>
+        Przypomnienia o lekcjach i zadaniach oraz digest idą przez kolejkę; je chroni indeks jednego
+        wpisu <code>pending</code> na obiekt (PR #1415).
+      </li>
+    </ul>
+    <h2>Jak przetestować (stos dev, bez prawdziwej poczty — SMTP dev / Mailpit)</h2>
+    <ol>
+      <li>Migracja <code>cron_runs</code> na dev (z PR #1407, już nałożona).</li>
+      <li>
+        <code>npm run dev</code>, dwa razy z rzędu:
+        <pre>
+curl -s -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/daily-report</pre>
+        Oczekiwane: pierwsze <code>{"success":true}</code>, drugie
+        <code>{"success":true,"skipped":true,"reason":"already_sent"}</code>; w skrzynce testowej
+        jeden mail.
+      </li>
+      <li>
+        Historia:
+        <pre>
+select job, window_key, status from cron_runs where job like 'mail:%' order by started_at desc;</pre>
+      </li>
+      <li>
+        Sprzątanie:
+        <code
+          >delete from cron_runs where job like 'mail:%' and window_key = '&lt;dzisiaj&gt;';</code
+        >
+        (tylko dev).
+      </li>
+    </ol>
+    <h2>Testy automatyczne</h2>
+    <table>
+      <tr>
+        <th>Plik</th>
+        <th>Co sprawdza</th>
+      </tr>
+      <tr>
+        <td><code>lib/cron/once-per-window.rls.test.ts</code> (prawdziwa baza dev)</td>
+        <td>
+          jedna wysyłka na okno, nowe okno wysyła, ponowienie po błędzie, dwa równoczesne przebiegi
+          = jedna wysyłka, wyjątek zapisany jako <code>error</code>, tydzień ISO na przełomie roku
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code
+            >__tests__/app/api/cron/{daily-report,weekly-insights,admin-monitoring,dispatcher}.test.ts</code
+          >
+        </td>
+        <td>odpowiedź <code>skipped</code> bez wysyłki, dotychczasowe zachowanie bez zmian</td>
+      </tr>
+    </table>
+  </body>
+</html>

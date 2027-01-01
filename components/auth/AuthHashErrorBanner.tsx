@@ -1,13 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { XCircle } from 'lucide-react';
 
+/**
+ * Pages that say themselves why a link did not work. The banner's sentences are
+ * about invitations, so over these pages it told the owner of an expired
+ * password-reset link to ask their teacher for a new invitation.
+ */
+const OWN_ERROR_SCREENS = ['/accept-invitation', '/reset-password', '/auth/auth-code-error'];
+
 export function AuthHashErrorBanner() {
   const t = useTranslations('Auth');
+  const pathname = usePathname();
+  const hasOwnErrorScreen = OWN_ERROR_SCREENS.some((path) => pathname?.startsWith(path));
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // Not only hidden: the hash is left untouched too, because the page reads
+    // it (useAuthHashSession) and this banner would strip it first.
+    if (hasOwnErrorScreen) return;
     const hash = window.location.hash;
     if (!hash.includes('error=')) return;
 
@@ -28,9 +41,9 @@ export function AuthHashErrorBanner() {
 
     window.history.replaceState(null, '', window.location.pathname);
     if (msg) Promise.resolve().then(() => setMessage(msg));
-  }, [t]);
+  }, [t, hasOwnErrorScreen]);
 
-  if (!message) return null;
+  if (!message || hasOwnErrorScreen) return null;
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4">

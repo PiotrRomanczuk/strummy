@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Import z kalendarza: adres porównany z profilem ucznia</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Import z kalendarza: adres porównany z profilem ucznia</h1>
+    <p class="meta">
+      2026-12-07 · gałąź <code>fix/calendar-import-student-email</code> (z <code>origin/dev</code>
+      d9dd3da5) · OpenProject #3048 · tylko akcja serwera, bez zmian w UI (bez zrzutów ekranu), bez
+      migracji
+    </p>
+
+    <h2>Co zmieniono</h2>
+    <ul>
+      <li>
+        <code>syncLessonsFromCalendar(studentEmail, studentId)</code>: gdy podano
+        <code>studentId</code>, import porównuje <code>studentEmail</code> z adresami profilu ucznia
+        (<code>email</code> i <code>invite_email</code>), bez wielkości liter i po obcięciu spacji
+        (<code>normalizeEmail</code>). Adres, który nie należy do tego profilu, kończy się tą samą
+        odmową co pozostałe:
+        <code>{ success: false, error: 'You cannot sync lessons for this student' }</code> — przed
+        odczytem Google i bez żadnego zapisu.
+      </li>
+      <li>
+        Wywołanie bez <code>studentId</code> działa jak dotąd (wyszukanie po adresie). Zgodny adres
+        z <code>studentId</code> — także zapisany inną wielkością liter albo będący
+        <code>invite_email</code> — importuje lekcje jak dotąd.
+      </li>
+      <li>
+        Zmiana jest w <code>app/dashboard/calendar-sync.helpers.ts</code>:
+        <code>findStudent</code> czyta też <code>email</code> i <code>invite_email</code>, nowa
+        czysta funkcja <code>hasAddress</code> robi porównanie. <code>calendar-actions.ts</code> bez
+        zmian.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <p>
+      Żaden ekran nie wywołuje dziś tej akcji z <code>studentId</code>; poniższe kroki uruchamiają
+      ją naprawdę na stosie dev (<code>StrummyDevelopment</code>, <code>.env.local</code> wskazuje
+      <code>:55321</code>). Podmieniony jest tylko klient Google Calendar — zwraca wydarzenia
+      ustawione w teście.
+    </p>
+    <ol>
+      <li>
+        <code>git checkout fix/calendar-import-student-email &amp;&amp; npm ci</code> (albo symlink
+        <code>node_modules</code>).
+      </li>
+      <li>
+        Zestaw na prawdziwej bazie:
+        <pre>npx jest -c jest.config.rls.ts app/dashboard/calendar-actions.rls.test.ts</pre>
+        Oczekiwane: 16 testów zielonych, przebieg kończy się bez błędu sprzątania.
+      </li>
+      <li>
+        Nowe przypadki w <code>app/dashboard/calendar-actions.rls.test.ts</code>:
+        <table>
+          <tr>
+            <th>Wywołujący</th>
+            <th>Wywołanie</th>
+            <th>Oczekiwane</th>
+          </tr>
+          <tr>
+            <td>nauczyciel A</td>
+            <td>id ucznia A1 + adres ucznia B1</td>
+            <td>odmowa; Google nie odczytany; brak nowej lekcji</td>
+          </tr>
+          <tr>
+            <td>nauczyciel A</td>
+            <td>id ucznia A1 + adres, którego nie ma żaden profil</td>
+            <td>odmowa; Google nie odczytany; brak nowej lekcji</td>
+          </tr>
+          <tr>
+            <td>nauczyciel A</td>
+            <td>id ucznia A1 + adres A1 wielkimi literami</td>
+            <td><code>{ success: true, count: 1 }</code>; lekcja nauczyciela A z uczniem A1</td>
+          </tr>
+          <tr>
+            <td>nauczyciel A</td>
+            <td>id ucznia A1 + jego <code>invite_email</code> (ustawiany na czas testu)</td>
+            <td><code>{ success: true, count: 1 }</code>; lekcja nauczyciela A z uczniem A1</td>
+          </tr>
+        </table>
+        Dotychczasowe przypadki (odmowy dla ucznia i nauczyciela B, import po adresie i po id,
+        synchronizacja wszystkich, błąd Google) przechodzą bez zmian.
+      </li>
+      <li>
+        Testy jednostkowe (porównanie adresów: spacje, wielkość liter, <code>null</code>, pusty
+        adres):
+        <pre>npx jest app/dashboard/calendar-sync.helpers.unit.test.ts</pre>
+        Oczekiwane: 16 testów zielonych.
+      </li>
+      <li>
+        Opcjonalnie, w Studio na stosie dev: w trakcie kroku 2 wiersze <code>lessons</code> z
+        <code>google_event_id</code> zaczynającym się od <code>rls-cal-</code> pojawiają się tylko w
+        przypadkach importu i znikają po zakończeniu.
+      </li>
+    </ol>
+
+    <h2>Wyniki (2026-12-07, na tej gałęzi)</h2>
+    <table>
+      <tr>
+        <th>Przebieg</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td><code>calendar-actions.rls.test.ts</code> (stos dev)</td>
+        <td class="ok">16 / 16</td>
+      </tr>
+      <tr>
+        <td>Ten sam zestaw przed poprawką</td>
+        <td class="ok">
+          oba nowe przypadki odmowy padają (import zwracał <code>count: 1</code>), pozostałe 14
+          zielone
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Kontrola mutacyjna: bez porównania adresu / bez <code>invite_email</code> i normalizacji
+        </td>
+        <td class="ok">
+          odpowiednio 2 przypadki odmowy / 2 przypadki importu (i 2 testy jednostkowe) padają
+        </td>
+      </tr>
+      <tr>
+        <td><code>npm test -- app/dashboard</code></td>
+        <td class="ok">10 zestawów, 58 / 58</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run lint</code>, <code>npm run typecheck</code>,
+          <code>npm run check:structure</code>, <code>npm run check:lint-baseline</code>
+        </td>
+        <td class="ok">
+          0 błędów; typecheck czysty; brak nowych znalezisk struktury; 808 ostrzeżeń przy bazie 810
+          (zmienione pliki: 0 ostrzeżeń)
+        </td>
+      </tr>
+      <tr>
+        <td>Pokrycie linii <code>calendar-sync.helpers.ts</code></td>
+        <td class="ok">
+          zmienione linie pokryte w całości przez przebieg na bazie; łącznie z testami jednostkowymi
+          100 %
+        </td>
+      </tr>
+    </table>
+
+    <h2>Poza zakresem</h2>
+    <ul>
+      <li>
+        Wybór wydarzeń w <code>calendar-actions.ts</code> (<code>isEventRelevant</code>) porównuje
+        adres uczestnika dokładnie, z wielkością liter — bez zmian w tej poprawce.
+      </li>
+      <li>
+        Import z webhooka Google i codzienny cron
+        (<code>lib/services/google-calendar-sync.ts</code>) to osobna ścieżka, nieruszana.
+      </li>
+    </ul>
+  </body>
+</html>

@@ -14,10 +14,12 @@ test.describe('Admin debug dashboard', { tag: ['@admin'] }, () => {
     await page.goto('/dashboard/admin/debug');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('heading', { name: 'System Debug' })).toBeVisible({
+    // Design v2 renamed the page "System status" (menu link too) and the
+    // services panel "Services".
+    await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByRole('heading', { name: 'API Services' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Services', exact: true })).toBeVisible({
       timeout: 10_000,
     });
   });

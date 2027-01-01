@@ -8,11 +8,9 @@ import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
+import { dbErrorResponse } from '@/lib/api/error-response';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 
 const CreateApiKeySchema = z.object({
   name: z
@@ -43,8 +41,7 @@ export async function GET() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      logger.error('[API Keys] Error fetching keys:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return dbErrorResponse(error, '[API Keys] Error fetching keys');
     }
 
     return NextResponse.json(keys || []);

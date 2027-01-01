@@ -46,6 +46,10 @@ jest.mock('@/lib/services/notification-service', () => ({
   queueNotification: jest.fn(),
 }));
 
+jest.mock('@/lib/access/ended-collaboration', () => ({
+  withoutEndedPairs: jest.fn(async (_client: unknown, rows: unknown[]) => rows),
+}));
+
 const CRON_SECRET = 'test-cron-secret';
 
 function makeRequest(): Request {
@@ -123,6 +127,22 @@ describe('GET /api/cron/weekly-digest', () => {
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.count).toBe(0);
+  });
+
+  it('counts a digest that could not be queued as failed', async () => {
+    const query: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => void) =>
+        resolve({ data: [{ profile_id: 'student-1', profiles: null }], error: null }),
+    };
+    for (const step of ['select', 'eq', 'is', 'gte', 'lte', 'order']) query[step] = () => query;
+    (createAdminClient as jest.Mock).mockReturnValue({ from: () => query });
+    (queueNotification as jest.Mock).mockResolvedValue({ success: false, error: 'No insert' });
+
+    const body = await (await GET(makeRequest())).json();
+
+    // Without this the test would also pass when the job breaks before it queues anything.
+    expect(queueNotification).toHaveBeenCalledTimes(1);
+    expect(body).toMatchObject({ success: true, queued: 0, failed: 1 });
   });
 
   it('returns 401 without a valid cron secret', async () => {

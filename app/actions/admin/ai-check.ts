@@ -1,7 +1,6 @@
 'use server';
 
 import { getAvailableModels } from '@/app/actions/ai';
-import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { logger } from '@/lib/logger';
 
@@ -18,28 +17,10 @@ export async function checkOpenRouterStatus(): Promise<AIStatus> {
   const start = Date.now();
 
   try {
-    // 1. Verify User is Admin (Double check)
-    // Although the component should only be rendered for admins, we should verify on server action too.
-    const supabase = await createClient();
-    const { profileId } = await getUserWithRolesSSR();
-
-    if (!profileId) {
-      throw new Error('Unauthorized');
-    }
-
-    // user_roles.profile_id is a profiles.id FK. This previously filtered on the
-    // auth uid, which is a different value post-S2 — so the lookup matched
-    // nothing and the check rejected every admin whose profile id != auth id.
-    const { data: roleData } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('profile_id', profileId)
-      .eq('role', 'admin')
-      .single();
-
-    if (!roleData) {
-      // Allow teachers to check too if they have access? The user said "admin only".
-      // Let's be strict.
+    // 1. Admin only — the component is admin-only too, but the action must check on its own. Roles come from
+    // profiles via the auth loader; user_roles is a retired table nothing writes (OpenProject 1454).
+    const { profileId, isAdmin } = await getUserWithRolesSSR();
+    if (!profileId || !isAdmin) {
       throw new Error('Unauthorized: Admin access required');
     }
 

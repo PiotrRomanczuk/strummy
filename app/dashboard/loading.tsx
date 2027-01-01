@@ -1,5 +1,5 @@
-import { LoadingScreen } from '@/components/shared/LoadingScreen';
+import { TeacherDashboardSkeleton } from '@/components/dashboard/teacher/TeacherDashboard.Skeleton';
 
 export default function DashboardLoading() {
-  return <LoadingScreen />;
+  return <TeacherDashboardSkeleton />;
 }

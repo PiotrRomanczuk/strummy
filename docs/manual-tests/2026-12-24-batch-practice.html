@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: practice, chord quiz and streaks</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: practice, chord quiz and streaks</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 8 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1736</td>
+        <td>
+          A review of one, two or three due chords opens. Before, it ended on the error screen:
+          wrong answers were drawn only from the chords that were due, and there were too few.
+        </td>
+        <td>
+          <code>npx jest components/skills/chord-quiz</code>: 46 passed. ESLint on the changed
+          files: no errors. Lint, types and the full suites run in CI here.
+        </td>
+      </tr>
+      <tr>
+        <td>#1738</td>
+        <td>
+          A chord quiz round keeps its review schedule. The interval of a chord grows 2.5 times with
+          every right answer; the 17th in a row fell in the year 17568, a date the database refuses,
+          and the schedule of all ten chords of the round was lost while the student read "Results
+          saved.". From the 21st the save failed.
+        </td>
+        <td>
+          Unit: 32 passed (7 red on the old code). Real database built from the migrations: 6
+          passed. Lint, types and the full suites run in CI here.
+        </td>
+      </tr>
+      <tr>
+        <td>#1771</td>
+        <td>
+          Practice is logged by the person who practised, for a song they can open. The database now
+          asks for both: an account with a role, and, when the session names a song, one that person
+          can see and that is not in the bin. The practice page works as before: without a song,
+          with a song from the library, and with a draft the teacher gave the student.
+        </td>
+        <td>
+          New <code>lib/testing/rls/practice-sessions-song-access.rls.test.ts</code> (21 cases) on a
+          throwaway local database: red without the migration, green with it, and each case turned
+          red when the part of the rule it guards was changed.
+        </td>
+      </tr>
+      <tr>
+        <td>#1804</td>
+        <td>
+          The date of a practice session is now set by the database: a new session is dated when it
+          was logged, and the date of an existing one does not change. The app has always worked
+          this way (the form has no date), so users notice nothing.
+        </td>
+        <td>
+          New <code>lib/testing/rls/practice-session-date.rls.test.ts</code> (9 cases) on a
+          throwaway local database: red without the migration, green with it, and each case turned
+          red when the part of the rule it guards was changed.
+        </td>
+      </tr>
+      <tr>
+        <td>#1783</td>
+        <td>
+          The quiz streak counts every day played. The quiz home and "Your progress" counted days
+          from the answers, and the API returns at most 1000 rows: a student with 60 days in a row
+          and 30 answers a day saw "34 days", and the more they played, the shorter it got. The
+          daily activity chart and the chord list lost the older days the same way.
+        </td>
+        <td>
+          Real database built from the migrations:
+          <code>lib/testing/rls/quiz-days.rls.test.ts</code>, 6 passed, in UTC and in Warsaw time.
+          On the old code the two page tests are red (34 and 35 instead of 60).
+        </td>
+      </tr>
+      <tr>
+        <td>#1810</td>
+        <td>
+          A chord drill asks every chord the teacher picked. Before, a drill of 14 chords asked 10
+          of them at random, and the assignment showed "Score 10/10".
+        </td>
+        <td>
+          Unit suites of the quiz and the assignment page, and the new suite on a real database
+          built from the migrations (12 passed). ESLint on the changed files: no errors. Lint, types
+          and the full suites run in CI here.
+        </td>
+      </tr>
+      <tr>
+        <td>#1801</td>
+        <td>
+          A practice session now counts for the day the student saw on the clock in Warsaw, on every
+          screen. Practice was sorted into UTC days, or into server days counted in steps of 24
+          hours, depending on the screen, so around midnight and after a clock change the screens
+          disagreed.
+        </td>
+        <td>
+          Unit tests at every hour of the weeks around both clock changes, over New Year and the
+          leap day.
+        </td>
+      </tr>
+      <tr>
+        <td>#1803</td>
+        <td>
+          Milestones, streak and error messages around practice now tell the student and the teacher
+          the truth. Builds on #1801 (merge that first); only the last commit is new.
+        </td>
+        <td>
+          Real-database tests through the page loaders: milestones without a song and after four
+          months, a 20-day streak read by the teacher, more than 1000 sessions, a cancelled lesson
+          before a real one.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Student: Skills, chord quiz with one to three due chords</td>
+        <td>Start the review</td>
+        <td>The round opens; the summary names the chords that were asked</td>
+      </tr>
+      <tr>
+        <td>Teacher gives a chord drill of 14 chords, student plays it</td>
+        <td>Finish the drill</td>
+        <td>All 14 chords are asked</td>
+      </tr>
+      <tr>
+        <td>Student: a cancelled drill assignment</td>
+        <td>Open it</td>
+        <td>No "Start chord drill" button</td>
+      </tr>
+      <tr>
+        <td>
+          Student: log practice with no song, with a library song, with a draft from the teacher
+        </td>
+        <td>Save each</td>
+        <td>All three are saved and dated today</td>
+      </tr>
+      <tr>
+        <td>Student: log practice shortly after midnight, Warsaw time</td>
+        <td>Open the dashboard and the practice page</td>
+        <td>Both count it for the new day</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

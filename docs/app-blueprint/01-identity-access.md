@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-27
+updated: 2026-11-16
 domain: Identity & Access
 tables:
   [
@@ -32,16 +32,17 @@ shipped — this doc records the verified current state.
 
 ## Data model
 
-| Table              | Role                                                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`         | Central identity row. `user_id` → `auth.users` (**null for shadows**). Role booleans + lifecycle + security columns.                                                                            |
-| `user_roles`       | RBAC junction (`user_id`, `role` enum `admin\|teacher\|student`). Kept in sync **from** `profiles` booleans by trigger.                                                                         |
-| `user_preferences` | Onboarding answers: `goals[]`, `skill_level`, `learning_style[]`, `instrument_preference[]`.                                                                                                    |
-| `user_settings`    | Per-user app settings: `theme`, `language` (en/pl/es/de/fr), `timezone`, `profile_visibility`, `show_email`, `show_last_seen`, `font_scheme`.                                                   |
-| `auth_events`      | Auth audit stream — 20-value `auth_event_type` enum covering signup/signin/invite/shadow lifecycle, with `email_status`, `ip_address`, `metadata`.                                              |
-| `auth_rate_limits` | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
-| `api_keys`         | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
-| `user_history`     | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
+| Table                   | Role                                                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`              | Central identity row. `user_id` → `auth.users` (**null for shadows**). Role booleans + lifecycle + security columns.                                                                            |
+| `user_roles`            | RBAC junction (`user_id`, `role` enum `admin\|teacher\|student`). Kept in sync **from** `profiles` booleans by trigger.                                                                         |
+| `user_preferences`      | Onboarding answers: `goals[]`, `skill_level`, `learning_style[]`, `instrument_preference[]`.                                                                                                    |
+| `user_settings`         | Per-user app settings: `theme`, `language` (en/pl/es/de/fr), `timezone`, `profile_visibility`, `show_email`, `show_last_seen`, `font_scheme`.                                                   |
+| `auth_events`           | Auth audit stream — 20-value `auth_event_type` enum covering signup/signin/invite/shadow lifecycle, with `email_status`, `ip_address`, `metadata`.                                              |
+| `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
+| `api_keys`              | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
+| `user_history`          | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
+| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Read by an admin and the student's teachers; written only through `profiles.notes`, see below.                  |
 
 Key `profiles` columns beyond the basics: role flags (`is_admin`/`is_teacher`/`is_student`,
 synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_active`
@@ -50,6 +51,15 @@ synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_ac
 `trg_sync_full_name` keeping `full_name` coherent), `parent_id` + `is_parent` (parent
 concept — see Behavior), `deletion_requested_at`/`deletion_scheduled_for` (GDPR-style
 deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
+
+`profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
+moves any text written to it into `student_private_notes` (a blank value clears the
+note). It does so only for a row that is saved, and only for an admin, a teacher of the
+student (or one adding a new student) and the service role; others get 42501.
+
+Row-level security hands the whole profile row to the student, their parent
+(`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
+notes cannot live on it (#1096). Readers query `student_private_notes` directly.
 
 Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive),
 `no_self_parent`, partial indexes on `invite_email`, `locked_until`,
@@ -69,16 +79,19 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 ## Behavior & rules
 
 - **RLS is the security boundary** (ADR-0001); app-layer checks are convenience. Mechanics: `docs/app-blueprint/reference/ARCHITECTURE.md` §Role-Based Access Control.
-- **Multi-role is real**: a profile may hold several roles (the owner is Admin+Teacher). View selection is highest-role-wins with Teacher > Student > Admin precedence (`resolveActiveView`, `app/dashboard/page.tsx`), overridable via `?view=` gated on held roles. Flags (`is_parent`, `is_development`) are not roles and never enter view selection.
-- **Shadow lifecycle**: teacher creates a shadow (`is_shadow=true`, `user_id=null`) via `/dashboard/users/new` or inline from the lesson form (see 02); teacher sets+sends an invite (`invite_email`, dedup 409 on collision, `shadow_invite_email_set`/`shadow_invite_sent` events); student signs up → `handle_new_user` claims the shadow and transfers references; `shadow_link_completed`/`shadow_link_failed` logged. Every student-bound email passes the deliverable-email chokepoint (`getDeliverableEmail`) — an un-invited shadow returns `null`, the send is skipped and logged, never mailed to a `shadow_*@placeholder.com` placeholder.
+- **Multi-role is real**: a profile may hold several roles (the owner is Admin+Teacher). View selection is highest-role-wins with Teacher > Student > Admin precedence (`resolveActiveView`, `app/dashboard/page.tsx`), overridable via `?view=` gated on held roles. `is_development` is a flag, never a view. `is_parent` is a flag that adds a view: a parent who also holds a role gets "Parent" in the role switcher (`?view=parent`, the family dashboard); a parent-only account has no switcher and gets the family portal bar.
+- **Shadow lifecycle**: teacher creates a shadow (`is_shadow=true`, `user_id=null`) via `/dashboard/users/new` or inline from the lesson form (see 02); the invite goes out by itself when the student's first lesson is paid (`lib/services/billing/first-lesson-invite.ts`, owner decision 2026-12-06; adding a student no longer sends it), or the teacher sets+sends it (`invite_email`, dedup 409 on collision, `shadow_invite_email_set`/`shadow_invite_sent` events); student signs up → `handle_new_user` claims the shadow and transfers references; `shadow_link_completed`/`shadow_link_failed` logged. Every student-bound email passes the deliverable-email chokepoint (`getDeliverableEmail`) — an un-invited shadow returns `null`, the send is skipped and logged, never mailed to a `shadow_*@placeholder.com` placeholder.
 - **Soft delete, never hard**: `DELETE /api/users/[id]` sets `is_active=false` + `deleted_at` + auth ban; reactivation lifts both. The only remaining `profiles.delete()` paths are shadow-only cleanups in `app/dashboard/actions.ts` (orphan sweep + explicit shadow delete), which is intentional — shadows have no auth account to strand.
 - **Lockout**: 5 failed attempts → 30-min `locked_until` (`lib/auth/account-lockout.ts`, consulted by `signIn`). Unlock clears both `failed_login_attempts` and `locked_until` (`app/actions/admin/lockout.ts`).
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
 - **Google sign-in** is first-class login via `/auth/callback` — deliberately distinct from the calendar-integrations OAuth callback `/api/oauth2/callback` (see 02). A Google email matching a shadow claims it rather than duplicating.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
+- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address, no first Google sign-in without an invite), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
+- **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.
-- **Self-edit**: `PUT /api/users/profile` (self-only) accepts `first_name/last_name/full_name/phone/avatar_url`, 400s on empty body. Admin edit is the separate `PUT /api/users/[id]` (partial payload; flags never clobbered).
-- **Parent role is aspirational**: schema (`parent_id`, `is_parent`, `is_child_of_parent` RLS policies on assignments etc.) exists; no parent-facing UI or flows are built. One-liner status, not a gap brief — v1.1 at the earliest.
+- **Self-edit**: `PUT /api/users/profile` (self-only) accepts `first_name/last_name/full_name/phone/avatar_url/locale`; any other field is a 400, as is an empty body. `full_name` is kept as sent, or derived from first/last (the stored row supplies a missing half) — the settings form action stores it the same way (`lib/services/profile-self-name.ts`). The picture address rule follows the upload switch (`NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED`): own storage while uploading is on, any https address while it is off. Admin edit is the separate `PUT /api/users/[id]` (partial payload; flags never clobbered).
+- **Parent accounts**: a teacher or admin links a parent to a student and invites them from the student page ("Parent or guardian" card, `app/actions/parent-link.ts`): an existing parent with that address is reused, otherwise a shadow profile (`is_parent`, `invite_email`) is created and claimed by the invite like any shadow. An address that belongs to a student or staff, or the student's own, is refused. An invited parent skips onboarding — `app/onboarding/page.tsx` sends a parent who is not also a student straight to the family dashboard, so they never see the role step. Cal.com bookings "for my child" create the same parent/child pair without an invite (#1091 follow-ups in #1094).
 
 ## UI surfaces
 
@@ -86,12 +99,12 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
 | Sign-in / sign-up / auth callback                                                 | `app/(auth)/*`, `components/auth/*` (incl. Google button)                                                                      | mounted                  |
 | Onboarding                                                                        | `/onboarding` (writes `user_preferences` via `app/actions/onboarding.ts`)                                                      | mounted                  |
-| Users list (search/role/status/active filters, shadow badge, inline invite)       | `/dashboard/users` → `UsersList`                                                                                      | mounted (nav "Students") |
-| Student detail (stats, repertoire, lessons, shadow badge, invite + delete-shadow) | `/dashboard/users/[id]` → `StudentDetail`                                                                             | mounted                  |
-| User edit (name, role flags, active toggle)                                       | `/dashboard/users/[id]/edit` → `UserEditForm` (admin-only)                                                            | mounted                  |
+| Users list (search/role/status/active filters, shadow badge, inline invite)       | `/dashboard/users` → `UsersList`                                                                                               | mounted (nav "Students") |
+| Student detail (stats, repertoire, lessons, shadow badge, invite + delete-shadow) | `/dashboard/users/[id]` → `StudentDetail`                                                                                      | mounted                  |
+| User edit (name, role flags, active toggle)                                       | `/dashboard/users/[id]/edit` → `UserEditForm` (admin-only)                                                                     | mounted                  |
 | Create student (incl. shadow)                                                     | `/dashboard/users/new` → `CreateStudentForm`                                                                                   | mounted                  |
-| Song import for a student                                                         | `/dashboard/users/[id]/import` → `SongImportForm`                                                                              | mounted                  |
-| Settings (self-edit name/phone/avatar-URL, role label)                            | `/dashboard/settings` → `Settings` + `IntegrationsSection` + `ApiKeyManager`                                          | mounted                  |
+| Song import for a student                                                         | `/dashboard/users/[id]/import` → `student-import/SongImportForm`                                                               | mounted                  |
+| Settings (self-edit name/phone/avatar-URL, role label)                            | `/dashboard/settings` → `Settings` + `IntegrationsSection` + `ApiKeyManager`                                                   | mounted                  |
 | Profile page                                                                      | `/dashboard/profile` → redirect to `/dashboard/settings` (single self-edit surface)                                            | mounted (redirect)       |
 | API key management                                                                | `ApiKeyManager` on settings; CRUD via `app/api/api-keys/*`                                                                     | mounted                  |
 | Notification preferences                                                          | `/dashboard/settings/notifications` → `NotificationPreferences` (owned by 07)                                                  | mounted                  |
@@ -99,7 +112,7 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 | Admin lockout visibility                                                          | `getLockedAccounts`/`unlockAccount` actions exist; **no component mounts them** (widget lost in the July dead-component purge) | unbuilt (actions built)  |
 | `user_settings` panel (theme/language/timezone)                                   | `getUserSettings`/`saveUserSettings` in `app/actions/settings.ts`; **no UI consumer**                                          | unbuilt (actions built)  |
 | Avatar upload                                                                     | Settings form takes a raw URL string; no storage-bucket upload                                                                 | unbuilt                  |
-| Parent experience                                                                 | —                                                                                                                              | aspirational             |
+| Parent experience                                                                 | family dashboard (`/dashboard`, parent view), invite card on the student page                                                  | mounted                  |
 
 ## Gaps & planned work
 
@@ -117,7 +130,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 - **API keys**: `tests/e2e/settings/api-keys.spec.ts` (B8.3 — spec exists; journey doc's ❌
   is stale).
 - **Unit/integration**: `app/actions/__tests__/{api-keys,onboarding}.test.ts`,
-  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/__tests__/actions.test.ts`
+  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/actions.test.ts`
   (lockout + rate-limit branches), `lib/auth/rate-limiter.test.ts`, shadow-transfer DB test
   (`__tests__/database/shadow-user-linking.test.ts`).
 - Gap acceptance tests are listed inline per gap; new RLS assertions belong in the

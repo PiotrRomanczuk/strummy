@@ -321,15 +321,15 @@ describe('sync-conflict-resolver', () => {
       expect(mockSupabase.eq).toHaveBeenCalledWith('lesson.teacher_id', 'user-123');
     });
 
-    it('should return empty array on error', async () => {
+    it('throws on a read error instead of reporting an empty list', async () => {
       mockSupabase.order.mockResolvedValue({
         data: null,
         error: { message: 'Database error' },
       });
 
-      const conflicts = await getPendingConflicts(mockSupabase as never, 'user-123');
-
-      expect(conflicts).toEqual([]);
+      await expect(getPendingConflicts(mockSupabase as never, 'user-123')).rejects.toThrow(
+        'conflicts_load_failed'
+      );
     });
   });
 
@@ -452,10 +452,7 @@ describe('sync-conflict-resolver', () => {
 
   describe('autoResolveOldConflicts', () => {
     it('should resolve conflicts older than 7 days', async () => {
-      const oldConflicts = [
-        { id: 'conflict-1' },
-        { id: 'conflict-2' },
-      ];
+      const oldConflicts = [{ id: 'conflict-1' }, { id: 'conflict-2' }];
 
       // First query: from->select->eq->lt (get old conflicts)
       mockSupabase.lt.mockResolvedValueOnce({

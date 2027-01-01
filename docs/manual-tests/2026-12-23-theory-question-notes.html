@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Pytania pod rozdziałem: poprawki po recenzji</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#222}code{background:#f2f2f2;padding:0 .3em}h2{margin-top:2rem}</style></head><body>
+<h1>Pytania pod rozdziałem: poprawki po recenzji #1646</h1>
+<p><strong>Data:</strong> 2026-12-23</p>
+<h2>Co zrobiono</h2>
+<ul>
+<li>Limit pięciu pytań bez odpowiedzi działa też dla pytań wysłanych w tej samej chwili (nowa migracja <code>20261223090000_theory_ask_question_lock.sql</code>).</li>
+<li>Akcje pytań nie przyjmują już identyfikatora kursu od przeglądarki. Po zapisie odświeżają się strony kursu według trasy.</li>
+<li>Kartę „Pytania uczniów” widzi tylko autor kursu i admin. Inny nauczyciel nie dostaje już mylącego „Nikt jeszcze nie zadał pytania”.</li>
+</ul>
+<h2>Jak sprawdzić ręcznie</h2>
+<ol>
+<li>Zaloguj się na dev jako uczeń z dostępem do kursu, otwórz rozdział i wyślij pytanie. Oczekiwane: „Pytanie wysłane”, pytanie widoczne od razu.</li>
+<li>Jako autor kursu otwórz stronę kursu. Oczekiwane: karta z pytaniem; po odpowiedzi „Odpowiedź zapisana”.</li>
+<li>Jako nauczyciel, który nie jest autorem, otwórz ten sam kurs. Oczekiwane: brak karty „Pytania uczniów”, reszta strony bez zmian.</li>
+<li>Jako admin otwórz ten sam kurs. Oczekiwane: karta z pytaniem.</li>
+<li>Jako uczeń wyślij szóste pytanie bez odpowiedzi. Oczekiwane: „Masz już 5 pytań bez odpowiedzi”.</li>
+</ol>
+<h2>Stan weryfikacji</h2>
+<p>Testy jednostkowe i integracyjne, typy, lint i struktura: zielone lokalnie. Testy na prawdziwej bazie (RLS, w tym 12 pytań naraz) uruchamia CI, bo stos dev był niedostępny z tej sieci. Z tego samego powodu nie ma zrzutów ekranu: strona nie była otwierana w przeglądarce.</p>
+</body></html>

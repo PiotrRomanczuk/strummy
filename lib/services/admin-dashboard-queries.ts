@@ -64,13 +64,15 @@ export type AdminPendingInvite = {
   createdAt: string;
 };
 
-// Shadow profiles act as pending invites — profile rows whose auth user hasn't claimed them yet.
+// Shadow profiles act as pending invites — profile rows whose auth user hasn't claimed them yet
+// (a deleted or anonymised profile is no invite).
 export async function getPendingInvites(limit = 6): Promise<AdminPendingInvite[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('profiles')
     .select('id, email, created_at')
     .is('user_id', null)
+    .is('deleted_at', null)
     .not('email', 'is', null)
     .order('created_at', { ascending: false })
     .limit(limit);

@@ -26,27 +26,13 @@ export const SongAudioWaveform = ({
   const t = useTranslations('Songs');
   const played = Math.round(progress * BARS.length);
   return (
-    <div
-      style={{
-        position: 'relative',
-        display: 'flex',
-        gap: 2,
-        alignItems: 'center',
-        height: 36,
-        minWidth: 0,
-        overflow: 'hidden',
-      }}
-    >
+    <div className="relative flex h-9 min-w-0 items-center gap-0.5 overflow-hidden">
       {BARS.map((h, i) => (
         <div
           key={i}
-          style={{
-            width: 3,
-            flex: '0 0 3px',
-            height: h,
-            background: i < played ? 'var(--gold-2)' : 'var(--ink-5)',
-            borderRadius: 1,
-          }}
+          // The bar's height is the one runtime value; everything else is a class.
+          style={{ height: h }}
+          className={`w-[3px] flex-none rounded-[1px] ${i < played ? 'bg-[var(--gold-2)]' : 'bg-[var(--ink-5)]'}`}
         />
       ))}
       <input
@@ -58,7 +44,7 @@ export const SongAudioWaveform = ({
         step={0.1}
         value={currentTime}
         onChange={onSeek}
-        style={{ position: 'absolute', inset: 0, width: '100%', opacity: 0, cursor: 'pointer' }}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
     </div>
   );

@@ -64,3 +64,9 @@ of this seed (not part of `dev-studio-seed.sql`, so a re-run does **not** recrea
   `seed:dev-studio` tag — the cleanup above misses that row; also delete
   `lessons WHERE notes = 'seed:dev-studio-today'` and Maya's practice_sessions if
   you want a full reset.
+
+## Showcase studio (2026-12-05)
+
+`showcase/` builds a complete fictional studio on top of this one — every feature with at least
+one full example (billing, transcripts, quiz, content, AI history …), dates relative to today.
+Run it after this seed: `showcase/README.md`.

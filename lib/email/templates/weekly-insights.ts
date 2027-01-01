@@ -39,14 +39,14 @@ export function generateWeeklyInsightsHtml(data: WeeklyInsightsData): string {
 
   const atRiskItems = atRiskStudents.map((s) => ({
     text: s.name,
-    subtext: `Health score ${s.healthScore} &middot; ${s.overdueAssignments} overdue`,
+    subtext: `Health score ${s.healthScore} · ${s.overdueAssignments} overdue`,
   }));
   const overdueItems = overdueAssignments.map((a) => ({
-    text: `${a.studentName} &mdash; ${a.assignmentTitle}`,
+    text: `${a.studentName} — ${a.assignmentTitle}`,
     subtext: `Due ${formatDate(a.dueDate)}`,
   }));
   const masteryItems = songsMastered.map((s) => ({
-    text: `${s.studentName} mastered &ldquo;${s.songTitle}&rdquo;`,
+    text: `${s.studentName} mastered “${s.songTitle}”`,
     subtext: formatDate(s.masteredAt),
   }));
   const newStudentItems = newStudents.map((s) => ({
@@ -58,7 +58,7 @@ export function generateWeeklyInsightsHtml(data: WeeklyInsightsData): string {
   const hasActionItems = atRiskItems.length > 0 || overdueItems.length > 0;
 
   const bodyContent = `
-    ${createKicker(`Weekly Insights &middot; ${weekStart} &ndash; ${weekEnd}`)}
+    ${createKicker(`Weekly Insights · ${weekStart} – ${weekEnd}`)}
     ${createSectionHeading('The week in your studio')}
     ${createGreeting(teacherName)}
     ${createParagraph('A summary of your teaching activity from last week.')}

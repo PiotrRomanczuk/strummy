@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista lekcji i dwie serie naraz</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>Lista lekcji bez zgubionych lekcji, dwie serie zapisane naraz</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/lessons-list-and-series</code></p>
+
+<h2>Co zostało zrobione</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Kilka lekcji o tej samej godzinie na granicy dwóch stron listy</td><td>jedna lekcja była na obu stronach, a innej nie było na żadnej</td><td>każda lekcja jest na liście dokładnie raz</td></tr>
+<tr><td>Ponad 1000 lekcji w historii (albo w wybranym roku)</td><td>licznik zatrzymywał się na 1000, a ostatnich stron nie dało się otworzyć</td><td>pełna liczba i wszystkie strony; sprawdzone na 1030 lekcjach</td></tr>
+<tr><td>Sortowanie po tytule od Z do A</td><td>na początku same lekcje bez tytułu</td><td>lekcje bez tytułu na końcu, w obu kierunkach</td></tr>
+<tr><td>Dwie serie „powtarzaj co tydzień” dla tego samego ucznia zapisane w tej samej chwili, na przykład w dwóch kartach</td><td>druga seria była odrzucana z ogólnym błędem</td><td>obie się zapisują, każda lekcja ma swój numer</td></tr>
+</table>
+
+<h2>Jak przetestować ręcznie (stos dev)</h2>
+<ol>
+<li>Otwórz „Lekcje”. Oczekiwane: liczba w nagłówku zgadza się z sumą liczb przy statusach, a ostatnia strona listy nie jest pusta.</li>
+<li>Kliknij nagłówek „Tytuł” dwa razy. Oczekiwane: lekcje bez tytułu są na końcu.</li>
+<li>Otwórz formularz nowej lekcji w dwóch kartach, w obu wybierz tego samego ucznia i powtarzanie przez 4 tygodnie, i zapisz obie jedna po drugiej. Oczekiwane: osiem lekcji z kolejnymi numerami. Usuń je po teście.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+<li>Lista na prawdziwej bazie: 15 testów. Bez poprawki wszystkie sześć sortowań gubiło lekcje.</li>
+<li>Seria na prawdziwej bazie: 8 testów, w tym dwie serie wysłane równocześnie i odmowy, po których w bazie nic nie zostaje.</li>
+<li>Każdy warunek był osobno psuty (12 zmian) i za każdym razem co najmniej jeden test robił się czerwony.</li>
+</ul>
+
+<h2>Czego tu nie ma</h2>
+<ul>
+<li>Import pojedynczego wydarzenia z Kalendarza Google nadaje numer lekcji po staremu, więc może zderzyć się z serią zapisywaną w tej samej chwili.</li>
+</ul>
+</body></html>

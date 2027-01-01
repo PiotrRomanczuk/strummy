@@ -4,10 +4,12 @@
  * Helper functions for delivery channel logic, subject/HTML generation.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import type { NotificationType } from '@/types/notifications';
+import { oneLine } from '@/lib/email/templates/mail-text';
 
 export type DeliveryChannel = 'email' | 'in_app' | 'both';
 
@@ -84,17 +86,44 @@ export function getNotificationSubject(
         : `Lesson Recap: ${data.lessonTitle || 'Your Recent Lesson'}`,
     lesson_cancelled: () => 'Lesson Cancelled',
     lesson_rescheduled: () => 'Lesson Rescheduled',
-    assignment_created: (data) => `New Assignment: ${data.assignmentTitle}`,
+    assignment_created: (data) =>
+      locale === 'pl'
+        ? `Nowe zadanie: ${data.assignmentTitle}`
+        : `New Assignment: ${data.assignmentTitle}`,
     assignment_due_reminder: (data) =>
       locale === 'pl'
         ? `Zadanie wkrótce mija termin: ${data.assignmentTitle}`
         : `Assignment Due Soon: ${data.assignmentTitle}`,
     assignment_overdue_alert: (data) => `Overdue Assignment: ${data.assignmentTitle}`,
-    assignment_completed: (data) => `Assignment Completed: ${data.assignmentTitle}`,
+    assignment_completed: (data) =>
+      locale === 'pl'
+        ? `Zadanie wykonane: ${data.assignmentTitle}`
+        : `Assignment Completed: ${data.assignmentTitle}`,
     song_mastery_achievement: (data) => `Congratulations! You Mastered "${data.songTitle}"`,
     milestone_reached: (data) => `Milestone Reached: ${data.milestone}`,
-    student_welcome: () => 'Welcome to Guitar CRM!',
+    student_welcome: () => (locale === 'pl' ? 'Witaj w Strummy!' : 'Welcome to Strummy!'),
     trial_ending_reminder: () => 'Your Trial Period is Ending Soon',
+    student_joined: (data) =>
+      locale === 'pl'
+        ? `${data.studentName || 'Uczeń'} dołączył do Strummy`
+        : `${data.studentName || 'Your student'} joined Strummy`,
+    // In-app only: these subjects are never mailed, the map just has to be complete.
+    theory_question_asked: () => 'New Question',
+    theory_question_answered: () => 'Question Answered',
+    payment_requested: (data) =>
+      locale === 'pl' ? `Do zapłaty: ${data.itemName}` : `Payment due: ${data.itemName}`,
+    payment_reminder: (data) =>
+      locale === 'pl' ? `Minął termin płatności: ${data.itemName}` : `Overdue: ${data.itemName}`,
+    payment_received: (data) =>
+      locale === 'pl'
+        ? `Wpłata: ${data.studentName}, ${data.amount}`
+        : `Payment received: ${data.studentName}, ${data.amount}`,
+    credits_low: () =>
+      locale === 'pl' ? 'Kończą się opłacone lekcje' : 'Your paid lessons are running out',
+    package_expiring: (data) =>
+      locale === 'pl'
+        ? `Karnet ważny do ${data.lastDay}: ${data.itemName}`
+        : `Valid until ${data.lastDay}: ${data.itemName}`,
     teacher_daily_summary: (data) => `Daily Summary - ${data.date}`,
     weekly_progress_digest: () => 'Your Weekly Progress Report',
     calendar_conflict_alert: () => 'Calendar Conflict Detected',
@@ -103,7 +132,7 @@ export function getNotificationSubject(
   };
 
   const subjectGenerator = subjectMap[type];
-  return subjectGenerator ? subjectGenerator(templateData) : 'Notification from Guitar CRM';
+  return oneLine(subjectGenerator ? subjectGenerator(templateData) : 'Notification from Strummy');
 }
 
 /**
@@ -112,7 +141,7 @@ export function getNotificationSubject(
 export async function getNotificationHtml(
   type: NotificationType,
   templateData: Record<string, unknown>,
-  recipient: { full_name: string | null; email: string },
+  recipient: { id: string; full_name: string | null; email: string },
   locale: AppLocale = DEFAULT_LOCALE
 ): Promise<string> {
   const { renderNotificationHtml } = await import('@/lib/email/render-notification');

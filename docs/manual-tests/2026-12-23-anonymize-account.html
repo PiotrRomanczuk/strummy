@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Anonimizacja konta ucznia: funkcja bazy danych</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Anonimizacja konta ucznia: funkcja bazy danych</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>feature/anonymize-account</code> · <strong>Zadanie:</strong> OpenProject #1882 (PR 1 z
+      2)
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        Migracja <code>20261223170000_anonymize_account.sql</code>: funkcja
+        <code>anonymize_account(p_profile_id)</code>, wywoływana tylko przez
+        <code>service_role</code>, termin na sztywno 30 dni od wniosku. Na razie nic jej nie
+        wywołuje — lista wniosków u admina i teksty przyjdą w PR 2.
+      </li>
+      <li>
+        Profil zostaje (ten sam id) jako „Usunięty użytkownik”, bez logowania i bez powiązania z
+        rodzicem; konto Supabase Auth i jego wpisy w logu serwera logowania są usuwane w tej samej
+        transakcji.
+      </li>
+      <li>
+        Przyszłe zaplanowane lekcje są odwoływane (liczba w wyniku); nikt nie dostaje o tym
+        powiadomienia ani e-maila.
+      </li>
+      <li>
+        Teksty o uczniu zostają z podmienionymi imionami (<code>[uczeń]</code>,
+        <code>[rodzic]</code>): tytuły i notatki lekcji, transkrypcje, zadania, notatki nauczyciela,
+        opisy zakupów, pytania i odpowiedzi w kursie teorii, czaty i generacje AI nauczyciela, pliki
+        lekcji, dostarczone powiadomienia innych osób. Czekające e-maile o uczniu są anulowane.
+      </li>
+      <li>
+        Kasowane: czaty AI ucznia, jego powiadomienia, preferencje, role, prywatne notatki, postęp
+        kursu, logi aplikacji i zdarzenia logowania, pliki przypięte do profilu.
+      </li>
+      <li>
+        Wynik wymienia kopie poza bazą do usunięcia ręcznie: avatar, wydarzenia kalendarza,
+        rezerwacje Cal.com, klient inFakt, transkrypcje u dostawcy, pliki na Dysku Google.
+      </li>
+      <li>
+        Rejestracja nie może przejąć usuniętego profilu: hook serwera logowania,
+        <code>handle_new_user</code> i bramka w aplikacji pomijają profile z
+        <code>deleted_at</code>; lista oczekujących zaproszeń u admina też.
+      </li>
+    </ul>
+
+    <h2>Zachowanie zapisane w testach (48 testów RLS na bazie dev)</h2>
+    <table>
+      <tr>
+        <th>Sytuacja</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>Brak wniosku / wniosek sprzed 1 lub 29 dni</td>
+        <td>
+          Odmowa (<code>no_deletion_request</code> / <code>grace_period_not_over</code>), nic nie
+          zmienione.
+        </td>
+      </tr>
+      <tr>
+        <td>Nauczyciel, admin, uczeń z rolą nauczyciela tylko w <code>user_roles</code></td>
+        <td>Odmowa (<code>teacher_or_admin</code>).</td>
+      </tr>
+      <tr>
+        <td>Rodzic (flaga albo inny profil wskazuje go przez <code>parent_id</code>)</td>
+        <td>Odmowa (<code>is_parent</code>).</td>
+      </tr>
+      <tr>
+        <td>Wywołanie funkcji lub każdej funkcji pomocniczej jako zalogowany albo anonim</td>
+        <td>Brak uprawnień (42501), nic nie zmienione.</td>
+      </tr>
+      <tr>
+        <td>Błąd w połowie (blokada konta auth)</td>
+        <td>Wszystko wycofane: profil, lekcje, zakupy, powiadomienia, konto bez zmian.</td>
+      </tr>
+      <tr>
+        <td>Po wykonaniu</td>
+        <td>
+          Żadna kolumna tekstowa ani jsonb 27 sprawdzanych tabel (w tym audyt, historia,
+          powiadomienia, logi, pliki, prośby o utwór, repertuar, praktyka) ani log serwera logowania
+          nie zawiera e-maila, imion, telefonu ani danych rodzica. Czas wywołania poniżej 8 s (na
+          dev ok. 2,2 s dla ucznia z 16 lekcjami).
+        </td>
+      </tr>
+      <tr>
+        <td>Rodzic z kontem, rodzeństwo, konto z adresem zawierającym adres ucznia</td>
+        <td>
+          Ich profile, konta, wpisy logowania i powiadomienia bez zmian (także te pod adresem
+          zaproszenia rodzica); powiadomienie rodzica o dziecku zostaje z podmienionym imieniem; w
+          zakupie rodzeństwa opłaconym przez ucznia podmieniony tylko uczeń.
+        </td>
+      </tr>
+      <tr>
+        <td>Rejestracja adresem znacznikowym po anonimizacji</td>
+        <td>
+          Odmowa hooka, nieudana rejestracja i nieudane konto z service role; profil nieprzejęty.
+        </td>
+      </tr>
+      <tr>
+        <td>Drugie wywołanie</td>
+        <td><code>already_anonymized</code>, nic nie zmienione.</td>
+      </tr>
+      <tr>
+        <td>Imię „Al”, znaki regex, polska litera tuż przy imieniu, imię będące zwykłym słowem</td>
+        <td>
+          „Al” zostaje (poniżej 3 znaków); zamieniane tylko całe słowa („żMaja”, „Majaś” zostają);
+          „kostka” jako słowo też jest zamieniane, gdy uczeń nazywa się Kostka (bezpieczniej
+          zamienić za dużo).
+        </td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić</h2>
+    <pre>
+bash scripts/e2e-remote/migrate-db.sh classify supabase/migrations/20261223170000_anonymize_account.sql
+RLS_TEST_DB_URL=postgresql://…:55322/postgres \
+  npm run test:rls -- lib/testing/rls/__tests__/anonymize-account.rls.test.ts</pre>
+    <p>
+      Wynik: klasyfikacja <code>additive</code>; RLS 48 testów, wszystko na zielono. Zestawy hooka
+      rejestracji zielone; 7 testów w 3 innych zestawach (divergent-identity-teacher,
+      invite-email-matching, profiles) czerwonych na dev także bez tej zmiany.
+    </p>
+  </body>
+</html>

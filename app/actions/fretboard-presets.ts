@@ -10,13 +10,17 @@ const log = createLogger('fretboard-presets');
 
 export type FretboardPreset = { id: string; name: string; query: string };
 type Result<T> = { data: T } | { error: string };
+type ListResult = { presets: FretboardPreset[] } | { error: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The signed-in user's presets, newest first. RLS limits rows to the owner. */
-export async function listFretboardPresets(): Promise<FretboardPreset[]> {
+/**
+ * The signed-in user's presets, newest first. RLS limits rows to the owner. A failed read is an
+ * error, never an empty list: the page would tell the user their presets are gone.
+ */
+export async function listFretboardPresets(): Promise<ListResult> {
   const { profileId } = await getUserWithRolesSSR();
-  if (!profileId) return [];
+  if (!profileId) return { presets: [] };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('fretboard_presets')
@@ -24,8 +28,11 @@ export async function listFretboardPresets(): Promise<FretboardPreset[]> {
     .eq('profile_id', profileId)
     .order('created_at', { ascending: false })
     .limit(20);
-  if (error) log.warn('list failed', { error: error.message });
-  return data ?? [];
+  if (error) {
+    log.error('list failed', { error: error.message });
+    return { error: 'Could not load the presets' };
+  }
+  return { presets: data };
 }
 
 /** Save the current fretboard view under a name. The owner comes from the session. */

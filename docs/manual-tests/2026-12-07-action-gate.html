@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-06 One gate for server actions (#3011)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-06</em></p>
+    <h1>One caller-and-role gate for server actions (#3011)</h1>
+    <p>
+      Branch <code>refactor/be-gate-actions</code>, base <code>origin/dev</code> 42893182. Refactor:
+      no screen changes, no migration.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>File</th>
+        <th>Change</th>
+      </tr>
+      <tr>
+        <td><code>lib/auth/action-auth.ts</code></td>
+        <td>
+          New. <code>authorizeAction({ roles?, write? })</code> returns <code>{ caller }</code> or
+          <code>{ error }</code>: no session or no profile &rarr; <code>Unauthorized</code>;
+          <code>write</code> on a demo account &rarr; the existing test-account message (lifted by
+          <code>DEMO_WRITES_ENABLED=true</code>); none of the roles &rarr;
+          <code>Forbidden</code> (an empty list lets nobody in).
+          <code>runAction(options, body, onDenied?)</code> runs the body inside the logger's request
+          context (<code>requestId</code>, <code>userId</code>, <code>role</code>); exceptions and
+          <code>redirect()</code> pass through.
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/actions/assignment-status.ts</code></td>
+        <td>Gate <code>{ write: true }</code>; ownership logic unchanged.</td>
+      </tr>
+      <tr>
+        <td><code>app/actions/practice.ts</code></td>
+        <td>
+          Log and undo: <code>{ write: true }</code>; the two reads: <code>{}</code>. The second,
+          separate <code>auth.getUser()</code> call is gone.
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/actions/notification-preferences.ts</code></td>
+        <td>
+          Gate with <code>onDenied</code>, so refusals keep the
+          <code>{ success: false, error }</code> shape the settings hook reads.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to check by hand (dev stack, <code>npm run dev</code>; not clicked through in this session
+      &mdash; practice and assignment status ran against the real dev database in the tests below,
+      notification preferences only in mocked unit tests)
+    </h2>
+    <ol>
+      <li>
+        Sign in as the dev student. <code>/dashboard/practice</code>: log 15 minutes &rarr; the row
+        appears with a remove button (same-day undo); remove it &rarr; it disappears.
+      </li>
+      <li>
+        Open an assignment of that student &rarr; &ldquo;Start working&rdquo; moves it to
+        <em>in progress</em>, &ldquo;Mark complete&rdquo; to <em>completed</em>; the teacher's inbox
+        gets the notice.
+      </li>
+      <li>
+        <code>/dashboard/settings</code> &rarr; notifications: toggle one switch and &ldquo;all
+        off&rdquo;; reload &rarr; the state stays.
+      </li>
+      <li>
+        Sign in as a demo account (<code>is_development</code>): each of the three writes shows
+        &ldquo;This action is not available on test accounts&rdquo;; the practice list and
+        preferences still load.
+      </li>
+      <li>
+        Server log of step 1: the action's lines carry <code>requestId</code>,
+        <code>userId</code> and <code>role":"student"</code>.
+      </li>
+    </ol>
+
+    <h2>Automated</h2>
+    <ul>
+      <li>
+        <code>lib/auth/action-auth.unit.test.ts</code> &mdash; 95 cases: no session, no profile, all
+        16 role combinations &times; 4 required roles, empty list, several roles, demo read/write,
+        <code>DEMO_WRITES_ENABLED</code>, log context inside the body and gone after, refusal
+        without running the body, <code>onDenied</code>, thrown error passes. Coverage 100%.
+      </li>
+      <li>
+        <code>app/actions/practice.rls.test.ts</code> (real dev database, <code>actAs</code>)
+        &mdash; 5 tests: student logs under the profile id and reads it back; own teacher reads the
+        history, another teacher gets nothing; anonymous refused on all four actions, nothing
+        written; demo account reads but cannot write; another student cannot undo, the owner can.
+      </li>
+      <li>
+        Existing <code>assignment-status.rls.test.ts</code> (14) and
+        <code>notification-preferences.test.ts</code> pass unchanged;
+        <code>practice.test.ts</code> now mocks the session with a user.
+      </li>
+    </ul>
+    <pre>
+npx jest lib/auth/action-auth.unit.test.ts app/actions/__tests__/practice.test.ts app/actions/__tests__/notification-preferences.test.ts
+npx jest -c jest.config.rls.ts app/actions/practice.rls.test.ts app/actions/__tests__/assignment-status.rls.test.ts</pre>
+
+    <h2>Not done here</h2>
+    <p>
+      The other ~47 action files still guard by hand; moving them is the next stage.
+      <code>practice.ts</code> is still over 150 lines (176 &rarr; 158).
+    </p>
+  </body>
+</html>

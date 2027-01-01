@@ -1,0 +1,10 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>submitTeacherLead: ActionResult</title>
+<style>body{font:15px/1.6 system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}code{background:#eee;padding:0 .3em}</style>
+<p><em>2026-12-07</em></p><h1>Formularz zgłoszenia nauczyciela: jeden typ wyniku akcji</h1>
+<p><code>submitTeacherLead</code> zwraca teraz <code>{ success: true }</code> albo <code>{ error }</code> (typ <code>ActionResult</code>). Formularz zachowuje się jak dotąd.</p>
+<h2>Jak sprawdzić ręcznie</h2><ol>
+<li><code>npm run dev</code> (stos dev), otwórz <code>/for-teachers</code>.</li>
+<li>Wyślij pusty formularz: komunikat o imieniu nad polami, nic nie zapisane.</li>
+<li>Wypełnij imię i adres testowy, wyślij: ekran z podziękowaniem.</li>
+<li>Wyślij ten sam adres szósty raz w godzinie: komunikat o limicie.</li></ol>
+<h2>Testy</h2><p><code>npm run test:rls</code> (530 zielonych, w tym 5 nowych testów akcji na bazie dev), <code>npm test</code> (7952 zielone). Test sprząta swoje wiersze.</p></html>

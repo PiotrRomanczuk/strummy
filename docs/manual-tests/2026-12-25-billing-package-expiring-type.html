@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Powiadomienie o kończącej się ważności karnetu: treść i e-mail</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Powiadomienie o kończącej się ważności karnetu: treść i e-mail (OpenProject #4187)</h1>
+  <p>
+    2026-12-25 · gałąź <code>feature/billing-package-expiring-type</code> · migracja
+    <code>20261225170000</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Nowy rodzaj powiadomienia: karnet niedługo straci ważność. Ma e-mail i wpis w aplikacji po
+    polsku i angielsku, a rodzic dostaje kopię z imieniem dziecka. Nic go jeszcze nie wysyła: robi
+    to osobna zmiana, razem z ważnością karnetów.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Ustawienia → Powiadomienia</td>
+      <td>Na liście jest „Kończąca się ważność karnetu” z opisem, da się ją wyłączyć</td>
+    </tr>
+    <tr>
+      <td>Podgląd e-maila w teście <code>billing.unit.test.ts</code></td>
+      <td>
+        Nazwa karnetu, „Ważny do”, liczba niewykorzystanych lekcji, przycisk „Zobacz płatności”
+      </td>
+    </tr>
+    <tr>
+      <td>To samo dla rodzica</td>
+      <td>Imię dziecka w treści, przycisk otwiera rozliczenia dziecka</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Testy jednostkowe: treść i przycisk maila, tematy w dwóch językach, tłumaczenie wpisu w
+    aplikacji, kopia dla rodzica. Na bazie deweloperskiej: ta sama wiadomość nie wychodzi dwa razy,
+    a wiadomość trzy dni przed końcem i po zmianie terminu wychodzi.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>Wyglądu maila w prawdziwej skrzynce.</p>
+</html>

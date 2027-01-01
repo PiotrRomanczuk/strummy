@@ -8,6 +8,8 @@ export type AssignmentTemplateRow = {
   description: string | null;
   checklist: ChecklistItem[];
   updatedAt: string;
+  /** Profile id of the teacher who owns the template. */
+  teacherId: string;
 };
 
 type RawTemplate = {
@@ -16,6 +18,7 @@ type RawTemplate = {
   description: string | null;
   checklist: unknown;
   updated_at: string;
+  teacher_id: string;
 };
 
 const mapTemplate = (row: RawTemplate): AssignmentTemplateRow => ({
@@ -24,9 +27,10 @@ const mapTemplate = (row: RawTemplate): AssignmentTemplateRow => ({
   description: row.description ?? null,
   checklist: ChecklistSchema.safeParse(row.checklist).data ?? [],
   updatedAt: row.updated_at,
+  teacherId: row.teacher_id,
 });
 
-const SELECT = 'id, title, description, checklist, updated_at';
+const SELECT = 'id, title, description, checklist, updated_at, teacher_id';
 
 /** Templates the caller may see (RLS: teacher-own + admin-all), newest first. */
 export async function getAssignmentTemplates(): Promise<AssignmentTemplateRow[]> {

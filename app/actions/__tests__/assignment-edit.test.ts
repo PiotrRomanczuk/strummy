@@ -22,17 +22,25 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 
 const mockInsertSingle = jest.fn();
 const mockUpdateSingle = jest.fn();
+/** The stored checklist `updateAssignmentAction` reads before it saves an edited one. */
+const mockStoredChecklist = jest.fn();
 const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
+/** `teacher_teaches_student` on the caller's client. */
+const mockRpc = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
     Promise.resolve({
+      rpc: (name: string, args: unknown) => mockRpc(name, args),
       from: () => ({
         insert: (payload: unknown) => {
           mockInsert(payload);
           return { select: () => ({ single: () => mockInsertSingle() }) };
         },
+        select: () => ({
+          eq: () => ({ is: () => ({ maybeSingle: () => mockStoredChecklist() }) }),
+        }),
         update: (payload: unknown) => {
           mockUpdate(payload);
           return {
@@ -103,6 +111,7 @@ describe('createAssignmentAction', () => {
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     mockInsertSingle.mockResolvedValue({ data: insertedRow, error: null });
     mockQueueNotification.mockResolvedValue(undefined);
+    mockRpc.mockResolvedValue({ data: true, error: null });
   });
 
   it('blocks demo/test accounts', async () => {
@@ -112,21 +121,50 @@ describe('createAssignmentAction', () => {
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
+  it("refuses another teacher's student before inserting (two teachers)", async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const result = await createAssignmentAction(validValues);
+    expect(result).toEqual({ error: 'not_your_student' });
+    expect(mockRpc).toHaveBeenCalledWith('teacher_teaches_student', {
+      _teacher_id: TEACHER_ID,
+      _student_id: STUDENT_ID,
+    });
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the ownership check errors', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const result = await createAssignmentAction(validValues);
+    expect(result).toHaveProperty('error');
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('lets a teacher assign to their own student', async () => {
+    expect(await createAssignmentAction(validValues)).toEqual({ assignmentId: ASSIGNMENT_ID });
+  });
+
+  it('does not ask an admin', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asAdmin);
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    expect(await createAssignmentAction(validValues)).toEqual({ assignmentId: ASSIGNMENT_ID });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
   it('rejects unauthenticated callers', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue({ ...asTeacher, user: null });
-    expect(await createAssignmentAction(validValues)).toEqual({ error: 'Unauthorized' });
+    expect(await createAssignmentAction(validValues)).toEqual({ error: 'unauthorized' });
   });
 
   it('rejects students', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue(asStudent);
     expect(await createAssignmentAction(validValues)).toEqual({
-      error: 'Only teachers and admins can create assignments',
+      error: 'forbidden',
     });
   });
 
   it('rejects a teacher creating for another teacher', async () => {
     const result = await createAssignmentAction({ ...validValues, teacherId: OTHER_TEACHER_ID });
-    expect(result).toEqual({ error: 'Teachers can only create assignments for themselves' });
+    expect(result).toEqual({ error: 'forbidden' });
   });
 
   it('allows a teacher passing their own teacherId explicitly', async () => {
@@ -151,7 +189,7 @@ describe('createAssignmentAction', () => {
 
   it('returns Zod messages for an invalid payload', async () => {
     const result = await createAssignmentAction({ ...validValues, title: '' });
-    expect(result).toEqual({ error: expect.stringContaining('Title is required') });
+    expect(result).toEqual({ error: 'invalid' });
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
@@ -192,14 +230,14 @@ describe('createAssignmentAction', () => {
 
   it('surfaces insert errors and logs them', async () => {
     mockInsertSingle.mockResolvedValue({ data: null, error: { message: 'insert exploded' } });
-    expect(await createAssignmentAction(validValues)).toEqual({ error: 'insert exploded' });
+    expect(await createAssignmentAction(validValues)).toEqual({ error: 'failed' });
     expect(mockLogError).toHaveBeenCalled();
   });
 
   it('falls back to a generic message when insert returns no row and no error', async () => {
     mockInsertSingle.mockResolvedValue({ data: null, error: null });
     expect(await createAssignmentAction(validValues)).toEqual({
-      error: 'Failed to create assignment',
+      error: 'failed',
     });
   });
 
@@ -259,6 +297,7 @@ describe('updateAssignmentAction', () => {
     jest.clearAllMocks();
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     mockUpdateSingle.mockResolvedValue({ data: { id: ASSIGNMENT_ID }, error: null });
+    mockStoredChecklist.mockResolvedValue({ data: { checklist: [] }, error: null });
   });
 
   it('blocks demo/test accounts', async () => {
@@ -271,14 +310,14 @@ describe('updateAssignmentAction', () => {
   it('rejects unauthenticated callers', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue({ ...asTeacher, user: null });
     expect(await updateAssignmentAction(ASSIGNMENT_ID, validValues)).toEqual({
-      error: 'Unauthorized',
+      error: 'unauthorized',
     });
   });
 
   it('rejects students', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue(asStudent);
     expect(await updateAssignmentAction(ASSIGNMENT_ID, validValues)).toEqual({
-      error: 'Only teachers and admins can update assignments',
+      error: 'forbidden',
     });
   });
 
@@ -317,11 +356,52 @@ describe('updateAssignmentAction', () => {
     );
   });
 
+  it('stores the ticks the database holds, not the ones the form loaded', async () => {
+    mockStoredChecklist.mockResolvedValue({
+      data: { checklist: [{ id: 'a', text: 'Old text', done: true }] },
+      error: null,
+    });
+    await updateAssignmentAction(ASSIGNMENT_ID, {
+      ...validValues,
+      checklist: [
+        { id: 'b', text: 'New step', done: false },
+        { id: 'a', text: 'Bar 1', done: false },
+      ],
+    });
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checklist: [
+          { id: 'b', text: 'New step', done: false },
+          { id: 'a', text: 'Bar 1', done: true },
+        ],
+      })
+    );
+  });
+
+  it('saves the submitted list when the stored one is not a readable checklist', async () => {
+    mockStoredChecklist.mockResolvedValue({ data: { checklist: 'broken' }, error: null });
+    const checklist = [{ id: 'a', text: 'Bar 1', done: true }];
+    await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist });
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ checklist }));
+  });
+
+  it.each([
+    ['fails', { data: null, error: { code: '57014', message: 'timeout' } }, 'failed'],
+    ['finds no such homework', { data: null, error: null }, 'not_found'],
+  ])('writes nothing when reading the stored list %s', async (_what, answer, error) => {
+    mockStoredChecklist.mockResolvedValue(answer);
+    const checklist = [{ id: 'a', text: 'Bar 1', done: false }];
+    expect(await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist })).toEqual({
+      error,
+    });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('rejects a malformed checklist', async () => {
     const badChecklist = [{ id: 'a', text: '', done: false }];
     expect(
       await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist: badChecklist })
-    ).toEqual({ error: 'Invalid checklist' });
+    ).toEqual({ error: 'invalid' });
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -370,20 +450,34 @@ describe('updateAssignmentAction', () => {
     expect(payload).not.toHaveProperty('submission_type');
   });
 
+  it('omits the lesson link when the caller sends none (the edit form has no lesson field)', async () => {
+    await updateAssignmentAction(ASSIGNMENT_ID, validValues);
+    expect(mockUpdate.mock.calls[0][0]).not.toHaveProperty('lesson_id');
+  });
+
+  it.each([
+    ['an id', LESSON_ID, LESSON_ID],
+    ['null', null, null],
+    ['an empty string', '', null],
+  ])('writes the lesson link when the caller sends %s', async (_what, lessonId, written) => {
+    await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, lessonId });
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ lesson_id: written }));
+  });
+
   it('maps PGRST116 to a not-found error', async () => {
     mockUpdateSingle.mockResolvedValue({
       data: null,
       error: { code: 'PGRST116', message: 'no rows' },
     });
     expect(await updateAssignmentAction(ASSIGNMENT_ID, validValues)).toEqual({
-      error: 'Assignment not found',
+      error: 'not_found',
     });
   });
 
   it('surfaces other update errors and logs them', async () => {
     mockUpdateSingle.mockResolvedValue({ data: null, error: { message: 'update exploded' } });
     expect(await updateAssignmentAction(ASSIGNMENT_ID, validValues)).toEqual({
-      error: 'update exploded',
+      error: 'failed',
     });
     expect(mockLogError).toHaveBeenCalled();
   });
@@ -391,7 +485,7 @@ describe('updateAssignmentAction', () => {
   it('falls back to a generic message when update returns no row and no error', async () => {
     mockUpdateSingle.mockResolvedValue({ data: null, error: null });
     expect(await updateAssignmentAction(ASSIGNMENT_ID, validValues)).toEqual({
-      error: 'Failed to update assignment',
+      error: 'failed',
     });
   });
 

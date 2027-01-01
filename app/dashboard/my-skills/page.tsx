@@ -41,8 +41,8 @@ export default async function MySkillsPage() {
   ]);
 
   return (
-    <div className={themeFontClass} style={{ minHeight: '100%' }}>
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '28px 22px 40px' }}>
+    <div className={`${themeFontClass} min-h-full`}>
+      <div className="mx-auto max-w-[860px] px-4 pt-6 pb-10 sm:px-[22px] sm:pt-7">
         <SkillsChecklist
           studentId={profileId}
           studentSkills={studentSkills}

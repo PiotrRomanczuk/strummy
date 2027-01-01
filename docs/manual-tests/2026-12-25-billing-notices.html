@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Powiadomienia o płatnościach: wysyłanie</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Powiadomienia o płatnościach: wysyłanie (OpenProject #100)</h1>
+<p>2026-12-25 · gałąź <code>feature/billing-notices</code></p>
+<h2>Co się zmienia</h2><p>Uczeń lub rodzic, który płaci, dostaje prośbę o wpłatę po sprzedaży i jedno przypomnienie dzień po terminie. Nauczyciel dostaje wiadomość o wpłacie, która przyszła przez inFakt. Uczeń i jego rodzic dostają wiadomość, gdy z pakietu została jedna lekcja albo żadna. Każda wiadomość wychodzi raz na sprzedaż.</p>
+<h2>Kroki do sprawdzenia ręcznie</h2><table><tr><th>Krok</th><th>Oczekiwane</th></tr>
+<tr><td>Sprzedaj uczniowi pakiet i uruchom kolejkę powiadomień (dzienne zadanie „dispatcher”)</td><td>Płacący ma w aplikacji wpis „do zapłaty” z kwotą, terminem i sposobem zapłaty</td></tr>
+<tr><td>Uruchom kolejkę drugi raz</td><td>Nie ma drugiego wpisu</td></tr>
+<tr><td>Sprzedaj pakiet i od razu go wycofaj, potem uruchom kolejkę</td><td>Nikt nic nie dostaje</td></tr>
+<tr><td>Zapisz wpłatę ręcznie</td><td>Nauczyciel nie dostaje wiadomości o wpłacie, którą sam zapisał</td></tr>
+<tr><td>Potwierdź lekcje, aż zostanie jedna opłacona</td><td>Uczeń i jego rodzic mają wpis o kończących się lekcjach, jeden na pakiet</td></tr>
+</table>
+<h2>Co sprawdziły testy automatyczne</h2><p>Testy na prawdziwej bazie (billing-notices.rls.test.ts): do kogo i kiedy idzie każda wiadomość, raz na sprzedaż, cisza przy sprzedaży wycofanej lub darmowej, cisza po pierwszej lekcji, prośba znika z kolejki po wpłacie. Testy jednostkowe: awaria tego kroku nie zatrzymuje reszty kolejki.</p>
+<h2>Czego nie sprawdzono</h2><p>Mail w prawdziwej skrzynce i wpłata z prawdziwego konta inFakt.</p>
+</html>

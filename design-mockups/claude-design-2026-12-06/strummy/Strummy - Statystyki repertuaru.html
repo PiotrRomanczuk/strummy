@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="design_doc_mode" content="canvas"/>
+<title>Strummy · Statystyki repertuaru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet"/>
+<style>
+:root,.theme-light{--ivory:#f6f2ea;--paper:#fbf8f1;--card:#fff;--ink:#1a1613;--ink-2:#2a2420;--ink-3:#4a4037;--ink-4:#8a7e70;--ink-5:#c7bdaf;--rule:#e6dccb;--rule-2:#efe7d6;--gold:#c89523;--gold-2:#b17f12;--gold-tint:#fbf1d3;--success:#3a7d3a;--danger:#b84a3a;--serif:'Fraunces','Iowan Old Style',Georgia,serif;--sans:'Geist',-apple-system,'Segoe UI',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,Menlo,monospace}
+.theme-dark{--ivory:#15110e;--paper:#1a1612;--card:#221c17;--ink:#f5efe4;--ink-2:#e6decd;--ink-3:#b5a995;--ink-4:#9c8f7c;--ink-5:#5a4e41;--rule:#352c24;--rule-2:#2b231d;--gold:#e7b64a;--gold-2:#e7b64a;--gold-tint:#3a2d14;--success:#7ac47a;--danger:#e8806e}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);-webkit-font-smoothing:antialiased;color:var(--ink)}
+a{color:var(--gold-2);text-decoration:none}a:hover{color:var(--ink);text-decoration:underline}
+button{font-family:inherit;color:inherit}
+#root{position:absolute;left:0;top:0;padding:60px;display:flex;flex-direction:column;gap:90px}
+.crow{display:flex;gap:70px;align-items:flex-start}
+.fr-l{font:500 15px var(--sans);color:#3d3a36;margin-bottom:4px}.fr-s{font:400 13px var(--sans);color:#6b665f;margin-bottom:12px;max-width:900px}
+.scr{background:var(--ivory);color:var(--ink);font-size:13px;line-height:1.45;border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px}
+.lbl{font:500 10.5px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--ink-4)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.h1{font:400 34px/1.1 var(--serif);letter-spacing:-.02em;margin:0}
+.h2{font:500 20px/1.2 var(--serif);letter-spacing:-.01em;margin:0}
+.mut{color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink-3);font-size:13px;white-space:nowrap;cursor:pointer}
+.pill:hover{border-color:var(--ink-5)}.pill.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pill .c{font:400 11px var(--mono);opacity:.7}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink-2);font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink-5)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{white-space:nowrap;line-height:1.2;border:0;background:none;padding:6px 10px;font-size:12px;color:var(--ink-3);cursor:pointer}
+.seg button.on{background:var(--rule-2);color:var(--ink);font-weight:500}
+.ch{display:inline-block;font:400 12px var(--mono);padding:1px 6px;border:1px solid var(--rule);border-radius:5px;background:var(--paper);color:var(--ink-2);white-space:nowrap}
+.ch.g{border-color:var(--gold);color:var(--gold-2)}
+.deg{font:400 10.5px var(--mono);color:var(--ink-4);text-align:center}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500}
+.st.ok{color:var(--success)}.st.err{color:var(--danger)}.st.rev{color:var(--gold-2)}.st.exp{color:var(--ink-3);font-weight:400}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border:1px solid var(--rule);border-radius:999px;color:var(--ink-3);white-space:nowrap}
+.hscroll{scrollbar-width:none}.hscroll::-webkit-scrollbar{display:none}
+.hr{border-top:1px solid var(--rule-2)}
+.inp{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink-4);font-size:13px}
+.sk{background:var(--rule-2);border-radius:5px}
+.note p{margin:0 0 10px;text-wrap:pretty}.note li{margin-bottom:6px;text-wrap:pretty}.note h3{font:500 20px var(--serif);margin:22px 0 8px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="stats/base.jsx"></script>
+<script type="text/babel" src="stats/overview.jsx"></script>
+<script type="text/babel" src="stats/diff.jsx"></script>
+<script type="text/babel" src="stats/songs.jsx"></script>
+<script type="text/babel" src="stats/context.jsx"></script>
+<script type="text/babel" src="stats/progressions.jsx"></script>
+<script type="text/babel" src="stats/arrangement.jsx"></script>
+<script type="text/babel" src="stats/extras.jsx"></script>
+<script type="text/babel">
+const Board=()=>(<>
+<div className="crow"><DesignNote/><DevNote/></div>
+<div className="crow">
+<Frame label="01 Przegląd" sub="Lejek, wariant A: schodki na wspólnej osi 0–468."><Shell view="przeglad"><Overview/></Shell></Frame>
+<Frame label="01b Lejek, wariant B" sub="Cztery kroki w szeregu; każdy krok mówi, czego brakuje i co odblokowuje."><div className="scr" style={{width:1144,padding:24}}><FunnelB/></div></Frame>
+<Frame label="02 Strummy vs nagranie" sub="Błędy do poprawienia u góry, rozbieżności z wytłumaczeniem wyciszone niżej. Kolejność: piosenki używane w lekcjach najpierw."><Shell view="diff"><Diff/></Shell></Frame>
+</div>
+<div className="crow">
+<Frame label="03 Piosenki, wariant A: grupy kolumn" sub="Pary Strummy / nagranie pod wspólnym nagłówkiem. Zaznaczone 3 piosenki otwierają szufladę porównania."><Shell view="songs"><Songs variant="A"/></Shell></Frame>
+<Frame label="03 Piosenki, wariant B: rozwijany wiersz" sub="Mniej kolumn, zgodność jako cztery znaczniki; szczegóły po rozwinięciu wiersza."><Shell view="songs"><Songs variant="B"/></Shell></Frame>
+</div>
+<div className="crow">
+<Frame label="04 Piosenka na tle repertuaru" sub="Przełącznik „9 dziś / 360 docelowo” działa: wykres punktowy zamienia się w histogram."><Shell view="context"><Context/></Shell></Frame>
+<Frame label="04 Tryb ciemny" sub="Ta sama strona pod lampką."><Shell view="context" theme="dark"><Context/></Shell></Frame>
+</div>
+<div className="crow">
+<Frame label="05 Progresje"><Shell view="prog"><Progressions/></Shell></Frame>
+<Frame label="06 Profil aranżacji" sub="Małe wielokrotności: jedna kafelka na ścieżkę, trzy piosenki oznaczone literami A/B/C."><Shell view="arr"><Arrangement/></Shell></Frame>
+</div>
+<div className="crow">
+<Frame label="Mobile 390 · Przegląd"><Phone view="przeglad"><MOverview/></Phone></Frame>
+<Frame label="Mobile 390 · Strummy vs nagranie"><Phone view="diff"><MDiff/></Phone></Frame>
+<Frame label="Mobile 390 · Progresje"><Phone view="prog"><MProg/></Phone></Frame>
+<Frame label="Stany" sub="Ładowanie, pusty, filtr bez wyników, mało danych, progresja odgadnięta."><States/></Frame>
+</div>
+</>);
+ReactDOM.createRoot(document.getElementById('root')).render(<Board/>);
+</script>
+</body>
+</html>

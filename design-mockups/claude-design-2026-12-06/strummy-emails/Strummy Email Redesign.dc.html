@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="design_doc_mode" content="canvas">
+  <link rel="stylesheet" href="_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/styles.css">
+  <script src="_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_bundle.js"></script>
+  <style>
+    body { background: var(--color-bg); margin: 0; }
+    a { color: var(--color-accent-700); }
+    a:hover { color: var(--color-accent-600); }
+  </style>
+</helmet>
+<div style="font-family: var(--font-body); color: var(--color-text); padding: 48px 56px; min-width: 3400px;">
+  <div style="max-width: 880px; margin-bottom: 40px;">
+    <p style="font-family: var(--font-body); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--color-accent-700); margin: 0 0 10px; font-variant-numeric: tabular-nums;">Strummy &middot; Transactional Email Redesign &middot; v2</p>
+    <h1 style="font-family: var(--font-heading); font-weight: 500; font-size: 44px; line-height: 1.1; margin: 0 0 18px;">From warm-SaaS to studio letterhead</h1>
+    <p style="font-size: 16px; line-height: 1.7; margin: 0 0 12px; text-align: justify;"><strong>Rationale — evolve, don't replace.</strong> The v1 warm gold-on-cream look is the right instinct for a guitar studio; what dates it are the SaaS tropes: the gradient accent bar, the drop shadow, pill badges, the emoji-in-a-gradient-tile centerpiece, and colored left-border alert fills. v2 keeps the warm palette and dark colophon header but restates everything in an editorial, print-like voice: serif throughout, color applied as stroke (hairlines, borders, outlined CTA) rather than fill, and receipts-style detail rows. It reads like correspondence from a music school, not a notification from an app.</p>
+    <p style="font-size: 16px; line-height: 1.7; margin: 0; text-align: justify;"><strong>Deliberately fixed:</strong> the warning/info badge collision. v1 rendered both as amber <code style="font-size: 13px;">#fef3c7/#b45309</code>. v2 gives info a cool slate <code style="font-size: 13px;">#e4e9ef/#44586e</code>, keeps warning amber, and adds a fifth <em>urgent</em> variant <code style="font-size: 13px;">#f6e4e1/#a03d31</code> so "Overdue" and "Error" no longer borrow the warning color.</p>
+  </div>
+
+  <div style="display: flex; gap: 28px; margin-bottom: 48px; max-width: 1500px;">
+    <div style="border: 1px solid var(--color-divider); border-radius: 4px; padding: 24px; flex: 1; background: color-mix(in oklch, var(--color-neutral-100) 40%, transparent);">
+      <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 19px; margin: 0 0 14px;">Palette</h3>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 13px;">
+        <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="8">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="width: 26px; height: 26px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.12); background: {{ s.hex }}; flex: none;"></span>
+            <span><strong style="font-variant-numeric: tabular-nums;">{{ s.hex }}</strong><br><span style="color: var(--color-neutral-600);">{{ s.name }}</span></span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="font-size: 13px; line-height: 1.6; color: var(--color-neutral-700); margin: 14px 0 0;">Dark mode ships via <code>prefers-color-scheme</code>: surface #17140f on page #100e0a, ink #ece8e0/#c9c3b8/#8f887b, hairlines #322d26, gold lifted to #c99a52 for contrast. Every colored element carries a class the dark block overrides.</p>
+    </div>
+    <div style="border: 1px solid var(--color-divider); border-radius: 4px; padding: 24px; flex: 1; background: color-mix(in oklch, var(--color-neutral-100) 40%, transparent);">
+      <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 19px; margin: 0 0 14px;">Typography &amp; tone system</h3>
+      <p style="font-size: 14px; line-height: 1.7; margin: 0 0 10px;"><strong>Stack:</strong> <code style="font-size: 13px;">Georgia, 'Times New Roman', Times, serif</code> for everything — headings (25px/400), body (15px/1.65), and letterspaced-uppercase labels (11px/0.16em) that do the "small caps" work. No web font is assumed to survive; Fraunces is dropped rather than half-loaded. Mono: <code style="font-size: 13px;">'Courier New', Courier, monospace</code>.</p>
+      <p style="font-size: 14px; line-height: 1.7; margin: 0 0 10px;"><strong>Three tones, one brand.</strong> Every email is the same wrapper; a <code>tone</code> option swaps only the 3px top rule and CTA color. <em>Default</em>: gold rule, gold-outlined CTA. <em>Urgent</em> (error, overdue, conflict): madder-red rule, red kicker, red CTA — utilitarian, no flourish. <em>Celebration</em> (mastery, milestone, welcome): gold rule plus an engraved double-rule certificate centerpiece instead of the emoji tile.</p>
+      <p style="font-size: 14px; line-height: 1.7; margin: 0;"><strong>Density:</strong> 600px container, 36/32px content padding, 4px radius, 1px border instead of a shadow. Hairlines carry the structure.</p>
+    </div>
+  </div>
+
+  <h2 style="font-family: var(--font-heading); font-weight: 500; font-size: 30px; margin: 0 0 6px;">The seven samples — current v1 vs. proposed v2</h2>
+  <p style="font-size: 15px; color: var(--color-neutral-700); margin: 0 0 28px;">Faithful renders of today's templates (from <code>lib/email/templates/*.ts</code>) beside their redesigns. Every v2 file in <code>emails/v2/</code> is send-ready, self-contained HTML.</p>
+  <div style="display: flex; gap: 48px; align-items: flex-start;">
+    <sc-for list="{{ emails }}" as="e" hint-placeholder-count="7">
+      <div style="flex: none;">
+        <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 20px; margin: 0 0 4px;">{{ e.title }}</h3>
+        <p style="font-size: 13px; color: var(--color-neutral-600); margin: 0 0 14px; max-width: 640px;">{{ e.note }}</p>
+        <div style="display: flex; gap: 20px;">
+          <div>
+            <p style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-neutral-500); margin: 0 0 8px;">Current v1</p>
+            <iframe src="{{ e.v1 }}" style="width: 640px; height: {{ e.h }}px; border: 1px solid var(--color-divider); border-radius: 4px; background: #faf8f5;" loading="lazy"></iframe>
+          </div>
+          <div>
+            <p style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-accent-700); margin: 0 0 8px;">Proposed v2</p>
+            <iframe src="{{ e.v2 }}" style="width: 640px; height: {{ e.h }}px; border: 1px solid var(--color-accent-300); border-radius: 4px; background: #f3f2f2;" loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+    <div style="flex: none;">
+      <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 20px; margin: 0 0 4px;">Base template &amp; building blocks</h3>
+      <p style="font-size: 13px; color: var(--color-neutral-600); margin: 0 0 14px; max-width: 640px;">Every shared helper in one sheet — each block maps 1:1 onto the existing function in base-template.ts. Portable source in emails/v2/helpers-reference.js.</p>
+      <iframe src="emails/v2/base-template.html" style="width: 640px; height: 1560px; border: 1px solid var(--color-accent-300); border-radius: 4px; background: #f3f2f2;" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 28px; margin-top: 48px; max-width: 1900px; align-items: flex-start;">
+    <div style="border: 1px solid var(--color-divider); border-radius: 4px; padding: 24px; flex: 1.2;">
+      <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 19px; margin: 0 0 14px;">Block-by-block mapping (port into base-template.ts)</h3>
+      <table style="width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.55;">
+        <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="10">
+          <tr>
+            <td style="padding: 8px 14px 8px 0; border-top: 1px solid var(--color-divider); vertical-align: top; white-space: nowrap;"><code>{{ b.fn }}</code></td>
+            <td style="padding: 8px 0; border-top: 1px solid var(--color-divider); vertical-align: top; color: var(--color-neutral-700);">{{ b.change }}</td>
+          </tr>
+        </sc-for>
+      </table>
+    </div>
+    <div style="border: 1px solid var(--color-divider); border-radius: 4px; padding: 24px; flex: 1;">
+      <h3 style="font-family: var(--font-heading); font-weight: 600; font-size: 19px; margin: 0 0 14px;">Client compatibility notes</h3>
+      <ul style="font-size: 13.5px; line-height: 1.7; margin: 0; padding-left: 18px; color: var(--color-neutral-800);">
+        <li><strong>Bulletproof CTA:</strong> border + padding live on the <code>&lt;td&gt;</code>; the <code>&lt;a&gt;</code> fills it as <code>display:block</code>. Outlook renders td borders natively — no VML needed for an outlined button. Border-radius is lost in Outlook desktop (square corners, acceptable).</li>
+        <li><strong>Layout</strong> is nested <code>role="presentation"</code> tables with explicit widths (outer 600); no flex/grid/position anywhere. Stat cells are a two-cell table row.</li>
+        <li><strong>MSO conditionals:</strong> OfficeDocumentSettings PPI block plus a <code>&lt;style&gt;</code> forcing Georgia everywhere in Word engine — Georgia ships with Windows, so Outlook shows the intended face.</li>
+        <li><strong>Fonts:</strong> zero web-font dependency (v1 loaded Fraunces, which Gmail/Outlook strip — v2 designs for the fallback instead of hoping).</li>
+        <li><strong>Dark mode:</strong> full <code>prefers-color-scheme</code> block keyed to classes; clients that strip <code>&lt;style&gt;</code> (older Gmail IMAP, some Android) get the complete light design from inline styles alone. No pure #000/#fff, so Gmail's forced dark inversion stays legible.</li>
+        <li><strong>Gradients removed</strong> (v1's accent bar and emoji tile) — Outlook doesn't render CSS gradients; v2 uses flat rules, so nothing degrades.</li>
+        <li><strong>Hairline spacer cells</strong> carry explicit <code>height/line-height/font-size: 1px</code> and <code>&amp;nbsp;</code> so Outlook doesn't collapse them.</li>
+        <li><strong>Preheader</strong> is hidden with <code>mso-hide:all</code> + zero-width-joiner padding so Gmail doesn't append body text to the preview.</li>
+        <li><strong>Size:</strong> largest file (weekly insights) is ~18KB — far under Gmail's ~100KB clip.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      swatches: [
+        { hex: '#f3f2f2', name: 'Page ground' },
+        { hex: '#fdfcfa', name: 'Surface' },
+        { hex: '#1a1712', name: 'Header colophon' },
+        { hex: '#b68235', name: 'Accent gold (stroke)' },
+        { hex: '#8a5f24', name: 'Accent deep (text-safe)' },
+        { hex: '#c99a52', name: 'Gold on dark' },
+        { hex: '#a03d31', name: 'Urgent madder' },
+        { hex: '#201f1d', name: 'Ink' },
+        { hex: '#4f4b45', name: 'Secondary ink' },
+        { hex: '#85806f', name: 'Muted / labels' },
+        { hex: '#e2dfda', name: 'Hairline' },
+        { hex: '#44586e', name: 'Info slate (new)' },
+      ],
+      emails: [
+        { title: 'Lesson Reminder', v1: 'emails/v1/lesson-reminder.html', v2: 'emails/v2/lesson-reminder.html', h: 1060, note: 'The workhorse: kicker names the category, details become right-aligned receipt rows with hairline rules.' },
+        { title: 'Assignment Overdue Alert', v1: 'emails/v1/assignment-overdue-alert.html', v2: 'emails/v2/assignment-overdue-alert.html', h: 1240, note: 'Urgent tone: red top rule, red kicker and CTA, new dedicated urgent badge — no longer borrowing the warning amber.' },
+        { title: 'Song Mastery Achievement', v1: 'emails/v1/song-mastery-achievement.html', v2: 'emails/v2/song-mastery-achievement.html', h: 1400, note: 'Celebration tone: the gradient emoji tile becomes an engraved double-rule certificate; the quote sits between hairlines.' },
+        { title: 'Weekly Insights', v1: 'emails/v1/weekly-insights.html', v2: 'emails/v2/weekly-insights.html', h: 2280, note: 'Data-dense: bordered stat cells with large tabular numerals; colored-fill alert boxes become quiet bordered lists with small-caps colored titles.' },
+        { title: 'Admin Error Alert', v1: 'emails/v1/admin-error-alert.html', v2: 'emails/v2/admin-error-alert.html', h: 1360, note: 'Operational: urgent tone, "System Alert · Internal" kicker, mono stack trace in a red-ruled block — same brand, zero prettiness.' },
+        { title: 'Student Welcome', v1: 'emails/v1/student-welcome.html', v2: 'emails/v2/student-welcome.html', h: 1560, note: 'Lifecycle flagship: roman-numeral feature list replaces the bullet dump; teacher and first lesson as receipt rows.' },
+      ],
+      blocks: [
+        { fn: 'generateBaseEmailHtml', change: 'Table-based wrapper; adds a tone option (default | urgent | celebration) driving top rule + CTA color; 1px border replaces shadow; CTA becomes bulletproof outlined button' },
+        { fn: 'createCardSection', change: 'Filled #faf5f0 card → transparent bordered card (1px #e2dfda, 4px radius)' },
+        { fn: 'createDetailRow', change: 'Stacked label/value div → two-cell table row, label small-caps left, value right, hairline under' },
+        { fn: 'createStatusBadge', change: 'Pill → rectangle, small-caps; info recolored slate; new fifth variant "urgent"' },
+        { fn: 'createDivider', change: 'Same hairline, token #e2dfda' },
+        { fn: 'createGreeting', change: '"Hi {name}," → "Dear {name}," in serif' },
+        { fn: 'createSectionHeading', change: '20px/600 sans → 25px/400 serif' },
+        { fn: 'createSubsectionHeading', change: '16px → 17px/600 serif' },
+        { fn: 'createParagraph', change: 'Georgia 15px/1.65; emphasis by italic/weight, not color' },
+        { fn: 'createKicker (new)', change: 'Letterspaced small-caps category line above headings; red in urgent tone' },
+        { fn: 'createStatRow (new)', change: 'Replaces weekly-insights renderStatRow: bordered cells, 34px tabular numerals in ink — no per-stat colors' },
+        { fn: 'createListBox (new)', change: 'Replaces renderAlertList/renderAchievementList: bordered list, colored small-caps title with count, hairline-separated items, no emoji' },
+        { fn: 'createCtaButton (new)', change: 'Extracted from wrapper; outlined, uppercase letterspaced, tone-aware' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

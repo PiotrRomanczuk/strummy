@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Pierwszy karnet uruchamia liczenie lekcji</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Pierwszy karnet uruchamia liczenie lekcji (OpenProject #2710)</h1>
+  <p>2026-12-25 · gałąź <code>fix/billing-start-on-first-sale</code></p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Nauczyciel, który nie ustawił dnia „Licz lekcje od dnia”, sprzedawał karnet, a saldo ucznia
+    nigdy nie malało. Teraz pierwsza sprzedaż ustawia ten dzień na dzień sprzedaży. Dzień wpisany
+    przez nauczyciela zostaje bez zmian.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Ustawienia → Płatności: wyczyść „Licz lekcje od dnia”, Zapisz</td>
+      <td>Podpowiedź mówi, że liczenie zacznie się w dniu sprzedaży pierwszego karnetu</td>
+    </tr>
+    <tr>
+      <td>Uczeń → Rozliczenia: „Wystaw karnet” (4 lekcje), potem „Wpłata”</td>
+      <td>
+        Znika ostrzeżenie „Odbyte lekcje nie są jeszcze rozliczane”, saldo: „Zostały 4 lekcje”
+      </td>
+    </tr>
+    <tr>
+      <td>Potwierdź dzisiejszą lekcję ucznia</td>
+      <td>„Zostały 3 lekcje”</td>
+    </tr>
+    <tr>
+      <td>Ustawienia → Płatności</td>
+      <td>„Licz lekcje od dnia” = dzisiaj</td>
+    </tr>
+    <tr>
+      <td>Wpisz wcześniejszy dzień, zapisz, wystaw kolejny karnet</td>
+      <td>Dzień się nie zmienił</td>
+    </tr>
+  </table>
+  <h2>Sprawdzone automatycznie</h2>
+  <p>
+    Na prawdziwej bazie dev, prawdziwymi akcjami serwera
+    (<code>app/actions/__tests__/billing-purchases.rls.test.ts</code>): dzień pierwszej sprzedaży,
+    lekcja odbyta tego samego dnia przed sprzedażą, lekcja sprzed trzech dni (nie liczy się), dzień
+    ustawiony ręcznie, nauczyciel bez wiersza ustawień, odrzucona sprzedaż niczego nie ustawia.
+    Przed poprawką dwa z tych testów były czerwone.
+  </p>
+  <p>Kroków ręcznych w przeglądarce nie przeklikano.</p>
+</html>

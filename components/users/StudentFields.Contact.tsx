@@ -1,17 +1,25 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { FormSection } from '@/components/shared/FormSection';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
-import { inputStyle, StudentField, type StudentSectionProps } from './student-fields.shared';
+import { StudentFormCard } from './student-form/StudentFormCard';
+import { StudentField, type StudentSectionProps } from './student-fields.shared';
+import { fieldRowClass } from './student-form/student-fields.styles';
 
 type Props = StudentSectionProps & {
   /** Edit context manages the invite email via the dedicated invite flow. */
   showStudentEmail?: boolean;
 };
 
-/** Section II — Contact: student email/phone, parent/guardian name + email. */
+/**
+ * Card 2 — Contact: student email + phone; the guardian name + email are
+ * folded under "+ Opiekun (opcjonalnie)" (the product is for adults) and
+ * open on their own when the form already holds a value for them.
+ */
 export const StudentFieldsContact = ({
   values,
   onChange,
@@ -19,72 +27,89 @@ export const StudentFieldsContact = ({
   showStudentEmail = true,
 }: Props) => {
   const t = useTranslations('Users');
-  const populated = [
-    showStudentEmail ? values.studentEmail : '',
+  const [isGuardianOpen, setIsGuardianOpen] = useState(() =>
+    Boolean(values.parentName.trim() || values.parentEmail.trim())
+  );
+  const shown = [
+    showStudentEmail ? values.studentEmail : null,
     values.phone,
-    values.parentName,
-    values.parentEmail,
-  ].filter((v) => v && v.trim()).length;
-  const count = showStudentEmail ? 4 : 3;
+    ...(isGuardianOpen ? [values.parentName, values.parentEmail] : []),
+  ].filter((v): v is string => v !== null);
+  const populated = shown.filter((v) => v.trim()).length;
 
   return (
-    <FormSection
-      numeral={t('fieldsContactNumeral')}
+    <StudentFormCard
       title={t('fieldsContactTitle')}
-      count={count}
       populated={populated}
+      total={shown.length}
+      testId="student-card-contact"
     >
-      <div className="ui-form-row-2" style={{ marginBottom: 16 }}>
+      <div className={fieldRowClass}>
         {showStudentEmail && (
           <StudentField
             label={t('fieldsContactStudentEmailLabel')}
             hint={t('fieldsContactStudentEmailHint')}
             error={errors?.studentEmail}
           >
-            <input
+            <Input
               type="email"
               value={values.studentEmail}
               onChange={(e) => onChange('studentEmail', e.target.value)}
-              placeholder="student@email.com"
-              style={inputStyle}
+              placeholder={t('fieldsContactStudentEmailPlaceholder')}
+              data-testid="student-email-input"
+              aria-invalid={Boolean(errors?.studentEmail)}
             />
           </StudentField>
         )}
         <StudentField label={t('fieldsContactStudentPhoneLabel')}>
-          <input
+          <Input
             type="tel"
             value={values.phone}
             onChange={(e) => onChange('phone', e.target.value)}
-            placeholder="(555) 000-0000"
+            placeholder={t('fieldsContactStudentPhonePlaceholder')}
             maxLength={50}
-            style={inputStyle}
           />
         </StudentField>
       </div>
 
-      <div className="ui-form-row-2">
-        <StudentField
-          label={t('fieldsContactParentNameLabel')}
-          hint={t('fieldsContactParentNameHint')}
-        >
-          <input
-            value={values.parentName}
-            onChange={(e) => onChange('parentName', e.target.value)}
-            placeholder={t('fieldsContactParentNamePlaceholder')}
-            maxLength={200}
-            style={inputStyle}
-          />
-        </StudentField>
-        <StudentField label={t('fieldsContactParentEmailLabel')} error={errors?.parentEmail}>
-          <input
-            type="email"
-            value={values.parentEmail}
-            onChange={(e) => onChange('parentEmail', e.target.value)}
-            placeholder="parent@email.com"
-            style={inputStyle}
-          />
-        </StudentField>
-      </div>
-    </FormSection>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        aria-expanded={isGuardianOpen}
+        data-testid="guardian-toggle"
+        onClick={() => setIsGuardianOpen((v) => !v)}
+        className="self-start px-0"
+      >
+        {isGuardianOpen ? t('fieldsContactGuardianHide') : t('fieldsContactGuardianShow')}
+      </Button>
+
+      {isGuardianOpen && (
+        <div className={fieldRowClass}>
+          <StudentField
+            label={t('fieldsContactParentNameLabel')}
+            hint={t('fieldsContactParentNameHint')}
+          >
+            <Input
+              value={values.parentName}
+              onChange={(e) => onChange('parentName', e.target.value)}
+              placeholder={t('fieldsContactParentNamePlaceholder')}
+              data-testid="guardian-name-input"
+              maxLength={200}
+            />
+          </StudentField>
+          <StudentField label={t('fieldsContactParentEmailLabel')} error={errors?.parentEmail}>
+            <Input
+              type="email"
+              value={values.parentEmail}
+              onChange={(e) => onChange('parentEmail', e.target.value)}
+              placeholder={t('fieldsContactParentEmailPlaceholder')}
+              data-testid="guardian-email-input"
+              aria-invalid={Boolean(errors?.parentEmail)}
+            />
+          </StudentField>
+        </div>
+      )}
+    </StudentFormCard>
   );
 };

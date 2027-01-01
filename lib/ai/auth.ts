@@ -5,6 +5,7 @@
  * [BMS-107]
  */
 
+import { DEMO_AI_ERROR, guardDemoAI } from '@/lib/auth/test-account-guard';
 import { createClient } from '@/lib/supabase/server';
 
 export interface AIAuthUser {
@@ -36,7 +37,10 @@ export class AIAuthError extends Error {
  * Require an authenticated user session for AI operations.
  * Fetches the current user from Supabase auth and their role from profiles.
  *
- * @throws {AIAuthError} if no valid session or user not found
+ * The AI features are a staff tool: students are refused, and so are the public
+ * demo accounts (every call is billed).
+ *
+ * @throws {AIAuthError} without a valid session, for a student or a demo account
  */
 export async function requireAIAuth(): Promise<AIAuthUser> {
   const supabase = await createClient();
@@ -59,7 +63,7 @@ export async function requireAIAuth(): Promise<AIAuthUser> {
   // other auth helper in this codebase (loadAuthedProfile, getUserWithRolesSSR).
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, is_admin, is_teacher, is_student')
+    .select('id, is_admin, is_teacher, is_student, is_development')
     .eq('user_id', user.id)
     .single();
 
@@ -68,6 +72,13 @@ export async function requireAIAuth(): Promise<AIAuthUser> {
     : profile?.is_teacher
       ? 'teacher'
       : 'student';
+
+  if (guardDemoAI(profile?.is_development ?? false)) {
+    throw new AIAuthError('FORBIDDEN', DEMO_AI_ERROR);
+  }
+  if (role === 'student') {
+    throw new AIAuthError('FORBIDDEN', 'AI features are available to teachers only.');
+  }
 
   return {
     id: user.id,

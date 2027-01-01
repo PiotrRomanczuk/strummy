@@ -3,11 +3,11 @@ import type { AuditEntry } from '@/lib/services/admin-audit-queries';
 import type { AdminPendingInvite, PlatformPulse } from '@/lib/services/admin-dashboard-queries';
 import type { AdminPlatform } from '@/lib/services/admin-platform-queries';
 
+import { AdminHealthProvider } from './AdminHealth';
 import { AdminAtRiskCard } from './AdminDashboard.AtRisk';
 import { AdminAuditCard } from './AdminDashboard.Audit';
 import { AdminCohortsCard } from './AdminDashboard.Cohorts';
 import { AdminGreeting } from './AdminDashboard.Greeting';
-import { AdminMobileTop } from './AdminDashboard.Mobile';
 import { AdminPulseCard } from './AdminDashboard.Pulse';
 import { AdminServicesCard } from './AdminDashboard.Services';
 import { AdminAssistantStrip, AdminPendingCard } from './AdminDashboard.Side';
@@ -22,64 +22,49 @@ type Props = {
   now: Date;
 };
 
-const agoLabel = (iso: string, now: Date) => {
-  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 60_000));
-  return mins < 60
-    ? `${mins}m ago`
-    : mins < 1440
-      ? `${Math.floor(mins / 60)}h ago`
-      : `${Math.floor(mins / 1440)}d ago`;
-};
-
 /**
  * Claude Design admin dashboard — "is the platform healthy, and who's stuck?":
  * pulse + trending churn, cohort health + services, audit log + invites.
  */
 export const AdminDashboard = ({ pulse, platform, audit, invites, lockedAccounts, now }: Props) => {
-  const agoById = Object.fromEntries(audit.map((a) => [a.id, agoLabel(a.at, now)]));
   const top = platform.atRisk[0];
   return (
-    <div
-      className="ui-dash-page"
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-      }}
-    >
-      <div className="md:hidden">
-        <AdminMobileTop platform={platform} totals={pulse} now={now} />
-      </div>
-      <div className="hidden md:block">
+    <AdminHealthProvider>
+      <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] leading-[1.4] text-[var(--ink)]">
         <AdminGreeting now={now} atRisk={platform.atRiskCount} />
-        <div className="ui-grid-2">
-          <AdminPulseCard pulse={platform.pulse} totals={pulse} watchCount={platform.atRiskCount} />
-          <AdminAtRiskCard students={platform.atRisk} total={platform.atRiskCount} />
+        <div className="mt-4">
+          <AdminPulseCard pulse={platform.pulse} totals={pulse} />
+        </div>
+        {/* One column on a phone in the order of the design (order-N); `contents` lets the
+            cards of both desktop columns share it, and md: puts the two columns back. */}
+        <div className="mt-3 flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-4">
+          <div className="contents min-w-0 md:flex md:flex-col md:gap-3">
+            <div className="order-2 md:order-none">
+              <AdminAtRiskCard students={platform.atRisk} total={platform.atRiskCount} />
+            </div>
+            <div className="order-5 md:order-none">
+              <AdminCohortsCard cohorts={platform.cohorts} total={platform.studentCount} />
+            </div>
+            <div className="order-6 md:order-none">
+              <AdminAuditCard entries={audit} now={now} />
+            </div>
+          </div>
+          <div className="contents min-w-0 md:flex md:flex-col md:gap-3">
+            <div className="order-1 md:order-none">
+              <AdminServicesCard />
+            </div>
+            <div className="order-4 md:order-none">
+              <AdminPendingCard invites={invites} now={now} />
+            </div>
+            <div className="order-3 empty:hidden md:order-none">
+              <LockedAccountsCard accounts={lockedAccounts} />
+            </div>
+            <div className="order-7 md:order-none">
+              <AdminAssistantStrip topName={top ? (top.name ?? top.email) : null} />
+            </div>
+          </div>
         </div>
       </div>
-
-      <div
-        className="ui-admin-row"
-        style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}
-      >
-        <AdminCohortsCard cohorts={platform.cohorts} total={platform.studentCount} />
-        <div className="hidden md:block">
-          <AdminServicesCard />
-        </div>
-      </div>
-      <div
-        className="ui-admin-row"
-        style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)' }}
-      >
-        <AdminAuditCard entries={audit} agoById={agoById} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <AdminPendingCard invites={invites} now={now} />
-          <LockedAccountsCard accounts={lockedAccounts} />
-          <AdminAssistantStrip topName={top ? (top.name ?? top.email) : null} />
-        </div>
-      </div>
-    </div>
+    </AdminHealthProvider>
   );
 };

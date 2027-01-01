@@ -604,7 +604,6 @@ This table shows the implementation status and test coverage for each major feat
 | **API & Infrastructure** |
 | Bearer Token Auth | ✅ | ✅ `bearer-auth.test.ts` | ❌ | External API auth |
 | Middleware | ✅ | ✅ `middleware.test.ts` | ✅ | Route protection |
-| Supabase Config | ✅ | ✅ `credentials.test.ts` | ❌ | Connection setup |
 | **Database Scripts** |
 | Shadow Users | ✅ | ✅ `shadow-users.test.ts` | ❌ | User linking |
 | Shadow User Linking | ✅ | ✅ `shadow-user-linking.test.ts` | ❌ | Account merge |

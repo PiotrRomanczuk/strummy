@@ -242,7 +242,7 @@ Component baselines: container `max-w-[2400px]`, padding `px-3 sm:px-4 md:px-6 l
 > **Browsable collections have their own standard.** Anything a user browses to
 > find one record among many — songs, lessons, assignments — follows
 > [LIST_TABLE_PATTERN.md](LIST_TABLE_PATTERN.md): URL-held state, sortable
-> header links, server pagination, and a slide-in detail panel on row click.
+> header links, server pagination, and a row click that opens the detail page.
 > That document wins over this section where they differ.
 >
 > The rest of this section governs the **other** tables: admin/debug tools and
@@ -286,9 +286,8 @@ Use shadcn `Table` primitives (`@/components/ui/table`) exclusively — no raw H
 ### Row Hover Quick-View — superseded for browsable lists
 
 > **Do not add this to a browsable collection.** Songs, lessons, and
-> assignments surface row detail through the **slide-in panel** on click
-> (`?selected=<id>`), not on hover — see
-> [LIST_TABLE_PATTERN.md §3.5](LIST_TABLE_PATTERN.md#35-clicking-a-record--the-slide-in-panel).
+> assignments surface row detail on click, on the detail page, not on hover — see
+> [LIST_TABLE_PATTERN.md §3.5](LIST_TABLE_PATTERN.md#35-clicking-a-record--the-detail-page).
 > Hover-only detail is unreachable by keyboard and on touch, and it cannot be
 > linked to.
 

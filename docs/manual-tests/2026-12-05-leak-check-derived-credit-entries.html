@@ -1,0 +1,10 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>2026-12-05 Leak check: wpisy kredytu z lekcji</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}code{background:#f3f0e8;padding:1px 4px}</style></head><body>
+<h1>Leak check pomija wpisy kredytu wyliczone z lekcji</h1><p><em>2026-12-05</em></p>
+<h2>Co zrobiono</h2>
+<p><code>tests/helpers/leak-check.ts</code>: nowa mapa <code>DERIVED_ROWS</code>. Tabela <code>lesson_credit_entries</code> jest dalej pilnowana, ale wiersze z <code>reason = 'lesson'</code> są pomijane: tworzy je wyzwalacz z lekcji. <code>billing.spec.ts</code> przestawia start rozliczeń i z powrotem, więc wpis każdej starszej, liczonej lekcji wraca jako nowy wiersz. Od kiedy nauczyciel na dev ma ustawienia rozliczeń (seed demo, #1287), pełne E2E padało na każdym PR-ze (np. #1278: 450 testów zielonych, 1 „wyciek”).</p>
+<h2>Jak sprawdzić</h2>
+<ol><li><code>npx jest __tests__/architecture/leak-check.test.ts</code>: 6 testów zielonych.</li>
+<li>Na dev: <code>findLeaks(db, '2026-12-05T21:53:25Z')</code> (start przebiegu z #1278). Przed zmianą: <code>lesson_credit_entries: 1</code>; po zmianie: brak wycieków (sprawdzone 2026-12-05).</li>
+<li>Wpis ręczny (<code>reason = 'manual'</code>) utworzony w trakcie przebiegu nadal jest zgłaszany.</li></ol>
+</body></html>

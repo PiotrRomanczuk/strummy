@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song sections: teachers can save and delete</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  pre { background: #f4f4f5; padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  .meta { color: #666; }
+  @media (prefers-color-scheme: dark) { body { background: #161618; color: #e8e8ea; } pre { background: #232326; } td, th { border-color: #444; } .meta { color: #999; } }
+</style>
+</head>
+<body>
+<h1>Song sections: teachers can save and delete</h1>
+<p class="meta"><strong>Date</strong>: 2026-12-03 · <strong>Scope</strong>: migration <code>20261203190000_song_sections_policies.sql</code>, <code>app/actions/song-sections.ts</code>, <code>components/songs/EditSongSectionModal.tsx</code> · OpenProject 57, map 1466</p>
+
+<h2>What was done</h2>
+<ul>
+  <li><strong>RLS</strong>: six overlapping policies (two checked the retired <code>user_roles</code> table, four compared <code>profiles.id</code> with <code>auth.uid()</code>) replaced by two: every signed-in user reads, admins and teachers write — the same rule as <code>songs</code>. Before, a teacher's save failed with 42501.</li>
+  <li><strong>Server action</strong>: <code>saveSongSection</code> checks the role and the demo-account guard and validates input with Zod (<code>schemas/SongSectionSchema.ts</code>; section type limited to the eight values the database accepts). New <code>deleteSongSection</code>.</li>
+  <li><strong>Editor</strong>: rebuilt on the shadcn dialog with Tailwind classes; the type is a select; a "Delete section" button with confirmation; labels in Polish and English. The editor no longer wipes a section's tab and notes on save (they were sent as null).</li>
+</ul>
+<p>Production: dropping the old policies is classified as destructive, so the migration waits for approval on the <code>production-db</code> environment.</p>
+
+<h2>How to test manually</h2>
+<p>Prerequisite: the migration applied to the dev stack. Automated cover: <code>npm run test:rls -- song-sections</code> (7 tests), <code>npx jest app/actions/song-sections</code> (9 tests).</p>
+<table>
+<tr><th>#</th><th>Step</th><th>Expected</th></tr>
+<tr><td>1</td><td>Sign in as the dev teacher, open a song → Sections → "Add section". Pick "chorus", position 2, chords <code>C G Am F</code>, save.</td><td>The dialog closes; the section appears in the list.</td></tr>
+<tr><td>2</td><td>Edit that section, change the chords, save.</td><td>Saved; the list shows the new chords.</td></tr>
+<tr><td>3</td><td>Edit a section that has tab notation (set one in Studio first), change only the lyrics, save.</td><td>The tab notation is still there.</td></tr>
+<tr><td>4</td><td>Edit the section → "Delete section" → confirm.</td><td>The section disappears.</td></tr>
+<tr><td>5</td><td>Switch the app to Polish and open the editor.</td><td>Labels in Polish.</td></tr>
+<tr><td>6</td><td>Sign in as the dev student, open the same song.</td><td>Sections are visible, no edit controls. A direct REST insert into <code>song_sections</code> returns an RLS error.</td></tr>
+</table>
+</body>
+</html>

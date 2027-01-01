@@ -1,4 +1,3 @@
- 
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -190,7 +189,7 @@ export function DatabaseStatus({ className, variant = 'fixed', hasLocalDb }: Dat
           </span>
           {!loading && (
             <span
-              className="max-w-full truncate text-[10px] opacity-80"
+              className="max-w-full truncate text-[11px] opacity-80"
               data-testid="db-status-host"
             >
               {/* The REAL host, never a hardcoded guess. This badge is the only

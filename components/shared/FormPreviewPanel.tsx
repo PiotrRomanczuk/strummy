@@ -20,10 +20,17 @@ const labelStyle: React.CSSProperties = {
 
 /** Sticky "live preview" sidebar for two-column forms. Purely
  * presentational — callers supply whatever summary content fits their form. */
-export const FormPreviewPanel = ({ children }: { children: ReactNode }) => (
+export const FormPreviewPanel = ({
+  children,
+  label = 'Preview',
+}: {
+  children: ReactNode;
+  /** Panel heading; callers pass their translated word. */
+  label?: string;
+}) => (
   <div style={wrapStyle}>
     <div style={cardStyle}>
-      <div style={labelStyle}>Preview</div>
+      <div style={labelStyle}>{label}</div>
       {children}
     </div>
   </div>

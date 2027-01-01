@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="design_doc_mode" content="canvas"/>
+<title>Strummy — The Pick (Final)</title>
+<link rel="icon" href="assets/strummy-favicon-dark.svg"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap" rel="stylesheet"/>
+<style>
+:root{--ivory:#f6f2ea;--paper:#fbf8f1;--card:#fff;--ink:#1a1613;--ink-4:#8a7e70;--rule:#e6dccb;--gold-2:#b17f12;--mono:'Geist Mono',monospace;--sans:'Geist',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink)}
+a{color:var(--gold-2);text-decoration:none}a:hover{color:#c89523}
+.frame{position:absolute;width:640px;border-radius:16px;border:1px solid var(--rule);padding:32px 36px;display:flex;flex-direction:column;gap:22px;background:var(--paper)}
+.frame.dark{background:#15110e;border-color:#15110e;color:#f5efe4}
+.frame.dark .path{color:#b5a995}
+h2{margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:22px}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-2)}
+.stage{border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:150px;padding:24px}
+.frame .stage{background:var(--ivory)}
+.frame.dark .stage{background:#211b15}
+.path{font-family:var(--mono);font-size:12px;color:var(--ink-4)}
+.favs{display:flex;align-items:flex-end;gap:22px}
+.favs .f{display:flex;flex-direction:column;align-items:center;gap:7px}
+.favs .sz{font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+.frame.dark .favs .sz{color:#b5a995}
+</style>
+</head>
+<body>
+<div class="frame" style="left:0;top:0" data-screen-label="Light — logo">
+<div class="lbl">Light mode</div><h2>Logo</h2>
+<div class="stage"><img src="assets/strummy-logo-light.svg" width="280" height="64" alt="Strummy logo, light"/></div>
+<div class="path">assets/strummy-logo-light.svg</div>
+</div>
+<div class="frame dark" style="left:700px;top:0" data-screen-label="Dark — logo">
+<div class="lbl">Dark mode</div><h2>Logo</h2>
+<div class="stage"><img src="assets/strummy-logo-dark.svg" width="280" height="64" alt="Strummy logo, dark"/></div>
+<div class="path">assets/strummy-logo-dark.svg</div>
+</div>
+<div class="frame" style="left:0;top:360px" data-screen-label="Light — mark + favicon">
+<div class="lbl">Light mode</div><h2>Mark &amp; favicon</h2>
+<div class="stage" style="gap:48px">
+<img src="assets/strummy-mark-light.svg" width="64" height="64" alt="Strummy mark, light"/>
+<div class="favs">
+<div class="f"><img src="assets/strummy-favicon-light.svg" width="48" height="48" alt=""/><span class="sz">48</span></div>
+<div class="f"><img src="assets/strummy-favicon-light.svg" width="32" height="32" alt=""/><span class="sz">32</span></div>
+<div class="f"><img src="assets/strummy-favicon-light.svg" width="16" height="16" alt=""/><span class="sz">16</span></div>
+</div>
+</div>
+<div class="path">assets/strummy-mark-light.svg · assets/strummy-favicon-light.svg</div>
+</div>
+<div class="frame dark" style="left:700px;top:360px" data-screen-label="Dark — mark + favicon">
+<div class="lbl">Dark mode</div><h2>Mark &amp; favicon</h2>
+<div class="stage" style="gap:48px">
+<img src="assets/strummy-mark-dark.svg" width="64" height="64" alt="Strummy mark, dark"/>
+<div class="favs">
+<div class="f"><img src="assets/strummy-favicon-dark.svg" width="48" height="48" alt=""/><span class="sz">48</span></div>
+<div class="f"><img src="assets/strummy-favicon-dark.svg" width="32" height="32" alt=""/><span class="sz">32</span></div>
+<div class="f"><img src="assets/strummy-favicon-dark.svg" width="16" height="16" alt=""/><span class="sz">16</span></div>
+</div>
+</div>
+<div class="path">assets/strummy-mark-dark.svg · assets/strummy-favicon-dark.svg</div>
+</div>
+</body>
+</html>

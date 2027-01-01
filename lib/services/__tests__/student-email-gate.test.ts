@@ -1,4 +1,4 @@
-import { isStudentEmailEnabled } from '../student-email-gate';
+import { isStudentEmailEnabled, isStudentSideMail } from '../student-email-gate';
 
 describe('isStudentEmailEnabled', () => {
   const env = process.env;
@@ -30,5 +30,23 @@ describe('isStudentEmailEnabled', () => {
     process.env.STUDENT_EMAIL_TYPES = 'lesson_recap';
     expect(isStudentEmailEnabled('lesson_recap', { summary: 'Cześć Ola…' })).toBe(true);
     expect(isStudentEmailEnabled('lesson_recap', { notes: 'raw notes' })).toBe(false);
+  });
+});
+
+describe('isStudentSideMail', () => {
+  it('is mail to a student and the copy for a parent', () => {
+    expect(isStudentSideMail('lesson_recap', { isStudent: true })).toBe(true);
+    expect(isStudentSideMail('lesson_recap', { isStudent: false, isGuardianCopy: true })).toBe(
+      true
+    );
+  });
+
+  it('is a payment request also when a parent pays', () => {
+    expect(isStudentSideMail('payment_requested', { isStudent: false })).toBe(true);
+    expect(isStudentSideMail('payment_reminder', { isStudent: null })).toBe(true);
+  });
+
+  it('is not what a teacher gets', () => {
+    expect(isStudentSideMail('payment_received', { isStudent: false })).toBe(false);
   });
 });

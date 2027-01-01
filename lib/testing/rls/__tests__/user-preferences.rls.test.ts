@@ -19,7 +19,8 @@
  * effort — the self-read test targets that end state.
  */
 
-import { describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import { createClient } from '@supabase/supabase-js';
+import { describeIfRls, readRlsEnv, seedTwoTeachers, type TwoTeacherFixture } from '../index';
 
 describeIfRls('user_preferences RLS — teacher read access', () => {
   let fx: TwoTeacherFixture;
@@ -71,5 +72,118 @@ describeIfRls('user_preferences RLS — teacher read access', () => {
       .maybeSingle();
     expect(error).toBeNull();
     expect(data).toBeNull();
+  });
+});
+
+/**
+ * Writes. The policies say: the owner inserts and updates their own row; nobody
+ * else writes; there is no DELETE policy, so a delete (even the owner's) matches
+ * no rows. A refused UPDATE/DELETE is not an error under RLS, it affects nothing,
+ * so each case checks the row afterwards.
+ */
+describeIfRls('user_preferences RLS — writes', () => {
+  let fx: TwoTeacherFixture;
+  const GOALS = ['play_songs'];
+
+  const stored = async (profileId: string) =>
+    (
+      await fx.service
+        .from('user_preferences')
+        .select('goals')
+        .eq('profile_id', profileId)
+        .maybeSingle()
+    ).data;
+
+  const anonymous = () => {
+    const env = readRlsEnv();
+    if (!env) throw new Error('RLS env missing');
+    return createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
+  };
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    const { error } = await fx.service
+      .from('user_preferences')
+      .insert({ profile_id: fx.studentA1.id, goals: GOALS });
+    if (error) throw new Error(`seed user_preferences failed: ${error.message}`);
+  }, 30_000);
+
+  afterAll(async () => {
+    const ids = [fx.studentA1.id, fx.studentB1.id];
+    await fx?.service.from('user_preferences').delete().in('profile_id', ids);
+    await fx?.cleanup();
+  });
+
+  it('the owner updates their own preferences', async () => {
+    const { data, error } = await fx.studentA1.client
+      .from('user_preferences')
+      .update({ goals: ['jam'] })
+      .eq('profile_id', fx.studentA1.id)
+      .select('goals');
+    expect(error).toBeNull();
+    expect(data).toEqual([{ goals: ['jam'] }]);
+    expect(await stored(fx.studentA1.id)).toEqual({ goals: ['jam'] });
+    await fx.service
+      .from('user_preferences')
+      .update({ goals: GOALS })
+      .eq('profile_id', fx.studentA1.id);
+  });
+
+  it.each([
+    ['another student', () => fx.studentB1.client],
+    ["teacher A (the student's own teacher)", () => fx.teacherA.client],
+    ['teacher B (not their teacher)', () => fx.teacherB.client],
+    ['an anonymous caller', () => anonymous()],
+  ])('%s cannot update the row: nothing changes', async (_who, client) => {
+    const result = await client()
+      .from('user_preferences')
+      .update({ goals: ['changed'] })
+      .eq('profile_id', fx.studentA1.id)
+      .select('goals');
+    expect(result.data ?? []).toEqual([]);
+    expect(await stored(fx.studentA1.id)).toEqual({ goals: GOALS });
+  });
+
+  // No DELETE policy exists today: pinned as it is, owner included.
+  it.each([
+    ['the owner (no delete policy exists)', () => fx.studentA1.client],
+    ['another student', () => fx.studentB1.client],
+    ["teacher A (the student's own teacher)", () => fx.teacherA.client],
+    ['teacher B (not their teacher)', () => fx.teacherB.client],
+    ['an anonymous caller', () => anonymous()],
+  ])('%s cannot delete the row: it stays', async (_who, client) => {
+    const result = await client()
+      .from('user_preferences')
+      .delete()
+      .eq('profile_id', fx.studentA1.id)
+      .select('goals');
+    expect(result.data ?? []).toEqual([]);
+    expect(await stored(fx.studentA1.id)).toEqual({ goals: GOALS });
+  });
+
+  it.each([
+    ['another student', () => fx.studentA1.client],
+    ["teacher A (B's student is not theirs)", () => fx.teacherA.client],
+    ['teacher B (even for their own student)', () => fx.teacherB.client],
+    ['an anonymous caller', () => anonymous()],
+  ])('%s cannot insert preferences for student B1', async (_who, client) => {
+    const { error } = await client()
+      .from('user_preferences')
+      .insert({ profile_id: fx.studentB1.id, goals: ['x'] });
+    expect(error).not.toBeNull();
+    expect(await stored(fx.studentB1.id)).toBeNull();
+  });
+
+  it('the owner inserts their own row, but not on behalf of another profile', async () => {
+    const other = await fx.studentB1.client
+      .from('user_preferences')
+      .insert({ profile_id: fx.studentA1.id, goals: ['x'] });
+    expect(other.error).not.toBeNull();
+
+    const own = await fx.studentB1.client
+      .from('user_preferences')
+      .insert({ profile_id: fx.studentB1.id, goals: ['own'] });
+    expect(own.error).toBeNull();
+    expect(await stored(fx.studentB1.id)).toEqual({ goals: ['own'] });
   });
 });

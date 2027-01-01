@@ -82,7 +82,7 @@ _Shipped 2026-07-19: AIA-1 (Ollama fallback model pinned; `ai-agents-e2e` repair
 - **E2E** (`reference/E2E_JOURNEYS.md` §A9): `tests/e2e/ai/ai-playground.spec.ts` (A9.1 — send, switch
   model, clear), `assignment-ai.spec.ts` (A5.4), `lesson-notes-ai.spec.ts`,
   `lesson-notes-form.spec.ts`.
-- **Unit**: `lib/ai/__tests__/model-mappings.test.ts` (fallback behavior), `agents.test.ts`,
+- **Unit**: `lib/ai/model-mappings.test.ts` (fallback behavior), `agents.test.ts`,
   `provider-factory.test.ts`, `ai-rate-limiter.test.ts`, `useAIGenerationHistory.test.ts`.
 
 ## Open questions

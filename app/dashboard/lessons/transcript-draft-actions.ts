@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { guardDemoAI, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { generateLessonDraft } from '@/lib/services/lesson-transcript-draft';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
@@ -32,12 +32,14 @@ async function accessFor(lessonId: string) {
     profileId: user.profileId,
     roles: { isAdmin: user.isAdmin, isTeacher: user.isTeacher },
   });
-  return access.ok ? { ...access, profileId: user.profileId } : { ok: false as const, error: access.error };
+  return access.ok ? { ...access, profileId: user.profileId, isDevelopment: user.isDevelopment } : { ok: false as const, error: access.error };
 }
 
 export async function generateLessonDraftAction(lessonId: string, aliases: string[] = []): Promise<ActionResult> {
   const access = await accessFor(lessonId);
   if (!access.ok) return { success: false, error: access.error };
+  const demo = guardDemoAI(access.isDevelopment);
+  if (demo) return demo;
   const parsedAliases = aliasesSchema.safeParse(aliases);
   if (!parsedAliases.success) return { success: false, error: 'Invalid aliases' };
 

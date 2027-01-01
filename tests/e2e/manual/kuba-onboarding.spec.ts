@@ -152,7 +152,8 @@ test.describe('Kuba Spiridono — manual onboarding', () => {
     await page.screenshot({ path: 'test-results/kuba-02-student-created.png' });
 
     // ── Step 2: Import songs ───────────────────────────────────────────────
-    await page.getByRole('link', { name: /Import songs/i }).click();
+    await page.getByTestId('header-more').click();
+    await page.getByRole('menuitem', { name: /Import songs/i }).click();
     await page.waitForURL(`/dashboard/users/${studentId}/import`);
     await page.waitForLoadState('networkidle');
 
@@ -194,8 +195,8 @@ test.describe('Kuba Spiridono — manual onboarding', () => {
 
     await page.screenshot({ path: 'test-results/kuba-06-student-profile.png' });
 
-    // InviteShadowButton: first click opens the email form ("Invite to claim")
-    const openInviteBtn = page.getByRole('button', { name: /Invite to claim/i });
+    // InviteShadowButton: first click opens the email form ("Invite to Strummy")
+    const openInviteBtn = page.getByRole('button', { name: /Invite to (claim|Strummy)/i });
     await expect(openInviteBtn).toBeVisible({ timeout: 10_000 });
     await openInviteBtn.click();
 
@@ -212,7 +213,7 @@ test.describe('Kuba Spiridono — manual onboarding', () => {
     // ── Step 4: Assert email actually arrived ─────────────────────────────
     if (isRemote) {
       // Remote run: real SMTP → check the actual Gmail inbox.
-      // Requires GMAIL_TEST_REFRESH_TOKEN in env (run scripts/setup-gmail-test-token.ts once).
+      // Requires GMAIL_TEST_REFRESH_TOKEN in env (run scripts/setup/setup-gmail-test-token.ts once).
       const email = await waitForGmailEmail(INVITE_EMAIL, "You've been invited to Strummy", 90_000);
       expect(email.subject).toBe("You've been invited to Strummy");
       expect(email.from).toContain('p.romanczuk@gmail.com');

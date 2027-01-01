@@ -16,11 +16,13 @@ export async function getTheoryCourses() {
 
   const { data, error } = await supabase
     .from('theoretical_courses')
-    .select(`
+    .select(
+      `
       id, title, description, cover_image_url, level,
       is_published, sort_order, created_at,
       theoretical_lessons(id)
-    `)
+    `
+    )
     .is('deleted_at', null)
     .order('sort_order', { ascending: true });
 
@@ -41,13 +43,15 @@ export async function getTheoryCourse(courseId: string) {
 
   const { data, error } = await supabase
     .from('theoretical_courses')
-    .select(`
+    .select(
+      `
       *,
       creator:profiles!theoretical_courses_created_by_fkey(id, full_name),
       lessons:theoretical_lessons(
         id, title, excerpt, is_published, sort_order, created_at
       )
-    `)
+    `
+    )
     .eq('id', courseId)
     .is('deleted_at', null)
     .single();
@@ -133,9 +137,7 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
     .single();
 
   const publishedAt =
-    parsed.data.is_published && !existing?.is_published
-      ? new Date().toISOString()
-      : undefined;
+    parsed.data.is_published && !existing?.is_published ? new Date().toISOString() : undefined;
 
   const updateData: Record<string, unknown> = {
     ...parsed.data,
@@ -188,10 +190,12 @@ export async function getTheoryLesson(lessonId: string) {
 
   const { data, error } = await supabase
     .from('theoretical_lessons')
-    .select(`
+    .select(
+      `
       *,
       course:theoretical_courses(id, title, created_by)
-    `)
+    `
+    )
     .eq('id', lessonId)
     .is('deleted_at', null)
     .single();
@@ -267,9 +271,7 @@ export async function updateTheoryLesson(lessonId: string, courseId: string, inp
     .single();
 
   const publishedAt =
-    parsed.data.is_published && !existing?.is_published
-      ? new Date().toISOString()
-      : undefined;
+    parsed.data.is_published && !existing?.is_published ? new Date().toISOString() : undefined;
 
   const updateData: Record<string, unknown> = { ...parsed.data };
   if (publishedAt) updateData.published_at = publishedAt;
@@ -319,10 +321,12 @@ export async function getCourseAccess(courseId: string) {
 
   const { data, error } = await supabase
     .from('theoretical_course_access')
-    .select(`
+    .select(
+      `
       id, course_id, profile_id, granted_by, granted_at,
-      user:profiles!theoretical_course_access_user_id_fkey(id, full_name, email)
-    `)
+      user:profiles!theoretical_course_access_profile_id_fkey(id, full_name, email)
+    `
+    )
     .eq('course_id', courseId)
     .order('granted_at', { ascending: false });
 

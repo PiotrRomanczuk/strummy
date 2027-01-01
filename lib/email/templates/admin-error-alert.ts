@@ -31,7 +31,7 @@ export function generateAdminErrorAlertHtml(data: AdminErrorAlertData): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
   const bodyContent = `
-    ${createKicker('System Alert &middot; Internal', 'urgent')}
+    ${createKicker('System Alert · Internal', 'urgent')}
     ${createSectionHeading(errorType)}
     ${createParagraph('A system error has been detected that may require your attention.')}
 

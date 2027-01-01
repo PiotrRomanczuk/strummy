@@ -8,7 +8,9 @@ import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-acce
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
 jest.mock('@/lib/services/lesson-transcript-draft', () => ({ generateLessonDraft: jest.fn() }));
-jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({ managedLessonClient: jest.fn() }));
+jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({
+  managedLessonClient: jest.fn(),
+}));
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }));
@@ -17,7 +19,11 @@ let authedProfile: AuthedProfile | null = null;
 
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    async (req: Request, handler: (authed: AuthedProfile, req: Request) => Promise<Response>) => {
+    async (
+      req: Request,
+      _options: unknown,
+      handler: (authed: AuthedProfile, req: Request) => Promise<Response>
+    ) => {
       if (!authedProfile) {
         const { NextResponse } = await import('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -39,9 +45,12 @@ const mockedGenerate = generateLessonDraft as jest.MockedFunction<typeof generat
 const mockedAccess = managedLessonClient as jest.MockedFunction<typeof managedLessonClient>;
 
 const post = (body?: string, id = LESSON_ID) =>
-  POST(new Request(`http://localhost/api/lessons/${id}/transcript-draft`, { method: 'POST', body }), {
-    params: Promise.resolve({ id }),
-  });
+  POST(
+    new Request(`http://localhost/api/lessons/${id}/transcript-draft`, { method: 'POST', body }),
+    {
+      params: Promise.resolve({ id }),
+    }
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -53,6 +62,19 @@ describe('POST /api/lessons/[id]/transcript-draft', () => {
   it('401 without auth', async () => {
     authedProfile = null;
     expect((await post()).status).toBe(401);
+  });
+
+  it('403 for a demo account, also with demo writes enabled: no model call', async () => {
+    const original = process.env.DEMO_WRITES_ENABLED;
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    authedProfile = { ...teacher, flags: { ...teacher.flags, isDevelopment: true } };
+    try {
+      expect((await post()).status).toBe(403);
+      expect(mockedGenerate).not.toHaveBeenCalled();
+    } finally {
+      if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = original;
+    }
   });
 
   it('404 when the lesson belongs to another teacher', async () => {
@@ -70,7 +92,10 @@ describe('POST /api/lessons/[id]/transcript-draft', () => {
     mockedGenerate.mockResolvedValue({ ok: true, draft: { songs: [] } as never, model: 'm' });
     const res = await post(JSON.stringify({ aliases: ['Kuba'] }));
     expect(res.status).toBe(200);
-    expect(mockedGenerate).toHaveBeenCalledWith({}, LESSON_ID, { actorProfileId: 'teacher-1', aliases: ['Kuba'] });
+    expect(mockedGenerate).toHaveBeenCalledWith({}, LESSON_ID, {
+      actorProfileId: 'teacher-1',
+      aliases: ['Kuba'],
+    });
   });
 
   it.each([

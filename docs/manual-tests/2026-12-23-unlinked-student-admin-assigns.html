@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ucznia bez nauczyciela przypisuje administrator</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ucznia bez nauczyciela przypisuje administrator</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>fix/unlinked-student-admin-assigns</code> · <strong>Zadanie:</strong> OpenProject #4082
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        Migracja <code>20261223160000_unlinked_student_admin_assigns.sql</code>: nauczyciel planuje
+        lekcję tylko z uczniem, z którym ma aktywną współpracę. Lekcja nauczyciela nie zakłada ani
+        nie wznawia współpracy; robi to lekcja administratora (i kod serwera bez sesji, np.
+        Cal.com). Przywrócenie usuniętej lekcji przez administratora nie wznawia współpracy.
+      </li>
+      <li>
+        Przy aktywnej współpracy nauczyciel edytuje swoje lekcje jak dotąd; przeniesienie lekcji na
+        innego ucznia wymaga aktywnej współpracy z nowym uczniem. Po zakończeniu współpracy jedyna
+        dozwolona zmiana starej lekcji to jej usunięcie (miękkie, nic innego w tej samej zmianie):
+        przywrócenie, nowy termin, status i notatki są odrzucane.
+      </li>
+      <li>
+        Formularz lekcji i <code>POST /api/lessons</code> z adresem nowego ucznia: profil powstaje i
+        od razu jest przypisany nauczycielowi, więc pierwsza lekcja przechodzi jak dotąd.
+      </li>
+      <li>
+        Nieudane utworzenie profilu nowego ucznia w <code>POST /api/lessons</code> to błąd 500 ze
+        stałym tekstem, nie 400.
+      </li>
+      <li>
+        Odmowy mają stałe teksty (np. „You can only schedule lessons with your own students”); tekst
+        błędu bazy trafia tylko do logu.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev)</h2>
+    <table>
+      <tr>
+        <th>Krok</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Nauczyciel: nowa lekcja z własnym uczniem</td>
+        <td>Lekcja zapisana</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel: nowa lekcja, wpisany adres nowego ucznia</td>
+        <td>Lekcja zapisana, uczeń na liście nauczyciela</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel: lekcja z uczniem po zakończonej współpracy</td>
+        <td>Odmowa „only … your own students”, współpraca dalej zakończona</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel po zakończonej współpracy: zmiana terminu lub notatek starej lekcji</td>
+        <td>Odmowa, lekcja bez zmian</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel po zakończonej współpracy: usunięcie starej lekcji</td>
+        <td>Lekcja usunięta, współpraca dalej zakończona</td>
+      </tr>
+      <tr>
+        <td>
+          Administrator: lekcja dla nauczyciela z uczniem bez współpracy (API, pole teacher_id)
+        </td>
+        <td>Lekcja zapisana, uczeń na liście tego nauczyciela</td>
+      </tr>
+    </table>
+
+    <h2>Sprawdzone automatycznie</h2>
+    <ul>
+      <li>
+        <code>migrate-db.sh classify</code>: <code>additive</code>; migracja zastosowana na dev.
+      </li>
+      <li>
+        <code>npm run test:rls</code> (nowe pliki <code>unlinked-student-assignment</code> i
+        <code>ended-collaboration-lessons</code>, relacja, lekcje, formularz lekcji,
+        <code>/api/lessons</code> i pokrewne pakiety lekcji i współpracy) na dev: zielone.
+      </li>
+      <li>
+        Testy jednostkowe <code>mayTeachStudentAs</code>, <code>resolveStudent</code> i handlerów
+        lekcji; <code>typecheck</code>, <code>check:lint-baseline</code>,
+        <code>check:structure</code>: bez błędów.
+      </li>
+    </ul>
+
+    <h2>Znane uwagi</h2>
+    <ul>
+      <li>
+        Okno wdrożenia: baza migruje przed aplikacją. Stary formularz z adresem nowego ucznia może w
+        tym czasie utworzyć profil bez współpracy (lekcja zostaje odrzucona). Po wdrożeniu
+        administrator sprawdza profile uczniów bez żadnej współpracy utworzone po migracji i je
+        przypisuje.
+      </li>
+      <li>
+        Nie ma ekranu, na którym administrator przypisuje ucznia nauczycielowi: dziś tylko lekcja
+        administratora z wybranym nauczycielem (API lub akcja serwera, formularz nie ma pola
+        nauczyciela). Osobne zadanie.
+      </li>
+    </ul>
+  </body>
+</html>

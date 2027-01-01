@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Płatna nieobecność: „nie odbyła się, policz”</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Płatna nieobecność: „nie odbyła się, policz” (OpenProject #4186)</h1>
+<p>2026-12-25 · gałąź <code>feature/billing-paid-absence</code> · migracja <code>20261225150000_paid_absence.sql</code></p>
+<h2>Co się zmienia</h2><p>Przy potwierdzaniu minionej lekcji jest trzecia odpowiedź: „Nie odbyła się, policz”. Lekcja jest odwołana, a z salda schodzi jedna opłacona lekcja. Zwykłe „Nie odbyła się” nadal nic nie kosztuje. W historii salda taka lekcja ma opis „Nieobecność …, policzona”.</p>
+<h2>Kroki do sprawdzenia ręcznie</h2><table><tr><th>Krok</th><th>Oczekiwane</th></tr>
+<tr><td>Kalendarz → „Odbyte lekcje” przy minionej lekcji</td><td>Trzy przyciski: „Odbyła się”, „Nie odbyła się”, „Nie odbyła się, policz”</td></tr>
+<tr><td>Kliknij „Nie odbyła się, policz”</td><td>Lekcja znika z listy, saldo ucznia maleje o 1</td></tr>
+<tr><td>Karta ucznia → Rozliczenia</td><td>Wpis „Nieobecność (data), policzona” z −1</td></tr>
+<tr><td>Zmień status tej lekcji na zaplanowaną</td><td>Saldo wraca</td></tr>
+</table>
+<h2>Co sprawdziły testy automatyczne</h2><p>Testy na prawdziwej bazie: policzona nieobecność zabiera jedną lekcję, odwołanie bez tej odpowiedzi nic, cofnięcie odwołania oddaje lekcję i czyści znacznik, przebudowa księgi go szanuje, obcy nauczyciel i uczeń nie mogą go ustawić. Testy jednostkowe akcji, przycisku i opisu w historii.</p>
+<h2>Czego nie sprawdzono</h2><p>Zrzuty z przeglądarki: przycisk sprawdzony w teście komponentu.</p>
+</html>

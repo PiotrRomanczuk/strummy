@@ -1,8 +1,9 @@
 'use server';
 
 import { z } from 'zod';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 
@@ -18,24 +19,32 @@ export type TopbarSearchResults = {
 
 const EMPTY: TopbarSearchResults = { songs: [], students: [] };
 
-/** `%`, `_` and `\` are wildcards to ilike; `,` `(` `)` structure `.or()` filters. */
-const toPattern = (query: string) => `%${query.replace(/[\\%_,()]/g, '')}%`;
-
 export async function searchTopbar(input: unknown): Promise<TopbarSearchResults> {
   const parsed = QuerySchema.safeParse(input);
   if (!parsed.success) return EMPTY;
+  const query = parsed.data;
+  // Any signed-in profile; a refusal shows no results, as before.
+  return runAction(
+    {},
+    (caller) => search(caller, query),
+    () => EMPTY
+  );
+}
 
-  const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
-  if (!user) return EMPTY;
-
-  const pattern = toPattern(parsed.data);
+async function search(
+  { isAdmin, isTeacher }: ActionCaller,
+  query: string
+): Promise<TopbarSearchResults> {
+  const songMatches = containsFilter(['title', 'author'], query);
+  const nameMatches = containsFilter(['full_name'], query);
+  if (!songMatches || !nameMatches) return EMPTY;
   const supabase = await createClient();
 
   const songsQuery = supabase
     .from('songs')
     .select('id, title, author')
     .is('deleted_at', null)
-    .or(`title.ilike.${pattern},author.ilike.${pattern}`)
+    .or(songMatches)
     .order('title')
     .limit(RESULT_LIMIT);
 
@@ -46,7 +55,7 @@ export async function searchTopbar(input: unknown): Promise<TopbarSearchResults>
         .select('id, full_name')
         .eq('is_student', true)
         .is('deleted_at', null)
-        .ilike('full_name', pattern)
+        .or(nameMatches)
         .order('full_name')
         .limit(RESULT_LIMIT)
     : null;

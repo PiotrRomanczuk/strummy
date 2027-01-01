@@ -6,10 +6,16 @@ type SupabaseClientType = Awaited<
   ReturnType<typeof import('../../../lib/supabase/server').createClient>
 >;
 
+/**
+ * Changes the songs of a lesson to `newSongIds`. `openedSongIds` is the list the
+ * caller started from, when it may be older than the lesson (an open form): then
+ * only what was changed against it is added or removed.
+ */
 export async function handleLessonSongsUpdate(
   supabase: SupabaseClientType,
   lessonId: string,
-  newSongIds: string[]
+  newSongIds: string[],
+  openedSongIds?: string[]
 ) {
   // 1. Get current songs
   const { data: currentSongs } = await supabase
@@ -20,8 +26,13 @@ export async function handleLessonSongsUpdate(
   const currentSongIds = currentSongs?.map((s) => s.song_id) || [];
 
   // 2. Calculate diff
-  const toDelete = currentSongIds.filter((sid) => !newSongIds.includes(sid));
-  const toInsert = newSongIds.filter((sid) => !currentSongIds.includes(sid));
+  const opened = openedSongIds ?? currentSongIds;
+  const toDelete = currentSongIds.filter(
+    (sid) => opened.includes(sid) && !newSongIds.includes(sid)
+  );
+  const toInsert = newSongIds.filter(
+    (sid) => !opened.includes(sid) && !currentSongIds.includes(sid)
+  );
 
   // 3. Delete removed songs
   if (toDelete.length > 0) {

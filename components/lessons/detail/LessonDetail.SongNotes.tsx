@@ -1,19 +1,19 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
+import { stageLabelKey } from '@/components/songs/SongPrimitives';
+import { useSavedText } from '@/hooks/useSavedText';
 import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
+import { cn } from '@/lib/utils';
+import { lessonMono, lessonMonoLabelClass, lessonTextareaClass } from './lesson-detail.styles';
+import { toStage } from './useSongStage';
 
-const monoLabel = {
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  color: 'var(--ink-4)',
-  textTransform: 'uppercase',
-  letterSpacing: '.12em',
-} as const;
+const isFailure = (result: unknown): boolean =>
+  typeof result === 'object' && result !== null && 'error' in result;
 
 /** "› Notes & history": this lesson's note on the song, plus earlier lessons' takes. */
 export const LessonSongNotes = ({
@@ -31,9 +31,17 @@ export const LessonSongNotes = ({
 }) => {
   const t = useTranslations('Lessons');
   const tSongs = useTranslations('Songs');
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
-  const [note, setNote] = useState(initialNote ?? '');
-  const [isPending, startTransition] = useTransition();
+  const {
+    text: note,
+    setText: setNote,
+    state,
+    commit,
+  } = useSavedText(initialNote ?? '', async (value) => {
+    const result: unknown = await updateLessonSongNotes(lessonId, songId, value);
+    if (isFailure(result)) throw new Error('save failed');
+  });
   const Chevron = isOpen ? ChevronDown : ChevronRight;
   const toggleLabel = isOpen
     ? t('songNotesHide')
@@ -41,83 +49,67 @@ export const LessonSongNotes = ({
       ? t('songNotesShow')
       : t('songNotesAdd');
 
-  const save = (value: string) => {
-    if (!canEdit || value === (initialNote ?? '')) return;
-    startTransition(async () => {
-      await updateLessonSongNotes(lessonId, songId, value);
-    });
+  const stageName = (status: string | null) => {
+    if (!status) return '—';
+    const stage = toStage(status);
+    return stage ? tSongs(stageLabelKey(stage)) : status;
   };
 
+  // A reader with nothing to read gets no control: "Add note" opened an empty field they cannot fill.
+  if (!canEdit && !note && history.length === 0) return null;
+
   return (
-    <div>
+    <div className="w-full">
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
-        style={{
-          marginTop: 10,
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          ...monoLabel,
-          fontSize: 11,
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 4,
-        }}
+        className={cn(
+          lessonMonoLabelClass,
+          'mt-2.5 inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0'
+        )}
       >
         <Chevron size={10} aria-hidden="true" />
         {toggleLabel}
       </button>
+      {state.kind === 'error' && (
+        <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
+          {t('notesSaveFailed')}
+        </p>
+      )}
       {isOpen && (
-        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onBlur={(e) => save(e.target.value)}
-            readOnly={!canEdit}
-            aria-label={t('songNotesPlaceholder')}
-            placeholder={t('songNotesPlaceholder')}
-            style={{
-              width: '100%',
-              minHeight: 72,
-              padding: '10px 12px',
-              border: '1px solid var(--rule)',
-              borderRadius: 6,
-              background: 'var(--paper)',
-              color: 'var(--ink-2)',
-              fontFamily: 'var(--sans)',
-              fontSize: 13,
-              lineHeight: 1.5,
-              resize: 'vertical',
-              opacity: isPending ? 0.6 : 1,
-            }}
-          />
+        <div className="mt-3 flex flex-col gap-3">
+          {(canEdit || note) && (
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onBlur={canEdit ? commit : undefined}
+              readOnly={!canEdit}
+              aria-label={t('songNotesPlaceholder')}
+              placeholder={t('songNotesPlaceholder')}
+              className={cn(
+                lessonTextareaClass,
+                'min-h-[72px] px-3 py-2.5',
+                state.kind === 'saving' && 'opacity-60'
+              )}
+            />
+          )}
           {history.length > 0 && (
             <div>
-              <div style={{ ...monoLabel, marginBottom: 6 }}>{t('songHistoryLabel')}</div>
-              {history.map((h, i) => (
+              <div className={cn(lessonMonoLabelClass, 'mb-1.5')}>{t('songHistoryLabel')}</div>
+              {history.map((h) => (
                 <div
-                  key={i}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '56px 1fr',
-                    gap: 10,
-                    padding: '6px 0',
-                    borderBottom: '1px solid var(--rule-2)',
-                    fontSize: 12,
-                    color: 'var(--ink-3)',
-                  }}
+                  key={`${h.date}-${h.status ?? ''}`}
+                  className="grid grid-cols-[56px_1fr] gap-2.5 border-b border-[var(--rule-2)] py-1.5 text-xs text-[var(--ink-3)]"
                 >
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-                    {new Date(h.date).toLocaleDateString('en-US', {
-                      month: 'short',
+                  <div className={cn(lessonMono, 'text-[11px] text-[var(--ink-4)]')}>
+                    {new Date(h.date).toLocaleDateString(locale, {
                       day: 'numeric',
+                      month: 'short',
                     })}
                   </div>
                   <div>
-                    {h.status ? tSongs(`stageShort.${h.status}`) : '—'}
+                    {stageName(h.status)}
                     {h.notes ? ` · ${h.notes}` : ''}
                   </div>
                 </div>

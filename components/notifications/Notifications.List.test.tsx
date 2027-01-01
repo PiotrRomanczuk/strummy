@@ -54,6 +54,7 @@ describe('NotificationsList', () => {
     );
 
     expect(screen.getByText(/No notifications yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Load more/i })).not.toBeInTheDocument();
   });
 

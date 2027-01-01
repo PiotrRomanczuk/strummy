@@ -56,7 +56,10 @@ jest.mock('@/lib/supabase/server', () => ({
 }));
 
 const mockRequireAIAuth = jest.fn();
-jest.mock('@/lib/ai/auth', () => ({ requireAIAuth: () => mockRequireAIAuth() }));
+jest.mock('@/lib/ai/auth', () => ({
+  requireAIAuth: () => mockRequireAIAuth(),
+  assertAgentAccess: jest.requireActual('@/lib/ai/auth').assertAgentAccess,
+}));
 
 const mockCheckRateLimit = jest.fn();
 jest.mock('@/lib/ai/rate-limiter', () => ({

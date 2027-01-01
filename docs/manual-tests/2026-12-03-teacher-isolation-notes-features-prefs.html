@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher isolation: notes, features, preferences</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  pre { background: #f4f4f5; padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  .meta { color: #666; }
+  @media (prefers-color-scheme: dark) { body { background: #161618; color: #e8e8ea; } pre { background: #232326; } td, th { border-color: #444; } .meta { color: #999; } }
+</style>
+</head>
+<body>
+<h1>Teacher isolation: notes, features, preferences</h1>
+<p class="meta"><strong>Date</strong>: 2026-12-03 · <strong>Scope</strong>: migration <code>20261203200000_teacher_own_students_notes_features_prefs.sql</code> · OpenProject 1477 (side tables), maps 1451, 1456</p>
+
+<h2>What was done</h2>
+<ul>
+  <li><strong>student_private_notes</strong>: a teacher reads only the notes of students they teach (an active <code>teacher_student_links</code> row); admins read all. Before, every teacher read every note.</li>
+  <li><strong>student_feature_access</strong>: a teacher reads, turns on and turns off features only for their own students; the student still reads their own.</li>
+  <li><strong>user_preferences</strong>: a teacher reads only their own students' preferences.</li>
+</ul>
+<p>Same policy names, so the migration is additive (no approval needed). <code>profiles</code> itself is not changed here: that part of 1477 waits for PR #1234, which touches the same pages.</p>
+
+<h2>How to test manually</h2>
+<p>Prerequisite: the migration applied to the dev stack. Automated cover: <code>npm run test:rls -- teacher-own-students-notes-features-prefs student-feature-access student-private-notes user-preferences</code> (28 tests).</p>
+<table>
+<tr><th>#</th><th>Step</th><th>Expected</th></tr>
+<tr><td>1</td><td>Sign in as the dev teacher, open one of your students: private note, "Features" toggles, preferences.</td><td>All load; toggling a feature on and off works.</td></tr>
+<tr><td>2</td><td>Create a second teacher with one student (or use the RLS fixture). As teacher A, <code>GET /rest/v1/student_private_notes?profile_id=eq.&lt;B's student&gt;</code>, the same on <code>student_feature_access</code> (<code>student_id</code>) and <code>user_preferences</code>.</td><td>Empty arrays. Inserting a feature for B's student fails with an RLS error.</td></tr>
+<tr><td>3</td><td>End the collaboration with a student (student page → End collaboration), reload their notes.</td><td>The note is no longer readable to that teacher.</td></tr>
+<tr><td>4</td><td>As admin, read both students' rows.</td><td>Both visible.</td></tr>
+</table>
+</body>
+</html>

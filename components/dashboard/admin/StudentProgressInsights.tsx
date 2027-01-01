@@ -1,8 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCallback, useState } from 'react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { TrendingUp } from 'lucide-react';
+import { analyzeStudentProgressStream } from '@/app/actions/ai';
+import { AIResultFrame } from '@/components/ai/AIResultFrame';
+import { AIStreamingStatus } from '@/components/ai/AIStreamingStatus';
+import { AIToolCard } from '@/components/ai/AIToolCard';
+import { AIStudentSelect, type AIStudent } from '@/components/dashboard/admin/AIStudentSelect';
+import { ToneBadge } from '@/components/shared/ToneBadge';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -10,169 +19,126 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { TrendingUp, Brain, Loader2, User, Calendar } from 'lucide-react';
-import { analyzeStudentProgressStream } from '@/app/actions/ai';
+import { useAIStream } from '@/hooks/useAIStream';
 import { logger } from '@/lib/logger';
 
-const TIME_PERIOD_LABELS: Record<string, string> = {
+const TIME_PERIOD_LABEL_KEYS = {
+  last_30_days: 'progressPeriodLast30',
+  last_90_days: 'progressPeriodLast90',
+  all_time: 'progressPeriodAll',
+} as const;
+
+type TimePeriod = keyof typeof TIME_PERIOD_LABEL_KEYS;
+
+// Sent to the model as-is: the prompt stays English whatever the UI language.
+const TIME_PERIOD_PROMPTS: Record<TimePeriod, string> = {
   last_30_days: 'Last 30 days',
   last_90_days: 'Last 90 days',
   all_time: 'All time',
 };
 
-interface Student {
-  id: string;
-  full_name: string | null;
-  email: string;
+interface StreamParams extends Record<string, unknown> {
+  studentId: string;
+  timePeriod: string;
 }
 
-interface Props {
-  students: Student[];
-}
+export function StudentProgressInsights({ students }: { students: AIStudent[] }) {
+  const t = useTranslations('AI');
+  const [selectedStudent, setSelectedStudent] = useState('');
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>('last_30_days');
 
-export function StudentProgressInsights({ students }: Props) {
-  const [selectedStudent, setSelectedStudent] = useState<string>('');
-  const [timePeriod, setTimePeriod] = useState<string>('last_30_days');
-  const [loading, setLoading] = useState(false);
-  const [insights, setInsights] = useState<string>('');
+  const streamAction = useCallback(async function* (params: StreamParams) {
+    yield* await analyzeStudentProgressStream(params);
+  }, []);
+  const stream = useAIStream(streamAction, {
+    onError: (error) => logger.error('Error analyzing student progress:', error),
+  });
 
-  const handleAnalyze = async () => {
-    if (!selectedStudent) return;
+  const student = students.find((s) => s.id === selectedStudent);
+  const hasResult = stream.content !== '' && stream.status !== 'error';
 
-    setLoading(true);
-    setInsights(''); // Clear previous insights
-
-    try {
-      // Streaming server action returns a Promise resolving to the async
-      // iterable, so it must be awaited before iterating.
-      const streamGenerator = await analyzeStudentProgressStream({
-        studentId: selectedStudent,
-        timePeriod:
-          timePeriod === 'last_30_days'
-            ? 'Last 30 days'
-            : timePeriod === 'last_90_days'
-              ? 'Last 90 days'
-              : 'All time',
-      });
-
-      for await (const chunk of streamGenerator) {
-        setInsights(String(chunk));
-      }
-    } catch (error) {
-      logger.error('Error analyzing student progress:', error);
-      setInsights('An error occurred while analyzing progress.');
-    } finally {
-      setLoading(false);
-    }
+  const analyze = () => {
+    if (!student || stream.isStreaming) return;
+    void stream.start({ studentId: student.id, timePeriod: TIME_PERIOD_PROMPTS[timePeriod] });
   };
 
-  const selectedStudentData = students.find((s) => s.id === selectedStudent);
-
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-purple-500" />
-          AI Progress Insights
-        </CardTitle>
-        <CardDescription>
-          Get detailed AI analysis of student learning patterns and progress
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Student</label>
-            <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a student" />
-              </SelectTrigger>
-              <SelectContent>
-                {students.map((student) => (
-                  <SelectItem key={student.id} value={student.id}>
-                    <div className="flex items-center gap-2">
-                      <User className="w-4 h-4" />
-                      {student.full_name || student.email}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Time Period</label>
-            <Select value={timePeriod} onValueChange={setTimePeriod}>
-              <SelectTrigger>
-                {/* Explicit children, not auto-resolution: Radix derives the
-                    trigger label from the matching SelectItem, which only exists
-                    once SelectContent has mounted — so a server-rendered select
-                    with a value painted as an empty stub until first click. */}
-                <SelectValue>{TIME_PERIOD_LABELS[timePeriod] ?? 'Last 30 days'}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="last_30_days" textValue="Last 30 days">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    Last 30 days
-                  </div>
+    <AIToolCard title={t('progressTitle')} description={t('progressDescription')}>
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_200px_auto]">
+        <AIStudentSelect
+          students={students}
+          value={selectedStudent}
+          onChange={setSelectedStudent}
+        />
+        <div className="space-y-2">
+          <Label>{t('progressPeriodLabel')}</Label>
+          <Select value={timePeriod} onValueChange={(v) => setTimePeriod(v as TimePeriod)}>
+            <SelectTrigger aria-label={t('progressPeriodLabel')} className="w-full">
+              {/* Explicit children: Radix resolves the label only once SelectContent mounted. */}
+              <SelectValue>{t(TIME_PERIOD_LABEL_KEYS[timePeriod])}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(TIME_PERIOD_LABEL_KEYS) as TimePeriod[]).map((period) => (
+                <SelectItem
+                  key={period}
+                  value={period}
+                  textValue={t(TIME_PERIOD_LABEL_KEYS[period])}
+                >
+                  {t(TIME_PERIOD_LABEL_KEYS[period])}
                 </SelectItem>
-                <SelectItem value="last_90_days" textValue="Last 90 days">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    Last 90 days
-                  </div>
-                </SelectItem>
-                <SelectItem value="all_time" textValue="All time">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    All time
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-
-        <Button onClick={handleAnalyze} disabled={loading || !selectedStudent} className="w-full">
-          {loading ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <TrendingUp className="w-4 h-4 mr-2" />
-          )}
-          Analyze Progress
+        <Button
+          onClick={analyze}
+          disabled={stream.isStreaming || !student}
+          className="w-full md:w-auto"
+        >
+          <TrendingUp className="size-4" />
+          {t('progressAnalyze')}
         </Button>
+      </div>
 
-        {selectedStudentData && (
-          <div className="p-4 bg-primary/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <User className="w-4 h-4 text-primary" />
-              <span className="font-medium text-foreground">
-                {selectedStudentData.full_name || selectedStudentData.email}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <Badge variant="secondary">{timePeriod.replace('_', ' ')}</Badge>
-            </div>
-          </div>
-        )}
+      {!student && (
+        <p className="text-center text-[13px] text-[var(--ink-3)]">{t('progressSelectHint')}</p>
+      )}
 
-        {insights && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium">AI Insights:</label>
-            <div className="p-4 bg-muted rounded-lg border">
-              <div className="whitespace-pre-wrap text-sm">{insights}</div>
-            </div>
-          </div>
-        )}
+      {student && stream.status !== 'idle' && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium text-[var(--ink)]">
+            {student.full_name || student.email}
+          </span>
+          <ToneBadge>{t(TIME_PERIOD_LABEL_KEYS[timePeriod])}</ToneBadge>
+        </div>
+      )}
 
-        {!selectedStudent && (
-          <p className="text-sm text-muted-foreground text-center">
-            Select a student to analyze their learning progress with AI
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      <AIStreamingStatus
+        status={stream.status}
+        tokenCount={stream.tokenCount}
+        reasoning={stream.reasoning}
+        error={stream.error}
+        queueMessage={stream.queueMessage}
+        onCancel={stream.cancel}
+        onRetry={() => {
+          stream.reset();
+          analyze();
+        }}
+      />
+
+      {hasResult && (
+        <AIResultFrame
+          text={stream.content}
+          actions={
+            <Link
+              href="/dashboard/ai/history"
+              className="text-[13px] text-[var(--gold-2)] underline-offset-2 hover:underline"
+            >
+              {t('resultHistoryLink')}
+            </Link>
+          }
+        />
+      )}
+    </AIToolCard>
   );
 }

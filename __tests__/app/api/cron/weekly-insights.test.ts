@@ -34,9 +34,9 @@ jest.mock('next/server', () => {
   }
   return { NextResponse: MockNextResponse, NextRequest: MockNextRequest };
 });
-import { sendWeeklyInsights } from '@/app/actions/email/send-weekly-insights';
+import { sendWeeklyInsights } from '@/lib/email/send-weekly-insights';
 
-jest.mock('@/app/actions/email/send-weekly-insights', () => ({
+jest.mock('@/lib/email/send-weekly-insights', () => ({
   sendWeeklyInsights: jest.fn(),
 }));
 
@@ -47,6 +47,17 @@ function makeRequest(): Request {
     headers: { authorization: `Bearer ${CRON_SECRET}` },
   });
 }
+
+// Once-per-window mail guard — pass-through; database behaviour is covered in
+// lib/cron/once-per-window.rls.test.ts.
+jest.mock('@/lib/cron/once-per-window', () => ({
+  ...jest.requireActual('@/lib/cron/once-per-window'),
+  runOncePerWindow: jest.fn(async ({ send }: { send: () => Promise<unknown> }) => ({
+    skipped: false,
+    result: await send(),
+  })),
+}));
+import { runOncePerWindow } from '@/lib/cron/once-per-window';
 
 describe('GET /api/cron/weekly-insights', () => {
   const OLD_ENV = process.env;
@@ -100,5 +111,15 @@ describe('GET /api/cron/weekly-insights', () => {
   it('returns 401 without a valid cron secret', async () => {
     const res = await GET(new NextRequest('http://localhost/api/cron/weekly-insights'));
     expect(res.status).toBe(401);
+    expect(sendWeeklyInsights).not.toHaveBeenCalled();
+  });
+  it('answers skipped without sending when this window was already sent', async () => {
+    (runOncePerWindow as jest.Mock).mockResolvedValueOnce({
+      skipped: true,
+      reason: 'already_sent',
+    });
+    const response = await GET(makeRequest());
+    expect(await response.json()).toEqual({ success: true, skipped: true, reason: 'already_sent' });
+    expect(sendWeeklyInsights).not.toHaveBeenCalled();
   });
 });

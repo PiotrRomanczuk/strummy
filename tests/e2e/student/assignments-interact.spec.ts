@@ -92,11 +92,22 @@ test.describe(
 
       // Open the SEEDED row, never "the first one": on a shared stack the first
       // row can be a real assignment.
-      const seededRow = page.locator(`a[href*="selected=${seededAssignmentId}"]`).first();
+      // The row renders a desktop link (opens the side panel) and a phone link
+      // (goes straight to the detail page); only one of them is visible.
+      const seededRow = page
+        .locator(
+          `a[href*="selected=${seededAssignmentId}"], a[href$="/dashboard/assignments/${seededAssignmentId}"]`
+        )
+        .filter({ visible: true })
+        .first();
       await expect(seededRow).toBeVisible({ timeout: 15_000 });
       await seededRow.click();
-      await page.waitForURL(/selected=/, { timeout: 10_000 });
-      await page.getByRole('link', { name: 'Open full page' }).click();
+      // Where the row opens a panel first, take its "Open full page" link.
+      const fullPage = page.getByRole('link', { name: 'Open full page' });
+      await page.waitForURL(/selected=|\/dashboard\/assignments\/[0-9a-f-]{36}/, {
+        timeout: 10_000,
+      });
+      if (page.url().includes('selected=')) await fullPage.click();
       await page.waitForURL(new RegExp(`/dashboard/assignments/${seededAssignmentId}`), {
         timeout: 20_000,
       });

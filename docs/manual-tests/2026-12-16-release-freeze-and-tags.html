@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zamrożone wydanie i tagi</title>
+    <style>
+      body {
+        font: 16px/1.55 system-ui;
+        max-width: 820px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: #1c1c1c;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+        border-radius: 4px;
+        padding: 2px 5px;
+      }
+      pre {
+        padding: 12px;
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Zamrożone wydanie i tagi</h1>
+    <p><strong>Data:</strong> 2026-12-16 · OpenProject #3998</p>
+    <h2>Co się zmieniło</h2>
+    <ul>
+      <li>
+        <code>test</code> działa jak gałąź wydania z git-flow. Gdy otwarty PR <code>test</code> →
+        <code>main</code> ma etykietę <code>release-frozen</code>, CI odrzuca PR <code>dev</code> →
+        <code>test</code>.
+      </li>
+      <li>
+        Do <code>test</code> wchodzą tylko <code>dev</code>, <code>main</code>, <code>fix/*</code> i
+        <code>hotfix/*</code>.
+      </li>
+      <li>
+        Każdy push do <code>main</code> dostaje tag <code>release-RRRR-MM-DD</code> i GitHub
+        Release.
+      </li>
+    </ul>
+    <h2>Sprawdzone lokalnie</h2>
+    <pre>
+npx jest lib/testing/ci/release-scripts      # 14 testów, zielone
+BASE_REF=test HEAD_REF=dev GH_REPO=PiotrRomanczuk/strummy bash scripts/ci/check-release-freeze.sh
+# No frozen release: dev may enter test.   (prawdziwe repo, tylko odczyt)</pre>
+    <p>
+      Filtr etykiet sprawdzony na prawdziwym PR-ze z etykietą. Interfejs się nie zmienia, więc nie
+      ma zrzutów ekranu.
+    </p>
+    <h2>Do sprawdzenia na GitHubie</h2>
+    <table>
+      <tr>
+        <th>Krok</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>
+          Po wejściu zmiany do <code>dev</code>: nadać etykietę <code>release-frozen</code> PR-owi
+          <code>test</code> → <code>main</code> i uruchomić ponownie „Lint, types, tests, build” na
+          PR-ze <code>dev</code> → <code>test</code>
+        </td>
+        <td>Krok „Release freeze” czerwony, z numerem wydania</td>
+      </tr>
+      <tr>
+        <td>Zdjąć etykietę i uruchomić ponownie</td>
+        <td>Krok zielony</td>
+      </tr>
+      <tr>
+        <td>Pierwsze scalenie do <code>main</code> z tą zmianą</td>
+        <td>Workflow „Release tag” zielony, nowy tag i Release</td>
+      </tr>
+      <tr>
+        <td>Uruchomić „Release tag” drugi raz dla tego samego commita</td>
+        <td>„is already release-…”, bez drugiego tagu</td>
+      </tr>
+    </table>
+    <h2>Granica</h2>
+    <p>
+      Dodanie etykiety nie uruchamia CI. PR <code>dev</code> → <code>test</code>, który był już
+      zielony, zostaje zielony do następnego pushu. Dlatego etykietę nadaje się, gdy taki PR nie
+      jest otwarty.
+    </p>
+  </body>
+</html>

@@ -1,29 +1,18 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
-export async function GET() {
+// Lists every profile in the system, so admin only: a teacher reads their own
+// students through /api/users or /api/teacher/students. No UI calls this
+// route; it stays until #2047 decides (do not delete).
+export async function GET(request: Request) {
+  return withApiAuth(request, { requiredRole: 'admin' }, listAllProfiles);
+}
+
+async function listAllProfiles() {
   try {
     const supabase = await createClient();
-
-    // Require authenticated user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Require admin or teacher role to list all profiles
-    const { data: currentProfile } = await supabase
-      .from('profiles')
-      .select('is_admin, is_teacher')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!currentProfile?.is_admin && !currentProfile?.is_teacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
 
     // Fetch all profiles with explicit column selection
     const { data: profiles, error } = await supabase

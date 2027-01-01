@@ -34,11 +34,11 @@ jest.mock('next/server', () => {
   return { NextResponse: MockNextResponse, NextRequest: MockNextRequest };
 });
 
-jest.mock('@/app/actions/email/send-admin-report', () => ({
+jest.mock('@/lib/email/send-admin-report', () => ({
   sendAdminSongReport: jest.fn(),
 }));
 
-import { sendAdminSongReport } from '@/app/actions/email/send-admin-report';
+import { sendAdminSongReport } from '@/lib/email/send-admin-report';
 
 const CRON_SECRET = 'test-cron-secret';
 
@@ -47,6 +47,17 @@ function makeRequest(): Request {
     headers: { authorization: `Bearer ${CRON_SECRET}` },
   });
 }
+
+// Once-per-window mail guard — pass-through; database behaviour is covered in
+// lib/cron/once-per-window.rls.test.ts.
+jest.mock('@/lib/cron/once-per-window', () => ({
+  ...jest.requireActual('@/lib/cron/once-per-window'),
+  runOncePerWindow: jest.fn(async ({ send }: { send: () => Promise<unknown> }) => ({
+    skipped: false,
+    result: await send(),
+  })),
+}));
+import { runOncePerWindow } from '@/lib/cron/once-per-window';
 
 describe('GET /api/cron/daily-report', () => {
   const OLD_ENV = process.env;
@@ -63,6 +74,7 @@ describe('GET /api/cron/daily-report', () => {
   it('returns 401 without a valid cron secret', async () => {
     const res = await GET(new NextRequest('http://localhost/api/cron/daily-report'));
     expect(res.status).toBe(401);
+    expect(sendAdminSongReport).not.toHaveBeenCalled();
   });
 
   it('returns 200 with success:true when the report sends', async () => {
@@ -97,5 +109,14 @@ describe('GET /api/cron/daily-report', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+  });
+  it('answers skipped without sending when this window was already sent', async () => {
+    (runOncePerWindow as jest.Mock).mockResolvedValueOnce({
+      skipped: true,
+      reason: 'already_sent',
+    });
+    const response = await GET(makeRequest());
+    expect(await response.json()).toEqual({ success: true, skipped: true, reason: 'already_sent' });
+    expect(sendAdminSongReport).not.toHaveBeenCalled();
   });
 });

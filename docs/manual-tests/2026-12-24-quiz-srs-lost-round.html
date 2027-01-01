@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz akordów: runda nie traci planu powtórek</title>
+<style>body{font:15px/1.55 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;color:#222}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left;vertical-align:top}code{background:#f3f1ec;padding:0 .3em}</style>
+</head>
+<body>
+<h1>Quiz akordów: runda nie traci planu powtórek</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/skills-srs-lost-round</code></p>
+
+<h2>Co było źle, co działa teraz</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Uczeń po raz 17. z rzędu poprawnie nazwał ten sam akord</td><td>Odstęp do powtórki wychodził poza rok 9999, baza odrzucała zapis i cała runda (także pozostałe 9 akordów) nie miała nowego terminu. Uczeń widział „Wyniki zapisane.”. Od 21. razu zapis kończył się błędem.</td><td>Odstęp zatrzymuje się na 36 500 dniach, runda zapisuje się cała.</td></tr>
+<tr><td>Ten sam akord dwa razy w jednym zapisie (możliwe tylko przez wywołanie akcji spoza ekranu)</td><td>Jak wyżej: plan powtórek całej rundy przepadał.</td><td>Liczą się obie odpowiedzi, po kolei.</td></tr>
+</table>
+<p>Terminy zwykłych powtórek się nie zmieniają: 1 dzień, 6 dni, potem × 2,5.</p>
+
+<h2>Jak sprawdzić na stosie dev</h2>
+<ol>
+<li>Uczniowi ustaw w <code>chord_srs</code> dla <code>Am-open</code>: <code>repetitions = 16</code>, <code>interval_days = 2270520</code>, <code>next_review_at</code> w przeszłości.</li>
+<li>Zagraj powtórkę z tym akordem i odpowiedz dobrze.</li>
+<li>Oczekiwane: <code>Am-open</code> ma <code>repetitions = 17</code> i <code>interval_days = 36500</code>, a pozostałe akordy z rundy też mają nowy termin.</li>
+</ol>
+
+<h2>Testy</h2>
+<p><code>npx jest lib/music-theory/srs.unit.test.ts</code>: 32 zielone (na starym kodzie 7 czerwonych). <code>lib/testing/rls/quiz-schedule.rls.test.ts</code>: 6 zielonych na prawdziwej bazie zbudowanej z migracji. Nie sprawdzano w przeglądarce (sesja zdalna bez stosu dev).</p>
+</body>
+</html>

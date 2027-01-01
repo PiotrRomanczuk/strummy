@@ -18,6 +18,7 @@ import { normalizeErrorArg } from './normalize-error';
 import {
   type BoundLogger,
   type LogContext,
+  EMAIL_KEY_VARIANTS,
   REDACT_KEYS,
   getLogLevel,
   getNodeEnv,
@@ -33,7 +34,7 @@ const persistEnabled = !isDev && readEnv('SYSTEM_LOGS_PERSIST') !== 'off';
  * user.*, and one-level wildcards (`*.token`).
  */
 function buildRedactPaths(): string[] {
-  const keys = [...REDACT_KEYS];
+  const keys = [...REDACT_KEYS, ...EMAIL_KEY_VARIANTS];
   const paths: string[] = [];
   for (const k of keys) {
     paths.push(k);
@@ -51,6 +52,37 @@ const baseOptions = {
     paths: buildRedactPaths(),
     censor: '<redacted>',
   },
+  // Paths cover only 3 levels and exact names; this applies the shared
+  // (suffix-aware, unlimited-depth) redaction to every record, so the
+  // stdout and `system_logs` streams see the same masked context.
+  formatters: {
+    log: (object: Record<string, unknown>) => redactObject(object),
+  },
+};
+
+/** A stream Pino can write log lines to. */
+interface LineStream {
+  write(chunk: string): unknown;
+}
+
+// The `system_logs` stream (`supabaseLogStream`) writes through the
+// service-role client, which is server-only. This backend is reachable from
+// client components through the facade, so it must not import that stream:
+// instrumentation.ts attaches it on the Node.js server. Scripts and tests
+// attach nothing and log to stdout only. The slot is on globalThis because
+// every Next.js bundle layer gets its own copy of this module.
+const PERSIST_SLOT = '__strummyLogPersistStream';
+type PersistSlot = { [PERSIST_SLOT]?: LineStream };
+
+/** Called once by instrumentation.ts (Node.js runtime) with `supabaseLogStream`. */
+export function attachPersistStream(stream: LineStream): void {
+  (globalThis as PersistSlot)[PERSIST_SLOT] = stream;
+}
+
+const persistForwarder = {
+  write(chunk: string): void {
+    (globalThis as PersistSlot)[PERSIST_SLOT]?.write(chunk);
+  },
 };
 
 /**
@@ -58,8 +90,8 @@ const baseOptions = {
  *
  * - Dev: pino-pretty transport (terminal-friendly).
  * - Prod with `SYSTEM_LOGS_PERSIST` ≠ 'off': multistream tee — stdout for
- *   the full firehose (Vercel logs) + `supabaseLogStream` for warn/error
- *   (admin UI). The supabase stream filters internally, but pino's
+ *   the full firehose (Vercel logs) + the attached `supabaseLogStream` for
+ *   warn/error (admin UI). The supabase stream filters internally, but pino's
  *   `level` per-stream still gates by level — both are belt-and-suspenders.
  * - Prod with persist disabled: default stdout only.
  */
@@ -80,19 +112,12 @@ function buildRootLogger(): PinoLogger {
   }
 
   if (persistEnabled) {
-    // Lazy require — keeps lib/supabase/admin (Node-only) out of the
-    // client/Edge bundles. This branch only runs server-side, and `require`
-    // is unreachable at bundle-eval time so Webpack/Turbopack tree-shake it.
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    const { supabaseLogStream } =
-      require('./supabase-destination') as typeof import('./supabase-destination');
-    /* eslint-enable @typescript-eslint/no-require-imports */
     // Indirect reference keeps Next.js static analysis from flagging this as
     // an Edge Runtime incompatibility — this branch only runs in Node.js prod.
     const nodeStdout = process['stdout' as keyof typeof process] as NodeJS.WriteStream;
     const streams: pino.StreamEntry[] = [
       { level: getLogLevel() as pino.Level, stream: nodeStdout },
-      { level: 'warn' as pino.Level, stream: supabaseLogStream },
+      { level: 'warn' as pino.Level, stream: persistForwarder },
     ];
     return pino(baseOptions, pino.multistream(streams));
   }

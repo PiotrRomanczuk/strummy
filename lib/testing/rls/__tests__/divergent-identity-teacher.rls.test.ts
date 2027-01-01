@@ -72,6 +72,12 @@ describeIfRls('divergent identity RLS lock — teacher with profiles.id ≠ auth
       is_development: true,
     });
     if (ins.error) throw new Error(`insert divergent profile failed: ${ins.error.message}`);
+    // The teacher teaches the student (a student without a link is assigned by an admin).
+    const link = await service.rpc('ensure_teacher_student_link', {
+      p_teacher_id: teacherProfileId,
+      p_student_id: student.id,
+    });
+    if (link.error) throw new Error(`link student failed: ${link.error.message}`);
 
     teacherClient = await signInAs(email, RLS_TEST_PASSWORD);
   }, 30_000);

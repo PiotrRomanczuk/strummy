@@ -1,5 +1,8 @@
 import * as z from 'zod';
 
+/** Longest response time a save accepts; a longer pause is recorded without a time. */
+export const MAX_RESPONSE_TIME_MS = 10 * 60 * 1000;
+
 /**
  * Input schema for a single chord-quiz attempt.
  * The student_id is derived server-side from the session, never trusted from the client.
@@ -12,7 +15,7 @@ export const ChordQuizAttemptInputSchema = z.object({
     .number()
     .int()
     .min(0)
-    .max(10 * 60 * 1000, 'response_time_ms cannot exceed 10 minutes')
+    .max(MAX_RESPONSE_TIME_MS, 'response_time_ms cannot exceed 10 minutes')
     .optional(),
 });
 

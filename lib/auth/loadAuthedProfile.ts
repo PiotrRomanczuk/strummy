@@ -28,6 +28,13 @@ export type AuthedProfile = {
   profileId: string;
   roles: Roles;
   flags: Flags;
+  /**
+   * False once an admin deactivated the person ({@link isActiveProfile}). The
+   * gates (`withApiAuth`, `getUserWithRolesSSR`, and through it the action
+   * gate) refuse such a caller, so an access token issued before the
+   * deactivation stops working at once instead of when it expires.
+   */
+  isActive: boolean;
 };
 
 type ProfileRow = {
@@ -37,7 +44,22 @@ type ProfileRow = {
   is_student: boolean | null;
   is_parent: boolean | null;
   is_development: boolean | null;
+  is_active: boolean | null;
+  deleted_at: string | null;
 };
+
+/**
+ * The one definition of "this profile may still act": not deactivated
+ * (`is_active`) and not soft-deleted (`deleted_at`). Deactivation sets both,
+ * reactivation clears both. `is_active` is NOT NULL in the database, so only
+ * an explicit `false` reads as deactivated.
+ */
+export function isActiveProfile(row: {
+  is_active?: boolean | null;
+  deleted_at?: string | null;
+}): boolean {
+  return row.is_active !== false && !row.deleted_at;
+}
 
 // Uses the service-role client so the lookup works for Bearer-authenticated
 // requests (cookie-only server client returns null because the bearer JWT
@@ -63,7 +85,9 @@ const fetchProfileRow = cache(
     const supabase = createAdminClient({ forceRemote });
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, is_admin, is_teacher, is_student, is_parent, is_development')
+      .select(
+        'id, is_admin, is_teacher, is_student, is_parent, is_development, is_active, deleted_at'
+      )
       .eq('user_id', authUserId)
       .maybeSingle();
     if (error) {
@@ -91,6 +115,7 @@ export async function loadAuthedProfile(
       isParent: row.is_parent ?? false,
       isDevelopment: row.is_development ?? false,
     },
+    isActive: isActiveProfile(row),
   };
 }
 

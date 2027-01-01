@@ -4,7 +4,6 @@ import {
   CHROMATIC_NOTES,
   CHORD_DEFINITIONS,
   SCALE_DEFINITIONS,
-  formatNote,
   getChordDisplayName,
   type NoteName,
 } from '@/lib/music-theory';
@@ -21,11 +20,13 @@ export const KeyGrid = ({
   setKey,
   useFlats,
   setUseFlats,
+  keyName,
 }: {
   fbKey: NoteName;
   setKey: (note: NoteName) => void;
   useFlats: boolean;
   setUseFlats: (value: boolean) => void;
+  keyName: (note: NoteName) => string;
 }) => {
   const t = useTranslations('Fretboard');
   return (
@@ -57,19 +58,19 @@ export const KeyGrid = ({
               data-testid={`fb-key-${note}`}
               data-active={active}
               aria-pressed={active}
-              aria-label={t('key.of', { note: formatNote(note, useFlats) })}
+              aria-label={t('key.of', { note: keyName(note) })}
               onClick={() => setKey(note)}
               style={{
                 ...chipButton(active),
                 padding: '10px 0',
                 background: active ? 'var(--gold)' : isAccidental ? 'var(--rule-2)' : 'var(--card)',
-                color: active ? '#fff' : 'var(--ink)',
+                color: active ? 'var(--on-accent)' : 'var(--ink)',
                 fontFamily: 'var(--serif)',
                 fontSize: 16,
                 boxShadow: active ? '0 1px 4px rgba(177,127,18,.35)' : 'none',
               }}
             >
-              {formatNote(note, useFlats)}
+              {keyName(note)}
             </button>
           );
         })}
@@ -125,12 +126,13 @@ export const ChordSelector = ({
   fbKey,
   value,
   onChange,
-  useFlats,
+  rootName,
 }: {
   fbKey: NoteName;
   value: string;
   onChange: (key: string) => void;
-  useFlats: boolean;
+  /** The root as written (Bb, H …). */
+  rootName: string;
 }) => {
   const t = useTranslations('Fretboard');
   return (
@@ -138,10 +140,7 @@ export const ChordSelector = ({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
         {Object.entries(CHORD_DEFINITIONS).map(([key, def]) => {
           const active = value === key;
-          const display = getChordDisplayName(fbKey, key).replace(
-            fbKey,
-            formatNote(fbKey, useFlats)
-          );
+          const display = getChordDisplayName(fbKey, key).replace(fbKey, rootName);
           return (
             <button
               key={key}

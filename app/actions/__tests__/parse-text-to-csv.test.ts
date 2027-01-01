@@ -45,6 +45,17 @@ describe('parseTextToCsvRows — auth + input validation', () => {
     });
   });
 
+  it('refuses a demo teacher before any model call', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValueOnce({
+      user: { id: 'demo-1' },
+      isTeacher: true,
+      isAdmin: false,
+      isDevelopment: true,
+    });
+    expect(await parseTextToCsvRows('29.02.2024: Stand by me')).toMatchObject({ success: false });
+    expect(mockComplete).not.toHaveBeenCalled();
+  });
+
   it('rejects empty / whitespace-only text', async () => {
     expect(await parseTextToCsvRows('   ')).toEqual({
       success: false,

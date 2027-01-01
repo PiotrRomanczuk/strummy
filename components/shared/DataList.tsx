@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import {
+  attachedCardStyle,
   cardStyle,
   cols,
+  denseStyle,
   emptyStyle,
   headerStyle,
   rowStyle,
@@ -36,8 +40,8 @@ import {
 export type DataListColumn = {
   /** Header label. Empty string reserves the cell without printing a heading. */
   label: string;
-  /** Right-align numeric / terminal columns. */
-  align?: 'left' | 'right';
+  /** Right-align numeric / terminal columns; centre short codes (a key). */
+  align?: 'left' | 'right' | 'center';
   /**
    * Makes the heading a sort link. Omit for columns that cannot be sorted —
    * derived or aggregate columns (a computed average, a progress bar) have no
@@ -46,24 +50,45 @@ export type DataListColumn = {
    *
    * `direction` is the direction currently applied *by this column*, or `null`
    * when some other column owns the sort. Build both with `resolveSortLink`.
+   *
+   * Lists sorted in the browser over rows already fetched (no URL state) pass
+   * `onSort` instead of `href`: the heading is then a button, not a link.
    */
   sort?: {
-    href: string;
     direction: 'asc' | 'desc' | null;
-  };
+  } & ({ href: string; onSort?: never } | { href?: never; onSort: () => void });
 };
 
 const DataListHeaderCell = ({ column }: { column: DataListColumn }) => {
-  const align = column.align === 'right' ? ({ textAlign: 'right' } as const) : undefined;
+  const align =
+    column.align && column.align !== 'left' ? ({ textAlign: column.align } as const) : undefined;
   if (!column.sort) return <span style={align}>{column.label}</span>;
 
-  const { href, direction } = column.sort;
+  const { href, onSort, direction } = column.sort;
+  const content = (
+    <>
+      {column.label}
+      {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
+    </>
+  );
   return (
     <span style={align}>
-      <Link href={href} style={sortLinkStyle(direction !== null)}>
-        {column.label}
-        {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
-      </Link>
+      {href === undefined ? (
+        <Button
+          type="button"
+          variant="link"
+          onClick={onSort}
+          className={`h-auto p-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase no-underline hover:no-underline ${
+            direction ? 'text-[var(--gold-2)]' : 'text-inherit'
+          }`}
+        >
+          {content}
+        </Button>
+      ) : (
+        <Link href={href} style={sortLinkStyle(direction !== null)}>
+          {content}
+        </Link>
+      )}
     </span>
   );
 };
@@ -75,33 +100,73 @@ type DataListProps = {
   /** Rendered instead of the header and rows when there is nothing to show. */
   empty?: ReactNode;
   children?: ReactNode;
+  /** Drops the top border and top radius so the card hangs off a tab strip. */
+  attached?: boolean;
+  /** Tighter header; pair with `dense` on every `DataListRow`. */
+  dense?: boolean;
+  /** A plain list: no column-header strip (its rows carry their own meta line). */
+  hideHeader?: boolean;
+  /** Layout classes for the card (e.g. a breakpoint where it stops hanging off the tabs). */
+  className?: string;
 };
 
-export const DataList = ({ columns, template, empty, children }: DataListProps) => {
+export const DataList = ({
+  columns,
+  template,
+  empty,
+  children,
+  attached = false,
+  dense = false,
+  hideHeader = false,
+  className,
+}: DataListProps) => {
   const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
 
   return (
-    <div style={cardStyle}>
+    <div style={attached ? attachedCardStyle : cardStyle} className={className}>
       {!hasRows ? (
         <div style={emptyStyle}>{empty}</div>
       ) : (
         <>
           {/* Header is desktop-only: once the grid collapses there are no
               columns left for it to label. */}
-          <div
-            className="ui-datalist-grid ui-datalist-desktop"
-            style={{ ...headerStyle, ...cols(template) }}
-          >
-            {columns.map((c, i) => (
-              <DataListHeaderCell key={`${c.label}-${i}`} column={c} />
-            ))}
-          </div>
+          {!hideHeader && (
+            <div
+              className="ui-datalist-grid ui-datalist-desktop"
+              style={{ ...headerStyle, ...(dense ? denseStyle : null), ...cols(template) }}
+            >
+              {columns.map((c, i) => (
+                <DataListHeaderCell key={`${c.label}-${i}`} column={c} />
+              ))}
+            </div>
+          )}
           {children}
         </>
       )}
     </div>
   );
 };
+
+/** The row-wide link stretched behind the cells (one definition for both targets). */
+const StretchedLink = ({
+  href,
+  label,
+  isCurrent,
+  className,
+}: {
+  href: string;
+  label?: string;
+  isCurrent?: boolean;
+  className?: string;
+}) => (
+  <Link
+    href={href}
+    aria-label={label}
+    aria-current={isCurrent ? 'true' : undefined}
+    className={className}
+    style={stretchedLinkStyle}
+  />
+);
 
 type DataListRowProps = {
   template: string;
@@ -130,6 +195,11 @@ type DataListRowProps = {
    * test can select it either.
    */
   label?: string;
+  /**
+   * Phone-only target (below `md`) replacing `href` there, for lists whose
+   * desktop click opens a side pane that a phone does not have.
+   */
+  mobileHref?: string;
   /** Marks this row as the one currently open in the detail panel. */
   selected?: boolean;
   /**
@@ -141,6 +211,10 @@ type DataListRowProps = {
   mobileTrail?: ReactNode;
   /** Lays the collapsed row out as title + trail on one line. */
   mobileSplit?: boolean;
+  /** Tighter vertical padding — see `DataList`'s `dense`. */
+  dense?: boolean;
+  /** `data-testid` of the row (tests select rows by it). */
+  testId?: string;
 };
 
 export const DataListRow = ({
@@ -150,25 +224,29 @@ export const DataListRow = ({
   detail,
   href,
   label,
+  mobileHref,
   selected = false,
   mobileTrail,
   mobileSplit = false,
+  dense = false,
+  testId,
 }: DataListRowProps) => (
-  <div style={selectedRowStyle(selected)}>
+  <div style={selectedRowStyle(selected)} data-testid={testId}>
     <div
       className={`ui-row ui-datalist-grid${href ? ' ui-datalist-linkrow' : ''}${
         mobileSplit ? ' ui-row-mobile-split' : ''
       }`}
-      style={{ ...rowStyle, ...cols(template) }}
+      style={{ ...rowStyle, ...(dense ? denseStyle : null), ...cols(template) }}
     >
       {href && (
-        <Link
+        <StretchedLink
           href={href}
-          aria-label={label}
-          aria-current={selected ? 'true' : undefined}
-          style={stretchedLinkStyle}
+          label={label}
+          isCurrent={selected}
+          className={mobileHref ? 'max-md:hidden' : undefined}
         />
       )}
+      {mobileHref && <StretchedLink href={mobileHref} label={label} className="md:hidden" />}
       {children}
       {mobileTrail && <div className="ui-row-mobile-trail">{mobileTrail}</div>}
       {mobileMeta && (
@@ -206,17 +284,24 @@ export const DataListActionCell = ({
 );
 
 /** Title cell — the one every list has, styled identically everywhere. */
-export const DataListTitle = ({ children }: { children: ReactNode }) => (
+/**
+ * Primary cell text, cut to one line by default. `isWrapped` lets it wrap
+ * instead, where the full text matters more than an even row (#3753: a
+ * student could not read the name of the package they were asked to pay).
+ */
+export const DataListTitle = ({
+  children,
+  isWrapped = false,
+}: {
+  children: ReactNode;
+  isWrapped?: boolean;
+}) => (
   <div
-    style={{
-      fontFamily: 'var(--serif)',
-      fontStyle: 'italic',
-      fontSize: 15,
-      color: 'var(--ink)',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-    }}
+    className={
+      isWrapped
+        ? 'break-words font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]'
+        : 'truncate font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]'
+    }
   >
     {children}
   </div>
@@ -229,7 +314,7 @@ export const DataListCell = ({
   mono = false,
 }: {
   children: ReactNode;
-  align?: 'left' | 'right';
+  align?: 'left' | 'right' | 'center';
   mono?: boolean;
 }) => (
   <div

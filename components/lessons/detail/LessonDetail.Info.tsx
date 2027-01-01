@@ -1,114 +1,76 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { DesignCard, DesignCardHeader } from '@/components/shared/DesignCard';
 import type { LessonDetail } from '@/lib/services/lesson-detail-queries';
 
-import { StudentInitials } from '../LessonPrimitives';
-import { Card, CardHeader, InfoRow } from './LessonDetailPrimitives';
 import {
-  formatLessonClockShort,
   formatLessonDuration,
-  formatLessonFormat,
+  formatLessonFullDateTime,
+  lessonFormatLabel,
+  studentLevelLabel,
 } from '../lesson-format.helpers';
 
-const mono13 = { fontFamily: 'var(--mono)', fontSize: 13 } as const;
+const LINK = 'text-[var(--gold-ink)] hover:underline';
 
+const InfoLine = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-baseline justify-between gap-3 border-t border-[var(--rule-2)] px-6 py-2 text-[13px] text-[var(--ink)]">
+    <span className="shrink-0 text-[var(--ink-3)]">{label}</span>
+    <span className="min-w-0 text-right">{children}</span>
+  </div>
+);
+
+/** "Informacje o lekcji": term, length, format, student (link for staff only), number. */
 export const LessonInfoCard = async ({
   lesson,
   studentDisplay,
   counterpartFirstName,
+  canLinkStudent = false,
 }: {
   lesson: LessonDetail;
   studentDisplay: string;
   counterpartFirstName: string;
+  /** Staff may open the student's profile; the student themselves may not. */
+  canLinkStudent?: boolean;
 }) => {
   const t = await getTranslations('Lessons');
+  const tUsers = await getTranslations('Users');
   const locale = await getLocale();
+  const duration = formatLessonDuration(lesson.durationMinutes);
+  const format = lessonFormatLabel(lesson.format, t);
+  const level = studentLevelLabel(lesson.studentLevel, tUsers);
   return (
-    <Card>
-      <CardHeader eyebrow={t('detailsEyebrow')} title={t('lessonInfoTitle')} />
-      <div style={{ padding: '0 24px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <InfoRow label={t('fieldScheduled')}>
-          <span style={mono13}>
-            {new Date(lesson.scheduledAt).toLocaleDateString('en-US', {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-          </span>
-          <span style={{ ...mono13, color: 'var(--ink-4)', marginLeft: 8 }}>
-            · {formatLessonClockShort(lesson.scheduledAt, locale)}
-          </span>
-        </InfoRow>
-        {formatLessonDuration(lesson.durationMinutes) && (
-          <InfoRow label={t('fieldDuration')}>
-            <span style={mono13}>{formatLessonDuration(lesson.durationMinutes)}</span>
-          </InfoRow>
-        )}
-        {formatLessonFormat(lesson.format) && (
-          <InfoRow label={t('fieldFormat')}>
-            <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>
-              {formatLessonFormat(lesson.format)}
-            </span>
-          </InfoRow>
-        )}
-        <InfoRow label={t('fieldStudent')}>
-          <Link
-            href={`/dashboard/users/${lesson.studentId}`}
-            style={{
-              textDecoration: 'none',
-              color: 'inherit',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <StudentInitials
-              name={lesson.studentName}
-              email={lesson.studentEmail}
-              color={lesson.studentColor}
-              size={22}
-            />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>{studentDisplay}</div>
-              {lesson.studentLevel && (
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--ink-4)',
-                    fontFamily: 'var(--mono)',
-                    textTransform: 'capitalize',
-                  }}
-                >
-                  {lesson.studentLevel}
-                </div>
-              )}
-            </div>
+    <DesignCard testId="lesson-info-card">
+      <DesignCardHeader eyebrow={t('detailsEyebrow')} title={t('lessonInfoTitle')} />
+      <InfoLine label={t('fieldScheduled')}>
+        {formatLessonFullDateTime(lesson.scheduledAt, locale)}
+      </InfoLine>
+      {duration && (
+        <InfoLine label={t('fieldDuration')}>
+          <span className="font-[family-name:var(--mono)]">{duration}</span>
+        </InfoLine>
+      )}
+      {format && <InfoLine label={t('fieldFormat')}>{format}</InfoLine>}
+      <InfoLine label={t('fieldStudent')}>
+        {canLinkStudent ? (
+          <Link href={`/dashboard/users/${lesson.studentId}`} className={LINK}>
+            {studentDisplay}
           </Link>
-        </InfoRow>
-        <InfoRow label={t('fieldTeacher')}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StudentInitials
-              name={lesson.teacherName}
-              email={null}
-              color={lesson.teacherColor}
-              size={22}
-            />
-            <span style={{ fontSize: 13 }}>{lesson.teacherName ?? t('teacherFallback')}</span>
-          </div>
-        </InfoRow>
-        <InfoRow label={t('fieldSequence')}>
-          <span style={mono13}>
-            {lesson.lessonTeacherNumber != null
-              ? t('sequenceWithNumber', {
-                  number: lesson.lessonTeacherNumber,
-                  name: counterpartFirstName,
-                })
-              : t('sequenceWithoutNumber', { name: counterpartFirstName })}
-          </span>
-        </InfoRow>
-      </div>
-    </Card>
+        ) : (
+          studentDisplay
+        )}
+        {level && <span className="text-[var(--ink-3)]"> · {level}</span>}
+      </InfoLine>
+      <InfoLine label={t('fieldSequence')}>
+        {lesson.lessonTeacherNumber != null
+          ? t('sequenceWithNumber', {
+              number: lesson.lessonTeacherNumber,
+              name: counterpartFirstName,
+            })
+          : t('sequenceWithoutNumber', { name: counterpartFirstName })}
+      </InfoLine>
+      <div className="h-3" />
+    </DesignCard>
   );
 };

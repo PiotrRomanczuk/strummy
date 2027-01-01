@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { openAssignmentExtras, pickFirstAssignmentStudent } from '../../helpers/assignment-form';
 
@@ -9,12 +10,15 @@ import { openAssignmentExtras, pickFirstAssignmentStudent } from '../../helpers/
  * wrapped in [data-testid="assignment-notes-ai"]. The AI button is always rendered but
  * stays disabled until a student + title are set (duration is fixed at "1 week").
  *
- * Generation needs a reachable AI provider. Without one, the stream errors and the handler
- * writes a fallback string into the brief — so the *wiring* is verifiable with just the DB;
- * only the "meaningful content" assertion is gated behind E2E_AI_PROVIDER.
+ * Design v2 (2026-12-09): the draft never overwrites the brief by itself. It shows as a
+ * "Suggestion" with "Insert into description"; a failed stream shows an alert instead.
+ * Generation needs a reachable AI provider, so the *wiring* is checked by "either outcome
+ * appears"; inserting real content is required only when E2E_AI_PROVIDER is set.
  */
 
-const AI_ERROR_FALLBACK = 'Error generating assignment. Please try again.';
+const suggestion = (page: Page) => page.getByText('Suggestion', { exact: true });
+const aiFailure = (page: Page) =>
+  page.getByRole('alert').filter({ hasText: /could not generate/i });
 
 test.describe('Assignment AI', { tag: ['@ai', '@assignments'] }, () => {
   test.beforeEach(async ({ page, loginAs }) => {
@@ -57,12 +61,8 @@ test.describe('Assignment AI', { tag: ['@ai', '@assignments'] }, () => {
     await expect(aiBtn).toBeEnabled({ timeout: 5_000 });
     await aiBtn.click();
 
-    // Clicking wires into the brief field: it ends non-empty whether generation succeeds
-    // (real content) or fails (error fallback). Either proves the handler fired.
-    const brief = page.locator('#assignment-notes');
-    await expect(async () => {
-      expect((await brief.inputValue()).trim().length).toBeGreaterThan(0);
-    }).toPass({ timeout: 30_000 });
+    // Either a suggestion or the failure alert proves the click started a generation.
+    await expect(suggestion(page).or(aiFailure(page))).toBeVisible({ timeout: 60_000 });
   });
 
   test('generated content populates the brief field', async ({ page }) => {
@@ -79,14 +79,19 @@ test.describe('Assignment AI', { tag: ['@ai', '@assignments'] }, () => {
     await expect(aiBtn).toBeEnabled({ timeout: 5_000 });
     await aiBtn.click();
 
-    const brief = page.locator('#assignment-notes');
-    await expect(async () => {
-      expect((await brief.inputValue()).trim().length).toBeGreaterThan(0);
-    }).toPass({ timeout: 30_000 });
-
-    // Real, non-error content only when a provider is configured.
-    if (process.env.E2E_AI_PROVIDER) {
-      expect((await brief.inputValue()).trim()).not.toBe(AI_ERROR_FALLBACK);
+    await expect(suggestion(page).or(aiFailure(page))).toBeVisible({ timeout: 60_000 });
+    if (await aiFailure(page).isVisible()) {
+      expect(
+        process.env.E2E_AI_PROVIDER,
+        'AI provider configured but generation failed'
+      ).toBeFalsy();
+      test.skip(true, 'No reachable AI provider: nothing to insert');
+      return;
     }
+
+    const insert = page.getByRole('button', { name: 'Insert into description' });
+    await expect(insert).toBeVisible({ timeout: 60_000 });
+    await insert.click();
+    await expect(page.locator('#assignment-notes')).not.toHaveValue('');
   });
 });

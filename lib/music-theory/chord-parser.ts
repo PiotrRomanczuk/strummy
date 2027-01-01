@@ -2,6 +2,8 @@
  * Parse raw chord strings into structured representations.
  */
 
+import { chordFieldNames } from './chord-names';
+
 export interface ParsedChord {
   raw: string;
   root: string;
@@ -17,8 +19,11 @@ const QUALITY_MAP: Array<[RegExp, ParsedChord['quality']]> = [
   [/^(aug|\+)/, 'augmented'],
   [/^(sus)/, 'suspended'],
   [/^5$/, 'power'],
-  [/^(m|min|-)(?!aj)/, 'minor'],
+  [/^(min|m|-)(?!aj)/, 'minor'],
 ];
+
+/** "maj" or "M": a plain major chord, or the major seventh when a number follows. */
+const MAJOR_WORD = /^(?:[Mm]aj|M)(\d?)/;
 
 /**
  * Parse a single chord token like "Em7" or "F#m7b5/C#".
@@ -56,35 +61,22 @@ export function parseChord(raw: string): ParsedChord | null {
     }
   }
 
-  // "maj" without preceding "m" is still major
-  if (remainder.startsWith('maj') || remainder.startsWith('Maj')) {
+  // "Cmaj" and "CM" are plain C, but "Cmaj7" and "CM7" must not end up as "C7".
+  if (MAJOR_WORD.test(remainder)) {
     quality = 'major';
-    extension = remainder.replace(/^[Mm]aj/, '');
+    extension = remainder.replace(MAJOR_WORD, (_, digit: string) => (digit ? `maj${digit}` : ''));
   }
 
   return { raw: trimmed, root, quality, extension, bass };
 }
 
 /**
- * Parse the `chords` column from the DB.
- * Handles CSV ("Em, G, D"), Postgres arrays ("{Em,G,D}"), and plain strings.
+ * Parse the `chords` column from the DB. Every chord comes back under its English name, whatever the teacher's
+ * spelling ("Em, G", "{G,e,b,C}", "Zwrotka: a d E x2"): see `chord-names.ts`.
  */
 export function parseChordsColumn(chords: unknown): ParsedChord[] {
   if (!chords || typeof chords !== 'string') return [];
-
-  let tokens: string[];
-  const str = chords.trim();
-
-  if (str.startsWith('{') && str.endsWith('}')) {
-    // Postgres array literal
-    tokens = str.slice(1, -1).split(',');
-  } else {
-    tokens = str.split(/[,\s]+/);
-  }
-
-  return tokens
-    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
-    .filter((t) => t.length > 0 && t.length <= 50 && /^[A-G]/.test(t))
+  return chordFieldNames(chords)
     .map(parseChord)
     .filter((p): p is ParsedChord => p !== null);
 }

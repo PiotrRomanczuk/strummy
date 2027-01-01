@@ -1,72 +1,38 @@
 import { test, expect } from '../../fixtures';
+import { purgeByToken } from '../../helpers/purge';
 
 /**
  * Cross-Role Tests: Task Management
  * Verifies that Admin, Teacher, and Student roles can manage their own personal tasks.
+ *
+ * Labels follow the v2 board (2026-12-09, #73add5989): "New task" in the page
+ * header, a "Delete task: <title>" button on the card. The old "+ New Task" /
+ * "×" selectors timed out on every PR.
  */
 
 test.describe('Task Management', { tag: ['@cross-role', '@tasks'] }, () => {
   const timestamp = Date.now();
-  const testTaskTitle = `E2E Task ${timestamp}`;
 
-  test('Admin can create, update, and delete tasks', async ({ page, loginAs }) => {
-    await loginAs('admin');
+  // Each test deletes its task through the UI; this covers a test that fails before that.
+  test.afterAll(() => purgeByToken('task_management', 'title', timestamp));
 
-    await page.goto('/dashboard/tasks');
-    await page.waitForLoadState('networkidle');
+  for (const role of ['admin', 'teacher', 'student'] as const) {
+    test(`${role} can create and delete a task`, async ({ page, loginAs }) => {
+      const title = `E2E Task ${role} ${timestamp}`;
+      await loginAs(role);
 
-    // Create a new task
-    await page.getByRole('button', { name: '+ New Task' }).click();
-    await page.getByPlaceholder('What needs to be done?').fill(testTaskTitle);
-    // Wait for the reload that happens after Add is clicked
-    await page.getByRole('button', { name: 'Add' }).click();
+      await page.goto('/dashboard/tasks');
+      await page.getByRole('button', { name: 'New task' }).click();
+      await page.getByPlaceholder('What needs to be done?').fill(title);
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
 
-    // Verify it appears
-    await expect(page.getByText(testTaskTitle)).toBeVisible();
+      await expect(page.getByText(title).first()).toBeVisible();
 
-    // Delete the task (cleanup)
-    const taskContainer = page.locator('.group', { hasText: testTaskTitle }).first();
-    await taskContainer.hover();
-    await taskContainer.getByRole('button', { name: '×' }).click();
-
-    await expect(page.getByText(testTaskTitle)).toBeHidden();
-  });
-
-  test('Teacher can create, update, and delete tasks', async ({ page, loginAs }) => {
-    await loginAs('teacher');
-
-    await page.goto('/dashboard/tasks');
-    await page.waitForLoadState('networkidle');
-
-    await page.getByRole('button', { name: '+ New Task' }).click();
-    await page.getByPlaceholder('What needs to be done?').fill(testTaskTitle);
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    await expect(page.getByText(testTaskTitle)).toBeVisible();
-
-    const taskContainer = page.locator('.group', { hasText: testTaskTitle }).first();
-    await taskContainer.hover();
-    await taskContainer.getByRole('button', { name: '×' }).click();
-
-    await expect(page.getByText(testTaskTitle)).toBeHidden();
-  });
-
-  test('Student can create, update, and delete tasks', async ({ page, loginAs }) => {
-    await loginAs('student');
-
-    await page.goto('/dashboard/tasks');
-    await page.waitForLoadState('networkidle');
-
-    await page.getByRole('button', { name: '+ New Task' }).click();
-    await page.getByPlaceholder('What needs to be done?').fill(testTaskTitle);
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    await expect(page.getByText(testTaskTitle)).toBeVisible();
-
-    const taskContainer = page.locator('.group', { hasText: testTaskTitle }).first();
-    await taskContainer.hover();
-    await taskContainer.getByRole('button', { name: '×' }).click();
-
-    await expect(page.getByText(testTaskTitle)).toBeHidden();
-  });
+      await page
+        .getByRole('button', { name: `Delete task: ${title}` })
+        .first()
+        .click();
+      await expect(page.getByText(title)).toHaveCount(0);
+    });
+  }
 });

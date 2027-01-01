@@ -1,9 +1,15 @@
 'use client';
 
 import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { saveOnboarding } from '@/app/actions/onboarding';
-import type { OnboardingRole, StudentJourneyData, TeacherStudioData } from '@/types/onboarding';
+import type {
+  OnboardingRole,
+  SkillLevel,
+  StudentJourneyData,
+  TeacherStudioData,
+} from '@/types/onboarding';
 import {
   DEFAULT_STUDENT,
   DEFAULT_TEACHER,
@@ -11,7 +17,7 @@ import {
   TEACHER_STEPS,
   type WizardStep,
 } from './onboarding.constants';
-import { canAdvanceFrom } from './onboarding.helpers';
+import { canAdvanceFrom, saveErrorKey, type SaveErrorKey } from './onboarding.helpers';
 
 const toggle = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -24,7 +30,8 @@ export interface OnboardingWizard {
   teacher: TeacherStudioData;
   canNext: boolean;
   isSaving: boolean;
-  error: string;
+  /** Why the last save failed, as a key into `Onboarding.errors.*`; null when it did not. */
+  error: SaveErrorKey | null;
   selectRole: (role: OnboardingRole) => void;
   setStudent: <K extends keyof StudentJourneyData>(key: K, value: StudentJourneyData[K]) => void;
   toggleGoal: (goal: string) => void;
@@ -43,15 +50,31 @@ export interface UseOnboardingOptions {
    * does not touch the role flags.
    */
   lockedRole?: OnboardingRole;
+  /**
+   * The level already on the profile (set by the teacher or a Cal.com
+   * booking). The journey step starts from it, so leaving it untouched keeps
+   * it — the save action writes skill_level only when the answer differs.
+   */
+  initialSkillLevel?: SkillLevel;
 }
 
 /** Owns the onboarding state machine and final persistence. */
-export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): OnboardingWizard {
+export function useOnboarding({
+  lockedRole,
+  initialSkillLevel,
+}: UseOnboardingOptions = {}): OnboardingWizard {
+  const t = useTranslations('Onboarding');
   const [role, setRole] = useState<OnboardingRole | null>(lockedRole ?? null);
   const [step, setStep] = useState(0);
-  const [student, setStudentState] = useState<StudentJourneyData>(DEFAULT_STUDENT);
-  const [teacher, setTeacherState] = useState<TeacherStudioData>(DEFAULT_TEACHER);
-  const [error, setError] = useState('');
+  const [student, setStudentState] = useState<StudentJourneyData>(() => ({
+    ...DEFAULT_STUDENT,
+    skillLevel: initialSkillLevel ?? DEFAULT_STUDENT.skillLevel,
+  }));
+  const [teacher, setTeacherState] = useState<TeacherStudioData>(() => ({
+    ...DEFAULT_TEACHER,
+    instrument: t('about.instrumentDefault'),
+  }));
+  const [error, setError] = useState<SaveErrorKey | null>(null);
   const [isSaving, startSaving] = useTransition();
 
   const steps = useMemo(() => {
@@ -63,7 +86,7 @@ export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): Onboar
 
   const selectRole = useCallback((next: OnboardingRole) => {
     setRole(next);
-    setError('');
+    setError(null);
   }, []);
 
   const setStudent = useCallback<OnboardingWizard['setStudent']>((key, value) => {
@@ -106,7 +129,7 @@ export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): Onboar
   );
 
   const back = useCallback(() => {
-    setError('');
+    setError(null);
     setStep((s) => Math.max(0, s - 1));
   }, []);
 
@@ -117,9 +140,10 @@ export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): Onboar
         role,
         student: role === 'student' ? student : undefined,
         teacher: role === 'teacher' ? teacher : undefined,
-      });
+        // No connection. Uncaught, it would unmount the wizard with its answers.
+      }).catch(() => ({ error: 'no connection' }));
       if ('error' in res) {
-        setError(res.error);
+        setError(saveErrorKey(res.error));
         return;
       }
       setStep((s) => Math.min(s + 1, steps.length - 1));
@@ -128,7 +152,7 @@ export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): Onboar
 
   const next = useCallback(() => {
     if (!canNext) return;
-    setError('');
+    setError(null);
     const isBeforeDone = steps[step + 1]?.key === 'done';
     if (isBeforeDone) {
       persist();

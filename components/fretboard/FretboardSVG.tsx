@@ -11,12 +11,12 @@ import { FretboardNeck } from './FretboardSVG.Neck';
 interface FretboardSVGProps {
   board: AnnotatedCell[][];
   mode: FretMode;
-  useFlats: boolean;
   showIntervals: boolean;
   hideNonScale: boolean;
   highlightRoot: boolean;
   style: FretboardStyle;
   cagedZones: CagedPosition[];
+  focusCells: ReadonlySet<string> | null;
   playingCell: BoardCell | null;
   selectedCell: BoardCell | null;
   onSelect: (row: number, fret: number, note: NoteName) => void;
@@ -32,12 +32,12 @@ interface FretboardSVGProps {
 export const FretboardSVG = ({
   board,
   mode,
-  useFlats,
   showIntervals,
   hideNonScale,
   highlightRoot,
   style,
   cagedZones,
+  focusCells,
   playingCell,
   selectedCell,
   onSelect,
@@ -74,10 +74,10 @@ export const FretboardSVG = ({
         geometry={geometry}
         tokens={tokens}
         mode={mode}
-        useFlats={useFlats}
         showIntervals={showIntervals}
         hideNonScale={hideNonScale}
         highlightRoot={highlightRoot}
+        focusCells={focusCells}
         playingCell={playingCell}
         selectedCell={selectedCell}
         onSelect={onSelect}

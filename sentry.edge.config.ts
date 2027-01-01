@@ -4,6 +4,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from '@sentry/nextjs';
+import { SENTRY_DATA_COLLECTION } from './sentry.data-collection';
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -17,11 +18,10 @@ Sentry.init({
   // 10% of transactions — see instrumentation-client.ts for the rationale.
   tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 0.1),
 
-  // Sentry Logs stay off: warn/error already land in `system_logs`
-  // (ADR 0003 Phase 2.5) and the full firehose is in Vercel logs.
-  enableLogs: false,
+  // Sentry Logs stay off: SDK v11 sends logs only through `Sentry.logger.*` or a
+  // logging integration, and this app uses neither (warn/error go to `system_logs`,
+  // ADR 0003 Phase 2.5; the full firehose is in Vercel logs).
 
-  // Disable sending user PII (Personally Identifiable Information)
-  // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
-  sendDefaultPii: false,
+  // No PII: SDK v11 collects everything unless told otherwise (see the module).
+  dataCollection: SENTRY_DATA_COLLECTION,
 });

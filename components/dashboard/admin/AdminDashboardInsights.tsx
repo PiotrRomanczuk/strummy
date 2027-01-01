@@ -1,12 +1,15 @@
 'use client';
-/* eslint-disable react/no-unescaped-entities */
 
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { BarChart3, TrendingUp, Loader2, Users, Calendar, Music } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useFormatter, useTranslations } from 'next-intl';
+import { BarChart3 } from 'lucide-react';
 import { generateAdminInsightsStream } from '@/app/actions/ai';
+import { AIResultFrame } from '@/components/ai/AIResultFrame';
+import { AIStreamingStatus } from '@/components/ai/AIStreamingStatus';
+import { AIToolCard } from '@/components/ai/AIToolCard';
+import { Button } from '@/components/ui/button';
+import { useAIStream } from '@/hooks/useAIStream';
 import { logger } from '@/lib/logger';
 
 interface AdminStats {
@@ -28,148 +31,114 @@ interface Props {
 }
 
 export function AdminDashboardInsights({ adminStats }: Props) {
-  const [loading, setLoading] = useState(false);
-  const [insights, setInsights] = useState<string>('');
+  const t = useTranslations('AI');
+  const format = useFormatter();
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setInsights(''); // Clear previous insights
-
-    try {
-      const newStudentsThisMonth = adminStats.recentUsers.filter((user) => {
-        const userDate = new Date(user.created_at);
-        const monthAgo = new Date();
-        monthAgo.setMonth(monthAgo.getMonth() - 1);
-        return userDate > monthAgo;
-      }).length;
-
-      // A streaming server action returns a Promise resolving to the async
-      // iterable (the network round-trip), so it must be awaited before iterating.
-      const streamGenerator = await generateAdminInsightsStream({
-        totalUsers: adminStats.totalUsers,
-        totalStudents: adminStats.totalStudents,
-        totalTeachers: adminStats.totalTeachers,
-        totalLessons: adminStats.totalLessons,
-        recentUsers: newStudentsThisMonth,
-        timeframe: 'last_30_days',
-      });
-
-      for await (const chunk of streamGenerator) {
-        setInsights(String(chunk));
-      }
-
-      setLastUpdated(new Date());
-    } catch (error) {
-      logger.error('Error generating admin insights:', error);
-      setInsights('An error occurred while generating insights.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getMetricIcon = (value: number, threshold: number = 10) => {
-    return value >= threshold ? (
-      <TrendingUp className="w-4 h-4 text-success" />
-    ) : (
-      <TrendingUp className="w-4 h-4 text-muted-foreground" />
+  const streamAction = useCallback(async function* (params: Record<string, unknown>) {
+    yield* await generateAdminInsightsStream(
+      params as Parameters<typeof generateAdminInsightsStream>[0]
     );
+  }, []);
+  const stream = useAIStream(streamAction, {
+    onComplete: () => setLastUpdated(new Date()),
+    onError: (error) => logger.error('Error generating admin insights:', error),
+  });
+
+  const tiles = useMemo(
+    () => [
+      { key: 'insightsStudents', value: adminStats.totalStudents },
+      { key: 'insightsLessons', value: adminStats.totalLessons },
+      { key: 'insightsSongs', value: adminStats.totalSongs },
+      { key: 'insightsTeachers', value: adminStats.totalTeachers },
+    ],
+    [adminStats]
+  );
+
+  const generate = () => {
+    if (stream.isStreaming) return;
+    const monthAgo = new Date();
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+    const newStudentsThisMonth = adminStats.recentUsers.filter(
+      (user) => new Date(user.created_at) > monthAgo
+    ).length;
+
+    void stream.start({
+      totalUsers: adminStats.totalUsers,
+      totalStudents: adminStats.totalStudents,
+      totalTeachers: adminStats.totalTeachers,
+      totalLessons: adminStats.totalLessons,
+      recentUsers: newStudentsThisMonth,
+      timeframe: 'last_30_days',
+    });
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BarChart3 className="w-5 h-5 text-orange-500" />
-          Business Intelligence Insights
-        </CardTitle>
-        <CardDescription>
-          AI-powered analysis of your music school performance and trends
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Quick Stats Overview */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-3 bg-primary/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-1">
-              <Users className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">Students</span>
+    <AIToolCard
+      title={t('insightsTitle')}
+      description={t('insightsDescription')}
+      aside={
+        lastUpdated && (
+          <span className="hidden shrink-0 font-mono text-[12px] text-[var(--ink-4)] sm:block">
+            {t('insightsUpdated', {
+              time: format.dateTime(lastUpdated, { hour: '2-digit', minute: '2-digit' }),
+            })}
+          </span>
+        )
+      }
+    >
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {tiles.map((tile) => (
+          <div
+            key={tile.key}
+            className="rounded-xl border border-[var(--rule)] bg-[var(--card)] px-4 py-3"
+          >
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
+              {t(tile.key)}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">{adminStats.totalStudents}</span>
-              {getMetricIcon(adminStats.totalStudents, 5)}
-            </div>
-          </div>
-
-          <div className="p-3 bg-success/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-1">
-              <Calendar className="w-4 h-4 text-success" />
-              <span className="text-sm font-medium">Lessons</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">{adminStats.totalLessons}</span>
-              {getMetricIcon(adminStats.totalLessons, 20)}
+            <div className="mt-1.5 font-serif text-[26px] leading-none text-[var(--ink)]">
+              {tile.value}
             </div>
           </div>
+        ))}
+      </div>
 
-          <div className="p-3 bg-primary/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-1">
-              <Music className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">Songs</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">{adminStats.totalSongs}</span>
-              {getMetricIcon(adminStats.totalSongs, 10)}
-            </div>
-          </div>
-
-          <div className="p-3 bg-warning/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-1">
-              <Users className="w-4 h-4 text-warning" />
-              <span className="text-sm font-medium">Teachers</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">{adminStats.totalTeachers}</span>
-              {getMetricIcon(adminStats.totalTeachers, 1)}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-between items-center">
-          <Button onClick={handleGenerate} disabled={loading} className="w-full sm:w-auto">
-            {loading ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <BarChart3 className="w-4 h-4 mr-2" />
-            )}
-            Generate AI Insights
-          </Button>
-
-          {lastUpdated && (
-            <Badge variant="secondary" className="hidden sm:flex">
-              Updated {lastUpdated.toLocaleTimeString('en-US')}
-            </Badge>
-          )}
-        </div>
-
-        {insights && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Business Intelligence Report:</label>
-            <div className="p-4 bg-gradient-to-br from-muted to-muted/50 rounded-lg border">
-              <div className="whitespace-pre-wrap text-sm">{insights}</div>
-            </div>
-          </div>
+      <div className="space-y-2">
+        <Button onClick={generate} disabled={stream.isStreaming} className="w-full sm:w-auto">
+          <BarChart3 className="size-4" />
+          {t('insightsGenerate')}
+        </Button>
+        {stream.status === 'idle' && (
+          <p className="text-[13px] text-[var(--ink-4)]">{t('insightsHint')}</p>
         )}
+      </div>
 
-        {!insights && !loading && (
-          <div className="text-center py-8">
-            <BarChart3 className="w-12 h-12 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">
-              Click "Generate AI Insights" to get detailed business analysis
-            </p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      <AIStreamingStatus
+        status={stream.status}
+        tokenCount={stream.tokenCount}
+        reasoning={stream.reasoning}
+        error={stream.error}
+        queueMessage={stream.queueMessage}
+        onCancel={stream.cancel}
+        onRetry={() => {
+          stream.reset();
+          generate();
+        }}
+      />
+
+      {stream.content !== '' && stream.status !== 'error' && (
+        <AIResultFrame
+          text={stream.content}
+          actions={
+            <Link
+              href="/dashboard/ai/history"
+              className="text-[13px] text-[var(--gold-2)] underline-offset-2 hover:underline"
+            >
+              {t('resultHistoryLink')}
+            </Link>
+          }
+        />
+      )}
+    </AIToolCard>
   );
 }

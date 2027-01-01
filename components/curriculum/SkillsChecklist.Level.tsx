@@ -3,7 +3,11 @@
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
 import type { SkillLevel, SkillStatus } from '@/types/StudentSkills';
 import { SkillsChecklistLesson } from './SkillsChecklist.Lesson';
-import { assessedSkills, groupSkillsByLesson } from './skills-checklist.helpers';
+import {
+  assessedSkills,
+  groupSkillsByLesson,
+  withMilestoneLessons,
+} from './skills-checklist.helpers';
 
 type Props = {
   skills: Skill[];
@@ -27,7 +31,7 @@ export const SkillsChecklistLevel = ({
   level,
   assessedOnly = false,
 }: Props) => {
-  const lessons = groupSkillsByLesson(skills).filter(
+  const lessons = withMilestoneLessons(level, groupSkillsByLesson(skills)).filter(
     // A lesson whose skills are all unassessed would render as a header and an
     // empty progress bar. Drop it — but only from the student's view, where the
     // whole point is to show what HAS happened.

@@ -72,7 +72,7 @@ For complete pattern documentation, see `2026-02-01-TESTING-CLEANUP.md`
 
 ### Adding New Test Patterns
 
-If you create new test data patterns, add them to `tests/helpers/cleanup.ts`:
+Do not add patterns to `tests/helpers/cleanup.ts` to cover a new spec. A spec deletes the rows it creates itself, in `afterEach`/`afterAll` (see `.claude/rules/playwright-testing.md`, "Every spec deletes what it creates"; helpers in `tests/helpers/purge.ts`). The pattern list below is only the net for runs that were killed halfway, and it is maintained by whoever owns `cleanup.ts`. Shape of an entry, for reference:
 
 ```typescript
 const TEST_PATTERNS = {
@@ -195,8 +195,8 @@ tests/
 ## Best Practices
 
 1. **Use unique test data**: Always use timestamps in test data (`${Date.now()}`)
-2. **Follow naming patterns**: Use the established test patterns for automatic cleanup
-3. **Clean up in tests**: Add `test.afterAll()` hooks for critical cleanup if needed
+2. **Put one unique token in everything you create** (`${Date.now()}` in titles, names, addresses) so cleanup can target exactly your rows
+3. **Clean up in your own spec**: delete what the spec created in `afterEach`/`afterAll`, also when it fails; `cleanup.ts` is only the net for killed runs
 4. **Tag your tests**: Use `{ tag: ['@admin', '@songs'] }` for easy filtering
 5. **Use data-testid**: Prefer `[data-testid="..."]` selectors for stability
 
@@ -205,7 +205,7 @@ tests/
 ### Test data not cleaning up
 
 - Run manual cleanup: `npm run test:cleanup`
-- Check if your test data matches the patterns in `cleanup.ts`
+- Check that your spec deletes its own rows (`tests/helpers/purge.ts`); `cleanup.ts` patterns only catch leftovers of killed runs
 - Verify Supabase credentials in `.env.local`
 
 ### Global teardown not running

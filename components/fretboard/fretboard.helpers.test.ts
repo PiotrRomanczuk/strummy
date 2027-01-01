@@ -114,6 +114,16 @@ describe('URL state round-trip', () => {
     expect(parsed).toEqual(DEFAULT);
   });
 
+  // Every JavaScript object answers to these names, so a plain lookup took them for a scale
+  // and the page failed to open.
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'falls back when a link names "%s" as its scale, chord, shape or finish',
+    (name) => {
+      const search = `?scale=${name}&chord=${name}&caged=${name}&style=${name}&key=${name}`;
+      expect(parseStateFromSearch(search, DEFAULT)).toEqual(DEFAULT);
+    }
+  );
+
   it('builds a shareable path for whichever surface asked for it', () => {
     expect(shareLink({ ...DEFAULT, key: 'C', scaleKey: 'major' })).toBe(
       '/dashboard/fretboard?key=C&mode=scale&scale=major'

@@ -65,7 +65,7 @@ export default function NavigationShellDesktop({
           </div>
           <div>
             <h1 className="font-semibold text-sm leading-tight text-primary">Strummy</h1>
-            <p className="text-[10px] text-muted-foreground leading-tight">{roleLabel}</p>
+            <p className="text-[11px] text-muted-foreground leading-tight">{roleLabel}</p>
           </div>
         </Link>
 
@@ -73,7 +73,7 @@ export default function NavigationShellDesktop({
         <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
           {groups.map((group) => (
             <div key={group.label}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground dark:text-[#d5c4ad] px-3 mb-1">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground dark:text-[#d5c4ad] px-3 mb-1">
                 {tNav(`groups.${group.label.toLowerCase().replace(/\s+/g, '-')}`)}
               </p>
               <div className="space-y-0.5">
@@ -107,7 +107,7 @@ export default function NavigationShellDesktop({
           <div className="flex items-center gap-2 px-2">
             <NotificationBell userId={profileId} />
             <ModeToggle />
-            <span className="ml-auto text-[10px] font-bold uppercase tracking-widest bg-primary text-[#422c00] px-2 py-0.5 rounded-full">
+            <span className="ml-auto text-[11px] font-bold uppercase tracking-widest bg-primary text-[#422c00] px-2 py-0.5 rounded-full">
               {roleLabel}
             </span>
           </div>

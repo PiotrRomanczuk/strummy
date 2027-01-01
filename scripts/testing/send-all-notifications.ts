@@ -32,8 +32,20 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
     notes:
       'Great progress today! Focus on keeping your thumb independent from your fingers. The syncopation in the second bar is tricky — practice it slowly with a metronome at 60 BPM.',
     songs: [
-      { id: 'song-1', title: 'Blackbird', artist: 'The Beatles', status: 'In Progress', notes: 'Watch the timing on the bridge.' },
-      { id: 'song-2', title: 'Neon', artist: 'John Mayer', status: 'Learning', notes: 'Just the main riff for now.' },
+      {
+        id: 'song-1',
+        title: 'Blackbird',
+        artist: 'The Beatles',
+        status: 'In Progress',
+        notes: 'Watch the timing on the bridge.',
+      },
+      {
+        id: 'song-2',
+        title: 'Neon',
+        artist: 'John Mayer',
+        status: 'Learning',
+        notes: 'Just the main riff for now.',
+      },
       { id: 'song-3', title: 'Wonderwall', artist: 'Oasis', status: 'Mastered' },
     ],
   },
@@ -56,7 +68,8 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
     studentName: 'Piotr',
     assignmentTitle: 'Practice Major Scales in All Keys',
     dueDate: 'February 15, 2026',
-    assignmentDescription: 'Play each major scale at 80 BPM ascending and descending. Use alternate picking.',
+    assignmentDescription:
+      'Play each major scale at 80 BPM ascending and descending. Use alternate picking.',
     assignmentLink: '#',
   },
   assignment_overdue_alert: {
@@ -69,7 +82,8 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
   assignment_created: {
     studentName: 'Piotr',
     assignmentTitle: 'Fingerpicking Pattern #3',
-    assignmentDescription: 'Practice the Travis picking pattern from today\'s lesson. Start at 60 BPM and work up to 100 BPM.',
+    assignmentDescription:
+      "Practice the Travis picking pattern from today's lesson. Start at 60 BPM and work up to 100 BPM.",
     dueDate: 'February 19, 2026',
     teacherName: 'Guitar Teacher',
   },
@@ -89,13 +103,13 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
   milestone_reached: {
     studentName: 'Piotr',
     milestone: '10 Lessons Completed',
-    milestoneDescription: 'You\'ve completed your first 10 guitar lessons! Your dedication is paying off.',
+    milestoneDescription:
+      "You've completed your first 10 guitar lessons! Your dedication is paying off.",
     achievedDate: 'February 12, 2026',
   },
   student_welcome: {
     studentName: 'Piotr',
     teacherName: 'Guitar Teacher',
-    loginLink: '#',
     firstLessonDate: 'February 15, 2026 at 16:00',
   },
   trial_ending_reminder: {
@@ -125,7 +139,11 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
     lessonsCompleted: 3,
     songsMastered: 1,
     practiceTime: 240,
-    highlights: ['Mastered "Blackbird"', 'Started learning barre chords', 'Improved picking speed by 20%'],
+    highlights: [
+      'Mastered "Blackbird"',
+      'Started learning barre chords',
+      'Improved picking speed by 20%',
+    ],
     upcomingLessons: [
       { date: 'February 12, 2026', title: 'Fingerstyle Patterns' },
       { date: 'February 14, 2026', title: 'Music Theory: Chord Progressions' },
@@ -149,7 +167,8 @@ const SAMPLE_DATA: Record<NotificationType, Record<string, unknown>> = {
     errorMessage: 'Connection to smtp.gmail.com:587 timed out after 30 seconds.',
     timestamp: new Date().toISOString(),
     affectedService: 'Email Notifications',
-    stackTrace: 'Error: Connection timeout\n  at SMTPClient.connect (lib/email/smtp-client.ts:42)\n  at sendNotification (lib/services/notification-service.ts:155)',
+    stackTrace:
+      'Error: Connection timeout\n  at SMTPClient.connect (lib/email/smtp-client.ts:42)\n  at sendNotification (lib/services/notification-service.ts:155)',
   },
 };
 
@@ -185,7 +204,9 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`\nSending all ${Object.keys(SAMPLE_DATA).length} notification types to: ${targetEmail}\n`);
+  console.log(
+    `\nSending all ${Object.keys(SAMPLE_DATA).length} notification types to: ${targetEmail}\n`
+  );
 
   const { renderNotificationHtml } = await import('../../lib/email/render-notification');
   const { default: transporter } = await import('../../lib/email/smtp-client');

@@ -19,10 +19,10 @@ export default async function EditCoursePage({
     <CourseForm
       mode="edit"
       courseId={courseId}
+      coverImageUrl={course.cover_image_url ?? undefined}
       defaultValues={{
         title: course.title,
         description: course.description ?? '',
-        cover_image_url: course.cover_image_url ?? '',
         level: course.level,
         is_published: course.is_published,
       }}

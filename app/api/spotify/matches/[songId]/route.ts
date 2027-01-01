@@ -1,43 +1,40 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { parseId } from '@/lib/api/validate-id';
 import { logger } from '@/lib/logger';
 
+/** The most recent pending match of one song. Admin only. */
 export async function GET(request: Request, { params }: { params: Promise<{ songId: string }> }) {
-  const supabase = await createClient();
+  return withApiAuth(request, { requiredRole: 'admin' }, async () => {
+    const parsed = parseId((await params).songId, 'Song');
+    if (!parsed.ok) return parsed.response;
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const supabase = await createClient();
 
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+    try {
+      // Get the most recent pending match for this song
+      const { data: match, error } = await supabase
+        .from('spotify_matches')
+        .select('*')
+        .eq('song_id', parsed.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
 
-  const { songId } = await params;
-
-  try {
-    // Get the most recent pending match for this song
-    const { data: match, error } = await supabase
-      .from('spotify_matches')
-      .select('*')
-      .eq('song_id', songId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') {
-        // No rows returned
-        return NextResponse.json({ match: null });
+      if (error) {
+        if (error.code === 'PGRST116') {
+          // No rows returned
+          return NextResponse.json({ match: null });
+        }
+        throw error;
       }
-      throw error;
-    }
 
-    return NextResponse.json({ match });
-  } catch (error) {
-    logger.error('Failed to fetch match:', error);
-    return NextResponse.json({ error: 'Failed to fetch match data' }, { status: 500 });
-  }
+      return NextResponse.json({ match });
+    } catch (error) {
+      logger.error('Failed to fetch match:', error);
+      return NextResponse.json({ error: 'Failed to fetch match data' }, { status: 500 });
+    }
+  });
 }

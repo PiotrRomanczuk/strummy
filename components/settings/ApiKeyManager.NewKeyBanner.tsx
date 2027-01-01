@@ -1,6 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { NewKeyResponse } from './api-key-manager.types';
 
 interface Props {
@@ -9,34 +12,33 @@ interface Props {
   onClose: () => void;
 }
 
-/** Shown once, right after a key is created — the only time the raw secret is visible. */
+/**
+ * Shown once, right after a key is created: the only time the raw secret is
+ * visible. The warning is ours (messages), not the API's English text.
+ */
 export function ApiKeyManagerNewKeyBanner({ newKey, onCopy, onClose }: Props) {
   const t = useTranslations('Settings');
 
   return (
-    <div className="rounded-md bg-primary/10 p-4">
-      <div>
-        <h3 className="text-sm font-medium text-foreground">{t('apiKeysCreatedHeading')}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{newKey.warning}</p>
-        <div className="mt-4 p-3 bg-background rounded border border-border">
-          <p className="text-xs text-muted-foreground mb-1">{t('apiKeysKeyLabel')}</p>
-          <code className="text-sm font-mono break-all">{newKey.key}</code>
+    <Alert className="border-[var(--gold)] bg-[var(--gold-tint)]">
+      <AlertTitle>{t('apiKeysCreatedHeading')}</AlertTitle>
+      <AlertDescription className="text-[var(--ink-2)]">
+        <p>{t('apiKeysOneTimeWarning')}</p>
+        <div className="w-full">
+          <p className="mb-1 text-xs text-[var(--ink-3)]">{t('apiKeysKeyLabel')}</p>
+          <code className="block rounded-lg border border-[var(--rule)] bg-[var(--paper)] px-3 py-2.5 font-[family-name:var(--mono)] text-[12.5px] font-medium break-all text-[var(--ink)]">
+            {newKey.key}
+          </code>
         </div>
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={onCopy}
-            className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90"
-          >
+        <div className="mt-1 flex gap-2">
+          <Button type="button" size="sm" onClick={onCopy}>
             {t('apiKeysCopyButton')}
-          </button>
-          <button
-            onClick={onClose}
-            className="px-3 py-1 text-sm bg-muted text-muted-foreground rounded hover:bg-muted/80"
-          >
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
             {t('apiKeysCloseButton')}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </AlertDescription>
+    </Alert>
   );
 }

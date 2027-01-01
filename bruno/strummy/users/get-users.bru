@@ -10,5 +10,5 @@ get {
 }
 
 docs {
-  Domain users. Auth user, admin-client, role:admin+teacher+student.
+  Domain users. withApiAuth, role:admin+teacher+student (teacher: own students, student: self). 401 no session, 403 no role.
 }
