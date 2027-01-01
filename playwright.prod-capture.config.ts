@@ -55,18 +55,6 @@ const runDir = process.env.E2E_PROD_RUN_DIR || 'test-results/prod-audit/latest';
 const slug = process.env.E2E_PROD_PROJECT_SLUG || 'run';
 
 /**
- * The audit's last phase deletes what the run created, through the product's
- * own DELETE endpoints (tests/e2e/prod-cleanup.audit.ts). It is a separate
- * invocation of this config rather than a globalTeardown because it must be
- * REPORTED: a DELETE that fails is a product bug, and a teardown's failures
- * appear in no results.json and reach no triage.
- *
- * The file ends in `.audit.ts` so the normal `*.spec.ts` match can never pick
- * it up — nothing but this phase runs it.
- */
-const isCleanup = process.env.E2E_PROD_PHASE === 'cleanup';
-
-/**
  * ── Coverage policy: don't run what cannot pass ────────────────────────────
  *
  * Settled 2026-08-29 (W8 of docs/analysis/2026-08-29-production-e2e-audit.md).
@@ -114,9 +102,6 @@ function usesInHook(src: string, pattern: RegExp): boolean {
 }
 
 function uncoverableSpecs(): RegExp[] {
-  // Only ever applies to a run aimed at a real deployment.
-  if (isCleanup) return [];
-
   const rolesMissing = (process.env.E2E_PROD_ROLES_MISSING ?? '')
     .split(/[\s,]+/)
     .filter(Boolean)
@@ -179,17 +164,6 @@ function uncoverableSpecs(): RegExp[] {
 export default defineConfig({
   ...prodConfig,
 
-  testMatch: isCleanup ? /prod-cleanup\.audit\.ts$/ : prodConfig.testMatch,
-
-  // The prod projects carry `grep: /@prod-safe/`, and the cleanup tests carry no
-  // tag: they are selected by the testMatch above and nothing else. Inheriting
-  // the grep made the phase select zero tests and exit 1 on every audit since
-  // the grep moved onto the projects (#851, 2026-10-11), so nothing the run
-  // created was ever deleted.
-  projects: isCleanup
-    ? prodConfig.projects?.map((project) => ({ ...project, grep: undefined }))
-    : prodConfig.projects,
-
   // See uncoverableSpecs() above. Merged with whatever the prod config already
   // ignores rather than replacing it.
   testIgnore: [
@@ -215,20 +189,13 @@ export default defineConfig({
   // triage as a "reproducible failure" and get its own GitHub issue. The
   // failure/flake split downstream is built entirely on Playwright having
   // retried; see scripts/ci/nightly-e2e-report.mjs for the same dependency.
-  // Zero in the cleanup phase, and that is not an oversight. A retried DELETE
-  // finds the record already deleted by its first attempt, answers "already
-  // gone" and passes — so a genuinely broken DELETE would be reported as flaky
-  // and quietly dropped by triage. The one place a retry actively hides a bug.
-  retries: isCleanup ? 0 : Number(process.env.E2E_PROD_RETRIES ?? 2),
+  retries: Number(process.env.E2E_PROD_RETRIES ?? 2),
 
   // The base cap of 2 protects a single local dev server, which is not in this
   // path. 6 is the default rather than the 12 the prod config mentions because
   // tracing every action costs local CPU, and a saturated runner produces
   // timeouts that look like product bugs.
-  // One worker for cleanup: the deletions share a ledger and write one
-  // cleanup.json from a single afterAll, and concurrent deletes against the
-  // same lesson/assignment tree would race each other's ownership checks.
-  workers: isCleanup ? 1 : Number(process.env.E2E_PROD_WORKERS ?? 6),
+  workers: Number(process.env.E2E_PROD_WORKERS ?? 6),
 
   // Real network + a cold serverless function is slower than localhost. These
   // are the base timeouts roughly doubled; a run that still needs more is

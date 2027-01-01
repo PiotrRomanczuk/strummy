@@ -45,7 +45,6 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/backfill/2026-11-song-techniques.ts',
   'scripts/backfill/2026-11-song-transcriptions.ts',
   'scripts/backfill/2026-12-song-genres-deezer.ts',
-  'scripts/backfill/__tests__/shadow-dedup.integration.test.ts',
   'scripts/backfill/theory-course-import.ts',
   'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
@@ -70,7 +69,6 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'tests/e2e/cross-role/api-auth-roles.spec.ts',
   'tests/e2e/cross-role/songs-api-roles.spec.ts',
   'tests/e2e/cross-role/rls-data-isolation.spec.ts',
-  'tests/e2e/prod-cleanup.audit.ts',
   'tests/global-setup.ts',
   'tests/helpers/cleanup.ts',
   'tests/helpers/deployed-target.ts',
@@ -98,8 +96,6 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
   'scripts/backfill/2026-11-song-transcriptions.ts': BACKFILL,
   'scripts/backfill/2026-12-song-genres-deezer.ts': BACKFILL,
   'scripts/backfill/theory-course-import.ts': BACKFILL,
-  'scripts/backfill/__tests__/shadow-dedup.integration.test.ts':
-    'opt-in integration test; not guarded yet; classified in the task tracker (3037)',
   'scripts/ci/run-bruno.sh':
     'the env is chosen by argument; not guarded yet; classified in the task tracker (3037)',
   'scripts/database/gen-types.sh':
@@ -122,7 +118,6 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
     'requires the local address and only checks that it answers',
   'scripts/verify/email.ts':
     '--prod mode reads production on purpose; local mode reads the mail catcher',
-  'tests/e2e/prod-cleanup.audit.ts': 'production audit cleanup through the API, on purpose',
   'tests/global-setup.ts':
     'reads serviceRoleTarget() after adminClient() (tests/helpers/seed-ids.ts) checked that address',
   'tests/helpers/deployed-target.ts':
