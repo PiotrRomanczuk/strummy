@@ -22,7 +22,12 @@ const ALLOWED_UPDATE_FIELDS = [
   'notes',
   'scheduled_at',
   'status',
+  'duration_minutes',
+  'format',
 ];
+
+/** A change to any of these reaches the lesson's calendar event. */
+const CALENDAR_FIELDS = ['title', 'scheduled_at', 'duration_minutes', 'notes', 'status'];
 
 /** A teacher moving a lesson to a student without an active link gets 403 (migration 20261223160000). */
 function updateFailure(error: { code?: string; message: string }): {
@@ -96,13 +101,12 @@ export async function updateLessonHandler(
     const songs = song_ids ? await handleLessonSongsUpdate(supabase, id, song_ids) : {};
 
     const warnings: LessonSaveWarning[] = [];
-    const isCalendarChange = ['title', 'scheduled_at', 'notes', 'status'].some(
-      (key) => updateData[key] !== undefined
-    );
+    const isCalendarChange = CALENDAR_FIELDS.some((key) => updateData[key] !== undefined);
     if (isCalendarChange) {
       const updates = {
         title: updateData.title as string | undefined,
         scheduled_at: updateData.scheduled_at as string | undefined,
+        duration_minutes: updateData.duration_minutes as number | undefined,
         notes: updateData.notes as string | null | undefined,
       };
       const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);

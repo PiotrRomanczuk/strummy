@@ -83,3 +83,23 @@ describe('updateLessonHandler — calendar', () => {
     );
   });
 });
+
+describe('updateLessonHandler — length and format', () => {
+  it('saves both and sends the new length to the calendar', async () => {
+    const write = jest.fn(() => ({ eq: () => ({ select: () => ({ single }) }) }));
+    const client = { from: () => ({ update: write }) } as unknown as SupabaseClient;
+
+    await updateLessonHandler(client, { id: 'u1' }, teacher, 'l1', {
+      duration_minutes: 90,
+      format: 'video',
+    });
+
+    expect(write).toHaveBeenCalledWith({ duration_minutes: 90, format: 'video' });
+    expect(syncLessonUpdate).toHaveBeenLastCalledWith(
+      client,
+      lesson,
+      expect.objectContaining({ duration_minutes: 90 }),
+      undefined
+    );
+  });
+});
