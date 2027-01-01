@@ -10,7 +10,7 @@ import { createLogger } from '@/lib/logger';
 
 /**
  * Admin lockout visibility (spec 06.6). Enforcement lives in
- * `lib/auth/account-lockout.ts`, which locks an address for one place; this
+ * `lib/auth/account-lockout.ts`, which locks an address for one place, or everywhere; this
  * shows an admin whose account is locked anywhere and opens it everywhere.
  *
  * `runAction` has checked that the caller is an admin before the admin client

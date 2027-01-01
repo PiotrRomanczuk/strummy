@@ -60,7 +60,7 @@ function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: Rat
 
 /**
  * What a refused sign-in answers. Only a wrong password counts towards the
- * account lock (per address and place, like the rate limit): an auth server that
+ * account lock (per address and place, and per address in all places): an auth server that
  * is down, or the right password for an address not confirmed yet, would
  * otherwise lock the person out for 30 minutes.
  */
