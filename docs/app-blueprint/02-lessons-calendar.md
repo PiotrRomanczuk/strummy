@@ -28,7 +28,7 @@ unhardened) have since been built — verified against code 2026-07-18.
 | Table                   | Role                                                                                                                                                                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lessons`               | Teacher↔student lesson: `scheduled_at`, `status` (`SCHEDULED\|IN_PROGRESS\|COMPLETED\|CANCELLED\|RESCHEDULED`), `title`, `notes`, `lesson_teacher_number` (auto), `google_event_id`, soft `deleted_at`. CHECK `teacher_id <> student_id`. |
-| `lesson_history`        | Trigger-written audit (`change_type`, jsonb before/after) of every lesson insert/update/delete.                                                                                                                                           |
+| `lesson_history`        | Trigger-written audit (`change_type`, jsonb before/after) of every lesson insert/update; goes with the lesson.                                                                                                                                           |
 | `lesson_songs`          | Junction lesson↔song with learning `status` (`to_learn → started → remembered → slow_tempo → with_author → mastered`), `notes`, back-pointer `repertoire_id`.                                                                             |
 | `user_integrations`     | OAuth tokens per (`user_id`, `provider`) — Google today. `expires_at` in epoch-ms.                                                                                                                                                        |
 | `webhook_subscriptions` | Google push channels: `channel_id`, `resource_id`, `expiration` (ms). One per connected user.                                                                                                                                             |
@@ -40,7 +40,7 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 ### Triggers & functions (behavioral one-liners)
 
 - `set_lesson_numbers` — BEFORE INSERT assigns the sequential `lesson_teacher_number` per teacher–student pair.
-- `track_lesson_changes` → `lesson_history` (notes typed in one sitting are one row: a notes-only change extends the same person's notes-only row younger than 30 minutes); `tr_audit_lessons` → legacy `audit_log`.
+- `track_lesson_changes` → `lesson_history` (notes typed in one sitting are one row: a notes-only change extends the same person's notes-only row younger than 30 minutes); `tr_audit_lessons` → legacy `audit_log`, which is also where a deleted lesson stays.
 - `tr_notify_lesson_cancelled` / `_completed` / `_rescheduled` — status transitions enqueue notifications (07 owns delivery); the DB, not the handler, owns these sends.
 - `fn_sync_lesson_song_to_repertoire` — on `lesson_songs` insert/status-change, creates or advances the matching `student_repertoire` row (the lesson→repertoire bridge, see 03).
 - `tr_notify_song_mastery` + `track_song_status_changes` — mastery notification + song-status history.
