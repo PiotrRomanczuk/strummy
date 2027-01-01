@@ -54,8 +54,10 @@ describeIfRls('deletion requests near or past their term', () => {
   it('throws when the count is refused, so that the day stays open', async () => {
     const env = readRlsEnv();
     if (!env) throw new Error('RLS env unavailable inside describeIfRls');
-    const visitor = createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
-    await expect(countDueDeletionRequests(NOW, visitor as never)).rejects.toThrow(
+    const stranger = createClient(env.supabaseUrl, 'not-a-key', {
+      auth: { persistSession: false },
+    });
+    await expect(countDueDeletionRequests(NOW, stranger as never)).rejects.toThrow(
       'Could not count the deletion requests'
     );
   });
