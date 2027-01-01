@@ -383,6 +383,8 @@ describe('review actions (gate and input; database in the .rls suite)', () => {
       reviewSongRequest(REQUEST_ID, { status: 'approved', reviewNotes: 'ok' })
     ).resolves.toEqual({ ok: true, code: 'approved' });
     expect(mockApprove).toHaveBeenCalledWith(REQUEST_ID, 'ok');
+    await reviewSongRequest(REQUEST_ID, { status: 'approved' });
+    expect(mockApprove).toHaveBeenLastCalledWith(REQUEST_ID, null);
     expect(mockMove).not.toHaveBeenCalled();
     await reviewSongRequest(REQUEST_ID, { status: 'rejected' });
     expect(mockMove).toHaveBeenLastCalledWith(
