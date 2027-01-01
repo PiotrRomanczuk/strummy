@@ -28,6 +28,7 @@ import {
   seedRow,
   updateRow,
 } from '@/lib/testing/rls';
+import { reminderWindow } from '@/lib/notifications/reminder-window';
 import {
   processQueuedNotifications,
   retryFailedNotifications,
@@ -188,13 +189,18 @@ describeIfRls('who gets a notification', () => {
     return { id, address: (profile.invite_email as string) ?? email };
   }
 
-  /** A lesson tomorrow, homework due in two days, homework due yesterday, the digest on. */
+  /**
+   * A lesson and homework inside the reminder windows, homework due yesterday, the
+   * digest on. The windows move at 06:00 UTC, not at midnight, so a fixed number of
+   * hours ahead falls out of them for part of the day.
+   */
   async function givePlans(teacherId: string, studentId: string) {
     const pair = { teacher_id: teacherId, student_id: studentId };
-    const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString();
-    await seedRow(db, 'lessons', { ...pair, title: 'Soon', scheduled_at: inDays(1.25) });
-    for (const days of [2, -1]) {
-      const homework = { ...pair, title: 'Homework', due_date: inDays(days).slice(0, 10) };
+    const now = new Date();
+    const lesson = new Date(reminderWindow(now).end.getTime() - DAY / 4);
+    await seedRow(db, 'lessons', { ...pair, title: 'Soon', scheduled_at: lesson.toISOString() });
+    for (const due of [reminderWindow(now, 48).start, new Date(now.getTime() - DAY)]) {
+      const homework = { ...pair, title: 'Homework', due_date: due.toISOString().slice(0, 10) };
       await seedRow(db, 'assignments', homework);
     }
     await setPreference(studentId, 'weekly_progress_digest', { enabled: true });
