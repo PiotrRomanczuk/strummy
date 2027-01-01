@@ -19,12 +19,17 @@ const log = createLogger('teacher-performance');
  */
 export async function GET(request: NextRequest) {
   return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, async (authed) => {
-    // mv_teacher_performance / v_teacher_lesson_trends key on profiles.id.
-    const teacherId = request.nextUrl.searchParams.get('teacherId') ?? authed.profileId;
-    if (!isAllowed(authed, teacherId)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    try {
+      // mv_teacher_performance / v_teacher_lesson_trends key on profiles.id.
+      const teacherId = request.nextUrl.searchParams.get('teacherId') ?? authed.profileId;
+      if (!isAllowed(authed, teacherId)) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      return await readPerformance(teacherId);
+    } catch (error) {
+      log.error('Performance read failed', error);
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
-    return readPerformance(teacherId);
   });
 }
 

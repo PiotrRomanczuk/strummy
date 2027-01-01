@@ -11,7 +11,7 @@ import {
   getWidgetAdminStats,
   getWidgetTopTeachers,
   getWidgetUpcomingLessons,
-} from '@/lib/services/widget-admin-queries';
+} from '@/lib/services/admin-widget-queries';
 
 const log = createLogger('widget-admin');
 

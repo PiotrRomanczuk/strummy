@@ -7,6 +7,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const dayFromNow = (days: number): string =>
   new Date(Date.now() + days * DAY_MS).toISOString().split('T')[0];
 
+/** The name in a to-one embed, which the untyped client types as a list. */
+const nameOf = (embed: unknown): string =>
+  (embed as { full_name?: string | null } | null)?.full_name ?? 'Unknown';
+
 /** A failed read must not pass for "nothing there". */
 function unwrap<T extends { error: { code?: string } | null }>(what: string, result: T): T {
   if (result.error) throw new Error(`widget admin: ${what} failed (${result.error.code})`);
@@ -63,8 +67,8 @@ export async function getWidgetUpcomingLessons(supabase: Client) {
   return (data ?? []).map((lesson) => ({
     id: lesson.id,
     date: lesson.scheduled_at,
-    teacher: lesson.teacher?.full_name ?? 'Unknown',
-    student: lesson.student?.full_name ?? 'Unknown',
+    teacher: nameOf(lesson.teacher),
+    student: nameOf(lesson.student),
   }));
 }
 
@@ -82,7 +86,7 @@ export async function getWidgetTopTeachers(supabase: Client) {
   const byTeacher = new Map<string, { name: string; lessons: number }>();
   for (const row of data ?? []) {
     const entry = byTeacher.get(row.teacher_id) ?? {
-      name: row.teacher?.full_name ?? 'Unknown',
+      name: nameOf(row.teacher),
       lessons: 0,
     };
     entry.lessons += 1;
