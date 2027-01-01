@@ -9,7 +9,7 @@ import { useSavedText } from '@/hooks/useSavedText';
 import type { LessonSaveWarning } from '@/schemas/LessonSchema';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader } from './LessonDetailPrimitives';
-import { NotesSaveFailed } from './LessonDetail.SaveFailed';
+import { NotesSaveFailed } from '@/components/lessons/shared/NotesSaveFailed';
 import { lessonMono, lessonTextareaClass } from './lesson-detail.styles';
 
 /** Lesson-notes card: textarea that autosaves through the lessons API and shows the result. */

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiAuth, type ApiAuthed } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
-import { logShortcutImport } from '@/lib/services/shortcut-import-log';
+import { logShortcutImport } from './import-log';
 import { importNowPlaying, type ImportOutcome } from './import-now-playing';
 
 function importStatus(status: number): 'success' | 'duplicate' | 'error' {

@@ -6,7 +6,7 @@ import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
 import { useSavedText } from '@/hooks/useSavedText';
 import { cn } from '@/lib/utils';
 
-import { NotesSaveFailed } from './LessonDetail.SaveFailed';
+import { NotesSaveFailed } from '@/components/lessons/shared/NotesSaveFailed';
 import { lessonTextareaClass } from './lesson-detail.styles';
 
 const isFailure = (result: unknown): boolean =>

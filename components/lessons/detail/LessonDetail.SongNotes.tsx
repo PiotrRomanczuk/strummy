@@ -9,7 +9,7 @@ import { stageLabelKey } from '@/components/songs/SongPrimitives';
 import { useSavedText } from '@/hooks/useSavedText';
 import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { cn } from '@/lib/utils';
-import { NotesSaveFailed } from './LessonDetail.SaveFailed';
+import { NotesSaveFailed } from '@/components/lessons/shared/NotesSaveFailed';
 import { lessonMono, lessonMonoLabelClass, lessonTextareaClass } from './lesson-detail.styles';
 import { toStage } from './useSongStage';
 
