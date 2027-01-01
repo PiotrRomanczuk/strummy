@@ -110,6 +110,7 @@ export function getNotificationSubject(
     // In-app only: these subjects are never mailed, the map just has to be complete.
     theory_question_asked: () => 'New Question',
     theory_question_answered: () => 'Question Answered',
+    song_request_submitted: () => 'New Song Request',
     payment_requested: (data) =>
       locale === 'pl' ? `Do zapłaty: ${data.itemName}` : `Payment due: ${data.itemName}`,
     payment_reminder: (data) =>

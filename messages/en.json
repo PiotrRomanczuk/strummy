@@ -475,8 +475,8 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "undo": "Undo",
-      "notInLibrary": "Approving does not add the song to the library.",
-      "addSong": "Add this song →",
+      "inRepertoire": "The song is in the student's repertoire. It stays there if you undo the decision.",
+      "openSong": "Open song →",
       "error": {
         "notAuthenticated": "Your session has expired. Sign in again.",
         "notAllowed": "You cannot change this request.",
@@ -2188,6 +2188,10 @@
         "label": "Theory answer",
         "description": "In the app, when your teacher answers your question under a theory chapter."
       },
+      "song_request_submitted": {
+        "label": "Song request",
+        "description": "In the app, when your student asks for a song."
+      },
       "payment_requested": {
         "label": "Payments due",
         "description": "After a package is sold: how much to pay, by when and how."
@@ -3174,6 +3178,10 @@
         "title": "Question Answered",
         "body": "Your question about \"{chapter}\" has an answer"
       },
+      "song_request_submitted": {
+        "title": "New Song Request",
+        "body": "{student} asked for \"{song}\""
+      },
       "payment_requested": {
         "title": "Payment Due",
         "body": "\"{item}\" for {amount} is due {date}",
@@ -3243,6 +3251,7 @@
         "renewNow": "Renew Now",
         "viewLogs": "View Logs",
         "viewStudent": "View student",
+        "viewRequests": "View Requests",
         "answerQuestion": "Answer",
         "readAnswer": "Read Answer",
         "viewPayment": "View Payment",
@@ -3414,6 +3423,8 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
+    "notifPrefsTypeSongRequestSubmittedLabel": "Song request",
+    "notifPrefsTypeSongRequestSubmittedDescription": "In the app, when your student asks for a song",
     "notifPrefsTypePaymentRequestedLabel": "Payments due",
     "notifPrefsTypePaymentRequestedDescription": "After a package is sold: how much to pay, by when and how.",
     "notifPrefsTypePaymentReminderLabel": "Payment reminders",

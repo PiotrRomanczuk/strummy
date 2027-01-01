@@ -473,8 +473,8 @@
       "approved": "Zatwierdzona",
       "rejected": "Odrzucona",
       "undo": "Cofnij",
-      "notInLibrary": "Zatwierdzenie nie dodaje utworu do biblioteki.",
-      "addSong": "Dodaj ten utwór →",
+      "inRepertoire": "Utwór jest w repertuarze ucznia. Zostanie tam, jeśli cofniesz decyzję.",
+      "openSong": "Otwórz utwór →",
       "error": {
         "notAuthenticated": "Sesja wygasła. Zaloguj się ponownie.",
         "notAllowed": "Nie możesz zmienić tej prośby.",
@@ -2188,6 +2188,10 @@
         "label": "Odpowiedź na pytanie",
         "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
       },
+      "song_request_submitted": {
+        "label": "Prośba o utwór",
+        "description": "W aplikacji, gdy Twój uczeń poprosi o utwór."
+      },
       "payment_requested": {
         "label": "Płatności do uregulowania",
         "description": "Po zakupie pakietu: ile zapłacić, do kiedy i jak."
@@ -3186,6 +3190,10 @@
         "title": "Jest odpowiedź",
         "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
       },
+      "song_request_submitted": {
+        "title": "Nowa prośba o utwór",
+        "body": "{student} prosi o utwór „{song}”"
+      },
       "payment_requested": {
         "title": "Do zapłaty",
         "body": "„{item}”: {amount}, termin {date}",
@@ -3255,6 +3263,7 @@
         "renewNow": "Odnów teraz",
         "viewLogs": "Zobacz logi",
         "viewStudent": "Zobacz ucznia",
+        "viewRequests": "Zobacz prośby",
         "answerQuestion": "Odpowiedz",
         "readAnswer": "Przeczytaj odpowiedź",
         "viewPayment": "Zobacz płatność",
@@ -3426,6 +3435,8 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
+    "notifPrefsTypeSongRequestSubmittedLabel": "Prośba o utwór",
+    "notifPrefsTypeSongRequestSubmittedDescription": "W aplikacji, gdy Twój uczeń poprosi o utwór",
     "notifPrefsTypePaymentRequestedLabel": "Płatności do uregulowania",
     "notifPrefsTypePaymentRequestedDescription": "Po zakupie pakietu: ile zapłacić, do kiedy i jak.",
     "notifPrefsTypePaymentReminderLabel": "Przypomnienia o płatności",

@@ -15,11 +15,17 @@ import {
 // The review actions only gate and parse; the database work behind them runs
 // against the real dev stack in app/actions/song-requests.rls.test.ts.
 const mockMove = jest.fn();
+const mockApprove = jest.fn();
+const mockNotify = jest.fn();
+jest.mock('@/lib/services/song-request-notify', () => ({
+  notifySongRequested: (...args: unknown[]) => mockNotify(...args),
+}));
 const mockCount = jest.fn();
 jest.mock('@/lib/services/song-request-review', () => {
   const actual = jest.requireActual('@/lib/services/song-request-review');
   return {
     ...actual,
+    approveSongRequest: (...args: unknown[]) => mockApprove(...args),
     moveSongRequest: (...args: unknown[]) => mockMove(...args),
     countPendingSongRequests: () => mockCount(),
   };
@@ -184,6 +190,7 @@ describe('submitSongRequest', () => {
     expect(result.success).toBe(true);
     expect(result.request).toEqual(mockSongRequest);
     expect(mockFrom).toHaveBeenCalledWith('song_requests');
+    expect(mockNotify).toHaveBeenCalledWith(mockSongRequest);
   });
 
   it('should handle database errors gracefully', async () => {
@@ -203,6 +210,7 @@ describe('submitSongRequest', () => {
     const result = await submitSongRequest({ title: 'Test' });
     expect(result.success).toBe(false);
     expect(result.error).toBe('Failed to submit request');
+    expect(mockNotify).not.toHaveBeenCalled();
     expect(mockLogError).toHaveBeenCalledWith('[submitSongRequest] Error:', {
       message: 'DB error',
     });
@@ -370,20 +378,18 @@ describe('review actions (gate and input; database in the .rls suite)', () => {
 
   it('passes a valid decision to the service with the reviewer and the code', async () => {
     asTeacher();
-    mockMove.mockResolvedValue({ ok: true, code: 'approved' });
+    mockApprove.mockResolvedValue({ ok: true, code: 'approved' });
     await expect(
       reviewSongRequest(REQUEST_ID, { status: 'approved', reviewNotes: 'ok' })
     ).resolves.toEqual({ ok: true, code: 'approved' });
-    expect(mockMove).toHaveBeenCalledWith({
-      requestId: REQUEST_ID,
-      from: ['pending'],
-      values: { status: 'approved', review_notes: 'ok', reviewed_by: mockTeacherUser.id },
-      code: 'approved',
-    });
+    expect(mockApprove).toHaveBeenCalledWith(REQUEST_ID, 'ok');
+    expect(mockMove).not.toHaveBeenCalled();
     await reviewSongRequest(REQUEST_ID, { status: 'rejected' });
     expect(mockMove).toHaveBeenLastCalledWith(
       expect.objectContaining({
+        from: ['pending'],
         values: { status: 'rejected', review_notes: null, reviewed_by: mockTeacherUser.id },
+        code: 'rejected',
       })
     );
   });

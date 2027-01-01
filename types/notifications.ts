@@ -32,6 +32,8 @@ export type NotificationType =
   // Theory questions (in-app only)
   | 'theory_question_asked'
   | 'theory_question_answered'
+  // Song requests (in-app only)
+  | 'song_request_submitted'
   // Billing: the first two go to the payer, then the teacher, then the student
   | 'payment_requested'
   | 'payment_reminder'
@@ -78,6 +80,7 @@ export const NOTIFICATION_CATEGORIES = {
     'student_joined',
     'theory_question_asked',
     'theory_question_answered',
+    'song_request_submitted',
     'payment_requested',
     'payment_reminder',
     'payment_received',
@@ -470,6 +473,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  song_request_submitted: {
+    label: 'Song Request',
+    description: 'In the app, when your student asks for a song',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   payment_requested: {
     label: 'Payment Due',
     description: 'What to pay, by when and how, after a package is sold',
@@ -547,6 +556,7 @@ export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   student_joined: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
+  song_request_submitted: ['teacher', 'admin'],
   payment_received: ['admin'],
   calendar_conflict_alert: ['teacher', 'admin'],
   webhook_expiration_notice: ['teacher', 'admin'],

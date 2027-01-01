@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import type { SongRequestWithStudent } from '@/schemas/SongRequestSchema';
 
-import type { SongRequestDecision } from './SongRequestActions';
+import type { SongRequestOutcome } from './SongRequestActions';
 import { SongRequestCard } from './SongRequestCard';
 import { SongRequestEmpty } from './SongRequestStates';
 
@@ -14,12 +14,12 @@ import { SongRequestEmpty } from './SongRequestStates';
  */
 export function SongRequestList({ requests }: { requests: SongRequestWithStudent[] }) {
   const [shown] = useState(requests);
-  const [decisions, setDecisions] = useState<Record<string, SongRequestDecision>>({});
+  const [outcomes, setOutcomes] = useState<Record<string, SongRequestOutcome>>({});
 
-  const decide = (id: string, decision: SongRequestDecision | null) =>
-    setDecisions((current) => {
+  const decide = (id: string, outcome: SongRequestOutcome | null) =>
+    setOutcomes((current) => {
       const next = { ...current };
-      if (decision) next[id] = decision;
+      if (outcome) next[id] = outcome;
       else delete next[id];
       return next;
     });
@@ -34,8 +34,8 @@ export function SongRequestList({ requests }: { requests: SongRequestWithStudent
         <SongRequestCard
           key={request.id}
           request={request}
-          decision={decisions[request.id] ?? null}
-          onDecision={(decision) => decide(request.id, decision)}
+          outcome={outcomes[request.id] ?? null}
+          onOutcome={(outcome) => decide(request.id, outcome)}
         />
       ))}
     </div>

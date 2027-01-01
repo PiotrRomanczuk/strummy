@@ -208,6 +208,15 @@ export function generateInAppContent(
       actionLabel: 'Read Answer',
     }),
 
+    song_request_submitted: (d) => ({
+      title: 'New Song Request',
+      body: `${d.studentName || 'A student'} asked for "${d.songTitle || 'a song'}"`,
+      icon: '🎵',
+      variant: 'info' as const,
+      actionUrl: '/dashboard/songs/requests',
+      actionLabel: 'View Requests',
+    }),
+
     // Billing. Amounts and dates come ready in the reader's language.
     payment_requested: (d) => ({
       title: 'Payment Due',
@@ -329,6 +338,7 @@ export function getPriorityForType(type: NotificationType): number {
     student_joined: 6,
     theory_question_asked: 6,
     theory_question_answered: 6,
+    song_request_submitted: 6,
     webhook_expiration_notice: 7,
     payment_requested: 7,
     payment_reminder: 7,

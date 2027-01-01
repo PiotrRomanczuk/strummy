@@ -123,6 +123,8 @@ const config: Config = {
     'lib/cron/cron-runs.ts',
     'lib/services/song-recordings.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/song-request-notify.ts',
+    'lib/services/in-app-notice.ts',
     'lib/services/lesson-transcript-draft-access.ts',
     'lib/notifications/billing-notices.ts',
     'lib/services/billing/first-lesson-invite.ts',
@@ -406,6 +408,9 @@ const config: Config = {
       lines: 80,
       statements: 80,
     },
+    // The uncovered rest is the log line of a failed notice or lookup.
+    './lib/services/song-request-notify.ts': { functions: 100, lines: 80, statements: 80 },
+    './lib/services/in-app-notice.ts': { functions: 100, lines: 90, statements: 90 },
     './lib/services/song-request-review.ts': {
       branches: 75,
       functions: 80,

@@ -48,6 +48,7 @@ const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
   ['trial_ending_reminder', { daysRemaining: 'in 3 days' }],
   ['theory_question_asked', { studentName: 'Emma Wright', lessonTitle: 'Open chords' }],
   ['theory_question_answered', { lessonTitle: 'Open chords' }],
+  ['song_request_submitted', { studentName: 'Emma Wright', songTitle: 'Zombie' }],
   ['payment_requested', { itemName: 'Pakiet 4', amount: 'PLN 480.00', dueDate: '08/01/2027' }],
   ['payment_requested', { itemName: 'Pakiet 4', amount: 'PLN 480.00' }],
   ['payment_reminder', { itemName: 'Pakiet 4', amount: 'PLN 480.00', dueDate: '08/01/2027' }],

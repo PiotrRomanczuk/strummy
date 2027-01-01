@@ -7261,6 +7261,10 @@ export type Database = {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
         Returns: undefined
       }
+      approve_song_request: {
+        Args: { p_request_id: string; p_review_notes?: string }
+        Returns: Json
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
@@ -7919,6 +7923,7 @@ export type Database = {
         | "payment_received"
         | "credits_low"
         | "package_expiring"
+        | "song_request_submitted"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -8227,6 +8232,7 @@ export const Constants = {
         "payment_received",
         "credits_low",
         "package_expiring",
+        "song_request_submitted",
       ],
       song_progress_status: [
         "to_learn",

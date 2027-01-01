@@ -4,7 +4,8 @@ import { purgeByToken } from '../../helpers/purge';
 
 /**
  * Song requests: a student asks for a song that is not in the library, the
- * teacher who teaches them approves one and rejects another.
+ * teacher who teaches them approves one and rejects another. The approved song
+ * is then in the student's repertoire.
  *
  * The app has no student-facing view of a request's status (the queue at
  * /dashboard/songs/requests is staff-only), so the "student's side" is the
@@ -33,7 +34,13 @@ test.describe('Song requests', { tag: ['@cross-role', '@songs'] }, () => {
     studentId = await getStudentId(adminClient());
   });
 
-  test.afterAll(() => purgeByToken('song_requests', 'title', token));
+  test.afterAll(async () => {
+    await purgeByToken('song_requests', 'title', token);
+    // The song the approval made; the repertoire entry goes with it.
+    await purgeByToken('songs', 'title', token);
+    // The notice each request sent to the student's teachers.
+    await purgeByToken('in_app_notifications', 'body', token);
+  });
 
   test('R1 a student files a request in the UI', async ({ page, loginAs }) => {
     await loginAs('student');
@@ -67,11 +74,26 @@ test.describe('Song requests', { tag: ['@cross-role', '@songs'] }, () => {
     await cardA.getByRole('button', { name: 'Approve' }).click();
     await expect(cardA.getByText('Approved')).toBeVisible({ timeout: 15_000 });
 
+    await expect(cardA.getByText("in the student's repertoire")).toBeVisible();
+    await expect(cardA.getByRole('link', { name: 'Open song' })).toBeVisible();
+
     const cardB = page.locator('article', { hasText: TITLE_B });
     await cardB.getByRole('button', { name: 'Reject' }).click();
     await expect(cardB.getByText('Rejected')).toBeVisible({ timeout: 15_000 });
 
     expect(await requestStatus(TITLE_A)).toBe('approved');
     expect(await requestStatus(TITLE_B)).toBe('rejected');
+  });
+
+  test('R3 the student finds the approved song, not the rejected one', async ({
+    page,
+    loginAs,
+  }) => {
+    await loginAs('student');
+    await page.goto('/dashboard/repertoire');
+    await expect(page.getByText(TITLE_A).filter({ visible: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText(TITLE_B)).toHaveCount(0);
   });
 });

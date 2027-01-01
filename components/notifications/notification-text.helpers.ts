@@ -125,6 +125,11 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
     pattern: /^Your question about "(.*)" has an answer$/,
     values: ['chapter'],
   },
+  song_request_submitted: {
+    title: 'New Song Request',
+    pattern: /^(.*) asked for "(.*)"$/,
+    values: ['student', 'song'],
+  },
   payment_requested: {
     title: 'Payment Due',
     pattern: /^"(.*)" for (.+) is due (.+)$/,
@@ -217,6 +222,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
   'View Student': 'viewStudent',
+  'View Requests': 'viewRequests',
   Answer: 'answerQuestion',
   'Read Answer': 'readAnswer',
   'View Payment': 'viewPayment',
