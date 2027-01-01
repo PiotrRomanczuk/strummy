@@ -4,7 +4,8 @@ import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchem
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '../lesson-status';
+import { queueLessonChangeMail } from '@/lib/notifications/lesson-change-mail';
+import { lessonBefore } from '../lesson-status';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
@@ -76,7 +77,8 @@ export async function updateLessonHandler(
         {} as Record<string, unknown>
       );
 
-    const previousStatus = updateData.status ? await lessonStatusBefore(supabase, id) : undefined;
+    const before =
+      updateData.status || updateData.scheduled_at ? await lessonBefore(supabase, id) : undefined;
     let data;
     if (Object.keys(updateData).length > 0) {
       const result = await supabase
@@ -87,6 +89,7 @@ export async function updateLessonHandler(
         .single();
       if (result.error) return updateFailure(result.error);
       data = result.data;
+      await queueLessonChangeMail(data, before);
     } else {
       const result = await supabase.from('lessons').select().eq('id', id).single();
       if (result.error) return updateFailure(result.error);
@@ -105,6 +108,7 @@ export async function updateLessonHandler(
         scheduled_at: updateData.scheduled_at as string | undefined,
         notes: updateData.notes as string | null | undefined,
       };
+      const previousStatus = updateData.status ? before?.status : undefined;
       const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
       if (calendar.failed) warnings.push('calendar_not_updated');
     }

@@ -18,7 +18,8 @@ import {
   prepareLessonForDb,
 } from '@/app/api/lessons/utils';
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '@/app/api/lessons/lesson-status';
+import { queueLessonChangeMail } from '@/lib/notifications/lesson-change-mail';
+import { lessonBefore } from '@/app/api/lessons/lesson-status';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
@@ -152,9 +153,7 @@ export async function updateLessonAction(
     )
   );
 
-  const previousStatus = updateData.status
-    ? await lessonStatusBefore(supabase, lessonId)
-    : undefined;
+  const before = await lessonBefore(supabase, lessonId);
   const { data, error } = await supabase
     .from('lessons')
     .update(updateData)
@@ -167,6 +166,7 @@ export async function updateLessonAction(
     log.error('Failed to update lesson', { error });
     return { error: 'Failed to update lesson' };
   }
+  await queueLessonChangeMail(data, before);
 
   const songs = values.songIds
     ? await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds)
@@ -179,6 +179,7 @@ export async function updateLessonAction(
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,
   };
+  const previousStatus = updateData.status ? before?.status : undefined;
   const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
 
   revalidatePath('/dashboard/lessons');

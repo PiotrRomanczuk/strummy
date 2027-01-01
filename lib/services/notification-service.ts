@@ -38,6 +38,7 @@ import type {
   NotificationResult,
 } from '@/types/notifications';
 import type { Json } from '@/types/database.types';
+import { LESSON_CHANGE_TYPES } from '@/lib/notifications/lesson-change';
 import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
 import {
   combineWithParentCopy,
@@ -208,6 +209,12 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
           }
         );
       }
+    }
+
+    // The lessons triggers have already put it into the inbox: the pipeline only mails it.
+    if (LESSON_CHANGE_TYPES.has(type)) {
+      if (deliveryChannel === 'in_app') return { success: true, skipped: true };
+      deliveryChannel = 'email';
     }
 
     const results: { email: boolean | null; inApp: boolean | null } = {

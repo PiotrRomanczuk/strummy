@@ -4,6 +4,8 @@ import { hasCollaborationEnded } from '@/lib/access/ended-collaboration';
 import { warsawToday } from '@/lib/services/billing/billing-dates';
 import type { Database } from '@/types/database.types';
 
+import { outdatedLessonChangeReason } from './outdated-lesson-change';
+
 type Client = SupabaseClient<Database>;
 
 const HOMEWORK_REMINDERS = ['assignment_due_reminder', 'assignment_overdue_alert'];
@@ -50,15 +52,20 @@ function readOpenSubject(client: Client, type: string, id: string) {
  * Why a reminder that has waited (in the queue, or after a failed mail) should
  * not go out any more, or null when it still should. The jobs choose what to
  * remind of; since then the lesson may have been cancelled, the homework done,
- * either of them deleted, the package paid, withdrawn or expired, or the collaboration ended. Notifications that are
- * not reminders tell what has happened and are never outdated.
+ * either of them deleted, the package paid, withdrawn or expired, or the collaboration ended. A mail
+ * that a lesson was cancelled or moved is checked against the lesson as it is now
+ * (`outdated-lesson-change.ts`); other notifications tell what has happened and are never outdated.
  *
  * Throws when the database does not answer: a reminder is not sent on a guess.
  */
 export async function outdatedReminderReason(
   client: Client,
-  { notification_type, entity_id }: { notification_type: string; entity_id: string | null }
+  notification: { notification_type: string; entity_id: string | null; template_data?: unknown }
 ): Promise<string | null> {
+  const { notification_type, entity_id } = notification;
+  const outdatedChange = await outdatedLessonChangeReason(client, notification);
+  if (outdatedChange) return outdatedChange;
+
   const isReminder =
     notification_type === 'lesson_reminder_24h' ||
     notification_type === 'package_expiring' ||

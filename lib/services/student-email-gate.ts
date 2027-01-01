@@ -1,12 +1,19 @@
+import { LESSON_CHANGE_TYPES } from '@/lib/notifications/lesson-change';
+
 /** Mail to whoever pays for the lessons: family mail also when the payer is a parent, who is no student. */
 const PAYER_TYPES: ReadonlySet<string> = new Set(['payment_requested', 'payment_reminder']);
 
-/** Does the student e-mail switch decide about this mail? A parent's copy is student mail too. */
+/** Does the student e-mail switch decide about this mail? A parent's copy is student mail too,
+ *  and a mail about a changed lesson always goes to the student side. */
 export function isStudentSideMail(
   type: string,
   recipient: { isStudent: boolean | null; isGuardianCopy?: boolean }
 ): boolean {
-  return Boolean(recipient.isStudent || recipient.isGuardianCopy) || PAYER_TYPES.has(type);
+  return (
+    Boolean(recipient.isStudent || recipient.isGuardianCopy) ||
+    PAYER_TYPES.has(type) ||
+    LESSON_CHANGE_TYPES.has(type)
+  );
 }
 
 /**

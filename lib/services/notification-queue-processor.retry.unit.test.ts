@@ -101,7 +101,7 @@ jest.mock('./notification-service', () => ({
 
 const failedMail = (templateData: Record<string, unknown>) => ({
   id: 'log-1',
-  notification_type: 'lesson_cancelled',
+  notification_type: 'assignment_created',
   recipient_profile_id: 'recipient-1',
   subject: 'Subject',
   retry_count: 0,
@@ -172,7 +172,7 @@ describe('retryFailedNotifications', () => {
     await retryFailedNotifications();
 
     expect(renderNotificationHtml).toHaveBeenCalledWith(
-      'lesson_cancelled',
+      'assignment_created',
       {},
       expect.objectContaining({ id: 'recipient-1' }),
       'en'
@@ -182,7 +182,7 @@ describe('retryFailedNotifications', () => {
     const url = new URL(headers['List-Unsubscribe'].replace(/^<|>$/g, ''));
     expect(verifyUnsubscribeToken(url.searchParams.get('token') ?? '')).toEqual({
       userId: 'recipient-1',
-      type: 'lesson_cancelled',
+      type: 'assignment_created',
     });
   });
 
@@ -193,7 +193,7 @@ describe('retryFailedNotifications', () => {
 
     const result = await retryFailedNotifications();
 
-    expect(checkUserPreference).toHaveBeenCalledWith('recipient-1', 'lesson_cancelled');
+    expect(checkUserPreference).toHaveBeenCalledWith('recipient-1', 'assignment_created');
     expect(transporter.sendMail).not.toHaveBeenCalled();
     expect(db.updates).toEqual([
       {

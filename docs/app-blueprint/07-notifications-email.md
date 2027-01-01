@@ -38,9 +38,9 @@ skipped, not bounced.
 **DB pipeline functions** (behavior, not DDL):
 
 - `tr_notify_lesson_cancelled` / `tr_notify_lesson_completed` / `tr_notify_lesson_rescheduled` —
-  triggers on `lessons` status/`scheduled_at` changes; build `template_data` (names, dates, songs
-  worked on) and enqueue into `notification_queue` (recap delayed +1h at priority 5; cancel/
-  reschedule immediate at priority 8).
+  triggers on `lessons` status/`scheduled_at` changes. A completed lesson enqueues the recap into
+  `notification_queue`. A cancelled or moved one writes the in-app notices of the student and the
+  parent; its e-mail is queued by the app (rule 10).
 - `tr_notify_song_mastery` — on `lesson_songs` → `mastered`; includes running mastered-song count.
   In-app only, and only when the student's account is open and the type is switched on.
 - `tr_notify_student_welcome` — on `profiles` insert with `is_student` and not shadow, **and** on
@@ -112,7 +112,15 @@ skipped, not bounced.
    the family dashboard. It follows the parent's own preferences and channel **and** the student
    kill switch (rule 4). A child without an address of their own whose parent was reached counts
    as delivered, so the queue does not retry. Queue retries re-send to the student only.
-10. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
+10. **A lesson cancelled or moved, by e-mail** — `lib/notifications/lesson-change-mail.ts` queues one
+    row for the student after a single lesson is saved in Strummy (`updateLessonAction`,
+    `PUT /api/lessons/[id]`); the parent's copy follows rule 9. Times travel as ISO values and are
+    written out per reader (pl / en, studio time). Saves made before the queue is drained become one
+    mail, or none when the lesson is back where the student knows it; a mail that is no longer true is
+    cancelled (`outdated-lesson-change.ts`). Past lessons, bulk updates, Google imports, Cal.com
+    bookings and deleted lessons queue no mail. Always under the student switch (rule 4): while it is
+    off nothing is queued. The pipeline writes no inbox row for these two types, the trigger has.
+11. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
     backlog, daily admin summary) runs from the cron dispatcher.
 
 ## UI surfaces

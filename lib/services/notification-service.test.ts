@@ -371,7 +371,7 @@ describe('notification-service', () => {
       mockCreateInAppNotification.mockResolvedValue(null);
 
       const result = await sendNotification({
-        type: 'lesson_cancelled',
+        type: 'lesson_recap',
         recipientUserId: 'user-123',
         templateData: {},
       });
