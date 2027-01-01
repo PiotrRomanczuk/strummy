@@ -97,12 +97,14 @@ async function getTeacherIds(studentId: string): Promise<{ all: string[]; curren
   return { current, all: [...new Set([...current, ...idsOf(entries.data), ...idsOf(sales.data)])] };
 }
 
-/** A student may read their teachers' profiles; a parent gets the names through an RPC. */
+/** A student reads their teachers' cards; a parent gets the names through an RPC. */
 async function getTeacherNames(studentId: string, ids: string[]): Promise<Map<string, string>> {
   if (ids.length < 2) return new Map(); // One teacher needs no heading.
   const supabase = await createClient();
-  const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids);
-  const named = (data ?? []).flatMap((p) => (p.full_name ? [[p.id, p.full_name] as const] : []));
+  const { data } = await supabase.from('teacher_cards').select('id, full_name').in('id', ids);
+  const named = (data ?? []).flatMap((p) =>
+    p.id && p.full_name ? [[p.id, p.full_name] as const] : []
+  );
   if (named.length === ids.length) return new Map(named);
   // The names that could be read stay, whatever the RPC answers for the rest.
   return new Map([...(await getChildTeacherNames(studentId)), ...named]);

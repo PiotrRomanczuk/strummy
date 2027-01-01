@@ -67,7 +67,7 @@ export async function getTheoryCourse(courseId: string) {
     .select(
       `
       *,
-      creator:profiles!theoretical_courses_created_by_fkey(id, full_name),
+      creator:teacher_cards!theoretical_courses_created_by_fkey(id, full_name),
       lessons:theoretical_lessons(
         id, title, excerpt, is_published, sort_order, created_at
       )

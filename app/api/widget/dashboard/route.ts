@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
             id,
             scheduled_at,
             notes,
-            teacher:profiles!lessons_teacher_id_fkey(full_name)
+            teacher:teacher_cards!lessons_teacher_id_fkey(full_name)
           `
           )
           .eq('student_id', profileId)

@@ -65,6 +65,11 @@ Row-level security hands the whole profile row to the student, their parent
 (`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
 notes cannot live on it (#1096). Readers query `student_private_notes` directly.
 
+Screens a student can open read a teacher through the view `teacher_cards` (id, name, e-mail,
+colour, `is_teaching`; own teachers only, every card for an admin), never through `profiles`.
+A parent gets id and name from `child_teacher_names()`; teachers do not see one another. The
+policy `profiles_select_own_teacher` stays for one release and then goes.
+
 Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive),
 `no_self_parent`, partial indexes on `invite_email`, `locked_until`,
 `deletion_scheduled_for`, and `is_parent = true`. The `user_overview` and
@@ -147,7 +152,8 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 
 1. ~~`user_settings` honor-or-drop~~ — **resolved 2026-07-18: retire** (see IDA-1).
 2. **Account-deletion request flow**: `deletion_requested_at`/`deletion_scheduled_for` and
-   `app/actions/account.ts` exist, but there is no cron that executes scheduled deletions and
+   `app/actions/account.ts` exist, but there is no cron that executes scheduled deletions (the
+   daily `deletion-request-reminder` mail tells the admins which are due; an admin settles them) and
    no settings UI to request one. Is self-service deletion a launch requirement (GDPR posture
    for 5 invited students) or owner-mediated?
 3. **`user_history`/`auth_events` read surface**: both are written faithfully and read almost

@@ -140,7 +140,7 @@ export type LessonsFilters = {
 };
 
 const LESSON_SELECT =
-  'id, lesson_teacher_number, scheduled_at, status, title, notes, duration_minutes, teacher_id, student_id, student:profiles!lessons_student_id_fkey(id, full_name, email, skill_level, avatar_color), teacher:profiles!lessons_teacher_id_fkey(id, full_name, email, avatar_color), lesson_songs(status)';
+  'id, lesson_teacher_number, scheduled_at, status, title, notes, duration_minutes, teacher_id, student_id, student:profiles!lessons_student_id_fkey(id, full_name, email, skill_level, avatar_color), teacher:teacher_cards!lessons_teacher_id_fkey(id, full_name, email, avatar_color), lesson_songs(status)';
 
 type RawPerson = {
   full_name?: string;

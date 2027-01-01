@@ -69,15 +69,13 @@ async function whoAnswers(
     .eq('student_id', studentId);
   const linked = (data ?? []).map((row) => row.teacher_id).filter((id) => id !== null);
   const active = await supabase
-    .from('profiles')
+    .from('teacher_cards')
     .select('id')
     .in('id', linked)
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .or('is_teacher.eq.true,is_admin.eq.true');
+    .eq('is_teaching', true);
   const failure = error ?? active.error;
   if (failure) log.error('teacher lookup for a notice failed', { code: failure.code });
-  const teachers = (active.data ?? []).map((teacher) => teacher.id);
+  const teachers = (active.data ?? []).map(({ id }) => id).filter((id) => id !== null);
   return teachers.length > 0 ? teachers : [course.created_by];
 }
 

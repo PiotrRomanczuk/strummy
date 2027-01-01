@@ -66,7 +66,7 @@ export async function getStudentUpcomingLessons(
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      'id, scheduled_at, title, teacher_id, teacher:profiles!lessons_teacher_id_fkey(full_name)'
+      'id, scheduled_at, title, teacher_id, teacher:teacher_cards!lessons_teacher_id_fkey(full_name)'
     )
     .eq('student_id', studentId)
     .is('deleted_at', null)
@@ -101,7 +101,7 @@ export async function getStudentLatestNote(
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      'id, scheduled_at, notes, teacher_id, teacher:profiles!lessons_teacher_id_fkey(full_name)'
+      'id, scheduled_at, notes, teacher_id, teacher:teacher_cards!lessons_teacher_id_fkey(full_name)'
     )
     .eq('student_id', studentId)
     .is('deleted_at', null)

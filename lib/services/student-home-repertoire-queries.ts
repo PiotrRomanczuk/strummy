@@ -83,7 +83,7 @@ export async function getStudentHomeActivity(
     supabase
       .from('assignments')
       .select(
-        'id, title, created_at, song:songs(title), teacher:profiles!assignments_teacher_id_fkey(full_name)'
+        'id, title, created_at, song:songs(title), teacher:teacher_cards!assignments_teacher_id_fkey(full_name)'
       )
       .eq('student_id', studentId)
       .is('deleted_at', null)
