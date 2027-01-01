@@ -87,6 +87,8 @@ describe('getNotificationSubject (locale)', () => {
   });
 
   it('falls back to English for notification types not yet ported to Polish', () => {
-    expect(getNotificationSubject('lesson_cancelled', {}, 'pl')).toBe('Lesson Cancelled');
+    expect(getNotificationSubject('calendar_conflict_alert', {}, 'pl')).toBe(
+      'Calendar Conflict Detected'
+    );
   });
 });

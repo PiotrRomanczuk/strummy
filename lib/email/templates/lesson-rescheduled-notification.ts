@@ -1,7 +1,7 @@
 /**
  * Lesson Rescheduled Email Template
  *
- * Sent when a lesson time is changed to notify the student.
+ * Sent when a lesson is moved to another time, to the student and their parent.
  */
 
 import {
@@ -13,30 +13,32 @@ import {
   createGuardianNotice,
   escapeHtml,
   createCardSection,
+  createDetailRow,
 } from './base-template';
+import { lessonRescheduled } from './lesson-change.i18n';
 import type { LessonRescheduledData } from '@/types/notifications';
 
 export function generateLessonRescheduledHtml(data: LessonRescheduledData): string {
-  const { studentName, teacherName, oldDate, oldTime, newDate, newTime } = data;
+  const { teacherName, guardianFor } = data;
+  const locale = data.locale ?? 'en';
+  const t = lessonRescheduled[locale];
+  const previous = t.moment(data.oldDate, data.oldTime);
+  const next = t.moment(data.newDate, data.newTime);
 
   const bodyContent = `
-    ${createKicker('Lessons')}
-    ${createSectionHeading('Lesson rescheduled')}
-    ${data.guardianFor ? createGuardianNotice(data.guardianFor, data.locale) : ''}
-    ${createGreeting(studentName)}
-    ${createParagraph(
-      data.guardianFor
-        ? `The time of the guitar lesson for ${escapeHtml(data.guardianFor)} has been changed. Please make note of the new date and time below.`
-        : 'Your guitar lesson time has been changed. Please make note of the new date and time below.'
-    )}
+    ${createKicker(t.kicker)}
+    ${createSectionHeading(t.heading)}
+    ${guardianFor ? createGuardianNotice(guardianFor, locale) : ''}
+    ${createGreeting(data.studentName, locale)}
+    ${createParagraph(guardianFor ? t.guardianIntro(escapeHtml(guardianFor)) : t.intro)}
 
     ${createCardSection(`
       <div style="text-align: center; margin-bottom: 16px;">
         <p style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 11px; color: #85806f; text-transform: uppercase; letter-spacing: 0.16em; font-weight: 600;">
-          Previous time
+          ${t.previous}
         </p>
         <p style="margin: 0; color: #85806f; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 15px; text-decoration: line-through;">
-          ${escapeHtml(oldDate)} at ${escapeHtml(oldTime)}
+          ${escapeHtml(previous)}
         </p>
       </div>
 
@@ -48,23 +50,23 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
 
       <div style="text-align: center; margin-top: 16px;">
         <p style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 11px; color: #85806f; text-transform: uppercase; letter-spacing: 0.16em; font-weight: 600;">
-          New time
+          ${t.next}
         </p>
         <p style="margin: 0; color: #201f1d; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 18px; font-weight: 700;">
-          ${escapeHtml(newDate)} at ${escapeHtml(newTime)}
+          ${escapeHtml(next)}
         </p>
       </div>
     `)}
 
-    ${createParagraph(
-      `Your teacher ${escapeHtml(teacherName)} is looking forward to seeing you at the new time. If you have any questions or concerns about this change, please contact them directly.`
-    )}
+    ${teacherName ? createDetailRow(t.teacher, teacherName) : ''}
+    ${createParagraph(t.outro)}
   `;
 
   return generateBaseEmailHtml({
-    subject: 'Lesson Rescheduled',
-    preheader: `Your lesson has been moved to ${newDate} at ${newTime}`,
+    subject: t.subject,
+    preheader: t.preheader(next),
+    locale,
     bodyContent,
-    footerNote: "Add this to your calendar so you don't forget!",
+    footerNote: t.footer,
   });
 }

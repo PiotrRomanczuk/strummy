@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import type { NotificationType } from '@/types/notifications';
 import { oneLine } from '@/lib/email/templates/mail-text';
+import { lessonCancelled, lessonRescheduled } from '@/lib/email/templates/lesson-change.i18n';
 
 export type DeliveryChannel = 'email' | 'in_app' | 'both';
 
@@ -84,8 +85,8 @@ export function getNotificationSubject(
       locale === 'pl'
         ? `Podsumowanie lekcji: ${data.lessonTitle || 'Twoja ostatnia lekcja'}`
         : `Lesson Recap: ${data.lessonTitle || 'Your Recent Lesson'}`,
-    lesson_cancelled: () => 'Lesson Cancelled',
-    lesson_rescheduled: () => 'Lesson Rescheduled',
+    lesson_cancelled: () => lessonCancelled[locale].subject,
+    lesson_rescheduled: () => lessonRescheduled[locale].subject,
     assignment_created: (data) =>
       locale === 'pl'
         ? `Nowe zadanie: ${data.assignmentTitle}`

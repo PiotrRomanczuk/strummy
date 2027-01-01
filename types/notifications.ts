@@ -214,7 +214,7 @@ export interface LessonCancellationData {
   lessonTime: string;
   reason?: string;
   rescheduleLink?: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;
@@ -227,7 +227,7 @@ export interface LessonRescheduledData {
   oldTime: string;
   newDate: string;
   newTime: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;

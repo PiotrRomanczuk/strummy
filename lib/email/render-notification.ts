@@ -10,8 +10,7 @@ import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { unsubscribeUrl } from '@/lib/notifications/unsubscribe-link';
 import { generateLessonReminderHtml } from './templates/lesson-reminder';
 import { generateLessonRecapHtml, type LessonEmailData } from './templates/lesson-recap';
-import { generateLessonCancellationHtml } from './templates/lesson-cancellation';
-import { generateLessonRescheduledHtml } from './templates/lesson-rescheduled-notification';
+import { renderLessonChange } from './templates/lesson-change';
 import { generateAssignmentCreatedHtml } from './templates/assignment-created';
 import { generateAssignmentDueReminderHtml } from './templates/assignment-due-reminder';
 import { generateAssignmentOverdueAlertHtml } from './templates/assignment-overdue-alert';
@@ -74,27 +73,8 @@ function renderLessonTemplate(
         guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_cancelled':
-      return generateLessonCancellationHtml({
-        studentName: (d.studentName as string) || name,
-        teacherName: (d.teacherName as string) || '',
-        lessonDate: (d.lessonDate as string) || '',
-        lessonTime: (d.lessonTime as string) || '',
-        reason: d.reason as string | undefined,
-        rescheduleLink: d.rescheduleLink as string | undefined,
-        locale,
-        guardianFor: d.guardianFor as string | undefined,
-      });
     case 'lesson_rescheduled':
-      return generateLessonRescheduledHtml({
-        studentName: (d.studentName as string) || name,
-        teacherName: (d.teacherName as string) || '',
-        oldDate: (d.oldDate as string) || '',
-        oldTime: (d.oldTime as string) || '',
-        newDate: (d.newDate as string) || '',
-        newTime: (d.newTime as string) || '',
-        locale,
-        guardianFor: d.guardianFor as string | undefined,
-      });
+      return renderLessonChange(type, d, name, locale);
     default:
       return null;
   }

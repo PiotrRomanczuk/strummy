@@ -52,7 +52,7 @@ describe('lesson emails sent to a parent', () => {
     expect(forStudent).not.toContain('parent or guardian');
   });
 
-  it('word the cancellation and reschedule as the lesson of the child, in the notice language', () => {
+  it('word the cancellation and reschedule as the lesson of the child, in the language of the mail', () => {
     const cancelled = generateLessonCancellationHtml({
       studentName: 'Anna',
       teacherName: 'T',
@@ -61,8 +61,8 @@ describe('lesson emails sent to a parent', () => {
       locale: 'pl',
       guardianFor: 'Emma',
     });
-    expect(cancelled).toContain('lesson for Emma has been cancelled');
-    expect(cancelled).not.toContain('your upcoming guitar lesson');
+    expect(cancelled).toContain('Lekcja gitary ucznia Emma została odwołana.');
+    expect(cancelled).not.toContain('Twoja najbliższa lekcja');
     expect(cancelled).toContain('Ta wiadomość dotyczy lekcji ucznia: <strong>Emma</strong>');
 
     const moved = generateLessonRescheduledHtml({
@@ -75,7 +75,7 @@ describe('lesson emails sent to a parent', () => {
       locale: 'pl',
       guardianFor: 'Emma',
     });
-    expect(moved).toContain('guitar lesson for Emma has been changed');
+    expect(moved).toContain('Termin lekcji gitary ucznia Emma się zmienił.');
     expect(moved).toContain('Ta wiadomość dotyczy lekcji ucznia: <strong>Emma</strong>');
   });
 
