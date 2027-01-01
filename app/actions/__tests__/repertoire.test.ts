@@ -338,6 +338,8 @@ describe('assignSongToStudentsAction', () => {
 
     const result = await assignSongToStudentsAction(validInput);
     expect(result).toEqual({ error: 'Could not save the due date and goal' });
+    // The song is assigned by then, so the open pages are refreshed anyway.
+    expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/users/${validInput.student_ids[0]}`);
   });
 });
 

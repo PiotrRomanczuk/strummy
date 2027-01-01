@@ -161,12 +161,13 @@ export async function assignSongToStudentsAction(input: {
 
   const { song_id, student_ids } = parsed.data;
   const withTerms = await saveAssignmentTerms(supabase, song_id, student_ids, parsed.data);
-  if (withTerms === null) return { error: 'Could not save the due date and goal' };
 
+  // Before the error below: the song itself is assigned by now.
   revalidatePath(`/dashboard/songs/${song_id}`);
   for (const studentId of student_ids) {
     revalidatePath(`/dashboard/users/${studentId}`);
   }
+  if (withTerms === null) return { error: 'Could not save the due date and goal' };
 
   return { success: true, assignedCount: withTerms || (data?.length ?? 0) };
 }
