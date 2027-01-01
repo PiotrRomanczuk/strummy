@@ -47,9 +47,12 @@ export function AuthHashErrorBanner() {
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4">
-      <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive shadow-md">
-        <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>{message}</p>
+      {/* Solid underneath the tint: the banner lies over the page's header. */}
+      <div className="rounded-lg bg-background shadow-md">
+        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{message}</p>
+        </div>
       </div>
     </div>
   );
