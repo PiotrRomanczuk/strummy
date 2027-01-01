@@ -42,7 +42,7 @@ describe('the lesson notes in both layouts', () => {
     </>
   );
   beforeEach(() => {
-    fetchMock.mockReset().mockResolvedValue({ ok: true });
+    fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({}) });
     refreshMock.mockReset();
     global.fetch = fetchMock as unknown as typeof fetch;
   });

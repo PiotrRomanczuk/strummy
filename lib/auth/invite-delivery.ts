@@ -1,7 +1,9 @@
 import { findAccountById, inviteAccount, sendPasswordLink } from '@/lib/auth/accounts';
 import type { InviteMetadata } from '@/lib/auth/invite-metadata';
 import type { createClient } from '@/lib/supabase/server';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('invite-delivery');
 
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -16,6 +18,8 @@ type SessionClient = Awaited<ReturnType<typeof createClient>>;
 export type InviteDelivery = 'invite' | 'password-link';
 
 export const ALREADY_SIGNED_IN = 'User has already signed in — no invite needed';
+/** The check itself failed. Reads as "try again", and never as ALREADY_SIGNED_IN. */
+export const SIGN_IN_CHECK_FAILED = 'Could not check the account. Try again in a moment.';
 
 /**
  * Decides the delivery for a profile that already has an auth account, or
@@ -35,11 +39,15 @@ export async function resolveInviteDelivery(
   const { data: claimed, error } = await supabase.rpc('profiles_signed_in', {
     p_profile_ids: [profileId],
   });
-  if (error) logger.warn('[invite] credential lookup failed', { message: error.message });
+  if (error) {
+    // Unknown is not "never signed in": nothing is sent and the account stays as it is.
+    log.error('Credential lookup failed', error);
+    throw new Error(SIGN_IN_CHECK_FAILED);
+  }
   if ((claimed ?? []).length > 0) throw new Error(ALREADY_SIGNED_IN);
 
   const { account, error: readError } = await findAccountById(authUserId);
-  // Unknown is not "never signed in": an invite rewrites the account's metadata.
+  // The same for the account itself: an invite rewrites its metadata.
   if (readError) throw new Error(`Could not read the invited account: ${readError.message}`);
   // A confirmation cannot be taken back: GoTrue ignores `email_confirm: false`.
   const isConfirmed = account?.lastSignInAt || account?.emailVerified;

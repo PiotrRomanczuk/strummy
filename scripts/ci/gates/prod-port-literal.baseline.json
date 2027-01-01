@@ -1,5 +1,5 @@
 {
-  "count": 31,
+  "count": 27,
   "items": [
     "app/api/song/route.apikey.unit.test.ts#1",
     "bruno/strummy/environments/local.bru#1",
@@ -9,16 +9,12 @@
     "next.config.ts#2",
     "playwright.config.ts#1",
     "playwright.config.ts#2",
-    "scripts/database/inspect-db.ts#1",
     "scripts/database/maintenance/check-db-quality.sh#1",
     "scripts/database/maintenance/check-db-quality.sh#2",
-    "scripts/database/seeding/import-content-plan.ts#1",
     "scripts/database/seeding/local/seed-db.sh#1",
     "scripts/database/seeding/local/seed-db.sh#2",
-    "scripts/database/seeding/seed-songs.ts#1",
     "scripts/development/dev-server.sh#1",
     "scripts/development/dev-server.sh#2",
-    "scripts/drive/sync-drive-videos.ts#1",
     "scripts/ops/restore-gotrue-mail-urls.py#1",
     "scripts/ops/restore-gotrue-mail-urls.py#2",
     "scripts/ops/restore-gotrue-mail-urls.py#3",

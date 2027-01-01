@@ -25,6 +25,8 @@ export interface AIGeneration {
   is_starred: boolean;
   created_at: string;
   updated_at: string;
+  /** Who generated it. Loaded for an admin only; null = a demo account, whose profile is hidden. */
+  author?: { full_name: string | null; email: string | null } | null;
 }
 
 export interface AIGenerationInsert {

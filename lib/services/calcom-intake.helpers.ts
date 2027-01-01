@@ -78,6 +78,7 @@ export async function resolveStudentId(
     .insert({
       full_name: attendee.name,
       invite_email: normalizeEmail(email),
+      phone: attendee.phoneNumber ?? null,
       is_shadow: true,
       // The booking page is in Polish; the column default is English.
       locale: 'pl',

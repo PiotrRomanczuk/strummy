@@ -23,8 +23,10 @@ interface CalendarSyncResult {
   errors: Array<{ teacherId: string; error: string }>;
 }
 
-export async function syncAllTeacherCalendars(): Promise<CalendarSyncResult> {
-  const admin = createAdminClient();
+export async function syncAllTeacherCalendars(
+  // The job takes no argument; a test passes a client of its own.
+  admin: ReturnType<typeof createAdminClient> = createAdminClient()
+): Promise<CalendarSyncResult> {
   const result: CalendarSyncResult = {
     teachersSynced: 0,
     lessonsImported: 0,
@@ -38,7 +40,12 @@ export async function syncAllTeacherCalendars(): Promise<CalendarSyncResult> {
     .eq('provider', 'google')
     .not('access_token', 'is', null);
 
-  if (error || !integrations?.length) return result;
+  // A read that failed is not "nobody has connected a calendar".
+  if (error) {
+    logger.error('[CalendarSync] Failed to read the integrations', error);
+    throw new Error('Failed to read calendar integrations');
+  }
+  if (!integrations?.length) return result;
 
   for (const integration of integrations) {
     const sync = await fetchAndSyncRecentEvents(integration.user_id);

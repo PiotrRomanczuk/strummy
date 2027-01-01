@@ -17,7 +17,7 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
-import { getStudentSkills } from '@/app/actions/student-skills';
+import { getStudentSkills } from '@/lib/services/student-skills-queries';
 import {
   actAs,
   describeIfRls,

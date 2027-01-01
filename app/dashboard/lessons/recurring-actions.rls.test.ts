@@ -7,6 +7,8 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   actAs,
   actAsAnonymous,
@@ -108,6 +110,16 @@ describeIfRls('generateRecurringLessons on the real database', () => {
       );
     });
     expect(revalidatedPaths).toContain('/dashboard/lessons');
+  });
+
+  it('keeps the series and warns when its songs are refused', async () => {
+    await actAs(fx.teacherA);
+    await expect(generateRecurringLessons(series({ songIds: [randomUUID()] }))).resolves.toEqual({
+      created: 4,
+      lessons: expect.any(Array),
+      warnings: ['songs_not_saved'],
+    });
+    expect((await saved()).map((row) => row.lesson_songs)).toEqual([[], [], [], []]);
   });
 
   it('saves both of two series sent at the same moment, each lesson with its own number', async () => {

@@ -8,6 +8,8 @@ export interface TheoryCourse {
   /** The shared course every teacher may give to their own students. */
   is_starter: boolean;
   lesson_count: number;
+  /** Students it was given to; only on courses the caller gives. */
+  student_count?: number;
   sort_order: number;
   created_at: string;
 }

@@ -47,6 +47,8 @@ describe('formatClock edge cases', () => {
     [-0.001, '0:00'],
     [-500, '0:00'],
     [Number.NEGATIVE_INFINITY, '0:00'],
+    [Number.POSITIVE_INFINITY, '0:00'],
+    [Number.NaN, '0:00'],
   ])('%p seconds is %s', (seconds, expected) => {
     expect(formatClock(seconds)).toBe(expected);
   });
@@ -64,6 +66,9 @@ describe('percentOf edge cases', () => {
     [10, 0, '0%'],
     [10, -1, '0%'],
     [0, 0, '0%'],
+    [Number.NaN, 100, '0%'],
+    [10, Number.NaN, '0%'],
+    [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, '0%'],
   ])('%p of %p seconds is %s', (seconds, duration, expected) => {
     expect(percentOf(seconds, duration)).toBe(expected);
   });

@@ -2,11 +2,14 @@
 
 import { useRef, useState } from 'react';
 
+import { useAutosaveTriggers } from './useAutosaveTriggers';
+
 type SaveState =
   { kind: 'idle' } | { kind: 'saving' } | { kind: 'error' } | { kind: 'saved'; at: Date };
 
 /**
- * The text of a field that is saved when it is left.
+ * The text of a field that is saved shortly after typing stops, and when it is
+ * left (`useAutosaveTriggers`).
  *
  * `pageText` is what the page brought last. One field can be on a page twice
  * (the phone and the desktop layout are both mounted), so a newer text from the
@@ -54,6 +57,8 @@ export function useSavedText(pageText: string, save: (text: string) => Promise<v
         () => settle({ kind: 'error' })
       );
   };
+
+  useAutosaveTriggers(text, sent, isUnsaved, commit);
 
   return { text, setText, state, commit };
 }

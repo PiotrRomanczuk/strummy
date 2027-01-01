@@ -28,6 +28,7 @@ import {
 
 import { ArchiveDialog, useStudentStatusSave } from '../../ArchiveStudentButton';
 import { DeleteShadowDialog } from './DeleteShadowDialog';
+import { HeaderExportItems } from './StudentDetail.Header.Export';
 
 type Props = {
   studentId: string;
@@ -106,6 +107,7 @@ export const HeaderMore = ({
               </Link>
             </DropdownMenuItem>
           )}
+          {canEditProfile && <HeaderExportItems studentId={studentId} />}
           {canSeeAccount && (
             <DropdownMenuItem asChild>
               <Link href={`${base}/account`}>

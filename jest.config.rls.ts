@@ -78,6 +78,7 @@ const config: Config = {
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
+    'lib/services/student-export/student-export-queries.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
@@ -85,6 +86,7 @@ const config: Config = {
     'lib/services/chord-quiz-history-queries.ts',
     'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/assignment-lesson.ts',
+    'lib/services/calendar-teacher-connection.ts',
     'lib/services/next-lesson-days.ts',
     'lib/services/theory-course-students.ts',
     'lib/services/theory-progress.ts',
@@ -120,8 +122,11 @@ const config: Config = {
     'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
+    'lib/cron/due-deletion-requests.ts',
     'lib/services/song-recordings.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/song-request-notify.ts',
+    'lib/services/in-app-notice.ts',
     'lib/services/lesson-transcript-draft-access.ts',
     'lib/notifications/billing-notices.ts',
     'lib/services/billing/first-lesson-invite.ts',
@@ -129,11 +134,53 @@ const config: Config = {
     'lib/notifications/payment-notices.ts',
     'lib/notifications/lessons-low-notices.ts',
     'lib/notifications/package-expiring-notices.ts',
+    'lib/access/possible-duplicate-student.ts',
+    'lib/notifications/lesson-change-mail.ts',
+    'lib/notifications/outdated-lesson-change.ts',
+    'lib/services/admin-widget-queries.ts',
+    'lib/services/calcom-duplicate-notice.ts',
+    'lib/google.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    './lib/google.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 99,
+      statements: 99,
+    },
+    './lib/access/possible-duplicate-student.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/notifications/lesson-change-mail.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/notifications/outdated-lesson-change.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/admin-widget-queries.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/calcom-duplicate-notice.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 96,
+      statements: 96,
+    },
     './lib/services/teacher-dashboard-any-lesson.ts': {
       branches: 100,
       functions: 100,
@@ -216,6 +263,12 @@ const config: Config = {
       statements: 100,
     },
     // Next lesson days for the homework form; the failed-read branch needs a broken database.
+    './lib/services/calendar-teacher-connection.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './lib/services/next-lesson-days.ts': {
       branches: 50,
       functions: 100,
@@ -242,6 +295,12 @@ const config: Config = {
       functions: 100,
       lines: 95,
       statements: 95,
+    },
+    './lib/services/student-export/student-export-queries.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 90,
+      statements: 90,
     },
     // #3744: what stays uncovered is the log line for a failed read.
     './lib/services/student-private-note-queries.ts': {
@@ -374,6 +433,12 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    './lib/cron/due-deletion-requests.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
     './app/actions/song-recordings.ts': {
@@ -399,6 +464,9 @@ const config: Config = {
       lines: 80,
       statements: 80,
     },
+    // The uncovered rest is the log line of a failed notice or lookup.
+    './lib/services/song-request-notify.ts': { functions: 100, lines: 80, statements: 80 },
+    './lib/services/in-app-notice.ts': { functions: 100, lines: 90, statements: 90 },
     './lib/services/song-request-review.ts': {
       branches: 75,
       functions: 80,

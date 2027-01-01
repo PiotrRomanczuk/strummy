@@ -3,6 +3,7 @@
  */
 import { POST } from './route';
 import { getCurrentlyPlaying } from '@/lib/spotify-user';
+import { logShortcutImport } from './import-log';
 import { callAs, expectRoleTable } from '@/lib/testing/api-auth-as';
 
 jest.mock('@/lib/auth/api-auth', () => ({ authenticateRequest: jest.fn() }));
@@ -12,6 +13,8 @@ jest.mock('@/lib/auth/loadAuthedProfile', () => ({
 }));
 jest.mock('@/lib/spotify', () => ({ getTrack: jest.fn(), getAudioFeatures: jest.fn() }));
 jest.mock('@/lib/spotify-user', () => ({ getCurrentlyPlaying: jest.fn() }));
+// The rows of a saved and a duplicate song are read back in route.rls.test.ts.
+jest.mock('./import-log', () => ({ logShortcutImport: jest.fn() }));
 
 const send = () =>
   POST(new Request('http://localhost/api/spotify/send-to-strummy', { method: 'POST' }));
@@ -56,5 +59,32 @@ describe('POST /api/spotify/send-to-strummy', () => {
     const response = await send();
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: 'Spotify request failed' });
+  });
+
+  describe('import log', () => {
+    it.each([
+      ['api-key-admin', 'shortcut'],
+      ['admin', 'api'],
+    ] as const)('writes a failed attempt of %s as source %s', async (caller, source) => {
+      callAs(caller);
+
+      await send();
+
+      expect(logShortcutImport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source,
+          status: 'error',
+          http_status: 404,
+          error_message: 'Nothing is playing on Spotify right now',
+          user_id: expect.any(String),
+        })
+      );
+    });
+
+    it('writes nothing for a refused caller', async () => {
+      callAs('teacher');
+      await send();
+      expect(logShortcutImport).not.toHaveBeenCalled();
+    });
   });
 });

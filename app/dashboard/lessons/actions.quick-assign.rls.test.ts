@@ -132,6 +132,18 @@ describeIfRls('quickAssignSongFromLesson on the real database', () => {
     expect(count).toBe(1);
   });
 
+  it('answers a refused write with a fixed text, not the database’s message', async () => {
+    await actAs(fx.teacherA);
+    await expect(
+      quickAssignSongFromLesson(
+        fx.lessonA.id,
+        '00000000-0000-4000-8000-000000000000',
+        'No such song',
+        fx.studentA1.id
+      )
+    ).resolves.toEqual({ error: 'Failed to assign the song' });
+  });
+
   it('counts new homework, repeated homework and failures apart for several songs', async () => {
     const already = await assign();
     expect(already).toMatchObject({ success: true });

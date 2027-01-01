@@ -1,14 +1,12 @@
 import { test, expect } from '../../fixtures';
 import {
   cell,
-  CHORDS_OVERFLOW,
   inFretboardSettings,
   noteChips,
   openFretboard,
   HIGH_E,
   TOTAL_CELLS,
 } from '../../helpers/fretboard';
-import { isNarrowPhone } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — role parity (Admin · Teacher · Student).
@@ -30,7 +28,6 @@ test.describe('Fretboard Explorer — every role', { tag: ['@cross-role', '@fret
 
   for (const role of ROLES) {
     test(`${role} can explore the whole board`, async ({ loginAs, page }) => {
-      test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
       test.setTimeout(120_000);
       await loginAs(role);
       await openFretboard(page);

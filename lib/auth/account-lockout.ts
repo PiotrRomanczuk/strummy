@@ -1,101 +1,77 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { logger } from '@/lib/logger';
-import type { TablesUpdate } from '@/types/database.types';
+import { createLogger } from '@/lib/logger';
 
+/**
+ * The lock after wrong passwords: {@link MAX_FAILED_ATTEMPTS} of them within
+ * {@link LOCKOUT_DURATION_MS} close one address to one place (`address:ip`), and
+ * the same person signs in from anywhere else as usual. Each wrong password is
+ * a row in `auth_rate_limits`, whose cleanup keeps rows longer than the window.
+ * The admin's side is `account-lockout-admin.ts`.
+ *
+ * `profiles.failed_login_attempts` and `locked_until` held the lock until
+ * 2027-01-01; nothing reads or writes them any more.
+ */
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCKOUT_DURATION_MS = 30 * 60 * 1000; // 30 minutes
+/** `auth_rate_limits.operation` of a wrong password. */
+export const FAILED_SIGN_IN = 'loginFailure';
+
+const log = createLogger('auth:lockout');
 
 interface LockoutStatus {
   locked: boolean;
   retryAfterMs?: number;
 }
 
-export async function checkAccountLockout(email: string): Promise<LockoutStatus> {
-  const supabase = createAdminClient();
+/** Where the window begins: a wrong password before it no longer counts. */
+export const lockWindowStart = () => new Date(Date.now() - LOCKOUT_DURATION_MS).toISOString();
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('locked_until')
-    .eq('email', email.toLowerCase())
-    .single();
+/**
+ * When the lock ends (ms), or null when there is none. `failures`: the times of
+ * the wrong passwords inside the window, newest first. The lock ends when the
+ * fifth newest leaves the window.
+ */
+export function lockedUntil(failures: string[]): number | null {
+  const deciding = failures[MAX_FAILED_ATTEMPTS - 1];
+  return deciding ? Date.parse(deciding) + LOCKOUT_DURATION_MS : null;
+}
 
-  if (error || !data) {
+/** An unreadable counter locks nobody: the rate limit before it refuses when the database is down. */
+export async function checkAccountLockout(identifier: string): Promise<LockoutStatus> {
+  const { data, error } = await createAdminClient()
+    .from('auth_rate_limits')
+    .select('attempted_at')
+    .eq('identifier', identifier)
+    .eq('operation', FAILED_SIGN_IN)
+    .gt('attempted_at', lockWindowStart())
+    .order('attempted_at', { ascending: false })
+    .limit(MAX_FAILED_ATTEMPTS);
+  if (error) {
+    log.error('Could not read the failed sign-ins', error);
     return { locked: false };
   }
 
-  if (data.locked_until) {
-    const lockedUntil = new Date(data.locked_until).getTime();
-    const now = Date.now();
-
-    if (lockedUntil > now) {
-      return { locked: true, retryAfterMs: lockedUntil - now };
-    }
-
-    // Lock expired, reset
-    await resetFailedAttempts(email);
-  }
-
-  return { locked: false };
+  const until = lockedUntil(data.map((row) => row.attempted_at));
+  const retryAfterMs = until === null ? 0 : until - Date.now();
+  return retryAfterMs > 0 ? { locked: true, retryAfterMs } : { locked: false };
 }
 
-type AdminClient = ReturnType<typeof createAdminClient>;
-
-/** Returns false when another attempt was counted in between, and this one still has to be. */
-async function countOneFailure(supabase: AdminClient, address: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('failed_login_attempts, locked_until')
-    .eq('email', address)
-    .single();
-  if (error || !data) return true;
-  if (data.locked_until && new Date(data.locked_until).getTime() > Date.now()) return true;
-
-  const seen = data.failed_login_attempts;
-  const attempts = (seen ?? 0) + 1;
-  const updates: TablesUpdate<'profiles'> = { failed_login_attempts: attempts };
-  if (attempts >= MAX_FAILED_ATTEMPTS) {
-    updates.locked_until = new Date(Date.now() + LOCKOUT_DURATION_MS).toISOString();
-  }
-
-  // Only against the count this one was based on.
-  const write = supabase.from('profiles').update(updates).eq('email', address);
-  const { data: written, error: writeError } = await (
-    seen === null
-      ? write.is('failed_login_attempts', null)
-      : write.eq('failed_login_attempts', seen)
-  ).select('id');
-  if (writeError) {
-    logger.error('[Auth] Could not count a failed sign-in', writeError);
-    return true;
-  }
-  if (written.length === 0) return false;
-  if (updates.locked_until) {
-    // No address in the logs (backend rule 25): auth_events keeps who tried.
-    logger.warn('[Auth] Account locked after too many failed attempts', { attempts });
-  }
-  return true;
+/** Counts one wrong password. A row each, so those of the same moment all count. */
+export async function recordFailedAttempt(identifier: string): Promise<void> {
+  // No `attempted_at`: the database's clock.
+  const { error } = await createAdminClient()
+    .from('auth_rate_limits')
+    .insert({ identifier, operation: FAILED_SIGN_IN });
+  if (error) log.error('Could not count a failed sign-in', error);
 }
 
-/**
- * Counts one refused password and locks the account at the
- * {@link MAX_FAILED_ATTEMPTS}th. Every refusal counts once, also when several
- * arrive at the same moment.
- */
-export async function incrementFailedAttempts(email: string): Promise<void> {
-  const supabase = createAdminClient();
-  const address = email.toLowerCase();
-  // A round is lost only to an attempt that was counted, so the lock ends the rounds.
-  for (let round = 0; round <= MAX_FAILED_ATTEMPTS; round++) {
-    if (await countOneFailure(supabase, address)) return;
-  }
-}
-
-export async function resetFailedAttempts(email: string): Promise<void> {
-  const supabase = createAdminClient();
-
-  await supabase
-    .from('profiles')
-    .update({ failed_login_attempts: 0, locked_until: null })
-    .eq('email', email.toLowerCase());
+/** The right password: this place starts from zero, other places keep their count. */
+export async function resetFailedAttempts(identifier: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from('auth_rate_limits')
+    .delete()
+    .eq('identifier', identifier)
+    .eq('operation', FAILED_SIGN_IN);
+  if (error) log.error('Could not clear the failed sign-ins', error);
 }

@@ -2,41 +2,29 @@ import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
 import { createLogger } from '@/lib/logger';
-import { createInAppNotification } from '@/lib/services/in-app-notification-service';
-import {
-  generateInAppContent,
-  getPriorityForType,
-} from '@/lib/services/notification-in-app-content';
-import { acceptsNotification } from '@/lib/services/notification-service';
+import { activeTeachersOf, ownName, sendInAppNotice } from '@/lib/services/in-app-notice';
 import type { NotificationType } from '@/types/notifications';
 
 const log = createLogger('theory-questions');
 
 /**
  * In-app notice for a question or an answer (owner decision 2026-12-21: in the
- * app only, never by e-mail — so this does not go through the mail pipeline).
- *
- * Call it only after the database accepted the write: the recipient is read
- * with the caller's own session, from rows that write just proved they may see.
- * The notice row itself is inserted by `createInAppNotification`, which uses
- * the admin client because nobody may insert notices for another person.
+ * app only, never by e-mail). Call it only after the database accepted the
+ * write: the recipient is read with the caller's own session, from rows that
+ * write just proved they may see.
  */
-async function notify(
+const notify = (
   type: NotificationType,
   recipientId: string,
   questionId: string,
-  data: Record<string, unknown>
-): Promise<void> {
-  if (!(await acceptsNotification(recipientId, type))) return;
-  await createInAppNotification({
+  values: Record<string, unknown>
+): Promise<void> =>
+  sendInAppNotice({
     type,
-    recipientUserId: recipientId,
-    ...generateInAppContent(type, data),
-    entityType: 'theory_question',
-    entityId: questionId,
-    priority: getPriorityForType(type),
+    recipientId,
+    entity: { type: 'theory_question', id: questionId },
+    values,
   });
-}
 
 async function chapterOf(lessonId: string) {
   const supabase = await createClient();
@@ -54,30 +42,14 @@ async function chapterOf(lessonId: string) {
 
 /**
  * Who answers the signed-in student: the author, and under the starter course the
- * teachers who teach the student now. The author again when there is nobody: a
- * link outlives a teacher's deactivated account, so the account is checked too.
+ * teachers who teach the student now. The author again when there is nobody.
  */
 async function whoAnswers(
   course: { created_by: string; is_starter: boolean },
   studentId: string
 ): Promise<string[]> {
   if (!course.is_starter) return [course.created_by];
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('teacher_students')
-    .select('teacher_id')
-    .eq('student_id', studentId);
-  const linked = (data ?? []).map((row) => row.teacher_id).filter((id) => id !== null);
-  const active = await supabase
-    .from('profiles')
-    .select('id')
-    .in('id', linked)
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .or('is_teacher.eq.true,is_admin.eq.true');
-  const failure = error ?? active.error;
-  if (failure) log.error('teacher lookup for a notice failed', { code: failure.code });
-  const teachers = (active.data ?? []).map((teacher) => teacher.id);
+  const teachers = await activeTeachersOf(studentId);
   return teachers.length > 0 ? teachers : [course.created_by];
 }
 
@@ -90,14 +62,8 @@ export async function notifyQuestionAsked(
   const chapter = await chapterOf(lessonId);
   if (!chapter) return;
   const recipients = await whoAnswers(chapter.course, studentId);
-  const supabase = await createClient();
-  const { data: me } = await supabase
-    .from('profiles')
-    .select('full_name')
-    .eq('id', studentId)
-    .maybeSingle();
   const content = {
-    studentName: me?.full_name ?? undefined,
+    studentName: await ownName(studentId),
     lessonTitle: chapter.title,
     courseId: chapter.course.id,
   };

@@ -1,8 +1,8 @@
 /**
  * @jest-environment node
  *
- * What the answer means only. Whom RLS lets an admin change, and whom the audit
- * log then names, runs on the real database: app/actions/admin/lockout.rls.test.ts.
+ * What the answer means only. Nothing calls the helper since the account lock
+ * left `profiles` (2027-01-01).
  * The client is faked at the `@supabase/ssr` boundary, not by mocking lib/supabase.
  */
 import { createServerClient } from '@supabase/ssr';

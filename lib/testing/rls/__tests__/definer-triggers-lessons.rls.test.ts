@@ -10,13 +10,17 @@
  *   - profiles insert → initialize_notification_preferences,
  *   - lessons insert → set_lesson_number(s), track_lesson_changes, tr_audit_lessons,
  *   - lessons update → track_lesson_changes,
+ *   - lessons delete → tr_audit_lessons only (20270101020000: the history goes with the lesson),
  *   - assignments insert → tr_assignment_history_status, tr_audit_assignments.
  *
  * ## Running this suite
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
  */
 
-import { describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import { querySync, readRlsDbUrl } from '../catalog';
+import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+
+const itWithDb = readRlsDbUrl() ? it : it.skip;
 
 describeIfRls('SECURITY DEFINER triggers fire for a signed-in teacher', () => {
   let fx: TwoTeacherFixture;
@@ -100,5 +104,35 @@ describeIfRls('SECURITY DEFINER triggers fire for a signed-in teacher', () => {
   it('records the assignment in its history and the audit log', async () => {
     expect(await count('assignment_history', 'assignment_id', assignmentId)).toBeGreaterThan(0);
     expect(await count('audit_log', 'entity_id', assignmentId)).toBeGreaterThan(0);
+  });
+
+  it('keeps the whole lesson in the audit log when it is deleted for good', async () => {
+    const id = await seedRow(fx.service, 'lessons', {
+      teacher_id: fx.teacherA.id,
+      student_id: fx.studentA1.id,
+      title: 'RLS deleted lesson',
+      scheduled_at: '2030-05-03T10:00:00Z',
+    });
+    expect(await count('lesson_history', 'lesson_id', id)).toBe(1);
+    const { error } = await fx.service.from('lessons').delete().eq('id', id);
+    expect(error).toBeNull();
+
+    const { data } = await fx.service
+      .from('audit_log')
+      .select('changes')
+      .match({ entity_id: id, action: 'deleted' });
+    expect(data).toHaveLength(1);
+    expect(JSON.stringify(data)).toContain('RLS deleted lesson');
+    expect(await count('lesson_history', 'lesson_id', id)).toBe(0);
+  });
+
+  // The delete branch could only leave a warning in the Postgres log, which no API shows.
+  itWithDb('writes lesson history on insert and update, never on delete', () => {
+    const [trigger] = querySync<{ on_insert: boolean; on_update: boolean; on_delete: boolean }>(`
+      select (tgtype & 4) > 0 as on_insert, (tgtype & 16) > 0 as on_update, (tgtype & 8) > 0 as on_delete
+        from pg_trigger
+       where tgrelid = 'public.lessons'::regclass
+         and tgfoid = 'public.track_lesson_changes'::regproc`);
+    expect(trigger).toEqual({ on_insert: true, on_update: true, on_delete: false });
   });
 });

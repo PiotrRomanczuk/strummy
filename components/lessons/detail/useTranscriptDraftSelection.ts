@@ -3,11 +3,26 @@
 import { useMemo, useState } from 'react';
 
 import type { ResolvedLessonDraft } from '@/lib/ai/schemas/lesson-transcript-draft';
-import { defaultSelection, defaultSong, SKILL_MIN_CONFIDENCE } from '@/lib/services/lesson-transcript-draft-selection';
+import {
+  defaultSelection,
+  defaultSong,
+  SKILL_MIN_CONFIDENCE,
+} from '@/lib/services/lesson-transcript-draft-selection';
 import type { ApplySong, LessonDraftApply } from '@/schemas/LessonDraftApplySchema';
 
-export type SongRow = { key: string; heard: string; include: boolean; value: ApplySong; isNew: boolean };
-export type SkillRow = { key: string; name: string; include: boolean; value: LessonDraftApply['skills'][number] };
+export type SongRow = {
+  key: string;
+  heard: string;
+  include: boolean;
+  value: ApplySong;
+  isNew: boolean;
+};
+export type SkillRow = {
+  key: string;
+  name: string;
+  include: boolean;
+  value: LessonDraftApply['skills'][number];
+};
 
 /** A song the defaults left out, made selectable anyway (catalog match or a new draft song). */
 function selectableSong(song: ResolvedLessonDraft['songs'][number]): ApplySong {
@@ -15,14 +30,25 @@ function selectableSong(song: ResolvedLessonDraft['songs'][number]): ApplySong {
   const notes = song.notes.join('\n');
   return song.match.songId
     ? { songId: song.match.songId, newSong: null, status, notes }
-    : { songId: null, newSong: { title: song.heardTitle, author: song.heardArtist }, status, notes };
+    : {
+        songId: null,
+        newSong: { title: song.heardTitle, author: song.heardArtist },
+        status,
+        notes,
+      };
 }
 
 function initialRows(draft: ResolvedLessonDraft) {
   const songs: SongRow[] = draft.songs.map((song, i) => {
     const preset = defaultSong(song);
     const value = preset ?? selectableSong(song);
-    return { key: `song-${i}`, heard: song.match.title ?? song.heardTitle, include: preset !== null, value, isNew: value.songId === null };
+    return {
+      key: `song-${i}`,
+      heard: song.match.title ?? song.heardTitle,
+      include: preset !== null,
+      value,
+      isNew: value.songId === null,
+    };
   });
   const skills: SkillRow[] = draft.skills
     .filter((s) => s.skillId)
@@ -52,7 +78,10 @@ export function useTranscriptDraftSelection(draft: ResolvedLessonDraft, today: s
   const updateSong = (key: string, patch: Partial<SongRow>) =>
     setRows((r) => ({ ...r, songs: r.songs.map((s) => (s.key === key ? { ...s, ...patch } : s)) }));
   const updateSkill = (key: string, patch: Partial<SkillRow>) =>
-    setRows((r) => ({ ...r, skills: r.skills.map((s) => (s.key === key ? { ...s, ...patch } : s)) }));
+    setRows((r) => ({
+      ...r,
+      skills: r.skills.map((s) => (s.key === key ? { ...s, ...patch } : s)),
+    }));
 
   const selection: LessonDraftApply = {
     lessonTitle: lessonTitle.trim() || null,

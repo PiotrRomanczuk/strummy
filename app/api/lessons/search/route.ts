@@ -1,14 +1,15 @@
-import { createClient } from '@/lib/supabase/server';
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { NextRequest, NextResponse } from 'next/server';
 import { LessonStatusEnum, type LessonWithProfiles } from '@/schemas';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ user, profileId, roles }) => {
+  return withApiAuth(request, async (authed) => {
+    const { user, profileId, roles } = authed;
     try {
-      const supabase = await createClient();
+      const { supabase } = await apiReadClient(authed, request);
       const { searchParams } = new URL(request.url);
 
       const query = searchParams.get('q') || '';
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
       let supabaseQuery = supabase.from('lessons').select(`
         *,
         profile:profiles!lessons_student_id_fkey(email, full_name),
-        teacher_profile:profiles!lessons_teacher_id_fkey(email, full_name)
+        teacher_profile:teacher_cards!lessons_teacher_id_fkey(email, full_name)
       `);
 
       // Apply role-based access control

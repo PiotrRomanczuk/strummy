@@ -1,5 +1,9 @@
 import { isProductionUrl, isProtectedAccount } from '../../tests/helpers/cleanup';
-import { assertNotProduction, serviceRoleTarget } from '../../tests/helpers/prod-guard';
+import {
+  assertNotProduction,
+  runsProductionStack,
+  serviceRoleTarget,
+} from '../../tests/helpers/prod-guard';
 
 /**
  * The E2E teardown deletes rows by pattern. On 2026-08-06 `.env.local` was left
@@ -36,7 +40,7 @@ describe('cleanup production guard', () => {
       ['dev Postgres', 'postgresql://u:p@192.168.1.75:55322/postgres'],
       ['a laptop-local stack', 'http://127.0.0.1:54321'],
     ])('%s', (_label, url) => {
-      expect(isProductionUrl(url)).toBe(false);
+      expect(isProductionUrl(url, () => false)).toBe(false);
     });
 
     it('distinguishes dev from prod on the same host by port alone', () => {
@@ -45,6 +49,34 @@ describe('cleanup production guard', () => {
       // block every legitimate cleanup, so the port has to carry the decision.
       expect(isProductionUrl('postgresql://u:p@192.168.1.75:54322/postgres')).toBe(true);
       expect(isProductionUrl('postgresql://u:p@192.168.1.75:55322/postgres')).toBe(false);
+    });
+  });
+
+  describe('loopback on the server that runs production', () => {
+    it.each([
+      'http://127.0.0.1:54321',
+      'http://localhost:54321',
+      'http://0.0.0.0:54321',
+      'http://[::1]:54321',
+      'postgresql://u:p@127.0.1.1:54322/postgres',
+    ])('refuses %s there and allows it elsewhere', (url) => {
+      expect(isProductionUrl(url, () => true)).toBe(true);
+      expect(isProductionUrl(url, () => false)).toBe(false);
+    });
+
+    it('leaves the dev ports alone and knows the server by name', () => {
+      expect(isProductionUrl('http://127.0.0.1:55321', () => true)).toBe(false);
+      expect(isProductionUrl('http://uwh:54321', () => false)).toBe(true);
+    });
+
+    it('recognises the server by its containers and fails closed', () => {
+      expect(runsProductionStack(() => 'a\nsupabase_db_StudentProduction\n')).toBe(true);
+      expect(runsProductionStack(() => 'supabase_db_StrummyLocal\n')).toBe(false);
+      const failing = (code: string) => () => {
+        throw Object.assign(new Error('docker'), { code });
+      };
+      expect(runsProductionStack(failing('EACCES'))).toBe(true);
+      expect(runsProductionStack(failing('ENOENT'))).toBe(false);
     });
   });
 

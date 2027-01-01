@@ -187,6 +187,15 @@ export function generateInAppContent(
       actionLabel: 'View Student',
     }),
 
+    possible_duplicate_student: (d) => ({
+      title: 'Possible Duplicate Student',
+      body: `${d.studentName || 'A new student'} booked a lesson. You already have a student with the same ${d.sameBy === 'phone' ? 'phone number' : 'name'}: ${d.similarName || 'unnamed'}`,
+      icon: '👥',
+      variant: 'warning' as const,
+      actionUrl: d.studentId ? `/dashboard/users/${d.studentId}` : '/dashboard/users',
+      actionLabel: 'View Details',
+    }),
+
     // Theory questions. The link goes to the place where the thread is shown.
     theory_question_asked: (d) => ({
       title: 'New Question',
@@ -206,6 +215,15 @@ export function generateInAppContent(
           ? `/dashboard/theory/${d.courseId}/${d.lessonId}#questions`
           : '/dashboard/theory',
       actionLabel: 'Read Answer',
+    }),
+
+    song_request_submitted: (d) => ({
+      title: 'New Song Request',
+      body: `${d.studentName || 'A student'} asked for "${d.songTitle || 'a song'}"`,
+      icon: '🎵',
+      variant: 'info' as const,
+      actionUrl: '/dashboard/songs/requests',
+      actionLabel: 'View Requests',
     }),
 
     // Billing. Amounts and dates come ready in the reader's language.
@@ -327,8 +345,10 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_rescheduled: 7,
     student_welcome: 7,
     student_joined: 6,
+    possible_duplicate_student: 6,
     theory_question_asked: 6,
     theory_question_answered: 6,
+    song_request_submitted: 6,
     webhook_expiration_notice: 7,
     payment_requested: 7,
     payment_reminder: 7,

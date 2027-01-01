@@ -1,20 +1,24 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  buildSummaryUserMessage,
   polishDate,
-  POST_LESSON_SUMMARY_PROMPT,
   POST_LESSON_SUMMARY_PROMPT_VERSION,
   type SummaryPromptInput,
 } from '@/lib/ai/agents/post-lesson-summary-prompt';
 import { isAiEnabled } from '@/lib/config/ai';
 import { createLogger } from '@/lib/logger';
+import { claimSummarySend } from '@/lib/services/lesson-summary-claim';
 import {
   loadLessonMessage,
   publishLessonMessage,
   saveLessonDraft,
 } from '@/lib/services/lesson-summary-draft';
-import { loadSummaryInput, loadSummaryLesson } from '@/lib/services/lesson-summary-input';
+import {
+  loadSummaryInput,
+  loadSummaryLesson,
+  type SummaryLesson,
+} from '@/lib/services/lesson-summary-input';
+import { askSummaryModel } from '@/lib/services/lesson-summary-model';
 import { buildTemplateSummary } from '@/lib/services/lesson-summary-template';
 import { cancelPendingQueueEntries, sendNotification } from '@/lib/services/notification-service';
 
@@ -37,7 +41,7 @@ export const summaryModel = () =>
 
 export type SummaryResult =
   | { ok: true; summary: string; sent?: boolean; isTemplate?: boolean }
-  | { ok: false; code: 'not_found' | 'empty' | 'send_failed'; message: string };
+  | { ok: false; code: 'not_found' | 'empty' | 'send_failed' | 'already_sent'; message: string };
 
 const hasMaterial = (input: SummaryPromptInput) =>
   input.songs.length > 0 || Boolean(input.teacherNotes);
@@ -77,27 +81,6 @@ async function offerTemplateSummary(
   return { ok: true, summary: await saveTemplateSummary(supabase, lessonId, input) };
 }
 
-type ModelAnswer = { summary: string; error: string | null };
-
-async function askModel(model: string, input: SummaryPromptInput): Promise<ModelAnswer> {
-  try {
-    const { generateTextOutput } = await import('@/lib/ai/providers/text-output');
-    const result = await generateTextOutput({
-      model,
-      systemPrompt: POST_LESSON_SUMMARY_PROMPT,
-      userMessage: buildSummaryUserMessage(input),
-      reasoningEffort: 'low',
-    });
-    const summary = result.text.trim();
-    return {
-      summary,
-      error: summary ? null : `Empty answer (${result.finishReason ?? 'unknown'})`,
-    };
-  } catch (e) {
-    return { summary: '', error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
 export async function generateLessonSummary(
   supabase: SupabaseClient,
   lessonId: string,
@@ -112,7 +95,7 @@ export async function generateLessonSummary(
   if (!hasMaterial(input)) return EMPTY;
 
   const model = summaryModel();
-  const { summary, error } = await askModel(model, input);
+  const { summary, error } = await askSummaryModel(model, input);
 
   await supabase.from('ai_generations').insert({
     profile_id: actorProfileId,
@@ -140,39 +123,65 @@ export async function generateLessonSummary(
   return { ok: true, summary };
 }
 
-/** E-mails (and in-app notifies) the draft, or the last sent text again, as a lesson_recap. */
-export async function sendLessonSummary(
-  supabase: SupabaseClient,
-  lessonId: string
-): Promise<SummaryResult> {
-  const lesson = await loadSummaryLesson(supabase, lessonId);
-  if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
-  const text = (await loadLessonMessage(supabase, lessonId))?.text;
-  if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
+const ALREADY_SENT: SummaryResult = {
+  ok: false,
+  code: 'already_sent',
+  message: 'The summary is being sent or was just sent',
+};
 
-  const result = await sendNotification({
+const notifyStudent = (lesson: SummaryLesson, summary: string) =>
+  sendNotification({
     type: 'lesson_recap',
     recipientUserId: lesson.student_id,
     templateData: {
       lessonDate: polishDate(lesson.scheduled_at),
       lessonTitle: lesson.title,
-      summary: text,
-      lessonId,
+      summary,
+      lessonId: lesson.id,
       locale: 'pl',
     },
     entityType: 'lesson',
-    entityId: lessonId,
+    entityId: lesson.id,
     alwaysInApp: true,
   });
+
+/**
+ * E-mails (and in-app notifies) `newText`, else the draft, else the last sent text
+ * again, as a lesson_recap. The send is claimed first, so a double click mails once
+ * and a refused send changes nothing; then `newText` is kept as the draft.
+ */
+export async function sendLessonSummary(
+  supabase: SupabaseClient,
+  lessonId: string,
+  newText?: string
+): Promise<SummaryResult> {
+  const lesson = await loadSummaryLesson(supabase, lessonId);
+  if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
+  const text = newText ?? (await loadLessonMessage(supabase, lessonId))?.text;
+  if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
+
+  const claim = await claimSummarySend(supabase, lessonId, text);
+  if (!claim) return ALREADY_SENT;
+  const deliver = async () => {
+    if (newText) await saveLessonDraft(supabase, lessonId, newText);
+    return notifyStudent(lesson, text);
+  };
+  const result = await deliver().catch(async (error: unknown) => {
+    await claim.release();
+    throw error;
+  });
+  const sent = result.success && !result.skipped;
+  if (!sent) await claim.release();
   if (!result.success)
     return { ok: false, code: 'send_failed', message: result.error ?? 'Notification failed' };
   // The completed-lesson trigger queued a generic recap; the summary replaces it.
-  await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap');
-  const sent = !result.skipped;
+  // A parent's copy of the summary itself may have just joined the queue: that one stays.
+  const onlyFor = result.isParentCopyQueued ? lesson.student_id : undefined;
+  await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap', onlyFor);
   if (sent) {
     // The message is out: failing now would read as "not sent" and invite a second mail.
     await publishLessonMessage(supabase, lessonId, text).catch((error: Error) =>
-      log.error('[lesson-summary] sent, but not saved on the lesson', {
+      log.error('[lesson-summary] sent, but its text was not saved on the lesson', {
         lessonId,
         error: error.message,
       })

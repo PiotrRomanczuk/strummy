@@ -71,6 +71,22 @@ describe('CourseForm (pl)', () => {
     expect(screen.queryByText('raw db message')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['create' as const, mockCreate, 'Utwórz kurs'],
+    ['edit' as const, mockUpdate, 'Zapisz zmiany'],
+  ])('%s: a lost connection unlocks the form and keeps the text', async (mode, action, button) => {
+    action.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPolish(<CourseForm mode={mode} courseId="c-1" />);
+    await userEvent.type(screen.getByLabelText('Tytuł kursu'), 'Rytm');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(
+      await screen.findByText('Nie udało się zapisać kursu. Spróbuj ponownie.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+    expect(screen.getByLabelText('Tytuł kursu')).toHaveValue('Rytm');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it('asks before leaving an edited form', async () => {
     renderPolish(<CourseForm mode="edit" courseId="c-1" defaultValues={{ title: 'Stary' }} />);
     await userEvent.type(screen.getByLabelText('Tytuł kursu'), ' x');

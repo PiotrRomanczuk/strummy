@@ -86,7 +86,24 @@ describe('getNotificationSubject (locale)', () => {
     ).toBe('Zadanie wkrótce mija termin: Skale durowe');
   });
 
+  it.each([
+    ['lesson_cancelled', 'Lekcja odwołana', 'Lesson Cancelled'],
+    ['lesson_rescheduled', 'Zmiana terminu lekcji', 'Lesson Rescheduled'],
+  ] as const)('writes the subject of %s in both languages', (type, pl, en) => {
+    expect(getNotificationSubject(type, {}, 'pl')).toBe(pl);
+    expect(getNotificationSubject(type, {}, 'en')).toBe(en);
+  });
+
+  it('says in the subject that a cancelled lesson takes place after all', () => {
+    const subject = (locale: 'pl' | 'en') =>
+      getNotificationSubject('lesson_rescheduled', { isRestored: true }, locale);
+    expect(subject('pl')).toBe('Lekcja jednak się odbędzie');
+    expect(subject('en')).toBe('Lesson Takes Place After All');
+  });
+
   it('falls back to English for notification types not yet ported to Polish', () => {
-    expect(getNotificationSubject('lesson_cancelled', {}, 'pl')).toBe('Lesson Cancelled');
+    expect(getNotificationSubject('calendar_conflict_alert', {}, 'pl')).toBe(
+      'Calendar Conflict Detected'
+    );
   });
 });

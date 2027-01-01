@@ -1,8 +1,9 @@
 /**
- * The password-reset link on the real auth server, from the request to the new
- * password: `resetPassword` asks for the mail, the link in it goes through the
- * auth server to this callback, and the callback runs with the cookies of the
- * browser that opened it (`currentSession` / `resumeSession` switch browsers).
+ * A password-reset link that comes back to this callback, on the real auth
+ * server. The app asked for such links until 2027-01-01 and they stay valid
+ * until they expire; it now asks for links that open the form in any browser
+ * (`../reset-password.rls.test.ts`). The callback runs with the cookies of the
+ * browser that opened the link.
  *
  * Needs the stack's Mailpit (API port + 3), where the mail lands.
  */
@@ -20,7 +21,6 @@ import {
   signInAs,
 } from '@/lib/testing/rls';
 import { extractVerifyLink, fetchMessageBody, waitForEmail } from '@/tests/helpers/mailpit';
-import { resetPassword } from '../actions';
 import { GET } from './route';
 
 type Account = Awaited<ReturnType<typeof createRlsUser>>;
@@ -31,7 +31,6 @@ const DEAD_LINK = `${SITE}/auth/auth-code-error`;
 describeIfRls('a password-reset link, opened once, again, and elsewhere', () => {
   const service = createServiceClient();
   const accounts: Account[] = [];
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
   const account = async (role: 'student' | 'teacher', tag: string) => {
     const made = await createRlsUser(service, role, `reset-link-${tag}`, { is_development: false });
@@ -41,7 +40,9 @@ describeIfRls('a password-reset link, opened once, again, and elsewhere', () => 
   /** Asks for the mail as the browser whose cookies are in use now, and reads the link in it. */
   const requestLink = async (to: Account): Promise<string> => {
     const since = Date.now() - 1_000;
-    expect(await resetPassword(to.email)).toEqual({ success: true });
+    const { auth } = await createClient();
+    const redirectTo = `${SITE}/auth/callback`;
+    expect((await auth.resetPasswordForEmail(to.email, { redirectTo })).error).toBeNull();
     const mail = await waitForEmail(to.email, 15_000, since);
     const { html, text } = await fetchMessageBody(mail.ID);
     const link = extractVerifyLink(text || html);
@@ -57,15 +58,8 @@ describeIfRls('a password-reset link, opened once, again, and elsewhere', () => 
   };
   const signedInAs = async () => (await (await createClient()).auth.getUser()).data.user?.email;
 
-  beforeAll(() => {
-    process.env.NEXT_PUBLIC_SITE_URL = SITE;
-  });
-
   afterAll(async () => {
-    if (siteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
-    else process.env.NEXT_PUBLIC_SITE_URL = siteUrl;
     for (const { email, userId } of accounts) {
-      await service.from('auth_rate_limits').delete().like('identifier', `${email}:%`);
       await service.from('auth_events').delete().eq('user_email', email);
       await service.auth.admin.deleteUser(userId);
     }

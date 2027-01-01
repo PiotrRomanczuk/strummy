@@ -116,6 +116,7 @@ describe('Cal.com Integration Service', () => {
     it('throws if no attendee email is present', async () => {
       const payload: CalcomBookingPayload = {
         triggerEvent: 'BOOKING_CREATED',
+        uid: 'cal_booking_1',
         startTime: '2026-08-10T10:00:00Z',
         attendees: [],
       };
@@ -131,6 +132,7 @@ describe('Cal.com Integration Service', () => {
         await expect(
           processCalcomBookingPayload({
             triggerEvent: 'BOOKING_CREATED',
+            uid: 'cal_booking_1',
             startTime: '2026-08-10T10:00:00.000Z',
             attendees: [{ name: 'X', email: email as string }],
           })

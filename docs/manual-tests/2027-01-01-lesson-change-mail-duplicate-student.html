@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual test: lesson change mails and the duplicate student hint</title>
+  </head>
+  <body>
+    <main>
+      <h1>Lesson change mails and the duplicate student hint</h1>
+      <p><strong>Date</strong>: 2027-01-01 · OpenProject #2212, #2718</p>
+      <h2>What changed</h2>
+      <ul>
+        <li>
+          A lesson cancelled or moved in Strummy is now also mailed to the student and the linked
+          parent, in Polish or English. Each person's notification settings and the switch
+          <code>STUDENT_EMAILS_ENABLED</code> decide. The notices in the app are unchanged.
+        </li>
+        <li>
+          A Cal.com booking that adds somebody with the name or phone number of a student the
+          teacher already has writes one notice into the teacher's inbox. Adding a student by hand
+          shows the same hint. Nothing is merged.
+        </li>
+      </ul>
+      <h2>Checked automatically on the dev stack (SMTP faked, no mail left)</h2>
+      <ul>
+        <li>
+          <code>lib/notifications/lesson-change-mail.rls.test.ts</code>: one mail per person,
+          several saves in one mail, back to the old time, a cancelled lesson that takes place after
+          all, a change made while the earlier mail is being sent, past lessons, the switch,
+          preferences.
+        </li>
+        <li>
+          <code>lib/services/calcom-duplicate-notice.rls.test.ts</code>: name, phone, child,
+          repeated webhook, another teacher.
+        </li>
+      </ul>
+      <p>
+        No browser was used for this report, so it has no screenshots. The steps below are still to
+        be done by hand.
+      </p>
+      <h2>Steps: lesson mail (dev stack, a test mailbox)</h2>
+      <ol>
+        <li>
+          Start the app with <code>STUDENT_EMAILS_ENABLED=true</code> and a test SMTP account. Link
+          a parent to a test student.
+        </li>
+        <li>
+          As the teacher, move a future lesson of that student twice, then drain the queue (<code
+            >/api/cron/process-notification-queue</code
+          >
+          with the cron secret). Expected: one mail each, from the first time to the last.
+        </li>
+        <li>
+          Cancel the lesson and drain again. Expected: one mail each, "Lekcja odwołana" for a Polish
+          account.
+        </li>
+        <li>
+          Set the cancelled lesson back to planned at the same time and drain again. Expected: one
+          mail each, "Lekcja jednak się odbędzie" for a Polish account, with the one time in it. Do
+          the same without the drain in between: no mail at all.
+        </li>
+        <li>
+          Switch "Lesson rescheduling" off for the student and move another lesson. Expected: only
+          the parent gets a mail.
+        </li>
+        <li>
+          Cancel a past lesson, or repeat step 2 with the switch off. Expected: no mail and no row
+          in the queue.
+        </li>
+      </ol>
+      <h2>Steps: duplicate hint</h2>
+      <ol>
+        <li>
+          As a teacher, open <code>/dashboard/users/new</code> and add a student with the name of
+          one you already have. Expected: the student is saved, the profile opens, and a warning
+          names the other student.
+        </li>
+        <li>
+          Repeat with a new name and the same phone number. Expected: the warning mentions the phone
+          number.
+        </li>
+      </ol>
+    </main>
+  </body>
+</html>

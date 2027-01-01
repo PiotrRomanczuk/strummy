@@ -97,7 +97,9 @@ export async function POST(request: Request) {
 
               results.total++;
 
-              if (!isGuitarLesson(event)) {
+              // An all-day event has no `start.dateTime`: no hour, so it is not a lesson.
+              const startTime = event.start?.dateTime;
+              if (!startTime || !isGuitarLesson(event)) {
                 results.skipped++;
                 continue;
               }
@@ -137,14 +139,13 @@ export async function POST(request: Request) {
                 continue;
               }
 
-              const startTime = event.start?.dateTime || event.start?.date || '';
               const lessonData: TablesInsert<'lessons'> = {
                 student_id: student.studentId,
                 teacher_id: profileId,
                 title: event.summary || 'Guitar Lesson',
                 notes: event.description || undefined,
                 scheduled_at: startTime,
-                duration_minutes: eventDurationMinutes(event.start?.dateTime, event.end?.dateTime),
+                duration_minutes: eventDurationMinutes(startTime, event.end?.dateTime),
                 google_event_id: event.id!,
                 status: determineLessonStatus(startTime, billingStartOn),
               };

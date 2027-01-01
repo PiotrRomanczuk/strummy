@@ -47,7 +47,10 @@ export function lessonChangeFor(lesson: ImportedLesson, event: EventState): Less
   const isLessonNewer =
     !!event.updatedAt && new Date(lesson.updated_at) > new Date(event.updatedAt);
   if (isLessonNewer) return { kind: 'none' };
-  const isMoved = new Date(lesson.scheduled_at).getTime() !== new Date(event.startTime).getTime();
+  const eventStart = new Date(event.startTime).getTime();
+  // No readable start (an all-day event has none): there is no slot to follow.
+  if (Number.isNaN(eventStart)) return { kind: 'none' };
+  const isMoved = new Date(lesson.scheduled_at).getTime() !== eventStart;
   const isResized =
     event.durationMinutes !== null && event.durationMinutes !== lesson.duration_minutes;
   if (!isMoved && !isResized) return { kind: 'none' };

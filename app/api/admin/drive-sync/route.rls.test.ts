@@ -96,6 +96,11 @@ describeIfRls("imports from the owner's accounts on the real database", () => {
     if (removedVideos.error) throw new Error(`videos: ${removedVideos.error.message}`);
     const removedSongs = await service.from('songs').delete().eq('title', importedTitle);
     if (removedSongs.error) throw new Error(`songs: ${removedSongs.error.message}`);
+    const removedLog = await service
+      .from('apple_shortcut_song_import_log')
+      .delete()
+      .eq('spotify_track_id', token);
+    if (removedLog.error) throw new Error(`import log: ${removedLog.error.message}`);
   };
 
   beforeAll(async () => {

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { participantFilter } from '@/lib/supabase/filter-pattern';
 import { createClient } from '@/lib/supabase/server';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { getLessonsHandler, createLessonHandler } from '../../lessons/handlers';
 import { logger } from '@/lib/logger';
@@ -26,11 +28,17 @@ function extractQueryParams(searchParams: URLSearchParams) {
 export async function GET(request: NextRequest) {
   return withApiAuth(
     request,
-    async ({ user, roles }) => {
+    async (authed) => {
+      const { user, roles } = authed;
       try {
-        const supabase = await createClient();
+        // An API key has no session: it reads with the service client, limited to
+        // the owner's lessons, as GET /api/lessons does.
+        const { supabase, ownerScope } = await apiReadClient(authed, request);
         const { searchParams } = new URL(request.url);
-        const queryParams = extractQueryParams(searchParams);
+        const queryParams = { ...extractQueryParams(searchParams), ownerScope };
+        if (queryParams.userId && !participantFilter(queryParams.userId)) {
+          return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
+        }
 
         const result = await getLessonsHandler(supabase, user, roles, queryParams);
 

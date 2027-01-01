@@ -5,9 +5,14 @@
  * on the CALLER's session client (the RPC is admin/teacher-gated); the auth
  * server, behind `accounts.ts`, is only asked afterwards.
  */
-import { ALREADY_SIGNED_IN, dispatchInvite, resolveInviteDelivery } from './invite-delivery';
+import {
+  ALREADY_SIGNED_IN,
+  dispatchInvite,
+  resolveInviteDelivery,
+  SIGN_IN_CHECK_FAILED,
+} from './invite-delivery';
 
-jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@/lib/logger', () => ({ createLogger: () => ({ warn: jest.fn(), error: jest.fn() }) }));
 
 jest.mock('./accounts', () => ({
   findAccountById: jest.fn(),
@@ -71,6 +76,16 @@ describe('resolveInviteDelivery', () => {
     await expect(resolveInviteDelivery(session.client, PROFILE_ID, AUTH_ID)).rejects.toThrow(
       'timed out'
     );
+  });
+
+  it('chooses no delivery when the lookup answers with an error, and keeps its text to itself', async () => {
+    const session = sessionClient({ data: null, error: { message: 'relation exploded' } });
+    setAccount('2026-12-01T10:00:00.000Z');
+
+    await expect(resolveInviteDelivery(session.client, PROFILE_ID, AUTH_ID)).rejects.toThrow(
+      new Error(SIGN_IN_CHECK_FAILED)
+    );
+    expect(accounts.findAccountById).not.toHaveBeenCalled();
   });
 
   it('does nothing to the auth account when the lookup throws', async () => {

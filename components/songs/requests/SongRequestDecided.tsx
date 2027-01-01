@@ -7,9 +7,8 @@ import { useTranslations } from 'next-intl';
 import { undoSongRequestReview } from '@/app/actions/song-requests';
 import { Button } from '@/components/ui/button';
 import type { SongRequestErrorCode } from '@/lib/services/song-request-review';
-import type { SongRequestWithStudent } from '@/schemas/SongRequestSchema';
 
-import type { SongRequestDecision } from './SongRequestActions';
+import type { SongRequestOutcome } from './SongRequestActions';
 
 const badgeClass = {
   approved:
@@ -18,23 +17,16 @@ const badgeClass = {
     'border-[color-mix(in_srgb,var(--danger)_25%,var(--card))] bg-[color-mix(in_srgb,var(--danger)_12%,var(--card))] text-[var(--danger)]',
 } as const;
 
-/** Where "Add this song" leads: the new-song form, with what the student asked for in the query. */
-export const addSongHref = (request: SongRequestWithStudent): string => {
-  const params = new URLSearchParams({ title: request.title });
-  if (request.artist) params.set('author', request.artist);
-  if (request.url) params.set('url', request.url);
-  return `/dashboard/songs/new?${params.toString()}`;
-};
-
 type Props = {
-  request: SongRequestWithStudent;
-  decision: SongRequestDecision;
+  requestId: string;
+  outcome: SongRequestOutcome;
   /** The decision was taken back: the request is pending again. */
   onUndone: () => void;
 };
 
-/** The footer of a decided card: the verdict, a way back, and for an approval the reminder to add the song. */
-export function SongRequestDecided({ request, decision, onUndone }: Props) {
+/** The footer of a decided card: the verdict, a way back, and for an approval the song it added. */
+export function SongRequestDecided({ requestId, outcome, onUndone }: Props) {
+  const { decision, songId } = outcome;
   const t = useTranslations('Songs');
   const [error, setError] = useState<SongRequestErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -42,7 +34,7 @@ export function SongRequestDecided({ request, decision, onUndone }: Props) {
   const undo = () =>
     startTransition(async () => {
       try {
-        const result = await undoSongRequestReview(request.id);
+        const result = await undoSongRequestReview(requestId);
         if (result.ok) onUndone();
         else setError(result.code);
       } catch {
@@ -62,11 +54,11 @@ export function SongRequestDecided({ request, decision, onUndone }: Props) {
           {t('songRequests.undo')}
         </Button>
       </div>
-      {decision === 'approved' && (
+      {songId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[color-mix(in_srgb,var(--info)_30%,var(--card))] bg-[color-mix(in_srgb,var(--info)_12%,var(--card))] px-3 py-2 text-[13px] text-[var(--ink-2)]">
-          <span>{t('songRequests.notInLibrary')}</span>
+          <span>{t('songRequests.inRepertoire')}</span>
           <Button asChild variant="outline" size="sm">
-            <Link href={addSongHref(request)}>{t('songRequests.addSong')}</Link>
+            <Link href={`/dashboard/songs/${songId}`}>{t('songRequests.openSong')}</Link>
           </Button>
         </div>
       )}

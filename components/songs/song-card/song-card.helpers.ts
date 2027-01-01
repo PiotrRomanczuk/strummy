@@ -8,7 +8,7 @@ export const BARS_PER_PAGE = 16;
 
 /** "1:05" */
 export function formatClock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
@@ -38,6 +38,7 @@ export function chordLabel(chord: string): string {
 
 /** A playhead or region edge as a share of the recording, for a runtime `left`/`width`. */
 export function percentOf(seconds: number, duration: number): string {
-  if (duration <= 0) return '0%';
-  return `${Math.min(100, Math.max(0, (seconds / duration) * 100))}%`;
+  const share = (seconds / duration) * 100;
+  if (duration <= 0 || Number.isNaN(share)) return '0%';
+  return `${Math.min(100, Math.max(0, share))}%`;
 }

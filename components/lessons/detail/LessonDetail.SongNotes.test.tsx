@@ -76,6 +76,21 @@ describe('LessonSongNotes — teacher', () => {
     await waitFor(() => expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument());
   });
 
+  it('sends the note again from the Try again button', async () => {
+    updateLessonSongNotesMock.mockResolvedValueOnce({ error: 'x' });
+    renderNotes({ initialNote: 'Stara' });
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));
+    write('Nowa');
+    const retry = await screen.findByRole('button', { name: 'Spróbuj ponownie' });
+
+    updateLessonSongNotesMock.mockResolvedValue({ success: true });
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument());
+    expect(updateLessonSongNotesMock).toHaveBeenCalledTimes(2);
+    expect(updateLessonSongNotesMock).toHaveBeenLastCalledWith('lesson-1', 'song-1', 'Nowa');
+  });
+
   it('speaks of the note alone when there is no history to show', () => {
     renderNotes({ initialNote: 'Stara' });
     fireEvent.click(screen.getByRole('button', { name: 'Pokaż notatkę' }));

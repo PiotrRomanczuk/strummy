@@ -48,7 +48,7 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 
 - Account: sign in/out, password reset, teacher onboarding wizard.
 - Roster: add a Student (a Shadow Student until they claim an invite; a paid first lesson sends it by itself, or the teacher does), claim via invite, roles.
-- Lessons: schedule (incl. weekly repeat), edit, status; Student sees it; 24 h reminder mail.
+- Lessons: schedule (incl. weekly repeat), edit, status; Student sees it; reminder mail the day before.
 - Lesson content: songs with Progress Status, notes; recap mail; Repertoire materialises from Lessons.
 - Assignments: create → Student completes → Teacher notified; overdue reminder mail; templates (hidden, `SHOW_ASSIGNMENT_EXTRAS`).
 - Song library: CRUD, filters, Student browses and marks "want to learn".
@@ -82,7 +82,7 @@ Routes are those under `app/`; each step names the page it happens on.
 4. Student claims the invite — `/accept-invitation` → `claim_shadow_profile` relinks history.
 5. Schedule the first Lesson, optionally "repeat weekly" — `/dashboard/lessons/new`.
 6. Student signs in and sees it — `/dashboard` (student view), `/dashboard/lessons`.
-7. 24 h before, the dispatcher cron queues the reminder; the Student receives it (`lesson-reminders` → `process-notification-queue`).
+7. The day before, the dispatcher cron queues the reminder; the Student receives it (`lesson-reminders` → `process-notification-queue`).
 
 ### 4.2 Teacher weekly loop (F03–F06, F08)
 
@@ -244,7 +244,7 @@ levels, the row names the surface that sets it.
 - **i18n pl/en.** `next-intl`, `messages/pl.json` + `messages/en.json` (2 450 keys each); dates, statuses and labels follow the viewer's locale; no bare `toLocale*()` calls. → `i18n/locales.ts`, `i18n/request.ts`.
 - **Mobile-first.** Every surface works at 320 px with `dark:` variants; Playwright device projects 320–1920 px. → `.claude/rules/code-style.md`, `.claude/rules/playwright-testing.md`.
 - **E-mail.** SMTP transport behind `STUDENT_EMAILS_ENABLED`; non-production sends to the dev stack's Mailpit; auth-mail URLs restored after any stack restart. → [07-notifications-email.md](app-blueprint/07-notifications-email.md), `docs/runbooks/supabase-stack-restart.md`, `lib/env.ts`.
-- **Crons.** One daily Vercel cron (`/api/cron/dispatcher`, 06:00) fans out to the producer jobs under `app/api/cron/*` then drains the queue; Hobby plan ⇒ "24 h" reminders arrive 24–48 h ahead. → `vercel.json`, [10-admin-observability.md](app-blueprint/10-admin-observability.md), [tests/flows/README.md](../tests/flows/README.md) § Open questions.
+- **Crons.** One daily Vercel cron (`/api/cron/dispatcher`, 06:00) fans out to the producer jobs under `app/api/cron/*` then drains the queue; Hobby plan ⇒ lesson reminders arrive 24–48 h ahead ("the day before"). → `vercel.json`, [10-admin-observability.md](app-blueprint/10-admin-observability.md), [tests/flows/README.md](../tests/flows/README.md) § Open questions.
 - **Observability.** Sentry (`@sentry/nextjs`, `instrumentation*.ts`), Pino logger facade (ADR-0003) into `system_logs`, `/api/health` polled by the debug page, home-ops log shipper. → `lib/observability/`, [adr/…0003](app-blueprint/adr/2026-05-17-0003-unified-logger-pino-backend.md).
 - **Deployment.** `main` deploys to production; PR previews; gates = `ci.yml` + Core flows job. → `CLAUDE.md` § Deployment, [92-launch-runbook.md](app-blueprint/92-launch-runbook.md), [reference/PRODUCTION_REQUIREMENTS.md](app-blueprint/reference/PRODUCTION_REQUIREMENTS.md) (env vars, services, checklist).
 - **Honesty rule.** No "coming soon" reachable from student nav; `menu.constants.ts` is the per-feature reveal ledger. → [00-overview.md](app-blueprint/00-overview.md) § The core loop.

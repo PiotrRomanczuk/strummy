@@ -21,6 +21,7 @@ export const GUARD_NAMES = [
   'readRlsDbUrl', // lib/testing/rls/catalog.ts: reads RLS_TEST_DB_URL and calls isProductionUrl
   'assertNotProduction', // tests/helpers/prod-guard.ts
   'isProductionUrl', // tests/helpers/prod-guard.ts
+  'resolveScriptDb', // scripts/database/script-db-target.ts: explicit variables + assertNotProductionUrl
   'require_non_production_target', // scripts/database/prod-guard.sh
   'refuse_on_production_host', // scripts/database/prod-guard.sh
 ];
@@ -49,18 +50,15 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
   'scripts/database/gen-types.sh',
-  'scripts/database/inspect-db.ts',
   'scripts/database/local-cutover.sh',
   'scripts/database/maintenance/check-db-quality.sh',
   'scripts/database/maintenance/remove-duplicate-songs.js',
   'scripts/database/prod-guard.sh',
+  'scripts/database/script-db-target.ts',
   'scripts/database/seeding/demo/seed-demo.ts',
-  'scripts/database/seeding/import-content-plan.ts',
-  'scripts/database/seeding/seed-songs.ts',
   'scripts/database/seeding/test/seed-test-user.ts',
   'scripts/database/utils/export-seed-data.ts',
   'scripts/database/validate-migrations.sh',
-  'scripts/drive/sync-drive-videos.ts',
   'scripts/import/whatsapp/seed.py',
   'scripts/setup/cloud-stack.sh',
   'scripts/testing/run-security-tests.sh',
@@ -80,8 +78,6 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
 ];
 
 const BACKFILL = 'data backfill, run against production on purpose; the address has no default';
-const LOCAL_DEFAULT =
-  'local and --remote modes; not guarded yet; classified in the task tracker (3037)';
 const SERVICE_ROLE = 'not guarded yet; classified in the task tracker (3037)';
 
 export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
@@ -100,19 +96,13 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
     'the env is chosen by argument; not guarded yet; classified in the task tracker (3037)',
   'scripts/database/gen-types.sh':
     'read-only schema dump; without the variable it uses the dev stack',
-  'scripts/database/inspect-db.ts':
-    'read-only inspection; not guarded yet; classified in the task tracker (3037)',
   'scripts/database/maintenance/check-db-quality.sh':
     'read-only report; not guarded yet; classified in the task tracker (3037)',
   'scripts/database/maintenance/remove-duplicate-songs.js': SERVICE_ROLE,
   'scripts/database/seeding/demo/seed-demo.ts':
     'seeds the demo cohort, which lives on production on purpose; refuses a local address instead',
-  'scripts/database/seeding/import-content-plan.ts': LOCAL_DEFAULT,
-  'scripts/database/seeding/seed-songs.ts': LOCAL_DEFAULT,
-  'scripts/database/seeding/test/seed-test-user.ts': SERVICE_ROLE,
   'scripts/database/utils/export-seed-data.ts':
     'reads tables to write seed files; not guarded yet; classified in the task tracker (3037)',
-  'scripts/drive/sync-drive-videos.ts': LOCAL_DEFAULT,
   'scripts/import/whatsapp/seed.py': SERVICE_ROLE,
   'scripts/testing/run-security-tests.sh':
     'requires the local address and only checks that it answers',
@@ -136,6 +126,10 @@ export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
   'playwright.prod-capture.config.ts':
     'deletes the local and database address variables before a production run',
   'scripts/ci/deploy-check.sh': 'checks that the variable is set; connects to nothing',
+  'scripts/database/script-db-target.test.ts':
+    'feeds the resolver made-up values; connects to nothing',
+  'scripts/database/seeding/test/seed-test-user.test.ts':
+    'runs the script with made-up addresses and a stubbed client; connects to nothing',
   'scripts/setup/setup-env.sh': 'writes a .env.local template; connects to nothing',
   'scripts/test-stack/e2e-env.sh':
     "writes the test stack's env file; refuses one that still holds a production address",

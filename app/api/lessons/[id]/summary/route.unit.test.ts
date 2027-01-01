@@ -72,6 +72,20 @@ describe('POST /api/lessons/[id]/summary: the demo account and the model', () =>
     expect(generateLessonSummary).not.toHaveBeenCalled();
   });
 
+  it('hands a text to be sent to the send, which saves it only when it is not refused', async () => {
+    callAs('demo-teacher');
+    const message = 'The summary is being sent or was just sent';
+    jest.mocked(sendLessonSummary).mockResolvedValue({ ok: false, code: 'already_sent', message });
+    const { client } = fakeSupabase({});
+    jest.mocked(managedLessonClient).mockResolvedValue({ ok: true, supabase: client as never });
+
+    const res = await post({ text: 'Written by hand', send: true });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: message, code: 'already_sent' });
+    expect(sendLessonSummary).toHaveBeenCalledWith(client, LESSON_ID, 'Written by hand');
+  });
+
   it("takes a demo teacher's own text: the model is not asked", async () => {
     callAs('demo-teacher');
     expect((await post({ text: 'Written by hand' })).status).toBe(200);

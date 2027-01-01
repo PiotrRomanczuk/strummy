@@ -3,6 +3,9 @@
 /**
  * Sync Google Drive "07_Guitar Videos" folder to song_videos table.
  *
+ * The database comes from NEXT_PUBLIC_SUPABASE_LOCAL_URL (NEXT_PUBLIC_SUPABASE_URL
+ * with --remote); a production address is refused.
+ *
  * Usage:
  *   npx tsx scripts/drive/sync-drive-videos.ts                     # Dry run, local DB
  *   npx tsx scripts/drive/sync-drive-videos.ts --execute            # Insert, local DB
@@ -16,26 +19,13 @@ import { config } from 'dotenv';
 import path from 'path';
 import { syncDriveVideosToSongs } from '../../lib/services/drive-video-sync';
 import { VideoMatchResult } from '../../lib/services/drive-video-matcher';
+import { resolveScriptDb } from '../database/script-db-target';
 
 config({ path: path.join(process.cwd(), '.env.local') });
 
-const LOCAL_URL = 'http://127.0.0.1:54321';
-const LOCAL_SERVICE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-
 function getClient(useRemote: boolean) {
-  if (useRemote) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) {
-      console.error('Missing remote Supabase credentials in .env.local');
-      process.exit(1);
-    }
-    console.log('Targeting REMOTE database\n');
-    return createClient(url, key);
-  }
-  console.log('Targeting LOCAL database\n');
-  return createClient(LOCAL_URL, LOCAL_SERVICE_KEY);
+  const { url, key } = resolveScriptDb('sync-drive-videos', useRemote ? 'remote' : 'local');
+  return createClient(url, key);
 }
 
 async function getAdminUserId(supabase: SupabaseClient): Promise<string> {

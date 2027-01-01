@@ -8,6 +8,8 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { assertNotTestAccount, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { SongStatusEnum } from '@/schemas/LessonSchema';
 import { logger } from '@/lib/logger';
+import { copySongSections } from '@/lib/services/song-section-copy';
+import { softDeleteSong } from '@/lib/services/song-soft-delete';
 
 export async function updateLessonSongStatus(lessonSongId: string, status: string) {
   const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
@@ -393,10 +395,10 @@ export interface DuplicateSongResult {
  * has reviewed it.
  */
 export async function duplicateSongAction(songId: string): Promise<DuplicateSongResult> {
-  const { isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+  const { isAdmin, isTeacher, isDevelopment, user } = await getUserWithRolesSSR();
   assertNotTestAccount(isDevelopment);
 
-  if (!isAdmin && !isTeacher) {
+  if (!user || (!isAdmin && !isTeacher)) {
     return { success: false, error: 'Unauthorized' };
   }
 
@@ -443,21 +445,10 @@ export async function duplicateSongAction(songId: string): Promise<DuplicateSong
     return { success: false, error: 'Failed to duplicate song' };
   }
 
-  const { data: sections, error: sectionsFetchError } = await supabase
-    .from('song_sections')
-    .select('section_type, section_number, order_position, chords, lyrics, tab_notation, notes')
-    .eq('song_id', songId);
-
-  if (sectionsFetchError) {
-    logger.error('Failed to fetch sections to duplicate:', sectionsFetchError);
-  } else if (sections && sections.length > 0) {
-    const { error: sectionsInsertError } = await supabase
-      .from('song_sections')
-      .insert(sections.map((section) => ({ ...section, song_id: inserted.id })));
-
-    if (sectionsInsertError) {
-      logger.error('Failed to duplicate song sections:', sectionsInsertError);
-    }
+  // A copy without its sections is not a copy: it goes to the bin and the caller tries again.
+  if (!(await copySongSections(supabase, songId, inserted.id))) {
+    await softDeleteSong(supabase, inserted.id, user.id);
+    return { success: false, error: 'Failed to duplicate song' };
   }
 
   revalidatePath('/dashboard/songs');

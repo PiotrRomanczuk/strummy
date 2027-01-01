@@ -92,4 +92,9 @@ describe('SongsList', () => {
     expect(screen.queryByTestId('song-row-meta')).not.toBeInTheDocument();
     expect(screen.queryByTestId('song-row-action')).not.toBeInTheDocument();
   });
+
+  it('lets a long title wrap on a phone instead of cutting it', async () => {
+    await list(false);
+    expect(screen.getByText('Wonderwall')).toHaveClass('max-[860px]:whitespace-normal');
+  });
 });

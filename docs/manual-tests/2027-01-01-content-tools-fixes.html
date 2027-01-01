@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test report: post form, song tools and e-mail draft (2027-01-01)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1b19;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Post form, song tools and e-mail draft</h1>
+    <p>2027-01-01</p>
+    <p>
+      Checked by Jest tests only. No browser run and no screenshots were made. The song Production
+      tab and the song card are switched off in this build (<code>SHOW_SONG_EXTRAS</code>), so their
+      Playwright specs are skipped.
+    </p>
+    <h2>Steps to test by hand (dev stack, teacher account)</h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>Steps and input</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Song, Production tab (flag on)</td>
+        <td>Schedule an Instagram post, reload, click Edit, then Save without changes.</td>
+        <td>The form shows the post with its local time. The post does not change.</td>
+      </tr>
+      <tr>
+        <td>Same</td>
+        <td>Edit the post, empty the hook, Save. Then click Schedule post.</td>
+        <td>The hook is removed. The new form is empty.</td>
+      </tr>
+      <tr>
+        <td>Song quality report</td>
+        <td>Two songs titled "Miłość" and "Milosc" by one author.</td>
+        <td>Reported as duplicates.</td>
+      </tr>
+      <tr>
+        <td>AI suggestions</td>
+        <td>A model reply with one broken item (covered by a unit test).</td>
+        <td>The other suggestions are listed.</td>
+      </tr>
+      <tr>
+        <td>Song card</td>
+        <td>A chord sheet with Cdim and no stored shape, play the backing.</td>
+        <td>A diminished triad sounds.</td>
+      </tr>
+      <tr>
+        <td>AI tools, e-mail draft, Polish UI</td>
+        <td>Pick a student, "Przypomnienie o płatności".</td>
+        <td>Generate is disabled until the amount is filled in.</td>
+      </tr>
+      <tr>
+        <td>Same</td>
+        <td>Amount 150, Generate, edit subject and body, "Otwórz w poczcie".</td>
+        <td>Polish draft, subject in its own field, the edited text opens in the mail app.</td>
+      </tr>
+    </table>
+  </body>
+</html>

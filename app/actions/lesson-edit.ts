@@ -5,14 +5,20 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { LessonInputSchema, type LessonInput, type LessonFormat } from '@/schemas/LessonSchema';
+import {
+  LessonInputSchema,
+  type LessonInput,
+  type LessonFormat,
+  type LessonSaveWarning,
+} from '@/schemas/LessonSchema';
 import {
   insertLessonRecord,
   addSongsToLesson,
   handleLessonSongsUpdate,
   prepareLessonForDb,
 } from '@/app/api/lessons/utils';
-import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
+import { followLessonUpdate, syncLessonCreation } from '@/lib/notifications/lesson-follow-up';
+import { lessonBefore } from '@/app/api/lessons/lesson-status';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
@@ -36,7 +42,9 @@ export type LessonFormValues = {
   openedSongIds?: string[];
 };
 
-type LessonActionResult = { lessonId: string } | { error: string; ambiguous?: boolean };
+type LessonActionResult = ({ lessonId: string } | { error: string; ambiguous?: boolean }) & {
+  warnings?: LessonSaveWarning[];
+};
 
 /** Postgres insufficient_privilege: a row-level security policy refused the write. */
 const RLS_VIOLATION = '42501';
@@ -97,13 +105,16 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
     return { error: 'Failed to create lesson' };
   }
 
+  const warnings: LessonSaveWarning[] = [];
   if (values.songIds && values.songIds.length > 0) {
-    await addSongsToLesson(supabase, data.id, values.songIds);
+    const songs = await addSongsToLesson(supabase, data.id, values.songIds);
+    if (songs.error) warnings.push('songs_not_saved');
   }
-  await syncLessonCreation(supabase, data);
+  const calendar = await syncLessonCreation(supabase, data);
+  if (calendar.failed) warnings.push('calendar_not_updated');
 
   revalidatePath('/dashboard/lessons');
-  return { lessonId: data.id as string };
+  return { lessonId: data.id as string, ...(warnings.length > 0 && { warnings }) };
 }
 
 /** Update an existing lesson from the form (teacher/admin only). */
@@ -141,6 +152,7 @@ export async function updateLessonAction(
     )
   );
 
+  const before = await lessonBefore(supabase, lessonId);
   const { data, error } = await supabase
     .from('lessons')
     .update(updateData)
@@ -154,19 +166,25 @@ export async function updateLessonAction(
     return { error: 'Failed to update lesson' };
   }
 
-  if (values.songIds) {
-    await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds);
-  }
+  const songs = values.songIds
+    ? await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds)
+    : {};
   // The form always sends the time, so every saved edit reaches the calendar;
-  // syncLessonUpdate sends only what changed and skips a lesson with no event.
-  await syncLessonUpdate(supabase, data, {
+  // the event also follows a cancellation and a restore. A changed time is mailed.
+  const updates = {
     title: (updateData.title as string | null | undefined) ?? undefined,
     scheduled_at: updateData.scheduled_at as string | undefined,
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,
-  });
+  };
+  const isStatusSet = Boolean(updateData.status);
+  const calendar = await followLessonUpdate(supabase, data, updates, before, isStatusSet);
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);
-  return { lessonId };
+  const unfinished = calendar.failed ? { warnings: ['calendar_not_updated' as const] } : {};
+  // The lesson itself is saved; the form stays open, and saving again is safe.
+  // Saving again does not repeat a restore in the calendar: the warning goes out now.
+  if (songs.error) return { error: songs.error, ...unfinished };
+  return { lessonId, ...unfinished };
 }

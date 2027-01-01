@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { ChapterReader, type ChapterNav } from '@/components/theory';
+import { CourseUnavailable } from '@/components/theory/course-detail/CourseDetail.Unavailable';
 import { ChapterLocked } from '@/components/theory/reader/ChapterReader.Locked';
 import { ChapterNotFound } from '@/components/theory/reader/ChapterReader.NotFound';
 import {
@@ -14,6 +15,7 @@ import {
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
 import { mayEditCourse } from '@/app/dashboard/theory/theory-course-author';
 import { toChapterQuestion } from '@/components/theory/questions';
+import { isPublishedCourse } from '@/lib/services/theory-course-students';
 import { getCourseOutline } from '@/lib/services/theory-progress';
 import { getLessonQuestions } from '@/lib/services/theory-questions';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -43,7 +45,11 @@ export default async function LessonPage({
     isStaff ? [] : getLessonQuestions(lessonId),
   ]);
 
-  if (!course) notFound();
+  if (!course) {
+    if (!isStaff && (await isPublishedCourse(courseId)))
+      return <CourseUnavailable reason="notGiven" />;
+    notFound();
+  }
 
   const outline = toOutline(outlineRows);
   const chapters: ChapterListItem[] = isStaff

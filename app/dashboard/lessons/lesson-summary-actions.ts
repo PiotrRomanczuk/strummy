@@ -68,16 +68,16 @@ export async function saveLessonSummaryAction(
   return { success: true, summary: parsed.data };
 }
 
-/** Saves the text as shown in the editor, then e-mails it to the student. */
+/** E-mails the text as shown in the editor to the student; a refused send saves nothing. */
 export async function sendLessonSummaryAction(
   lessonId: string,
   text: string
 ): Promise<SummaryActionResult> {
-  const saved = await saveLessonSummaryAction(lessonId, text);
-  if (!saved.success) return saved;
   const access = await accessFor(lessonId);
   if (!access.ok) return { success: false, error: access.error };
-  const result = await sendLessonSummary(access.supabase, lessonId);
+  const parsed = textSchema.safeParse(text);
+  if (!parsed.success) return { success: false, error: 'Empty or too long' };
+  const result = await sendLessonSummary(access.supabase, lessonId, parsed.data);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return result.ok
     ? { success: true, summary: result.summary, sent: result.sent }

@@ -33,6 +33,7 @@ jest.mock('next/cache', () => ({
 // songs.ts imports the bare `logger` singleton, not createLogger.
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+  createLogger: () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }),
 }));
 
 // Owner check of one lesson: own unit + RLS suites (lib/access/lesson-access).
@@ -586,38 +587,31 @@ describe('duplicateSongAction', () => {
     expect(revalidatePath).toHaveBeenCalledWith('/dashboard/songs');
   });
 
-  it('logs error on sections fetch error but still succeeds', async () => {
-    const NEW_SONG_ID = 'new-song-id';
+  it.each([
+    ['read', [{ data: null, error: { code: '57014' } }]],
+    [
+      'saved',
+      [
+        { data: [{ section_type: 'verse', lyrics: 'words' }], error: null },
+        { data: null, error: { code: '23514' } },
+      ],
+    ],
+  ])('bins the copy and fails when the sections cannot be %s', async (_what, sections) => {
     tableResults.songs = [
       { data: { id: SONG_ID, title: 'Original Song' }, error: null },
-      { data: { id: NEW_SONG_ID }, error: null },
+      { data: { id: 'copy-id' }, error: null },
     ];
-    tableResults.song_sections = [{ data: null, error: { message: 'fetch error' } }];
+    tableResults.song_sections = sections;
+    rpcResults = [{ data: { success: true }, error: null }];
 
-    const result = await duplicateSongAction(SONG_ID);
-    expect(result).toEqual({ success: true, id: NEW_SONG_ID });
-    expect(logger.error).toHaveBeenCalledWith(
-      'Failed to fetch sections to duplicate:',
-      expect.anything()
-    );
-  });
-
-  it('logs error on sections insert error but still succeeds', async () => {
-    const NEW_SONG_ID = 'new-song-id';
-    tableResults.songs = [
-      { data: { id: SONG_ID, title: 'Original Song' }, error: null },
-      { data: { id: NEW_SONG_ID }, error: null },
-    ];
-    tableResults.song_sections = [
-      { data: [{ section_type: 'verse', lyrics: 'words' }], error: null },
-      { data: null, error: { message: 'insert error' } },
-    ];
-
-    const result = await duplicateSongAction(SONG_ID);
-    expect(result).toEqual({ success: true, id: NEW_SONG_ID });
-    expect(logger.error).toHaveBeenCalledWith(
-      'Failed to duplicate song sections:',
-      expect.anything()
-    );
+    expect(await duplicateSongAction(SONG_ID)).toEqual({
+      success: false,
+      error: 'Failed to duplicate song',
+    });
+    expect(spy.rpc).toHaveBeenCalledWith('soft_delete_song_with_cascade', {
+      song_uuid: 'copy-id',
+      user_uuid: USER_ID,
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

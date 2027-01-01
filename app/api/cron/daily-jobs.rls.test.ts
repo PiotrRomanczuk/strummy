@@ -36,6 +36,7 @@ jest.mock('@/lib/email/smtp-client', () => ({
 jest.mock('@/lib/notifications/queue-notification', () => {
   const real = jest.requireActual('@/lib/notifications/queue-notification');
   return {
+    ...real,
     // First in the queue and due at once, whatever day the job was pinned to.
     queueNotification: async (params: { recipientUserId: string }) =>
       mockOurs.has(params.recipientUserId)

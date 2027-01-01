@@ -6,6 +6,7 @@ import {
   waitForEmail,
 } from '../helpers/mailpit';
 import { adminClient, teacherEmail } from '../helpers/seed-ids';
+import { removeTeacherLead } from '../helpers/teacher-lead';
 
 /** Subject of the password mail: English template or the Polish "Ustaw hasło do Strummy". */
 const RESET_SUBJECT = /reset|password|hasło/i;
@@ -112,16 +113,29 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
       // GoTrue redirects only to origins on its allow-list (localhost:3000 on the
       // dev stack) and falls back to its site URL for any other, while the app
-      // under test may run elsewhere (port 3200 on the runner). Take the PKCE
-      // code from the redirect and hand it to this app's callback, with no
-      // `next`: the session alone must lead to the new-password form. Same
-      // browser context as the request, which set the code-verifier cookie.
+      // under test may run elsewhere (port 3200 on the runner). Take the
+      // fragment from the redirect to this app, in a context that did not ask
+      // for the mail: a phone. It lands on the home page, as it does while the
+      // form is not on the allow-list, and must be taken to the form.
       const verified = await fetch(link!, { redirect: 'manual' });
       const location = verified.headers.get('location') ?? '';
-      const code = new URL(location, 'http://gotrue.invalid').searchParams.get('code');
-      expect(code, `GoTrue verify redirected with a code (status ${verified.status})`).toBeTruthy();
-      await page.goto(`/auth/callback?code=${encodeURIComponent(code!)}`);
+      const { hash } = new URL(location, 'http://gotrue.invalid');
+      expect(hash, `GoTrue redirected with a session (status ${verified.status})`).toContain(
+        'type=recovery'
+      );
+      await page.context().clearCookies();
+      await page.goto(`/${hash}`);
       await expect(page).toHaveURL(/\/reset-password/, { timeout: 30_000 });
+      await expect(page.getByLabel('New Password', { exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
+
+      // The mail opened once more, now used up: this browser goes on with the form.
+      const again = await fetch(link!, { redirect: 'manual' });
+      const used = new URL(again.headers.get('location') ?? '', 'http://gotrue.invalid').hash;
+      expect(used).toContain('otp_expired');
+      await page.goto('about:blank');
+      await page.goto(`/reset-password${used}`);
       await page.getByLabel('New Password', { exact: true }).fill(NEW_PASSPHRASE);
       await page.getByLabel('Confirm Password', { exact: true }).fill(NEW_PASSPHRASE);
       await page.locator('form button[type="submit"]').click();
@@ -151,6 +165,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
   test.describe('F01.5 teacher onboarding', () => {
     let authUserId: string | null = null;
+    let isSubmitted = false;
 
     test.beforeAll(async () => {
       const { data, error } = await adminClient().auth.admin.createUser({
@@ -168,7 +183,17 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       const db = adminClient();
       // teacher_settings cascades from the profile; the teacher request is a
       // teacher_leads row keyed by the e-mail.
-      await db.from('teacher_leads').delete().eq('email', NEW_TEACHER_EMAIL);
+      const leads = () => db.from('teacher_leads');
+      await removeTeacherLead(
+        {
+          exists: async () =>
+            !!(await leads().select('email').eq('email', NEW_TEACHER_EMAIL)).data?.length,
+          remove: async () => {
+            await leads().delete().eq('email', NEW_TEACHER_EMAIL);
+          },
+        },
+        { submitted: isSubmitted }
+      );
       await db.from('profiles').delete().eq('user_id', authUserId);
       await db.auth.admin.deleteUser(authUserId);
     });
@@ -204,6 +229,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       // Studio is the last question step: its button is "Finish setup".
       await page.getByLabel('Studio name').fill(`Flow Studio ${RUN}`);
       await expect(page.getByLabel('Student emails')).toHaveCount(0);
+      isSubmitted = true;
       await page.getByRole('button', { name: /Finish setup/ }).click();
       const db = adminClient();
       await expect
@@ -237,12 +263,20 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
         .eq('profile_id', profile!.id)
         .single();
       expect(studio?.studio_name).toBe(`Flow Studio ${RUN}`);
-      const { data: lead } = await db
-        .from('teacher_leads')
-        .select('source')
-        .eq('email', NEW_TEACHER_EMAIL)
-        .single();
-      expect(lead?.source).toBe('onboarding');
+      // Filed after the account is marked onboarded, so poll for it too.
+      await expect
+        .poll(
+          async () =>
+            (
+              await db
+                .from('teacher_leads')
+                .select('source')
+                .eq('email', NEW_TEACHER_EMAIL)
+                .maybeSingle()
+            ).data?.source,
+          { timeout: 30_000 }
+        )
+        .toBe('onboarding');
 
       // Pending: the dashboard sends the account back to the approval notice.
       await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 60_000 });

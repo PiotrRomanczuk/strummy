@@ -215,7 +215,8 @@ describe('GET /api/cron/lesson-reminders', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('1 of 1 reminders were not queued');
     expect(body.queued).toBe(0);
     expect(body.failed).toBe(1);
   });
@@ -242,7 +243,13 @@ describe('GET /api/cron/lesson-reminders', () => {
 
     const body = await (await GET(makeRequest())).json();
 
-    expect(body).toEqual({ success: true, queued: 2, failed: 1, total: 3 });
+    expect(body).toEqual({
+      success: false,
+      error: '1 of 3 reminders were not queued',
+      queued: 2,
+      failed: 1,
+      total: 3,
+    });
   });
 
   it('returns 200 with success:false when fetching lessons fails', async () => {

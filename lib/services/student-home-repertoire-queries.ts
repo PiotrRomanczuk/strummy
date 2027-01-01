@@ -50,7 +50,11 @@ export async function getStudentHomeRepertoire(studentId: string): Promise<Reper
     )
     .eq('student_id', studentId)
     .order('last_practiced_at', { ascending: false, nullsFirst: false });
-  if (error) logger.warn('[student-home] repertoire error', { error: error.message });
+  // Unread is not empty: the dashboard's error.tsx answers, with a retry.
+  if (error) {
+    logger.error('[student-home] repertoire error', { code: error.code });
+    throw new Error('Could not load the repertoire');
+  }
   return (data ?? []).flatMap((row) => {
     const song = one(row.songs as SongJoin | SongJoin[] | null);
     // No title ⇒ the song is unreadable under RLS (or gone): skip, don't ghost it.
@@ -79,7 +83,7 @@ export async function getStudentHomeActivity(
     supabase
       .from('assignments')
       .select(
-        'id, title, created_at, song:songs(title), teacher:profiles!assignments_teacher_id_fkey(full_name)'
+        'id, title, created_at, song:songs(title), teacher:teacher_cards!assignments_teacher_id_fkey(full_name)'
       )
       .eq('student_id', studentId)
       .is('deleted_at', null)

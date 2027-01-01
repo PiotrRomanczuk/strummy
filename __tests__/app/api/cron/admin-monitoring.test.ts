@@ -140,7 +140,8 @@ describe('GET /api/cron/admin-monitoring', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('bounceCheck failed');
     expect(body.results.failureCheck).toBe('completed');
     expect(body.results.bounceCheck).toBe('failed');
     expect(body.results.queueCheck).toBe('completed');

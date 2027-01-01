@@ -1,7 +1,6 @@
 import { test, expect } from '../../fixtures';
 import {
   cell,
-  CHORDS_OVERFLOW,
   inFretboardSettings,
   noteChips,
   openPublicFretboard,
@@ -24,9 +23,6 @@ import { isNarrowPhone, isPhoneViewport, isStackedLayout } from '../../helpers/v
  * board — not a cut-down copy — works with no session at all.
  */
 
-/** The page is then wider than the screen, and touches miss their target. */
-const HEADER_OVERFLOW = 'The public header does not fit a 320px screen (OpenProject #4210)';
-
 test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretboard'] }, () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -47,7 +43,6 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('is the whole tool, not a teaser: nothing is gated', async ({ page }) => {
-    test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
     // The full board.
     await expect(page.locator('[data-testid^="fb-cell-"]')).toHaveCount(TOTAL_CELLS);
     await expect(cell(page, HIGH_E, 5)).toHaveAttribute('data-marker', 'root');
@@ -77,7 +72,6 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('hands out links back to the free page, not to the login wall', async ({ page }) => {
-    test.fixme(isNarrowPhone(page), HEADER_OVERFLOW);
     await expect(page.locator('[data-testid="fb-share-url"]')).toHaveText(
       '/fretboard?key=A&mode=scale&scale=pentatonic_minor'
     );
@@ -236,7 +230,6 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('fits a phone without horizontal overflow', async ({ page }) => {
-    test.fixme(isNarrowPhone(page), HEADER_OVERFLOW);
     test.skip(!isStackedLayout(page), 'Stacked-layout-only test');
 
     await expect(page.locator('[data-testid="fbp-heading"]')).toBeVisible();

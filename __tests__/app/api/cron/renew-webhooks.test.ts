@@ -80,7 +80,9 @@ describe('GET /api/cron/renew-webhooks', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
+    // One renewal of five failed: the counts stay, the run is not a success.
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('1 webhook renewals failed');
     expect(body.renewal).toEqual({ totalChecked: 5, renewed: 4, failed: 1 });
     expect(body.cleanup).toEqual({ deleted: 2 });
   });
@@ -93,7 +95,8 @@ describe('GET /api/cron/renew-webhooks', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
-    expect(body.error).toBe('Google API unavailable');
-    expect(cleanupExpiredWebhooks).not.toHaveBeenCalled();
+    // Fixed text, and the clean-up does not depend on the renewal.
+    expect(body.error).toBe('webhook renewal failed');
+    expect(cleanupExpiredWebhooks).toHaveBeenCalled();
   });
 });

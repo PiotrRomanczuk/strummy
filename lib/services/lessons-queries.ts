@@ -140,7 +140,7 @@ export type LessonsFilters = {
 };
 
 const LESSON_SELECT =
-  'id, lesson_teacher_number, scheduled_at, status, title, notes, duration_minutes, teacher_id, student_id, student:profiles!lessons_student_id_fkey(id, full_name, email, skill_level, avatar_color), teacher:profiles!lessons_teacher_id_fkey(id, full_name, email, avatar_color), lesson_songs(status)';
+  'id, lesson_teacher_number, scheduled_at, status, title, notes, duration_minutes, teacher_id, student_id, student:profiles!lessons_student_id_fkey(id, full_name, email, skill_level, avatar_color), teacher:teacher_cards!lessons_teacher_id_fkey(id, full_name, email, avatar_color), lesson_songs(status)';
 
 type RawPerson = {
   full_name?: string;
@@ -232,7 +232,8 @@ export async function getRecentLessons(
       error: error.message,
       code: error.code,
     });
-    return [];
+    // Thrown, not []: the route's error state offers a retry; [] reads as "no lessons".
+    throw new Error('Failed to load lessons');
   }
 
   return (data ?? []).map((row) => mapLessonRow(row as RawLessonRow));
@@ -269,7 +270,7 @@ export async function getLessonsInRange(
       error: error.message,
       code: error.code,
     });
-    return [];
+    throw new Error('Failed to load lessons');
   }
 
   return (data ?? []).map((row) => mapLessonRow(row as RawLessonRow));
@@ -326,7 +327,7 @@ export async function getLessonsBreakdown(
         error: error.message,
         code: error.code,
       });
-      return { total: 0, byStatus: {} };
+      throw new Error('Failed to count lessons');
     }
     if (!count) continue;
     byStatus[statuses[i].toLowerCase()] = count;

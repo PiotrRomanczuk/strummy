@@ -1,7 +1,8 @@
 /**
  * RLS-real coverage for `teacher_leads` (migrations
- * `20260826150000_teacher_leads.sql` and
- * `supabase/migrations/20261230120000_teacher_leads_preferred_time.sql`).
+ * `20260826150000_teacher_leads.sql`,
+ * `20261230120000_teacher_leads_preferred_time.sql` and
+ * `supabase/migrations/20270101010010_teacher_leads_keep_details.sql`).
  *
  * This table is unusual in that its writers have no account: the public
  * interest form is filled in by teachers who are evaluating Strummy. The
@@ -10,8 +11,9 @@
  *   - anon may call `submit_teacher_lead`, and only that,
  *   - anon may not read the table, and neither may a signed-in non-admin —
  *     these rows are other people's contact details,
- *   - submitting twice from one address updates rather than duplicates,
- *   - the hourly cap actually caps,
+ *   - submitting twice from one address neither duplicates the lead nor changes
+ *     what is on file: a repeat request only fills in blanks,
+ *   - the hourly caps, per address and for the whole form, actually cap,
  *   - reopen rule: with `p_reopen` an existing lead goes back to `new`, takes
  *     the new preferred time (none clears it) and a new source if one is given
  *     (none keeps the old one); without it status, source and time stay.
@@ -41,7 +43,9 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
   const keepEmail = `rls-keep-${runId}@example.com`;
   const oldCallEmail = `rls-old-call-${runId}@example.com`;
   const bareEmail = `rls-bare-${runId}@example.com`;
+  const formCapEmail = `rls-form-cap-${runId}@example.com`;
   const emails = [
+    formCapEmail,
     bareEmail,
     leadEmail,
     capEmail,
@@ -104,20 +108,44 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
     expect(typeof data).toBe('string');
   });
 
-  it('updates instead of duplicating when the same address submits again', async () => {
+  it('keeps the details on file when the same address submits again', async () => {
+    const stored = async () => {
+      const { data } = await service.from('teacher_leads').select('*').eq('email', leadEmail);
+      expect(data).toHaveLength(1);
+      return data?.[0];
+    };
+    // Every value differs from the stored one; phone is the only blank.
     const { error } = await anon.rpc('submit_teacher_lead', {
-      p_full_name: 'Anna Kowalska-Nowak',
+      p_full_name: 'Somebody Else',
       p_email: leadEmail.toUpperCase(),
+      p_phone: '500 000 001',
+      p_teaching_context: 'school',
+      p_student_count: '1-5',
+      p_biggest_pain: 'Inny powód',
       p_wants_contact: false,
+      p_locale: 'en',
+      p_reopen: true,
     });
     expect(error).toBeNull();
+    const onFile = {
+      full_name: 'Anna Kowalska',
+      phone: '500 000 001',
+      teaching_context: 'private',
+      student_count: '6-15',
+      biggest_pain: 'Ginę w notatkach',
+      wants_contact: true,
+      source: 'facebook',
+      locale: 'pl',
+    };
+    expect(await stored()).toMatchObject(onFile);
 
-    const { data } = await service.from('teacher_leads').select('*').eq('email', leadEmail);
-    expect(data).toHaveLength(1);
-    expect(data?.[0]?.full_name).toBe('Anna Kowalska-Nowak');
-    expect(data?.[0]?.wants_contact).toBe(false);
-    // Details the second, shorter submission did not carry must survive it.
-    expect(data?.[0]?.source).toBe('facebook');
+    const again = await anon.rpc('submit_teacher_lead', {
+      p_full_name: 'Somebody Else',
+      p_email: leadEmail,
+      p_phone: '500 000 002',
+    });
+    expect(again.error).toBeNull();
+    expect(await stored()).toMatchObject(onFile);
   });
 
   it('rejects a malformed address', async () => {
@@ -141,6 +169,24 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
       p_email: capEmail,
     });
     expect(error?.message).toContain('too many submissions');
+  });
+
+  it('caps the form as a whole, whatever address is used', async () => {
+    const identifier = `rls-form-cap-${runId}`;
+    const filled = await service
+      .from('auth_rate_limits')
+      .insert(Array.from({ length: 50 }, () => ({ identifier, operation: 'submit_teacher_lead' })));
+    const refused = await anon.rpc('submit_teacher_lead', {
+      p_full_name: 'Spam',
+      p_email: formCapEmail,
+    });
+    // First, so the form works again for everybody else on this database.
+    const emptied = await service.from('auth_rate_limits').delete().eq('identifier', identifier);
+
+    expect([filled.error, emptied.error]).toEqual([null, null]);
+    expect(refused.error?.message).toContain('too many submissions');
+    const { data } = await service.from('teacher_leads').select('id').eq('email', formCapEmail);
+    expect(data).toEqual([]);
   });
 
   describe('preferred time and reopening', () => {

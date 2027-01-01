@@ -14,7 +14,7 @@ import {
   updateNotificationPreference,
   updateAllNotificationPreferences,
 } from '../notification-preferences';
-import { NotificationType } from '@/types/notifications';
+import { NOTIFICATION_TYPE_INFO, NotificationType } from '@/types/notifications';
 
 // Mock getUserWithRolesSSR
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -104,32 +104,18 @@ const mockPreferencesQuery = (data: unknown, error: unknown = null) => {
   return { mockSelect, mockEq, mockOrder };
 };
 
-const mockUpdateQuery = (error: unknown = null) => {
-  const mockUpdate = jest.fn().mockReturnThis();
-  const mockEq1 = jest.fn().mockReturnThis();
-  const mockEq2 = jest.fn().mockResolvedValueOnce({ error });
-
-  mockSupabaseClient.from.mockReturnValueOnce({
-    update: mockUpdate,
-    eq: mockEq1,
-  });
-
-  mockEq1.mockReturnValueOnce({ eq: mockEq2 });
-
-  return { mockUpdate, mockEq1, mockEq2 };
+const mockUpsertQuery = (error: unknown = null) => {
+  const mockUpsert = jest.fn().mockResolvedValueOnce({ error });
+  mockSupabaseClient.from.mockReturnValueOnce({ upsert: mockUpsert });
+  return mockUpsert;
 };
 
-const mockBulkUpdateQuery = (error: unknown = null) => {
-  const mockUpdate = jest.fn().mockReturnThis();
-  const mockEq = jest.fn().mockResolvedValueOnce({ error });
+const ON_CONFLICT = { onConflict: 'profile_id,notification_type' };
+const ALL_TYPES = Object.keys(NOTIFICATION_TYPE_INFO) as NotificationType[];
 
-  mockSupabaseClient.from.mockReturnValueOnce({
-    update: mockUpdate,
-    eq: mockEq,
-  });
-
-  return { mockUpdate, mockEq };
-};
+/** The rows an "all on / all off" writes: one per type, also for types without a row. */
+const allRows = (profileId: string, enabled: boolean) =>
+  ALL_TYPES.map((type) => ({ profile_id: profileId, notification_type: type, enabled }));
 
 describe('notification-preferences actions', () => {
   beforeEach(() => {
@@ -149,7 +135,22 @@ describe('notification-preferences actions', () => {
       );
       expect(mockEq).toHaveBeenCalledWith('profile_id', 'user-123');
       expect(mockOrder).toHaveBeenCalledWith('notification_type', { ascending: true });
-      expect(result).toEqual({ success: true, data: mockPreferences });
+      expect(result.success).toBe(true);
+      expect(result.data?.slice(0, 2)).toEqual(mockPreferences);
+    });
+
+    it('lists a type without a row as switched on, once each', async () => {
+      mockRolesUser('user-123');
+      mockPreferencesQuery(mockPreferences);
+
+      const { data } = await getUserNotificationPreferences('user-123');
+
+      expect(data?.map((row) => row.notification_type).sort()).toEqual([...ALL_TYPES].sort());
+      expect(new Set(data?.map((row) => row.id)).size).toBe(ALL_TYPES.length);
+      expect(data?.find((row) => row.notification_type === 'theory_question_answered')).toEqual(
+        expect.objectContaining({ profile_id: 'user-123', enabled: true })
+      );
+      expect(data?.find((row) => row.notification_type === 'lesson_recap')?.enabled).toBe(false);
     });
 
     it('should allow admin to fetch another users preferences', async () => {
@@ -158,7 +159,8 @@ describe('notification-preferences actions', () => {
 
       const result = await getUserNotificationPreferences('user-123');
 
-      expect(result).toEqual({ success: true, data: mockPreferences });
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual(expect.arrayContaining(mockPreferences));
     });
 
     it('should deny non-admin user from fetching another users preferences', async () => {
@@ -198,24 +200,28 @@ describe('notification-preferences actions', () => {
   describe('updateNotificationPreference', () => {
     it('should update preference when user updates their own preference', async () => {
       mockRolesUser('user-123');
-      const { mockUpdate, mockEq1, mockEq2 } = mockUpdateQuery();
+      const mockUpsert = mockUpsertQuery();
 
       const result = await updateNotificationPreference('user-123', 'lesson_reminder_24h', false);
 
       expect(mockSupabaseClient.from).toHaveBeenCalledWith('notification_preferences');
-      expect(mockUpdate).toHaveBeenCalledWith({ enabled: false });
-      expect(mockEq1).toHaveBeenCalledWith('profile_id', 'user-123');
-      expect(mockEq2).toHaveBeenCalledWith('notification_type', 'lesson_reminder_24h');
+      expect(mockUpsert).toHaveBeenCalledWith(
+        [{ profile_id: 'user-123', notification_type: 'lesson_reminder_24h', enabled: false }],
+        ON_CONFLICT
+      );
       expect(result).toEqual({ success: true });
     });
 
     it('should enable a previously disabled preference', async () => {
       mockRolesUser('user-123');
-      const { mockUpdate } = mockUpdateQuery();
+      const mockUpsert = mockUpsertQuery();
 
       const result = await updateNotificationPreference('user-123', 'weekly_progress_digest', true);
 
-      expect(mockUpdate).toHaveBeenCalledWith({ enabled: true });
+      expect(mockUpsert).toHaveBeenCalledWith(
+        [{ profile_id: 'user-123', notification_type: 'weekly_progress_digest', enabled: true }],
+        ON_CONFLICT
+      );
       expect(result).toEqual({ success: true });
     });
 
@@ -242,7 +248,7 @@ describe('notification-preferences actions', () => {
 
     it('should handle database errors', async () => {
       mockRolesUser('user-123');
-      mockUpdateQuery({ message: 'Update failed' });
+      mockUpsertQuery({ message: 'Update failed' });
 
       const result = await updateNotificationPreference('user-123', 'lesson_reminder_24h', false);
 
@@ -262,11 +268,14 @@ describe('notification-preferences actions', () => {
       for (const type of types) {
         jest.clearAllMocks();
         mockRolesUser('user-123');
-        const { mockEq2 } = mockUpdateQuery();
+        const mockUpsert = mockUpsertQuery();
 
         const result = await updateNotificationPreference('user-123', type, true);
 
-        expect(mockEq2).toHaveBeenCalledWith('notification_type', type);
+        expect(mockUpsert).toHaveBeenCalledWith(
+          [{ profile_id: 'user-123', notification_type: type, enabled: true }],
+          ON_CONFLICT
+        );
         expect(result).toEqual({ success: true });
       }
     });
@@ -275,23 +284,22 @@ describe('notification-preferences actions', () => {
   describe('updateAllNotificationPreferences', () => {
     it('should enable all preferences for user', async () => {
       mockRolesUser('user-123');
-      const { mockUpdate, mockEq } = mockBulkUpdateQuery();
+      const mockUpsert = mockUpsertQuery();
 
       const result = await updateAllNotificationPreferences('user-123', true);
 
       expect(mockSupabaseClient.from).toHaveBeenCalledWith('notification_preferences');
-      expect(mockUpdate).toHaveBeenCalledWith({ enabled: true });
-      expect(mockEq).toHaveBeenCalledWith('profile_id', 'user-123');
+      expect(mockUpsert).toHaveBeenCalledWith(allRows('user-123', true), ON_CONFLICT);
       expect(result).toEqual({ success: true });
     });
 
     it('should disable all preferences for user', async () => {
       mockRolesUser('user-123');
-      const { mockUpdate } = mockBulkUpdateQuery();
+      const mockUpsert = mockUpsertQuery();
 
       const result = await updateAllNotificationPreferences('user-123', false);
 
-      expect(mockUpdate).toHaveBeenCalledWith({ enabled: false });
+      expect(mockUpsert).toHaveBeenCalledWith(allRows('user-123', false), ON_CONFLICT);
       expect(result).toEqual({ success: true });
     });
 
@@ -318,7 +326,7 @@ describe('notification-preferences actions', () => {
 
     it('should handle database errors', async () => {
       mockRolesUser('user-123');
-      mockBulkUpdateQuery({ message: 'Bulk update failed' });
+      mockUpsertQuery({ message: 'Bulk update failed' });
 
       const result = await updateAllNotificationPreferences('user-123', true);
 
@@ -330,18 +338,18 @@ describe('notification-preferences actions', () => {
 
     it('should toggle from all enabled to all disabled', async () => {
       mockRolesUser('user-123');
-      const { mockUpdate: mockUpdate1 } = mockBulkUpdateQuery();
+      const mockUpsert1 = mockUpsertQuery();
 
       const result1 = await updateAllNotificationPreferences('user-123', true);
       expect(result1).toEqual({ success: true });
-      expect(mockUpdate1).toHaveBeenCalledWith({ enabled: true });
+      expect(mockUpsert1).toHaveBeenCalledWith(allRows('user-123', true), ON_CONFLICT);
 
       mockRolesUser('user-123');
-      const { mockUpdate: mockUpdate2 } = mockBulkUpdateQuery();
+      const mockUpsert2 = mockUpsertQuery();
 
       const result2 = await updateAllNotificationPreferences('user-123', false);
       expect(result2).toEqual({ success: true });
-      expect(mockUpdate2).toHaveBeenCalledWith({ enabled: false });
+      expect(mockUpsert2).toHaveBeenCalledWith(allRows('user-123', false), ON_CONFLICT);
     });
   });
 
@@ -351,25 +359,34 @@ describe('notification-preferences actions', () => {
     it('reads and writes their own preferences by profile id', async () => {
       mockRolesUser('student-profile');
       const { mockEq } = mockPreferencesQuery(mockPreferences);
-      await expect(getUserNotificationPreferences('student-profile')).resolves.toEqual({
+      await expect(getUserNotificationPreferences('student-profile')).resolves.toMatchObject({
         success: true,
-        data: mockPreferences,
+        data: expect.arrayContaining(mockPreferences),
       });
       expect(mockEq).toHaveBeenCalledWith('profile_id', 'student-profile');
 
       mockRolesUser('student-profile');
-      const { mockEq1 } = mockUpdateQuery();
+      const mockUpsert = mockUpsertQuery();
       await expect(
         updateNotificationPreference('student-profile', 'lesson_reminder_24h', false)
       ).resolves.toEqual({ success: true });
-      expect(mockEq1).toHaveBeenCalledWith('profile_id', 'student-profile');
+      expect(mockUpsert).toHaveBeenCalledWith(
+        [
+          {
+            profile_id: 'student-profile',
+            notification_type: 'lesson_reminder_24h',
+            enabled: false,
+          },
+        ],
+        ON_CONFLICT
+      );
 
       mockRolesUser('student-profile');
-      const { mockEq: mockBulkEq } = mockBulkUpdateQuery();
+      const mockBulkUpsert = mockUpsertQuery();
       await expect(updateAllNotificationPreferences('student-profile', true)).resolves.toEqual({
         success: true,
       });
-      expect(mockBulkEq).toHaveBeenCalledWith('profile_id', 'student-profile');
+      expect(mockBulkUpsert).toHaveBeenCalledWith(allRows('student-profile', true), ON_CONFLICT);
     });
 
     it('does not accept their auth id in place of the profile id', async () => {

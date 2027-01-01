@@ -1,8 +1,8 @@
 /**
  * The admin lockout actions under real sessions (`actAs`), on the dev stack:
  * only an admin lists locked accounts or clears a lock, and a refused call
- * leaves the lock in place. Both actions write through the admin client, so
- * the role check in the action is the only thing standing in front of it.
+ * leaves the lock in place. Both actions work through the admin client, so the
+ * role check in the action is what decides.
  *
  * @see app/actions/admin/lockout.ts
  */
@@ -19,27 +19,35 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { checkAccountLockout, recordFailedAttempt } from '@/lib/auth/account-lockout';
 import { getLockedAccounts, unlockAccount } from './lockout';
 
-const LOCKED_UNTIL = '2999-01-01T00:00:00+00:00';
+const PLACES = ['203.0.113.7', '2001:db8::7'];
+type Person = { id: string; email: string };
 
 describeIfRls('admin lockout actions — admin only, on the real database', () => {
   let fx: TwoTeacherFixture;
   let admin: Omit<SeededUser, 'client'>;
 
-  const lockOf = async (profileId: string) => {
-    const { data } = await fx.service
-      .from('profiles')
-      .select('failed_login_attempts, locked_until')
-      .eq('id', profileId)
-      .single();
-    return data as { failed_login_attempts: number; locked_until: string | null };
+  const placesOf = ({ email }: Person) => PLACES.map((ip) => `${email}:${ip}`);
+  /** In how many of the places the person is locked. */
+  const lockedPlaces = async (person: Person) => {
+    const states = await Promise.all(placesOf(person).map(checkAccountLockout));
+    return states.filter((state) => state.locked).length;
   };
-  const lockStudent = () =>
-    updateRow(fx.service, 'profiles', fx.studentA1.id, {
-      failed_login_attempts: 5,
-      locked_until: LOCKED_UNTIL,
-    });
+  const forget = async (...people: Person[]) => {
+    const { error } = await fx.service
+      .from('auth_rate_limits')
+      .delete()
+      .in('identifier', people.flatMap(placesOf));
+    if (error) throw new Error(error.message);
+  };
+  /** Five wrong passwords in each place. */
+  const lock = async (person: Person) => {
+    await forget(person);
+    const attempts = Array.from({ length: 5 }, () => placesOf(person)).flat();
+    await Promise.all(attempts.map(recordFailedAttempt));
+  };
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
@@ -51,11 +59,12 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
     }
   }, 60_000);
 
-  beforeEach(lockStudent);
+  beforeEach(() => lock(fx.studentA1));
 
   afterAll(async () => {
     if (!fx) return;
     if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
+    await forget(fx.studentA1, fx.studentB1);
     await fx.cleanup();
   });
 
@@ -66,7 +75,7 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
       success: false,
       error: 'Unauthorized',
     });
-    expect((await lockOf(fx.studentA1.id)).locked_until).not.toBeNull();
+    expect(await lockedPlaces(fx.studentA1)).toBe(2);
   });
 
   it('refuses a teacher, even for their own student, and keeps the lock', async () => {
@@ -76,7 +85,7 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
       success: false,
       error: 'Forbidden',
     });
-    expect((await lockOf(fx.studentA1.id)).failed_login_attempts).toBe(5);
+    expect(await lockedPlaces(fx.studentA1)).toBe(2);
   });
 
   it('refuses the locked student unlocking themselves', async () => {
@@ -85,20 +94,19 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
       success: false,
       error: 'Forbidden',
     });
-    expect((await lockOf(fx.studentA1.id)).locked_until).not.toBeNull();
+    expect(await lockedPlaces(fx.studentA1)).toBe(2);
   });
 
-  it('lets an admin list the locked account and clear both counters', async () => {
+  it('lets an admin list the locked account and open it in every place', async () => {
     await actAs(admin);
     const listed = await getLockedAccounts();
     expect(listed.success).toBe(true);
-    expect(listed.accounts?.map((a) => a.id)).toContain(fx.studentA1.id);
+    expect(listed.accounts?.filter((a) => a.id === fx.studentA1.id)).toEqual([
+      expect.objectContaining({ email: fx.studentA1.email, failedLoginAttempts: 10 }),
+    ]);
 
     await expect(unlockAccount(fx.studentA1.id)).resolves.toEqual({ success: true });
-    expect(await lockOf(fx.studentA1.id)).toEqual({
-      failed_login_attempts: 0,
-      locked_until: null,
-    });
+    expect(await lockedPlaces(fx.studentA1)).toBe(0);
   });
 
   it('the audit log names the admin who unlocked the account', async () => {
@@ -115,21 +123,18 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
       {
         actor_id: admin.id,
         changes: {
-          old: expect.objectContaining({ failed_login_attempts: 5, locked_until: LOCKED_UNTIL }),
-          new: expect.objectContaining({ failed_login_attempts: 0 }),
+          old: { failed_login_attempts: 10 },
+          new: { failed_login_attempts: 0 },
         },
       },
     ]);
   });
 
   it('unlocks a demo account too, although an admin does not see demo accounts', async () => {
-    await updateRow(fx.service, 'profiles', fx.studentB1.id, {
-      is_development: true,
-      failed_login_attempts: 5,
-      locked_until: LOCKED_UNTIL,
-    });
+    await updateRow(fx.service, 'profiles', fx.studentB1.id, { is_development: true });
+    await lock(fx.studentB1);
     await actAs(admin);
     await expect(unlockAccount(fx.studentB1.id)).resolves.toEqual({ success: true });
-    expect(await lockOf(fx.studentB1.id)).toEqual({ failed_login_attempts: 0, locked_until: null });
+    expect(await lockedPlaces(fx.studentB1)).toBe(0);
   });
 });

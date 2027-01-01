@@ -247,6 +247,6 @@ export const db = {
     softDeleteSong: (songId: string, userId: string) =>
       unifiedDB.rpc('soft_delete_song_with_cascade', { song_uuid: songId, user_uuid: userId }),
     hasActiveLessonAssignments: (songId: string) =>
-      unifiedDB.rpc<boolean>('has_active_lesson_assignments', { song_uuid: songId }),
+      unifiedDB.rpc<boolean>('has_active_lesson_assignments', { p_song_id: songId }),
   },
 };

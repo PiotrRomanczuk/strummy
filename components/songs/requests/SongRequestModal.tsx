@@ -73,17 +73,17 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
       </p>
     );
 
+  // Every way out clears the form, so the next opening asks for a new song.
+  const changeOpen = (next: boolean) => {
+    if (!next) {
+      reset();
+      setStatus('idle');
+    }
+    onOpenChange(next);
+  };
+
   return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          reset();
-          setStatus('idle');
-        }
-        onOpenChange(next);
-      }}
-    >
+    <ResponsiveDialog open={open} onOpenChange={changeOpen}>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{t('requestSongTitle')}</ResponsiveDialogTitle>
@@ -101,7 +101,7 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
               {t('listV2.requestSuccess')}
             </p>
             <div className="flex justify-end">
-              <Button type="button" onClick={() => onOpenChange(false)}>
+              <Button type="button" onClick={() => changeOpen(false)}>
                 {t('listV2.requestClose')}
               </Button>
             </div>
@@ -159,7 +159,7 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => onOpenChange(false)}
+                onClick={() => changeOpen(false)}
                 disabled={isSubmitting}
               >
                 {t('cancel')}

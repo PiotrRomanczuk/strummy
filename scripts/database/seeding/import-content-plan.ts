@@ -4,8 +4,8 @@
  * Import @JustMeAndGuitars content plan from the May 2026 XLSX into Strummy.
  *
  * Usage:
- *   npx tsx scripts/database/seeding/import-content-plan.ts            # local DB
- *   npx tsx scripts/database/seeding/import-content-plan.ts --remote   # remote DB
+ *   npx tsx scripts/database/seeding/import-content-plan.ts            # NEXT_PUBLIC_SUPABASE_LOCAL_URL
+ *   npx tsx scripts/database/seeding/import-content-plan.ts --remote   # NEXT_PUBLIC_SUPABASE_URL
  *   npx tsx scripts/database/seeding/import-content-plan.ts --dry-run  # parse only
  *
  * Idempotent: re-running upserts the same songs, hashtag sets, and posts
@@ -33,30 +33,16 @@ import {
   normalizeArtist,
   normalizeTitle,
 } from './import-content-plan.parser';
+import { resolveScriptDb } from '../script-db-target';
 
 config({ path: path.join(process.cwd(), '.env.local') });
 
-const LOCAL_URL = 'http://127.0.0.1:54321';
-const LOCAL_SERVICE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
 const PLAN_YEAR = 2026;
 const XLSX_PATH = path.join(process.cwd(), 'data', 'JustMeAndGuitar_ENHANCED_Plan_May2026.xlsx');
 
 function getClient(useRemote: boolean): SupabaseClient {
-  if (useRemote) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) {
-      console.error(
-        '❌ Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in .env.local'
-      );
-      process.exit(1);
-    }
-    console.log('📍 Targeting REMOTE database\n');
-    return createClient(url, key);
-  }
-  console.log('📍 Targeting LOCAL database\n');
-  return createClient(LOCAL_URL, LOCAL_SERVICE_KEY);
+  const { url, key } = resolveScriptDb('import-content-plan', useRemote ? 'remote' : 'local');
+  return createClient(url, key);
 }
 
 function readSheet<T>(wb: XLSX.WorkBook, sheetName: string, headerRow: number): T[] {

@@ -320,3 +320,19 @@ describe('draftIsFresh edge cases', () => {
     ).toBe(false);
   });
 });
+
+describe('normaliseSongText letters without a decomposition', () => {
+  it.each([
+    ['Żółć', 'zolc'],
+    ['ŁÓDŹ', 'lodz'],
+    ['Miłość', 'milosc'],
+    ['Ørjan Đorđe', 'orjan dorde'],
+    ['Straße, Æther, Œuvre', 'strasse aether oeuvre'],
+  ])('reads %s as %s', (value, expected) => {
+    expect(normaliseSongText(value)).toBe(expected);
+  });
+
+  it('keeps Łzy apart from Zy', () => {
+    expect(normaliseSongText('Łzy')).not.toBe(normaliseSongText('Zy'));
+  });
+});

@@ -335,6 +335,8 @@
     "draftApplying": "Zapisuję…",
     "draftDismiss": "Odrzuć szkic",
     "draftApplyFailed": "Nie udało się zapisać: {error}",
+    "draftErrorNotSaved": "nic nie zostało zmienione. Spróbuj ponownie.",
+    "draftErrorNotReady": "szkic już nie czeka na zatwierdzenie. Odśwież stronę.",
     "draftStatus": {
       "to_learn": "Do nauki",
       "started": "Zaczęte",
@@ -355,10 +357,11 @@
     "quickAssignFailed": "Nie udało się zadać {count, plural, one {# utworu} other {# utworów}}.",
     "notesSavedAt": "✓ Zapisano {time}",
     "notesSaving": "Zapisywanie…",
-    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "notesAutosaveHint": "Zapisuje się w trakcie pisania i po wyjściu z pola.",
     "songKey": "tonacja {key}",
     "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
+    "notesRetry": "Spróbuj ponownie",
     "previousLabel": "Poprzednie",
     "mobileLessonNumber": "Lekcja #{number}",
     "mobileSongs": "Utwory",
@@ -407,6 +410,11 @@
     "errorTeacherOnly": "Tylko nauczyciel może planować lekcje.",
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
+    "errorSongsNotSaved": "Lekcja została zapisana, ale nie wszystkie zmiany utworów. Zapisz jeszcze raz.",
+    "warningSongsNotSaved": "Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.",
+    "warningCalendarNotUpdated": "Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.",
+    "warningSeriesSongsNotSaved": "Lekcje zostały zapisane, ale utwory nie. Dodaj je w każdej lekcji.",
+    "warningSeriesCalendarNotUpdated": "Lekcje zostały zapisane, ale nie wszystkie trafiły do Kalendarza Google.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
     "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
@@ -430,6 +438,7 @@
     "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
     "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
     "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",
+    "summaryErrorAlreadySent": "To podsumowanie jest właśnie wysyłane albo przed chwilą zostało wysłane. Aby wysłać ten sam tekst ponownie, odczekaj minutę.",
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {
@@ -464,8 +473,8 @@
       "approved": "Zatwierdzona",
       "rejected": "Odrzucona",
       "undo": "Cofnij",
-      "notInLibrary": "Zatwierdzenie nie dodaje utworu do biblioteki.",
-      "addSong": "Dodaj ten utwór →",
+      "inRepertoire": "Utwór jest w repertuarze ucznia. Zostanie tam, jeśli cofniesz decyzję.",
+      "openSong": "Otwórz utwór →",
       "error": {
         "notAuthenticated": "Sesja wygasła. Zaloguj się ponownie.",
         "notAllowed": "Nie możesz zmienić tej prośby.",
@@ -1501,6 +1510,7 @@
     "detailSkillsTitleStudent": "Umiejętności i postępy",
     "detailSkillsIntroStudent": "Umiejętności, które śledzi z Tobą nauczyciel.",
     "skillsEmptyLevel": "Brak umiejętności skatalogowanych na tym poziomie.",
+    "skillSaveError": "Nie udało się zapisać umiejętności. Spróbuj ponownie.",
     "skillNoteAdd": "Dodaj notatkę",
     "skillNoteEdit": "Edytuj notatkę",
     "skillNoteLabel": "Notatka",
@@ -1514,6 +1524,18 @@
     "skillLevelBeginner": "Początkujący",
     "skillLevelIntermediate": "Średnio zaawansowany",
     "skillLevelAdvanced": "Zaawansowany",
+    "skillCategories": {
+      "Chords": "Akordy",
+      "Ear Training": "Kształcenie słuchu",
+      "Gear & Setup": "Sprzęt i ustawienia",
+      "Improvisation": "Improwizacja",
+      "Performance": "Występy",
+      "Reading": "Czytanie zapisu",
+      "Repertoire": "Repertuar",
+      "Rhythm": "Rytm",
+      "Technique": "Technika",
+      "Theory": "Teoria"
+    },
     "skillStatusNotStarted": "Nierozpoczęte",
     "skillStatusDeveloping": "Rozwija się",
     "skillStatusProgressing": "W trakcie",
@@ -1524,6 +1546,13 @@
     "skillsLessonEmpty": "W tej lekcji nie ma jeszcze umiejętności.",
     "skillsLessonUngrouped": "Dodatkowe umiejętności",
     "detailRepertoireEyebrow": "Repertuar",
+    "repertoireError_demo_account": "Konto demonstracyjne nie zapisuje zmian.",
+    "repertoireError_unauthorized": "Zaloguj się ponownie, aby zapisać.",
+    "repertoireError_student_fields": "Możesz zmienić tylko swoje notatki i trudność.",
+    "repertoireError_invalid": "Tej wartości nie można zapisać.",
+    "repertoireError_not_found": "Tego utworu nie ma już w repertuarze.",
+    "repertoireError_forbidden": "Nie możesz zmienić tej pozycji repertuaru.",
+    "repertoireError_save_failed": "Nie udało się zapisać zmiany w repertuarze.",
     "repertoireStudentPicked": "Wybór ucznia",
     "repertoireRemoveLabel": "Usuń {title} z repertuaru",
     "repertoireRemoveTitle": "Usunąć {title} z repertuaru?",
@@ -1541,6 +1570,8 @@
     "detailMessageLabel": "Wiadomość",
     "detailScheduleLessonLink": "Zaplanuj lekcję",
     "detailImportSongsLink": "Importuj utwory",
+    "detailExportPdfLink": "Pobierz raport (PDF)",
+    "detailExportXlsxLink": "Pobierz dane (Excel)",
     "detailChordMapLink": "Mapa akordów",
     "detailJoinedLabel": "Uczeń · w nauce od {date}",
     "detailStatSongsInProgress": "Utwory w trakcie nauki",
@@ -1622,6 +1653,8 @@
     "createFormErrorLevelRequired": "Wybierz poziom.",
     "createFormErrorEmailInvalid": "To nie wygląda na adres e-mail.",
     "createFormErrorEmailTaken": "Ten adres ma już profil w Strummy. Sprawdź listę uczniów; ucznia innego nauczyciela przypisze Ci administrator. Możesz też zostawić pole puste.",
+    "createFormSameName": "Uczeń został dodany. Masz już ucznia o tym samym imieniu i nazwisku: {name}. Sprawdź, czy to nie ta sama osoba.",
+    "createFormSamePhone": "Uczeń został dodany. Masz już ucznia z tym samym numerem telefonu: {name}. Sprawdź, czy to nie ta sama osoba.",
     "createFormErrorFix": "Popraw zaznaczone pola.",
     "createFormErrorSaveFailed": "Nie udało się dodać ucznia. Spróbuj ponownie.",
     "detailTileStreak": "Seria ćwiczeń",
@@ -2098,7 +2131,7 @@
     },
     "types": {
       "lesson_reminder_24h": {
-        "label": "Przypomnienia o lekcji (24 h wcześniej)",
+        "label": "Przypomnienia o lekcji (dzień wcześniej)",
         "description": "Przypomnienie dzień przed zaplanowaną lekcją."
       },
       "lesson_recap": {
@@ -2149,6 +2182,10 @@
         "label": "Dołączenie ucznia",
         "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
       },
+      "possible_duplicate_student": {
+        "label": "Możliwy duplikat ucznia",
+        "description": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich."
+      },
       "theory_question_asked": {
         "label": "Pytanie do teorii",
         "description": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii."
@@ -2156,6 +2193,10 @@
       "theory_question_answered": {
         "label": "Odpowiedź na pytanie",
         "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
+      },
+      "song_request_submitted": {
+        "label": "Prośba o utwór",
+        "description": "W aplikacji, gdy Twój uczeń poprosi o utwór."
       },
       "payment_requested": {
         "label": "Płatności do uregulowania",
@@ -2628,6 +2669,7 @@
   },
   "Repertoire": {
     "pageTitle": "Repertuar",
+    "chordMapOff": "Mapę akordów włącza nauczyciel. Poproś o nią na lekcji.",
     "chordMapLink": "Mapa akordów →",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
@@ -2638,6 +2680,8 @@
     "saveButton": "Zapisz",
     "savedToast": "Zapisano",
     "colStage": "Etap",
+    "goal": "Cel: {goal}",
+    "due": "Termin: {date}",
     "colLastPracticed": "Ostatnie ćwiczenie",
     "hasNoteLabel": "Notatka",
     "toggleDetailsAriaLabel": "Notatki i trudność dla {title}",
@@ -2823,6 +2867,11 @@
     "courseDeletedToast": "Kurs usunięty",
     "courseListDraftCount": "{count, plural, one {# szkic} few {# szkice} many {# szkiców} other {# szkicu}}",
     "courseCardDraftHidden": "niewidoczny dla uczniów",
+    "courseCardStudentCount": "{count, plural, one {# uczeń} few {# uczniów} many {# uczniów} other {# ucznia}}",
+    "courseMissingTitle": "Nie ma takiego kursu",
+    "courseNotGivenTitle": "Ten kurs nie jest dla Ciebie dostępny",
+    "courseNotGivenDescription": "Zapytaj nauczyciela, jeśli chcesz go dostać.",
+    "courseUnavailableBack": "Wróć do teorii",
     "courseDetailStartFirst": "Zacznij od rozdziału 1",
     "courseDetailChaptersLabel": "Rozdziały",
     "accessManagerHint": "Uczeń widzi kurs, gdy dasz mu dostęp.",
@@ -2921,10 +2970,21 @@
     "resultsKeepAt": "Nie poddawaj się. Powtarzanie czyni mistrza.",
     "resultsSaving": "Zapisywanie wyników…",
     "resultsSaved": "Wyniki zapisane.",
-    "resultsSaveErrorGeneric": "Nie udało się zapisać wyników.",
-    "resultsSaveErrorWithDetail": "Nie udało się zapisać wyników: {error}",
     "resultsChordsToReview": "Akordy do powtórki",
     "resultsYouPickedLabel": "Wybrano",
+    "resultsSaveError_save_failed": "Nie udało się zapisać wyników.",
+    "resultsSaveError_drill_closed": "To zadanie nie przyjmuje już wyników.",
+    "resultsSaveError_drill_not_yours": "To nie Twoje zadanie, więc wynik nie został na nim zapisany.",
+    "resultsSaveError_drill_missing": "Tego zadania już nie ma.",
+    "resultsSaveError_signed_out": "Sesja wygasła. Zaloguj się w drugiej karcie i zapisz ponownie.",
+    "resultsSaveError_demo_account": "To konto demo, więc wyniki nie są zapisywane.",
+    "resultsSaveError_invalid": "Nie udało się odczytać tej rundy, więc nie została zapisana.",
+    "resultsSaveRetry": "Zapisz ponownie",
+    "leaveTitle": "Wyjść bez zapisu?",
+    "leaveRound": "Odpowiedzi z tej rundy nie zostaną zapisane.",
+    "leaveUnsavedResult": "Ten wynik nie jest jeszcze zapisany. Po wyjściu przepadnie.",
+    "leaveStay": "Zostań",
+    "leaveConfirm": "Wyjdź bez zapisu",
     "resultsPlayAgainButton": "Zagraj ponownie",
     "resultsBackToAssignmentButton": "Wróć do zadania",
     "diagramAriaLabel": "Diagram akordu {name}",
@@ -3128,6 +3188,14 @@
         "title": "Uczeń dołączył",
         "body": "{name} ustawił(a) hasło i może się już logować"
       },
+      "possible_duplicate_student": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia o tym samym imieniu i nazwisku: {similar}"
+      },
+      "possible_duplicate_student_phone": {
+        "title": "Możliwy duplikat ucznia",
+        "body": "Nowa rezerwacja: {student}. Masz już ucznia z tym samym numerem telefonu: {similar}"
+      },
       "theory_question_asked": {
         "title": "Nowe pytanie",
         "body": "{student} pyta o rozdział „{chapter}”"
@@ -3135,6 +3203,10 @@
       "theory_question_answered": {
         "title": "Jest odpowiedź",
         "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
+      },
+      "song_request_submitted": {
+        "title": "Nowa prośba o utwór",
+        "body": "{student} prosi o utwór „{song}”"
       },
       "payment_requested": {
         "title": "Do zapłaty",
@@ -3205,6 +3277,7 @@
         "renewNow": "Odnów teraz",
         "viewLogs": "Zobacz logi",
         "viewStudent": "Zobacz ucznia",
+        "viewRequests": "Zobacz prośby",
         "answerQuestion": "Odpowiedz",
         "readAnswer": "Przeczytaj odpowiedź",
         "viewPayment": "Zobacz płatność",
@@ -3348,8 +3421,8 @@
     "notifPrefsCategoryDigestsDescription": "Codzienne i tygodniowe podsumowania e-mail",
     "notifPrefsCategorySystemName": "System",
     "notifPrefsCategorySystemDescription": "Ważne alerty i ostrzeżenia systemowe",
-    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji (24h)",
-    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie 24 godziny przed zaplanowaną lekcją",
+    "notifPrefsTypeLessonReminder24hLabel": "Przypomnienia o lekcji",
+    "notifPrefsTypeLessonReminder24hDescription": "Przypomnienie dzień przed zaplanowaną lekcją",
     "notifPrefsTypeLessonRecapLabel": "Podsumowania lekcji",
     "notifPrefsTypeLessonRecapDescription": "Otrzymuj podsumowanie po każdej zakończonej lekcji",
     "notifPrefsTypeLessonCancelledLabel": "Odwołania lekcji",
@@ -3372,10 +3445,14 @@
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
     "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
     "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
+    "notifPrefsTypePossibleDuplicateStudentLabel": "Możliwy duplikat ucznia",
+    "notifPrefsTypePossibleDuplicateStudentDescription": "W aplikacji, gdy rezerwacja z Cal.com doda ucznia podobnego do któregoś z Twoich",
     "notifPrefsTypeTheoryQuestionAskedLabel": "Pytanie do teorii",
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
+    "notifPrefsTypeSongRequestSubmittedLabel": "Prośba o utwór",
+    "notifPrefsTypeSongRequestSubmittedDescription": "W aplikacji, gdy Twój uczeń poprosi o utwór",
     "notifPrefsTypePaymentRequestedLabel": "Płatności do uregulowania",
     "notifPrefsTypePaymentRequestedDescription": "Po zakupie pakietu: ile zapłacić, do kiedy i jak.",
     "notifPrefsTypePaymentReminderLabel": "Przypomnienia o płatności",
@@ -3398,6 +3475,11 @@
     "notifPrefsTypeWebhookExpirationNoticeDescription": "Alert, gdy integracja z kalendarzem wymaga odnowienia",
     "notifPrefsTypeAdminErrorAlertLabel": "Błędy systemowe",
     "notifPrefsTypeAdminErrorAlertDescription": "Powiadomienia o krytycznych błędach systemu (tylko administrator)",
+    "exportCardEyebrow": "Twoje dane",
+    "exportCardTitle": "Pobierz swoje dane",
+    "exportCardDescription": "Twoje imię, nazwisko i e-mail, lekcje z notatkami oraz utwory z Twojego repertuaru. Plik Excel zawiera całość, a PDF to krótki raport z dziesięcioma ostatnimi lekcjami.",
+    "exportPdfButton": "Pobierz PDF",
+    "exportXlsxButton": "Pobierz Excel",
     "dangerZoneCardEyebrow": "Konto",
     "dangerZoneCardTitle": "Strefa zagrożenia",
     "dangerZoneDescription": "Możesz poprosić o usunięcie konta. Prośbę wykonuje ręcznie administrator, nie wcześniej niż 30 dni po jej złożeniu. Do tego czasu możesz ją tutaj wycofać.",
@@ -3541,6 +3623,9 @@
     "emailCopied": "Skopiowano!",
     "emailSend": "Wyślij",
     "emailSubject": "Temat:",
+    "emailNoSubject": "Szkic nie ma tematu. Dopisz go przed wysłaniem.",
+    "emailAmountRequired": "Wpisz kwotę, aby wygenerować przypomnienie o płatności.",
+    "emailAchievementRequired": "Wpisz osiągnięcie, aby wygenerować gratulacje.",
     "emailBody": "Treść:",
     "chatBubbleAssistantLabel": "Strummy AI",
     "chatBubbleFeedbackThanks": "Dziękujemy za opinię",
@@ -3555,6 +3640,8 @@
     "historyTableColType": "Typ",
     "historyTableColContent": "Treść",
     "historyTableColDate": "Data",
+    "historyTableAuthor": "Autor: {name}",
+    "historyTableAuthorDemo": "konto demo",
     "historyTableColActions": "Akcje",
     "historyTableGenerationFailed": "Generowanie nie powiodło się",
     "historyTableTimeJustNow": "przed chwilą",
@@ -4296,8 +4383,8 @@
     "resetting": "Zapisywanie…",
     "resetPasswordButton": "Ustaw hasło",
     "requestNewLink": "Poproś o nowy link",
-    "hashExpired": "Link z zaproszeniem wygasł. Poproś o nowy osobę, która Cię zaprosiła.",
-    "hashDenied": "Brak dostępu. Poproś o nowy link z zaproszeniem.",
+    "hashExpired": "Ten link wygasł albo został już użyty. Jeśli chodzi o hasło, użyj „Nie pamiętasz hasła?” na stronie logowania. Jeśli o zaproszenie, poproś o nowe osobę, która Cię zaprosiła.",
+    "hashDenied": "Brak dostępu. Poproś o nowy link.",
     "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie.",
     "acceptSignedInAs": "Jesteś zalogowany jako {email}.",
     "acceptSignedInBody": "Wyloguj się na tym urządzeniu, żeby przyjąć zaproszenie. Twoje konto pozostanie bez zmian.",

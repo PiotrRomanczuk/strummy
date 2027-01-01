@@ -22,10 +22,18 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
+const mockHasConnectedGoogle = jest.fn();
+jest.mock('./calendar-teacher-connection', () => ({
+  hasConnectedGoogle: (authUserId: string) => mockHasConnectedGoogle(authUserId),
+}));
+
 type Result = { data: unknown; error: { message: string } | null };
 type Client = Parameters<typeof syncLessonDeletion>[0];
 
-/** Each table answers every `single()` with its own result; `lessons` also records updates. */
+/**
+ * Each table answers every `single()` with its own result; `lessons` also records
+ * updates. The teacher's Google connection is read from `user_integrations`.
+ */
 function fakeClient(tables: Partial<Record<string, Result | Error>>) {
   const lessonUpdates: unknown[] = [];
   const client = {
@@ -41,10 +49,15 @@ function fakeClient(tables: Partial<Record<string, Result | Error>>) {
         if (answer instanceof Error) throw answer;
         return answer ?? { data: null, error: { message: 'no row' } };
       };
-      query.then = (resolve: (r: Result) => void) => resolve({ data: null, error: null });
+      query.then = (resolve: (r: Result) => void) => resolve({ data: [{}], error: null });
       return query;
     },
   } as unknown as Client;
+  mockHasConnectedGoogle.mockImplementation(async () => {
+    const answer = tables.user_integrations as Result | undefined;
+    if (answer?.error) throw new Error('not read');
+    return !!(answer?.data as { access_token?: string } | null)?.access_token;
+  });
   return { client, lessonUpdates };
 }
 
@@ -76,13 +89,18 @@ describe('connectedGoogleUser / hasGoogleIntegration: edges', () => {
       'an integration row with an empty access token',
       { ...connected, user_integrations: { data: { access_token: '' }, error: null } },
     ],
-    [
-      'an integration lookup error',
-      { ...connected, user_integrations: { data: null, error: { message: 'x' } } },
-    ],
+    ['no integration row', { ...connected, user_integrations: { data: null, error: null } }],
   ])('gives null for %s', async (_label, tables) => {
     const { client } = fakeClient(tables);
     await expect(connectedGoogleUser(client, 'teacher-1')).resolves.toBeNull();
+  });
+
+  it('throws when the integration cannot be read: that is not "not connected"', async () => {
+    const { client } = fakeClient({
+      ...connected,
+      user_integrations: { data: null, error: { message: 'x' } },
+    });
+    await expect(connectedGoogleUser(client, 'teacher-1')).rejects.toThrow('not read');
   });
 
   it('hasGoogleIntegration is false for an unknown user id of 10 000 characters', async () => {
@@ -114,7 +132,7 @@ describe('syncLessonCreation: edges', () => {
   ])('survives %s: no throw, no event id stored, no e-mail in the log', async (_label, failure) => {
     (createGoogleCalendarEvent as jest.Mock).mockRejectedValue(failure);
     const { client, lessonUpdates } = fakeClient(connected);
-    await expect(syncLessonCreation(client, lessonData)).resolves.toBeUndefined();
+    await expect(syncLessonCreation(client, lessonData)).resolves.toEqual({ failed: true });
     expect(lessonUpdates).toEqual([]);
     expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('example.com');
   });
@@ -176,7 +194,7 @@ describe('syncLessonUpdate: edges', () => {
     const frozen = Object.freeze({ ...lessonData });
     await expect(
       syncLessonUpdate(client, frozen, { scheduled_at: frozen.scheduled_at })
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ failed: true });
     expect(logger.error).toHaveBeenCalled();
   });
 });

@@ -38,17 +38,19 @@ skipped, not bounced.
 **DB pipeline functions** (behavior, not DDL):
 
 - `tr_notify_lesson_cancelled` / `tr_notify_lesson_completed` / `tr_notify_lesson_rescheduled` —
-  triggers on `lessons` status/`scheduled_at` changes; build `template_data` (names, dates, songs
-  worked on) and enqueue into `notification_queue` (recap delayed +1h at priority 5; cancel/
-  reschedule immediate at priority 8).
+  triggers on `lessons` status/`scheduled_at` changes. A completed lesson enqueues the recap into
+  `notification_queue`. A cancelled or moved one writes the in-app notices of the student and the
+  parent; its e-mail is queued by the app (rule 10).
 - `tr_notify_song_mastery` — on `lesson_songs` → `mastered`; includes running mastered-song count.
+  In-app only, and only when the student's account is open and the type is switched on.
 - `tr_notify_student_welcome` — on `profiles` insert with `is_student` and not shadow, **and** on
   shadow→real claim (`is_shadow` true→false); priority 7.
 - `get_pending_notifications(batch_size)` — batch-claims due queue rows joined to profile email,
   ordered by priority then age, `FOR UPDATE SKIP LOCKED` (safe for concurrent cron runs).
 - `is_notification_enabled(user, type)` — preference lookup, defaults `true` when no row.
-- `initialize_notification_preferences()` — seeds all 17 preference rows per new profile; the two
-  digest types default to `false`, everything else `true`.
+- `initialize_notification_preferences()` — seeds 17 preference rows per new profile; the two
+  digest types default to `false`, everything else `true`. Types added later have no row: the
+  settings page shows them as on, and the first change writes the row.
 - Rate-limit / bounce stats: `get_system_email_count_last_hour()`, `get_user_email_count_last_hour(user)`
   (feed the email rate limiter), `get_bounce_stats()` (7-day bounce counts per type for monitoring).
 - `update_notification_timestamp()` — `updated_at` maintenance on log/queue/preferences.
@@ -68,6 +70,10 @@ skipped, not bounced.
    preference check (`is_notification_enabled`), then `getDeliveryChannel()`
    (`lib/services/notification-helpers.ts`) → `email | in_app | both`. Default: email only for
    `student_welcome` + `lesson_recap`; in-app for the other 15.
+   A preference that cannot be read fails the attempt instead of counting as "on": the queue row
+   stays `pending` for a later drain; a parent copy or a completion notice joins the queue
+   (`alwaysInApp` travels with it). A recap that only reached the queue is not shown as sent.
+   Theory question notices are in-app only and have no queue: there it counts as "on".
 4. **Student email kill switch** — unless `STUDENT_EMAILS_ENABLED=true`, student emails are
    downgraded to in-app and logged as skipped (`original_channel` preserved in the log).
 5. **Deliverable-email chokepoint** — `getDeliverableEmail()` (`lib/email/recipient.ts`) is wired
@@ -106,7 +112,21 @@ skipped, not bounced.
    the family dashboard. It follows the parent's own preferences and channel **and** the student
    kill switch (rule 4). A child without an address of their own whose parent was reached counts
    as delivered, so the queue does not retry. Queue retries re-send to the student only.
-10. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
+10. **A lesson cancelled or moved, by e-mail** — `lib/notifications/lesson-change-mail.ts` queues one
+    row for the student after a single lesson is saved in Strummy (`updateLessonAction`,
+    `PUT /api/lessons/[id]`); the parent's copy follows rule 9. Times travel as ISO values and are
+    written out per reader (pl / en, studio time). Saves made before the queue is drained become one
+    mail, or none when the lesson is back where the student knows it. A mail that a drain is already
+    sending counts as read, and a cancelled lesson planned again for the same time after its mail went
+    out gets one that it takes place after all (`isRestored`). A mail that is no longer true is
+    cancelled (`outdated-lesson-change.ts`). Past lessons, bulk updates, Google imports, Cal.com
+    bookings and deleted lessons queue no mail. Always under the student switch (rule 4): while it is
+    off nothing is queued. The pipeline writes no inbox row for these two types, the trigger has.
+11. **Possible duplicate student** — in the app only, to the teacher: a Cal.com booking added somebody
+    with the same name or phone number as a student they already have
+    (`lib/services/calcom-duplicate-notice.ts`). A teacher who adds a student by hand gets the same hint
+    as a message in the form (`possibleDuplicate` in the answer of `POST /api/users`). Nothing is merged.
+12. **Monitoring** — `lib/services/notification-monitoring.ts` (failure rate, bounce rate, queue
     backlog, daily admin summary) runs from the cron dispatcher.
 
 ## UI surfaces

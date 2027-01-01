@@ -7,14 +7,18 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
+import { createClient } from '@supabase/supabase-js';
 import {
   actAs,
+  actAsAnonymous,
   describeIfRls,
+  readRlsEnv,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 
+import { getCourseReaders, isPublishedCourse } from '@/lib/services/theory-course-students';
 import { getCourseOutline, withPublishedChapterCounts } from '@/lib/services/theory-progress';
 
 import {
@@ -24,6 +28,7 @@ import {
   deleteTheoryLesson,
   getTheoryCourse,
   getTheoryCourses,
+  getTheoryLesson,
   getCourseAccess,
   grantCourseAccess,
   revokeCourseAccess,
@@ -112,7 +117,7 @@ describeIfRls('theory actions', () => {
     expect(await getCourseAccess(courseId)).toEqual([]);
     expect(await revokeCourseAccess(courseId, fx.studentA1.id)).toEqual({
       success: false,
-      error: 'No access to revoke',
+      error: 'not_found',
     });
   });
 
@@ -128,19 +133,99 @@ describeIfRls('theory actions', () => {
 
     await actAs(fx.teacherB);
     const renamed = { title: 'changed title' };
-    const refused = { success: false };
-    const notTheAuthor = { ...refused, error: 'Only the author can change this course' };
+    const notTheAuthor = { success: false, error: 'forbidden' };
     expect(await updateTheoryCourse(courseId, { ...course, ...renamed })).toEqual(notTheAuthor);
     expect(await updateTheoryLesson(lessonId, courseId, { ...chapter, ...renamed })).toEqual(
       notTheAuthor
     );
     expect(await deleteTheoryLesson(lessonId, courseId)).toEqual(notTheAuthor);
     expect(await deleteTheoryCourse(courseId)).toEqual(notTheAuthor);
-    expect(await createTheoryLesson(courseId, chapter)).toMatchObject(refused);
-    expect(await grantCourseAccess(courseId, [fx.studentB1.id])).toMatchObject(refused);
+    expect(await createTheoryLesson(courseId, chapter)).toEqual(notTheAuthor);
+    expect(await grantCourseAccess(courseId, [fx.studentB1.id])).toEqual(notTheAuthor);
     expect(await getTheoryCourse(courseId)).toMatchObject({
       title: 'RLS theory of A',
       lessons: [{ id: lessonId, title: 'RLS chapter of A' }],
     });
+  });
+
+  it('a database error becomes a code, without its message', async () => {
+    await actAs(fx.teacherA);
+    const created = await createTheoryCourse({ title: 'RLS theory unknown student' });
+    const courseId = (created as { courseId: string }).courseId;
+    // Nobody has this id: the foreign key refuses the row.
+    expect(await grantCourseAccess(courseId, [crypto.randomUUID()])).toEqual({
+      success: false,
+      error: 'unknown',
+    });
+  });
+
+  it('a course that was not given is told apart from one that is not there', async () => {
+    await actAs(fx.teacherA);
+    const make = async (is_published: boolean) => {
+      const created = await createTheoryCourse({ title: 'RLS theory reach', is_published });
+      return (created as { courseId: string }).courseId;
+    };
+    const [published, draft, deleted] = [await make(true), await make(false), await make(true)];
+    expect(await deleteTheoryCourse(deleted)).toEqual({ success: true });
+
+    await actAs(fx.studentA1);
+    expect(await getTheoryCourse(published)).toBeNull();
+    expect(await isPublishedCourse(published)).toBe(true);
+    for (const id of [draft, deleted, crypto.randomUUID(), 'not-an-id']) {
+      expect(await getTheoryCourse(id)).toBeNull();
+      expect(await isPublishedCourse(id)).toBe(false);
+    }
+    actAsAnonymous();
+    expect(await isPublishedCourse(published)).toBe(false);
+
+    // The function itself: a yes or no for any account, no call without one.
+    const ask = { p_course_id: published };
+    for (const who of [fx.studentA1, fx.studentB1, fx.teacherB]) {
+      expect(await who.client.rpc('theory_course_is_published', ask)).toMatchObject({
+        data: true,
+        error: null,
+      });
+    }
+    const env = readRlsEnv()!;
+    const anon = createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
+    expect((await anon.rpc('theory_course_is_published', ask)).error?.code).toBe('42501');
+  });
+
+  it('the author reads who has each course, another teacher does not', async () => {
+    await actAs(fx.teacherA);
+    const make = async () => {
+      const created = await createTheoryCourse({ title: 'RLS theory readers', is_published: true });
+      return (created as { courseId: string }).courseId;
+    };
+    const [given, empty] = [await make(), await make()];
+    expect(await grantCourseAccess(given, [fx.studentA1.id])).toEqual({ success: true });
+    expect(await getCourseReaders([given, empty])).toEqual(
+      new Map([
+        [given, [fx.studentA1.id]],
+        [empty, []],
+      ])
+    );
+    await actAs(fx.teacherB);
+    expect((await getCourseReaders([given]))?.get(given)).toEqual([]);
+  });
+
+  it('a failed read is an error, not an empty list and not "no such course"', async () => {
+    await actAs(fx.teacherA);
+    const id = crypto.randomUUID();
+    const failure = { code: '57014', message: 'raw text', details: null, hint: null };
+    const down = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(failure, { status: 500 }));
+    try {
+      await expect(getTheoryCourses()).rejects.toThrow('Could not load the theory courses');
+      await expect(getTheoryCourse(id)).rejects.toThrow('Could not load the theory course');
+      await expect(getTheoryLesson(id)).rejects.toThrow('Could not load the theory chapter');
+      expect(await getCourseReaders([id])).toBeNull();
+    } finally {
+      down.mockRestore();
+    }
+    await expect(getTheoryCourses()).resolves.toEqual(expect.any(Array));
+    await expect(getTheoryCourse(id)).resolves.toBeNull();
+    await expect(getTheoryLesson(id)).resolves.toBeNull();
   });
 });

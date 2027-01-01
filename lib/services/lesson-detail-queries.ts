@@ -62,7 +62,7 @@ export async function getLessonDetail(lessonId: string): Promise<LessonDetail | 
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      'id, scheduled_at, status, absence_billable, title, notes, summary, summary_generated_at, summary_sent_at, lesson_summary_drafts(body, updated_at), lesson_teacher_number, duration_minutes, format, teacher_id, student_id, teacher:profiles!lessons_teacher_id_fkey(full_name, avatar_color), student:profiles!lessons_student_id_fkey(full_name, email, skill_level, avatar_color), lesson_songs(song_id, status, notes, songs(title, author, key, release_year))'
+      'id, scheduled_at, status, absence_billable, title, notes, summary, summary_generated_at, summary_sent_at, lesson_summary_drafts(body, updated_at), lesson_teacher_number, duration_minutes, format, teacher_id, student_id, teacher:teacher_cards!lessons_teacher_id_fkey(full_name, avatar_color), student:profiles!lessons_student_id_fkey(full_name, email, skill_level, avatar_color), lesson_songs(song_id, status, notes, songs(title, author, key, release_year))'
     )
     .eq('id', lessonId)
     .is('deleted_at', null)

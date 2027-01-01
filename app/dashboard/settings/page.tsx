@@ -99,6 +99,7 @@ export default async function SettingsPage({
               parent: isParent,
             })}
             deletionScheduledFor={deletionScheduledFor}
+            exportStudentId={isStudent ? profileId : null}
           />
         )}
         {active === 'integrations' && (

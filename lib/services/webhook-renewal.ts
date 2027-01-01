@@ -8,8 +8,8 @@
 
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { watchCalendar } from '@/lib/google';
 import { logger } from '@/lib/logger';
+import { replaceChannel } from '@/lib/services/google-channel-renewal';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -52,7 +52,8 @@ function getWebhookUrl(): string {
 }
 
 /**
- * Find webhook subscriptions that will expire within the next day
+ * Find webhook subscriptions that will expire within the next day.
+ * Throws when they cannot be read.
  */
 export async function findExpiringWebhooks(): Promise<WebhookSubscription[]> {
   const supabase = createAdminClient();
@@ -66,7 +67,7 @@ export async function findExpiringWebhooks(): Promise<WebhookSubscription[]> {
 
   if (error) {
     logger.error('Error fetching expiring webhooks:', error);
-    return [];
+    throw new Error('Failed to fetch expiring webhooks');
   }
 
   return data || [];
@@ -79,32 +80,7 @@ async function renewWebhook(subscription: WebhookSubscription): Promise<RenewalR
   const supabase = createAdminClient();
 
   try {
-    const webhookUrl = getWebhookUrl();
-
-    // Create new webhook subscription
-    const { channelId, resourceId, expiration } = await watchCalendar(
-      subscription.user_id,
-      webhookUrl
-    );
-
-    if (!channelId || !resourceId || !expiration) {
-      throw new Error('Failed to create new webhook: Missing required fields');
-    }
-
-    // Update database with new subscription details
-    const { error: updateError } = await supabase
-      .from('webhook_subscriptions')
-      .update({
-        channel_id: channelId,
-        resource_id: resourceId,
-        expiration: expiration,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', subscription.id);
-
-    if (updateError) {
-      throw updateError;
-    }
+    const channelId = await replaceChannel(supabase, subscription, getWebhookUrl());
 
     return {
       success: true,
@@ -183,7 +159,7 @@ export async function cleanupExpiredWebhooks(): Promise<number> {
 
   if (error) {
     logger.error('Error cleaning up expired webhooks:', error);
-    return 0;
+    throw new Error('Failed to delete expired webhooks');
   }
 
   const deletedCount = data?.length || 0;

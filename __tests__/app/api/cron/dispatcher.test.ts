@@ -83,6 +83,9 @@ jest.mock('@/app/api/cron/prune-system-logs/route', () => ({
 jest.mock('@/lib/email/send-admin-report', () => ({
   sendAdminSongReport: jest.fn(),
 }));
+jest.mock('@/lib/cron/deletion-request-reminder', () => ({
+  sendDeletionRequestReminder: jest.fn(),
+}));
 jest.mock('@/lib/email/send-weekly-insights', () => ({
   sendWeeklyInsights: jest.fn(),
 }));
@@ -154,6 +157,7 @@ import { GET as runWeeklyDigest } from '@/app/api/cron/weekly-digest/route';
 import { GET as runCleanupAuthEvents } from '@/app/api/cron/cleanup-auth-events/route';
 import { GET as runPruneSystemLogs } from '@/app/api/cron/prune-system-logs/route';
 import { sendAdminSongReport } from '@/lib/email/send-admin-report';
+import { sendDeletionRequestReminder } from '@/lib/cron/deletion-request-reminder';
 import { sendWeeklyInsights } from '@/lib/email/send-weekly-insights';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
@@ -198,10 +202,11 @@ function resolveAllJobsSuccessfully() {
   (runPruneSystemLogs as jest.Mock).mockResolvedValue(ok);
 
   (sendAdminSongReport as jest.Mock).mockResolvedValue({ success: true });
+  (sendDeletionRequestReminder as jest.Mock).mockResolvedValue({ success: true, mailed: false });
   (sendWeeklyInsights as jest.Mock).mockResolvedValue({ success: true, emailsSent: 1 });
-  (updateStudentActivityStatus as jest.Mock).mockResolvedValue({ processed: 0 });
-  (syncAllTeacherCalendars as jest.Mock).mockResolvedValue({ teachersSynced: 0 });
-  (renewExpiringWebhooks as jest.Mock).mockResolvedValue({ totalChecked: 0 });
+  (updateStudentActivityStatus as jest.Mock).mockResolvedValue({ processed: 0, failed: 0 });
+  (syncAllTeacherCalendars as jest.Mock).mockResolvedValue({ teachersSynced: 0, errors: [] });
+  (renewExpiringWebhooks as jest.Mock).mockResolvedValue({ totalChecked: 0, failed: 0 });
   (cleanupExpiredWebhooks as jest.Mock).mockResolvedValue(0);
   (processQueuedNotifications as jest.Mock).mockResolvedValue({ processed: 0, failed: 0 });
   (retryFailedNotifications as jest.Mock).mockResolvedValue({
@@ -255,8 +260,8 @@ describe('GET /api/cron/dispatcher', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
-    expect(body.summary.total).toBe(14);
-    expect(body.summary.succeeded).toBe(14);
+    expect(body.summary.total).toBe(15);
+    expect(body.summary.succeeded).toBe(15);
     expect(body.summary.failed).toBe(0);
 
     const jobNames = body.jobs.map((j: { name: string }) => j.name);
@@ -275,6 +280,7 @@ describe('GET /api/cron/dispatcher', () => {
         'ensure-audit-partitions',
         'billing-invoices',
         'billing-package-expiry',
+        'deletion-request-reminder',
         'admin-monitoring',
       ])
     );
@@ -282,6 +288,7 @@ describe('GET /api/cron/dispatcher', () => {
     expect(jobNames).not.toContain('weekly-insights');
 
     expect(sendAdminSongReport).toHaveBeenCalledTimes(1);
+    expect(sendDeletionRequestReminder).toHaveBeenCalledTimes(1);
     expect(runLessonReminders).toHaveBeenCalledTimes(1);
     expect(runAssignmentDueReminders).toHaveBeenCalledTimes(1);
     expect(runAssignmentOverdueCheck).toHaveBeenCalledTimes(1);
@@ -341,7 +348,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(15);
+    expect(body.summary.total).toBe(16);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-digest');
     expect(runWeeklyDigest).toHaveBeenCalledTimes(1);
     expect(sendWeeklyInsights).not.toHaveBeenCalled();
@@ -355,7 +362,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(15);
+    expect(body.summary.total).toBe(16);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-insights');
     expect(sendWeeklyInsights).toHaveBeenCalledTimes(1);
     expect(runWeeklyDigest).not.toHaveBeenCalled();
@@ -375,13 +382,15 @@ describe('GET /api/cron/dispatcher', () => {
     expect(res.status).toBe(500);
     expect(body.success).toBe(false);
     expect(body.summary.failed).toBe(1);
-    expect(body.summary.succeeded).toBe(13);
+    expect(body.summary.succeeded).toBe(14);
 
     const failedJob = body.jobs.find(
       (j: { name: string }) => j.name === 'sync-calendars-and-update-status'
     );
     expect(failedJob.status).toBe('error');
-    expect(failedJob.error).toBe('calendar API down');
+    // Fixed text: what was thrown goes to the log, not into the response.
+    expect(failedJob.error).toBe('calendar sync failed');
+    expect(updateStudentActivityStatus).toHaveBeenCalledTimes(1);
 
     // Independent jobs still ran despite the failure
     expect(sendAdminSongReport).toHaveBeenCalledTimes(1);

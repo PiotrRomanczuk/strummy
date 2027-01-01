@@ -1,7 +1,7 @@
 import 'server-only';
 import { hasCollaborationEnded } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { sendNotification } from '@/lib/services/notification-service';
+import { queueNotification, sendNotification } from '@/lib/services/notification-service';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('assignment-completion-notifier');
@@ -37,7 +37,7 @@ export async function notifyTeacherOfCompletion(assignment: CompletedAssignment)
     const baseUrl =
       process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE || '';
 
-    await sendNotification({
+    const notice: Parameters<typeof sendNotification>[0] = {
       type: 'assignment_completed',
       recipientUserId: assignment.teacher_id,
       templateData: {
@@ -50,7 +50,10 @@ export async function notifyTeacherOfCompletion(assignment: CompletedAssignment)
       entityId: assignment.id,
       // The inbox is where a teacher looks after a lesson; e-mail is a bonus.
       alwaysInApp: true,
-    });
+    };
+    const result = await sendNotification(notice);
+    // Nothing went out, and nobody would ask again: the queue does.
+    if (result.errorCode === 'preference_unreadable') await queueNotification(notice);
   } catch (error) {
     log.error('Failed to notify teacher of assignment completion', {
       assignmentId: assignment.id,

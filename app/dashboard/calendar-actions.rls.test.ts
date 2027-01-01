@@ -9,6 +9,7 @@ import {
   actAs,
   describeIfRls,
   seedTwoTeachers,
+  updateRow,
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
@@ -195,16 +196,23 @@ describeIfRls('calendar sync actions on the real database', () => {
     }
   });
 
-  it.each([
-    ["teacher A's own imported lesson follows its event", () => fx.lessonA, 'RLS calendar sync ev'],
-    [
-      "teacher B's lesson with the same event id stays as it was",
-      () => fx.lessonB,
-      'RLS fixture lesson',
-    ],
-  ])('%s', async (_case, lesson, title) => {
-    const event = lessonEvent('ev', fx.studentA1.email);
-    await fx.service.from('lessons').update({ google_event_id: event.id }).eq('id', lesson().id);
+  const slot = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+  /** `lesson` linked to an event at `start`, synced by teacher A, read back, unlinked. */
+  const syncMovedEvent = async (
+    lesson: { id: string },
+    patch: Record<string, unknown>,
+    updated: string
+  ) => {
+    const start = slot(3);
+    const event = {
+      ...lessonEvent('ev', fx.studentA1.email),
+      start: { dateTime: start },
+      end: { dateTime: new Date(Date.parse(start) + 45 * 60_000).toISOString() },
+      updated,
+    };
+    await updateRow(fx.service, 'lessons', lesson.id, { google_event_id: event.id, ...patch });
+    const before = await fx.service.from('lessons').select('*').eq('id', lesson.id).single();
     try {
       calendarReturns(event);
       await actAs(fx.teacherA);
@@ -212,17 +220,51 @@ describeIfRls('calendar sync actions on the real database', () => {
         success: true,
         count: 0,
       });
-      const { data } = await fx.service
-        .from('lessons')
-        .select('id, title')
-        .eq('google_event_id', event.id!);
-      expect(data).toEqual([{ id: lesson().id, title }]);
+      const after = await fx.service.from('lessons').select('*').eq('id', lesson.id).single();
+      return { start, before: before.data, after: after.data };
     } finally {
-      await fx.service
-        .from('lessons')
-        .update({ google_event_id: null, title: 'RLS fixture lesson' })
-        .eq('id', lesson().id);
+      await updateRow(fx.service, 'lessons', lesson.id, {
+        google_event_id: null,
+        status: 'SCHEDULED',
+      });
     }
+  };
+
+  it("moves and resizes teacher A's own scheduled lesson with its event", async () => {
+    const { start, after } = await syncMovedEvent(fx.lessonA, {}, slot(1));
+
+    expect(Date.parse(after.scheduled_at)).toBe(Date.parse(start));
+    expect(after.duration_minutes).toBe(45);
+    expect(after.title).toBe('RLS fixture lesson');
+  });
+
+  it.each([
+    ['a completed lesson', () => fx.lessonA, { status: 'COMPLETED' }, 1],
+    ['a lesson saved after the event changed', () => fx.lessonA, {}, -1],
+    ["teacher B's lesson with the same event id", () => fx.lessonB, {}, 1],
+  ])('leaves %s where it was', async (_case, lesson, patch, eventAgeDays) => {
+    const { before, after } = await syncMovedEvent(lesson(), patch, slot(eventAgeDays));
+
+    expect(after.scheduled_at).toBe(before.scheduled_at);
+    expect(after.duration_minutes).toBe(before.duration_minutes);
+  });
+
+  it('stores the length of the event on an imported lesson', async () => {
+    const event = lessonEvent('length', fx.studentA1.email);
+    const startsAt = Date.parse(event.start!.dateTime!);
+    calendarReturns({ ...event, end: { dateTime: new Date(startsAt + 30 * 60_000).toISOString() } });
+    await actAs(fx.teacherA);
+
+    await expect(syncLessonsFromCalendar(fx.studentA1.email)).resolves.toEqual({
+      success: true,
+      count: 1,
+    });
+
+    const { data } = await fx.service
+      .from('lessons')
+      .select('duration_minutes')
+      .eq('google_event_id', event.id!);
+    expect(data).toEqual([{ duration_minutes: 30 }]);
   });
 
   it("reads the caller's own calendar; without Google it answers null", async () => {

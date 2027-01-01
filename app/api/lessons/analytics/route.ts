@@ -1,246 +1,60 @@
-import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
-import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { logger } from '@/lib/logger';
 
+import {
+  apiErrorResponse,
+  dbErrorResponse,
+  validationErrorResponse,
+} from '@/lib/api/error-response';
+import { apiReadClient } from '@/lib/auth/api-read-client';
+import { withApiAuth, type ApiAuthedHandler } from '@/lib/auth/withApiAuth';
+import { createLogger } from '@/lib/logger';
+import { summariseLessonAnalytics } from '@/lib/services/lesson-analytics';
+import { fetchAnalyticsLessons } from '@/lib/services/lesson-analytics-query';
+import { LessonAnalyticsQuerySchema } from '@/schemas/LessonAnalyticsSchema';
+
+const log = createLogger('LessonAnalytics');
+
+const answer = async (request: NextRequest, authed: Parameters<ApiAuthedHandler>[0]) => {
+  const { profileId, roles } = authed;
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const parsed = LessonAnalyticsQuerySchema.safeParse(params);
+  if (!parsed.success) return validationErrorResponse(parsed.error);
+  const query = parsed.data;
+
+  let scope = query;
+  if (!roles.isAdmin) {
+    if (roles.isTeacher) scope = { ...query, teacherId: profileId };
+    else if (roles.isStudent) scope = { ...query, teacherId: undefined, studentId: profileId };
+    else return apiErrorResponse('Forbidden', 403);
+  }
+
+  const { supabase } = await apiReadClient(authed, request);
+  const { rows, error } = await fetchAnalyticsLessons(supabase, scope);
+  if (error) return dbErrorResponse(error, 'Lesson analytics query failed');
+
+  return NextResponse.json({
+    ...summariseLessonAnalytics(rows),
+    filters: {
+      teacherId: query.teacherId ?? null,
+      studentId: query.studentId ?? null,
+      period: query.period,
+      dateFrom: query.dateFrom ?? null,
+      dateTo: query.dateTo ?? null,
+    },
+  });
+};
+
+/**
+ * Lesson analytics. An admin sees every lesson and may narrow by `teacherId` /
+ * `studentId`; a teacher sees their own lessons, a student the ones they attend.
+ */
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ user, profileId, roles }) => {
+  return withApiAuth(request, async (authed) => {
     try {
-      const supabase = await createClient();
-      const { searchParams } = new URL(request.url);
-
-      const teacherId = searchParams.get('teacherId');
-      const studentId = searchParams.get('studentId');
-      const period = searchParams.get('period') || 'month'; // week, month, quarter, year
-      const dateFrom = searchParams.get('dateFrom');
-      const dateTo = searchParams.get('dateTo');
-
-      // Build base query for lessons
-      let baseQuery = supabase
-        .from('lessons')
-        .select('id, status, date, time, teacher_id, student_id');
-
-      // Role-based filtering: teachers see only their own, students see only their own
-      if (roles.isAdmin) {
-        // Admins can filter by any teacherId/studentId
-        if (teacherId) {
-          baseQuery = baseQuery.eq('teacher_id', teacherId);
-        }
-        if (studentId) {
-          baseQuery = baseQuery.eq('student_id', studentId);
-        }
-      } else if (roles.isTeacher) {
-        // Teachers can only see their own lessons — ignore teacherId param
-        baseQuery = baseQuery.eq('teacher_id', profileId);
-        if (studentId) {
-          baseQuery = baseQuery.eq('student_id', studentId);
-        }
-      } else if (roles.isStudent) {
-        // Students can only see their own lessons
-        baseQuery = baseQuery.eq('student_id', profileId);
-      } else {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-
-      if (dateFrom) {
-        baseQuery = baseQuery.gte('date', dateFrom);
-      }
-
-      if (dateTo) {
-        baseQuery = baseQuery.lte('date', dateTo);
-      }
-
-      // Get lesson completion rates
-      const { data: allLessons, error: lessonsError } = await baseQuery;
-      if (lessonsError) {
-        logger.error('Error fetching lessons for analytics:', lessonsError);
-        return NextResponse.json({ error: lessonsError.message }, { status: 500 });
-      }
-
-      const totalLessons = allLessons?.length || 0;
-      const completedLessons =
-        allLessons?.filter((l: { status: string }) => l.status === 'COMPLETED').length || 0;
-      const cancelledLessons =
-        allLessons?.filter((l: { status: string }) => l.status === 'CANCELLED').length || 0;
-      const completionRate = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
-
-      // Get average lesson duration
-      const { data: lessonDurations, error: durationError } = await supabase
-        .from('lesson_durations')
-        .select('duration');
-
-      let avgDuration = 0;
-      if (!durationError && lessonDurations) {
-        const totalDuration = lessonDurations.reduce(
-          (sum: number, ld: { duration?: number }) => sum + (ld.duration || 0),
-          0
-        );
-        avgDuration = lessonDurations.length > 0 ? totalDuration / lessonDurations.length : 0;
-      }
-
-      // Get student progress analytics
-      const { data: studentProgress, error: progressError } = await supabase.from('lesson_songs')
-        .select(`
-        status,
-        songs(level, key),
-        lesson:lessons(date, status)
-      `);
-
-      let progressAnalytics = {
-        songsStarted: 0,
-        songsMastered: 0,
-        averageProgress: 0,
-        levelDistribution: {},
-      };
-
-      if (!progressError && studentProgress) {
-        const statusCounts = studentProgress.reduce(
-          (acc: { [key: string]: number }, sp: { status: string }) => {
-            acc[sp.status] = (acc[sp.status] || 0) + 1;
-            return acc;
-          },
-          {}
-        );
-
-        progressAnalytics = {
-          songsStarted: statusCounts.started || 0,
-          songsMastered: statusCounts.mastered || 0,
-          averageProgress:
-            studentProgress.length > 0
-              ? ((statusCounts.mastered || 0) / studentProgress.length) * 100
-              : 0,
-          levelDistribution: (studentProgress as { songs?: { level?: string } }[]).reduce(
-            (acc: { [key: string]: number }, sp: { songs?: { level?: string } }) => {
-              const level = sp.songs?.level || 'unknown';
-              acc[level] = (acc[level] || 0) + 1;
-              return acc;
-            },
-            {}
-          ),
-        };
-      }
-
-      // Get teacher performance metrics
-      const { data: teacherMetrics, error: teacherError } = await supabase.from('lessons').select(`
-        teacher_id,
-        status,
-        profile:profiles!lessons_teacher_id_fkey(email, firstName, lastName)
-      `);
-
-      let teacherPerformance: {
-        [key: string]: {
-          totalLessons: number;
-          completedLessons: number;
-          completionRate: number;
-          teacher: { email?: string; firstName?: string; lastName?: string };
-        };
-      } = {};
-      if (!teacherError && teacherMetrics) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        teacherPerformance = (teacherMetrics as any[]).reduce(
-          (
-            acc: {
-              [key: string]: {
-                totalLessons: number;
-                completedLessons: number;
-                completionRate: number;
-                teacher: {
-                  email?: string;
-                  firstName?: string;
-                  lastName?: string;
-                };
-              };
-            },
-            lesson: {
-              teacher_id: string;
-              status: string;
-              profile: { email?: string; firstName?: string; lastName?: string };
-            }
-          ) => {
-            const tid = lesson.teacher_id;
-            if (!acc[tid]) {
-              acc[tid] = {
-                totalLessons: 0,
-                completedLessons: 0,
-                completionRate: 0,
-                teacher: lesson.profile,
-              };
-            }
-            acc[tid].totalLessons++;
-            if (lesson.status === 'COMPLETED') {
-              acc[tid].completedLessons++;
-            }
-            acc[tid].completionRate = (acc[tid].completedLessons / acc[tid].totalLessons) * 100;
-            return acc;
-          },
-          {}
-        );
-      }
-
-      // Get time-based analytics
-      const { data: timeAnalytics, error: timeError } = await supabase
-        .from('lessons')
-        .select('date, status, time');
-
-      const timeBasedAnalytics = {
-        peakHours: {} as { [key: string]: number },
-        weeklyDistribution: {} as { [key: string]: number },
-        monthlyTrends: {} as { [key: string]: number },
-      };
-
-      if (!timeError && timeAnalytics) {
-        // Analyze peak hours
-        timeAnalytics.forEach((lesson: { time?: string }) => {
-          if (lesson.time) {
-            const hour = lesson.time.split(':')[0];
-            timeBasedAnalytics.peakHours[hour] = (timeBasedAnalytics.peakHours[hour] || 0) + 1;
-          }
-        });
-
-        // Analyze weekly distribution
-        timeAnalytics.forEach((lesson: { date?: string }) => {
-          if (lesson.date) {
-            const dayOfWeek = new Date(lesson.date).getDay();
-            const dayNames = [
-              'Sunday',
-              'Monday',
-              'Tuesday',
-              'Wednesday',
-              'Thursday',
-              'Friday',
-              'Saturday',
-            ];
-            const dayName = dayNames[dayOfWeek];
-            timeBasedAnalytics.weeklyDistribution[dayName] =
-              (timeBasedAnalytics.weeklyDistribution[dayName] || 0) + 1;
-          }
-        });
-      }
-
-      const analytics = {
-        overview: {
-          totalLessons,
-          completedLessons,
-          cancelledLessons,
-          completionRate: Math.round(completionRate * 100) / 100,
-          averageDuration: Math.round(avgDuration * 100) / 100,
-        },
-        progress: progressAnalytics,
-        teacherPerformance,
-        timeAnalytics: timeBasedAnalytics,
-        filters: {
-          teacherId,
-          studentId,
-          period,
-          dateFrom,
-          dateTo,
-        },
-      };
-
-      return NextResponse.json(analytics);
+      return await answer(request, authed);
     } catch (error) {
-      logger.error('Error in lesson analytics API:', error);
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      log.error('Lesson analytics failed', error);
+      return apiErrorResponse('Internal server error', 500);
     }
   });
 }

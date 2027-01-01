@@ -56,6 +56,11 @@ whole session in one round-trip: `submitChordQuizSession` (`app/actions/chord-qu
 via `ChordQuizSessionSchema`, inserts the attempt batch (student_id always from the session,
 never the payload), and calls `updateChordSRSBatch`.
 
+Every answer gets its id in the browser, when it is given. The insert skips ids already stored and
+only new answers move the schedule, so "Save again" after a lost reply counts nothing twice. The
+button is offered only when another try can help (`canSaveAgain`): a failed save or an ended session,
+not a closed drill or a demo account.
+
 ### Streak, daily goal and history
 
 Days of play are counted in the database: `chord_quiz_days(student)` returns one row per Warsaw
@@ -170,6 +175,29 @@ teaching the student, the student keeps the course and the teacher sees nothing 
 A question goes to the student's teachers, and to the author when the student has none
 (`whoAnswers`, `lib/services/theory-question-notify.ts`). Only an admin or the server marks a course
 (trigger `tr_theoretical_courses_guard_starter`); the import does it with `--starter`.
+
+### A course that is not there, or not given
+
+`getTheoryCourse` and `getTheoryLesson` answer null when there is no such row for the caller and
+throw when the read fails, so a failure offers a retry instead of "not found". A student who opens a
+published course they were not given reads that it is not available to them:
+`theory_course_is_published(course)` (`20261231231020_theory_course_is_published.sql`) answers yes or
+no and nothing else about the course. A draft, a deleted course and an unknown id are "no such
+course". The course list shows staff how many students have each course they give
+(`getCourseReaders`, one query).
+
+### Deleting a course or a chapter
+
+The author or an admin deletes a course from its "More" menu and a chapter from its form. It is a
+soft delete through `theory_delete_course` / `theory_delete_lesson`
+(`20261231231000_theory_delete_course_and_chapter.sql`): the read policies hide a deleted row, so a
+plain update cannot set `deleted_at`. The chapters go with their course. Both functions return false
+when nothing was deleted, whether the row is unknown, already deleted or somebody else's.
+
+Every action that writes a course starts with `authorizeTheoryWrite`
+(`app/dashboard/theory/theory-action-auth.ts`: teacher or admin, well-formed ids) and answers a
+refusal with a code: `forbidden`, `validation`, `not_found` or `unknown`. Whose course it is, the
+policies decide.
 
 ### Access (RLS)
 
@@ -289,8 +317,7 @@ Approach: table `student_known_shapes` (student writes through an RPC, ADR-0001)
 
 Owner decision 2026-12-29 (OpenProject #4269): theory belongs to the core that other teachers try
 first, so the entry is back for teacher, admin and student; a parent has none. A student with no
-granted course sees an empty list that says so. Deleting a course or a
-chapter is built but switched off, because it fails on the database side (OpenProject #3432).
+granted course sees an empty list that says so.
 
 ## Test plan
 
