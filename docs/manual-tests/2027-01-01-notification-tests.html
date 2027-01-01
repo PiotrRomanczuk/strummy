@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notification and scheduled-job tests</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Notification and scheduled-job tests</h1>
+<p><b>Date</b>: 2027-01-01 &middot; tests and test helpers only, no app code, no migration, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>Tests of notification switches, unsubscribe links, the weekly teacher mail, daily jobs and clean-up now run against the dev database where they used to repeat a stub. Duplicates are gone.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest app/api/cron app/api/notifications lib/services lib/testing</code></li>
+<li><code>npx jest --config jest.config.rls.ts weekly-insights notification cleanup-auth-events unsubscribe daily-jobs</code> (dev stack)</li>
+<li>Break the app on purpose, see red, undo:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Drop <code>overdue</code> from the open statuses in <code>lib/services/weekly-insights.ts</code></td><td><code>weekly-insights.at-risk.rls.test.ts</code></td></tr>
+<tr><td>Give every filled-in preference row one id</td><td><code>app/actions/notification-preferences.rls.test.ts</code></td></tr>
+<tr><td>Keep sign-in events 100 days instead of 90</td><td><code>app/api/cron/cleanup-auth-events/route.rls.test.ts</code></td></tr></table></li>
+</ol>
+<h2>Not covered</h2>
+<p>The at-risk score itself is not asserted. The two catalog suites need <code>RLS_TEST_DB_URL</code>; without it they are skipped locally and run in the hosted RLS job.</p>
+</body></html>
