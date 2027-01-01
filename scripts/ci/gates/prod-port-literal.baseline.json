@@ -29,7 +29,6 @@
     "scripts/testing/run-security-tests.sh#1",
     "supabase/config.toml#1",
     "supabase/config.toml#2",
-    "tests/e2e/manual/kuba-onboarding.spec.ts#1",
     "tests/helpers/cleanup.ts#1",
     "tests/helpers/cleanup.ts#2"
   ]

@@ -70,7 +70,6 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'tests/e2e/cross-role/api-auth-roles.spec.ts',
   'tests/e2e/cross-role/songs-api-roles.spec.ts',
   'tests/e2e/cross-role/rls-data-isolation.spec.ts',
-  'tests/e2e/manual/kuba-onboarding.spec.ts',
   'tests/e2e/prod-cleanup.audit.ts',
   'tests/global-setup.ts',
   'tests/helpers/cleanup.ts',
@@ -123,8 +122,6 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
     'requires the local address and only checks that it answers',
   'scripts/verify/email.ts':
     '--prod mode reads production on purpose; local mode reads the mail catcher',
-  'tests/e2e/manual/kuba-onboarding.spec.ts':
-    'manual one-off; not guarded yet; classified in the task tracker (3037)',
   'tests/e2e/prod-cleanup.audit.ts': 'production audit cleanup through the API, on purpose',
   'tests/global-setup.ts':
     'reads serviceRoleTarget() after adminClient() (tests/helpers/seed-ids.ts) checked that address',
