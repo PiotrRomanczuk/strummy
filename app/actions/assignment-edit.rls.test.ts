@@ -5,8 +5,8 @@
  *
  * `createAssignmentAction` asks `canActOnStudent` before the insert and the
  * insert policy asks `teacher_teaches_student` again; `updateAssignmentAction`
- * relies on RLS alone. The mocked assignment-edit.test.ts stubs both, so only
- * a real database shows that a refused call writes nothing.
+ * relies on RLS alone. The unit tests (assignment-edit.create.test.ts, .update.test.ts)
+ * stub both, so only a real database shows that a refused call writes nothing.
  *
  * @see app/actions/assignment-edit.ts
  * @see supabase/migrations/20261203133000_assignments_own_students.sql
@@ -179,6 +179,14 @@ describeIfRls('assignment form actions — own students only, on the real databa
   });
 
   describe('updateAssignmentAction', () => {
+    it('refuses an anonymous caller (unchanged)', async () => {
+      actAsAnonymous();
+      await expect(
+        updateAssignmentAction(assignmentA, { studentId: fx.studentA1.id, title: 'RLS anon' })
+      ).resolves.toEqual({ error: 'unauthorized' });
+      expect(await titleOf(assignmentA)).toBe(title);
+    });
+
     it("teacher B cannot edit teacher A's assignment (not found, unchanged)", async () => {
       await actAs(fx.teacherB);
       await expect(
