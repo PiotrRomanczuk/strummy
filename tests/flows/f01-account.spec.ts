@@ -6,6 +6,7 @@ import {
   waitForEmail,
 } from '../helpers/mailpit';
 import { adminClient, teacherEmail } from '../helpers/seed-ids';
+import { removeTeacherLead } from '../helpers/teacher-lead';
 
 /** Subject of the password mail: English template or the Polish "Ustaw hasło do Strummy". */
 const RESET_SUBJECT = /reset|password|hasło/i;
@@ -151,6 +152,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
   test.describe('F01.5 teacher onboarding', () => {
     let authUserId: string | null = null;
+    let isSubmitted = false;
 
     test.beforeAll(async () => {
       const { data, error } = await adminClient().auth.admin.createUser({
@@ -168,7 +170,17 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       const db = adminClient();
       // teacher_settings cascades from the profile; the teacher request is a
       // teacher_leads row keyed by the e-mail.
-      await db.from('teacher_leads').delete().eq('email', NEW_TEACHER_EMAIL);
+      const leads = () => db.from('teacher_leads');
+      await removeTeacherLead(
+        {
+          exists: async () =>
+            !!(await leads().select('email').eq('email', NEW_TEACHER_EMAIL)).data?.length,
+          remove: async () => {
+            await leads().delete().eq('email', NEW_TEACHER_EMAIL);
+          },
+        },
+        { submitted: isSubmitted }
+      );
       await db.from('profiles').delete().eq('user_id', authUserId);
       await db.auth.admin.deleteUser(authUserId);
     });
@@ -204,6 +216,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       // Studio is the last question step: its button is "Finish setup".
       await page.getByLabel('Studio name').fill(`Flow Studio ${RUN}`);
       await expect(page.getByLabel('Student emails')).toHaveCount(0);
+      isSubmitted = true;
       await page.getByRole('button', { name: /Finish setup/ }).click();
       const db = adminClient();
       await expect
@@ -237,12 +250,20 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
         .eq('profile_id', profile!.id)
         .single();
       expect(studio?.studio_name).toBe(`Flow Studio ${RUN}`);
-      const { data: lead } = await db
-        .from('teacher_leads')
-        .select('source')
-        .eq('email', NEW_TEACHER_EMAIL)
-        .single();
-      expect(lead?.source).toBe('onboarding');
+      // Filed after the account is marked onboarded, so poll for it too.
+      await expect
+        .poll(
+          async () =>
+            (
+              await db
+                .from('teacher_leads')
+                .select('source')
+                .eq('email', NEW_TEACHER_EMAIL)
+                .maybeSingle()
+            ).data?.source,
+          { timeout: 30_000 }
+        )
+        .toBe('onboarding');
 
       // Pending: the dashboard sends the account back to the approval notice.
       await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 60_000 });
