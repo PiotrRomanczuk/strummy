@@ -38,7 +38,7 @@ type Options = {
    * it a dead link is always an error, because on a shared computer the person
    * signed in need not be the one the link was for.
    */
-  canResumeSession?: (user: SessionUser) => boolean;
+  canResumeSession?: (user: SessionUser) => boolean | Promise<boolean>;
 };
 
 type Result = { phase: AuthHashPhase; error: string | null };
@@ -48,8 +48,8 @@ type Result = { phase: AuthHashPhase; error: string | null };
  *
  * GoTrue hands the session over in the URL **fragment**
  * (`/page#access_token=…&refresh_token=…&type=recovery`) for links that were not
- * initiated with a PKCE challenge — admin-generated links, and anything sent via
- * the Auth admin API. Fragments never reach the server, so `/auth/callback` and
+ * initiated with a PKCE challenge — admin-generated links, password resets, and
+ * anything sent via the Auth admin API. Fragments never reach the server, so `/auth/callback` and
  * its `exchangeCodeForSession` cannot see them: the consuming page has to read
  * the hash client-side. Without this, the page renders with no session at all
  * and the first `updateUser()` fails with "Auth session missing!".
@@ -103,7 +103,7 @@ export function useAuthHashSession({
     const hashType = params.get('type');
 
     if (accessToken && refreshToken && hashType && expectedTypes.includes(hashType)) {
-      withTimeout(adoptLinkSession({ accessToken, refreshToken }))
+      withTimeout(adoptLinkSession({ accessToken, refreshToken, type: hashType }))
         .then((result) => {
           // On a timeout show the form: updateUser reports a missing session itself.
           if (result === TIMED_OUT) {
@@ -134,9 +134,10 @@ export function useAuthHashSession({
       // commit that replaced the URL.
       const signedIn = canResumeSession ? withTimeout(getBrowserUser()) : null;
       Promise.resolve(signedIn)
-        .then((result) => {
+        .then(async (result) => {
           const user = result === TIMED_OUT ? null : result;
-          if (user && canResumeSession?.(user)) succeed();
+          const canResume = user && (await withTimeout(Promise.resolve(canResumeSession?.(user))));
+          if (canResume === true) succeed();
           else fail(message);
         })
         .catch(() => fail(message));

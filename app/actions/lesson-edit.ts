@@ -17,8 +17,8 @@ import {
   handleLessonSongsUpdate,
   prepareLessonForDb,
 } from '@/app/api/lessons/utils';
-import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '@/app/api/lessons/lesson-status';
+import { followLessonUpdate, syncLessonCreation } from '@/lib/notifications/lesson-follow-up';
+import { lessonBefore } from '@/app/api/lessons/lesson-status';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
@@ -152,9 +152,7 @@ export async function updateLessonAction(
     )
   );
 
-  const previousStatus = updateData.status
-    ? await lessonStatusBefore(supabase, lessonId)
-    : undefined;
+  const before = await lessonBefore(supabase, lessonId);
   const { data, error } = await supabase
     .from('lessons')
     .update(updateData)
@@ -172,14 +170,15 @@ export async function updateLessonAction(
     ? await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds)
     : {};
   // The form always sends the time, so every saved edit reaches the calendar;
-  // syncLessonUpdate also follows a cancellation and a restore.
+  // the event also follows a cancellation and a restore. A changed time is mailed.
   const updates = {
     title: (updateData.title as string | null | undefined) ?? undefined,
     scheduled_at: updateData.scheduled_at as string | undefined,
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,
   };
-  const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
+  const isStatusSet = Boolean(updateData.status);
+  const calendar = await followLessonUpdate(supabase, data, updates, before, isStatusSet);
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);

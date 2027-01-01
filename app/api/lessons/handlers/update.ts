@@ -3,8 +3,8 @@ import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
-import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '../lesson-status';
+import { followLessonUpdate } from '@/lib/notifications/lesson-follow-up';
+import { lessonBefore } from '../lesson-status';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
@@ -81,7 +81,8 @@ export async function updateLessonHandler(
         {} as Record<string, unknown>
       );
 
-    const previousStatus = updateData.status ? await lessonStatusBefore(supabase, id) : undefined;
+    const before =
+      updateData.status || updateData.scheduled_at ? await lessonBefore(supabase, id) : undefined;
     let data;
     if (Object.keys(updateData).length > 0) {
       const result = await supabase
@@ -109,7 +110,8 @@ export async function updateLessonHandler(
         duration_minutes: updateData.duration_minutes as number | undefined,
         notes: updateData.notes as string | null | undefined,
       };
-      const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
+      const isStatusSet = Boolean(updateData.status);
+      const calendar = await followLessonUpdate(supabase, data, updates, before, isStatusSet);
       if (calendar.failed) warnings.push('calendar_not_updated');
     }
 

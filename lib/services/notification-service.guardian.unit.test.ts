@@ -89,8 +89,8 @@ jest.mock('@/lib/services/notification-helpers', () => ({
 
 const sendMail = transporter.sendMail as jest.Mock;
 
-const cancelled = (): SendNotificationParams => ({
-  type: 'lesson_cancelled',
+const reminder = (): SendNotificationParams => ({
+  type: 'lesson_reminder_24h',
   recipientUserId: STUDENT,
   templateData: { studentName: 'Emma', lessonDate: 'Monday' },
   entityType: 'lesson',
@@ -143,20 +143,20 @@ afterAll(() => {
 
 describe('sendNotification parent copy', () => {
   it('is sent to the linked parent as well as to the student', async () => {
-    await sendNotification(cancelled());
+    await sendNotification(reminder());
     expect(inAppFor(STUDENT)).toHaveLength(1);
     expect(inAppFor(PARENT)).toHaveLength(1);
   });
 
   it('stays in-app only while student e-mails are disabled', async () => {
-    const result = await sendNotification(cancelled());
+    const result = await sendNotification(reminder());
 
     expect(result.success).toBe(true);
     expect(sendMail).not.toHaveBeenCalled();
     expect(inAppFor(PARENT)).toEqual([
       expect.objectContaining({
         recipientUserId: PARENT,
-        body: "Emma's lesson on Monday has been cancelled",
+        body: 'Emma has a lesson at the scheduled time',
         actionUrl: '/dashboard',
         preferActionUrl: true,
       }),
@@ -165,7 +165,7 @@ describe('sendNotification parent copy', () => {
 
   it('is e-mailed once student e-mails are enabled', async () => {
     process.env.STUDENT_EMAILS_ENABLED = 'true';
-    await sendNotification(cancelled());
+    await sendNotification(reminder());
     expect(mailedTo()).toEqual(expect.arrayContaining(['mum@example.com', 'kid@example.com']));
   });
 
@@ -173,7 +173,7 @@ describe('sendNotification parent copy', () => {
     process.env.STUDENT_EMAILS_ENABLED = 'true';
     profiles[STUDENT].email = null;
 
-    const result = await sendNotification(cancelled());
+    const result = await sendNotification(reminder());
 
     expect(mailedTo()).toEqual(['mum@example.com']);
     expect(result.success).toBe(true);
@@ -182,7 +182,7 @@ describe('sendNotification parent copy', () => {
   it("waits for the next attempt when the student's preference cannot be read", async () => {
     unreadable = STUDENT;
 
-    expect(await sendNotification(cancelled())).toMatchObject({
+    expect(await sendNotification(reminder())).toMatchObject({
       success: false,
       errorCode: 'preference_unreadable',
     });
@@ -193,7 +193,7 @@ describe('sendNotification parent copy', () => {
   it("queues only the copy when the parent's preference cannot be read", async () => {
     unreadable = PARENT;
 
-    expect(await sendNotification(cancelled())).toEqual({
+    expect(await sendNotification(reminder())).toEqual({
       success: true,
       isParentCopyQueued: true,
     });
@@ -212,14 +212,14 @@ describe('sendNotification parent copy', () => {
     unreadable = PARENT;
     profiles[STUDENT].email = null;
 
-    expect(await sendNotification(cancelled())).toMatchObject({
+    expect(await sendNotification(reminder())).toMatchObject({
       success: true,
       skipped: true,
       isParentCopyQueued: true,
     });
 
     mockQueue.mockResolvedValue({ success: false, error: 'Failed to queue notification' });
-    expect(await sendNotification(cancelled())).toMatchObject({
+    expect(await sendNotification(reminder())).toMatchObject({
       success: false,
       errorCode: 'no_email_address',
     });
@@ -232,9 +232,27 @@ describe('sendNotification parent copy', () => {
       return {};
     });
 
-    const result = await sendNotification(cancelled());
+    const result = await sendNotification(reminder());
 
     expect(mailedTo()).toContain('mum@example.com');
     expect(result.success).toBe(false);
+  });
+});
+
+describe.each(['lesson_cancelled', 'lesson_rescheduled'] as const)('%s', (type) => {
+  const change = () => sendNotification({ ...reminder(), type });
+
+  it('is mailed to the student and the parent, and never put into the inbox a second time', async () => {
+    process.env.STUDENT_EMAILS_ENABLED = 'true';
+    expect(await change()).toMatchObject({ success: true });
+    expect(mailedTo().sort()).toEqual(['kid@example.com', 'mum@example.com']);
+    expect(mockCreateInApp).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing while student e-mails are disabled, whoever takes the lesson', async () => {
+    profiles[STUDENT].is_student = false;
+    expect(await change()).toMatchObject({ success: true, skipped: true });
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(mockCreateInApp).not.toHaveBeenCalled();
   });
 });

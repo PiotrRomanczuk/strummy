@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           student_id,
           teacher_id,
           student:profiles!lessons_student_id_fkey(id, full_name, email),
-          teacher:profiles!lessons_teacher_id_fkey(id, full_name, email)
+          teacher:teacher_cards!lessons_teacher_id_fkey(id, full_name, email)
         )
       `
         )

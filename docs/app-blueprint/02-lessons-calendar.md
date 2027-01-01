@@ -41,7 +41,7 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 
 - `set_lesson_numbers` — BEFORE INSERT assigns the sequential `lesson_teacher_number` per teacher–student pair.
 - `track_lesson_changes` → `lesson_history` (notes typed in one sitting are one row: a notes-only change extends the same person's notes-only row younger than 30 minutes); `tr_audit_lessons` → legacy `audit_log`, which is also where a deleted lesson stays.
-- `tr_notify_lesson_cancelled` / `_completed` / `_rescheduled` — status transitions enqueue notifications (07 owns delivery); the DB, not the handler, owns these sends.
+- `tr_notify_lesson_cancelled` / `_completed` / `_rescheduled` — status transitions write the in-app notices (07 owns delivery). The e-mail about a cancelled or moved lesson is queued by the two single-lesson saves (`lib/notifications/lesson-change-mail.ts`).
 - `fn_sync_lesson_song_to_repertoire` — on `lesson_songs` insert/status-change, creates or advances the matching `student_repertoire` row (the lesson→repertoire bridge, see 03).
 - `tr_notify_song_mastery` + `track_song_status_changes` — mastery notification + song-status history.
 - `update_sync_conflicts_updated_at` — housekeeping.

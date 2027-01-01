@@ -1653,6 +1653,8 @@
     "createFormErrorLevelRequired": "Choose a level.",
     "createFormErrorEmailInvalid": "That does not look like an email address.",
     "createFormErrorEmailTaken": "This address already has a Strummy profile. Check your student list; an admin can assign you another teacher's student. Or leave the field empty.",
+    "createFormSameName": "The student has been added. You already have a student with the same name: {name}. Check that it is not the same person.",
+    "createFormSamePhone": "The student has been added. You already have a student with the same phone number: {name}. Check that it is not the same person.",
     "createFormErrorFix": "Fix the highlighted fields.",
     "createFormErrorSaveFailed": "Could not add the student. Try again.",
     "detailTileStreak": "Practice streak",
@@ -2179,6 +2181,10 @@
       "student_joined": {
         "label": "Student joined",
         "description": "An email when an invited student sets a password and can sign in."
+      },
+      "possible_duplicate_student": {
+        "label": "Possible duplicate student",
+        "description": "In the app, when a Cal.com booking adds a student who looks like one you already have."
       },
       "theory_question_asked": {
         "label": "Theory question",
@@ -3170,6 +3176,14 @@
         "title": "Student joined",
         "body": "{name} set a password and can now sign in"
       },
+      "possible_duplicate_student": {
+        "title": "Possible Duplicate Student",
+        "body": "{student} booked a lesson. You already have a student with the same name: {similar}"
+      },
+      "possible_duplicate_student_phone": {
+        "title": "Possible Duplicate Student",
+        "body": "{student} booked a lesson. You already have a student with the same phone number: {similar}"
+      },
       "theory_question_asked": {
         "title": "New Question",
         "body": "{student} asked about \"{chapter}\""
@@ -3419,6 +3433,8 @@
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
     "notifPrefsTypeStudentJoinedLabel": "Student joined",
     "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
+    "notifPrefsTypePossibleDuplicateStudentLabel": "Possible duplicate student",
+    "notifPrefsTypePossibleDuplicateStudentDescription": "In the app, when a Cal.com booking adds a student who looks like one you already have",
     "notifPrefsTypeTheoryQuestionAskedLabel": "Theory question",
     "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
@@ -4367,8 +4383,8 @@
     "resetting": "Resetting...",
     "resetPasswordButton": "Reset Password",
     "requestNewLink": "Request a new reset link",
-    "hashExpired": "Your invitation link has expired. Ask the person who invited you for a new one.",
-    "hashDenied": "Access denied. Please request a new invitation link.",
+    "hashExpired": "This link has expired or was already used. For a password, use \"Forgot password?\" on the sign-in page. For an invitation, ask the person who invited you for a new one.",
+    "hashDenied": "Access denied. Please ask for a new link.",
     "hashProblem": "There was a problem with your link. Please try again.",
     "acceptSignedInAs": "You are signed in as {email}.",
     "acceptSignedInBody": "Sign out on this device to accept the invitation. Your own account stays as it is.",

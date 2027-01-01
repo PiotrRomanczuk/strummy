@@ -50,7 +50,7 @@ async function getAdminEmails(): Promise<string[]> {
 /**
  * Send email to all admins
  */
-async function sendAdminEmail(subject: string, htmlContent: string): Promise<void> {
+export async function sendAdminEmail(subject: string, htmlContent: string): Promise<void> {
   const adminEmails = await getAdminEmails();
 
   if (adminEmails.length === 0) {

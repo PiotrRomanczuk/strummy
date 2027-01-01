@@ -10,7 +10,7 @@ export type LessonAnalyticsScope = {
 };
 
 const SELECT =
-  'id, status, scheduled_at, duration_minutes, teacher_id, teacher:profiles!lessons_teacher_id_fkey(email, full_name), lesson_songs(status, songs(level))';
+  'id, status, scheduled_at, duration_minutes, teacher_id, teacher:teacher_cards!lessons_teacher_id_fkey(email, full_name), lesson_songs(status, songs(level))';
 
 /** The most one request returns. */
 const PAGE = 1000;

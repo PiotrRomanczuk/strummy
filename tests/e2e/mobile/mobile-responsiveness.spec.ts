@@ -288,7 +288,7 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Up to 860px the links and "Sign in" move into the full-screen menu;
+    // Up to 860px the section links move into the full-screen menu, "Sign in" stays;
     // branch on the real width so wider isMobile projects (tablets) stay correct.
     const viewportWidth = await page.evaluate(() => window.innerWidth);
     const nav = page.getByTestId('landing-nav');
@@ -298,7 +298,7 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
 
     if (viewportWidth <= 860) {
       await expect(featuresLink).toBeHidden();
-      await expect(signInLink).toBeHidden();
+      await expect(signInLink).toBeVisible();
       await page.getByTestId('landing-menu-open').click();
       const menu = page.getByRole('dialog');
       await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();

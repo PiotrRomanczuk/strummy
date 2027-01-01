@@ -52,15 +52,13 @@ export async function activeTeachersOf(studentId: string): Promise<string[]> {
     .eq('student_id', studentId);
   const linked = (data ?? []).map((row) => row.teacher_id).filter((id) => id !== null);
   const active = await supabase
-    .from('profiles')
+    .from('teacher_cards')
     .select('id')
     .in('id', linked)
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .or('is_teacher.eq.true,is_admin.eq.true');
+    .eq('is_teaching', true);
   const failure = error ?? active.error;
   if (failure) log.error('teacher lookup for a notice failed', { code: failure.code });
-  return (active.data ?? []).map((teacher) => teacher.id);
+  return (active.data ?? []).map(({ id }) => id).filter((id) => id !== null);
 }
 
 /** The signed-in person's own name, for the text of a notice. */

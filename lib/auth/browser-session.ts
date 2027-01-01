@@ -1,5 +1,10 @@
 import { createClient } from '@/lib/supabase/client';
 import { PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import {
+  forgetRecoveryLink,
+  isFromRecoveryLink,
+  rememberRecoveryLink,
+} from '@/lib/auth/recovery-link';
 import { toSessionUser, type SessionUser } from '@/lib/auth/session-user';
 
 /**
@@ -26,16 +31,24 @@ export async function getBrowserUser(): Promise<SessionUser | null> {
   return data.user ? toSessionUser(data.user) : null;
 }
 
-/** Signs this browser in with the tokens a mail link carried in its fragment. */
+/** Signs this browser in with the tokens a mail link carried in its fragment. `type`: as in the link. */
 export async function adoptLinkSession(tokens: {
   accessToken: string;
   refreshToken: string;
+  type?: string;
 }): Promise<Outcome> {
   const { error } = await createClient().auth.setSession({
     access_token: tokens.accessToken,
     refresh_token: tokens.refreshToken,
   });
+  if (!error && tokens.type === 'recovery') rememberRecoveryLink(tokens.accessToken);
   return outcomeOf(error);
+}
+
+/** Whether the session here was started by a password-reset link that has not been used up yet. */
+export async function hasRecoveryLinkSession(): Promise<boolean> {
+  const { data } = await createClient().auth.getSession();
+  return isFromRecoveryLink(data.session?.access_token);
 }
 
 /** Sets the password of whoever is signed in; an invited account stops being "password pending". */
@@ -44,6 +57,7 @@ export async function setPassword(password: string): Promise<Outcome> {
     password,
     data: PASSWORD_PENDING_CLEARED,
   });
+  if (!error) forgetRecoveryLink();
   return outcomeOf(error);
 }
 

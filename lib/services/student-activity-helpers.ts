@@ -37,7 +37,7 @@ export async function updateSingleStudentStatus(studentId: string): Promise<{
     .eq('id', studentId)
     .eq('is_student', true)
     .in('student_status', ['active', 'archived'])
-    .single();
+    .maybeSingle();
 
   if (studentError || !student) {
     return { updated: false, previousStatus: null, newStatus: null };
@@ -52,7 +52,7 @@ export async function updateSingleStudentStatus(studentId: string): Promise<{
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   // Get next scheduled lesson
   const { data: nextScheduled } = await supabase
@@ -64,7 +64,7 @@ export async function updateSingleStudentStatus(studentId: string): Promise<{
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: true })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   const hasRecentLesson = lastCompleted && new Date(lastCompleted.scheduled_at) >= cutoffDate;
   const hasFutureLesson = !!nextScheduled;
@@ -138,7 +138,7 @@ export async function getStudentActivityInfo(studentId: string): Promise<{
     .select('student_status')
     .eq('id', studentId)
     .eq('is_student', true)
-    .single();
+    .maybeSingle();
 
   if (!student) {
     return {
@@ -159,7 +159,7 @@ export async function getStudentActivityInfo(studentId: string): Promise<{
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   const { data: nextScheduled } = await supabase
     .from('lessons')
@@ -170,7 +170,7 @@ export async function getStudentActivityInfo(studentId: string): Promise<{
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: true })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   const lastCompletedDate = lastCompleted?.scheduled_at || null;
   const nextScheduledDate = nextScheduled?.scheduled_at || null;

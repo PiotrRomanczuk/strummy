@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       let supabaseQuery = supabase.from('lessons').select(`
         *,
         profile:profiles!lessons_student_id_fkey(email, full_name),
-        teacher_profile:profiles!lessons_teacher_id_fkey(email, full_name)
+        teacher_profile:teacher_cards!lessons_teacher_id_fkey(email, full_name)
       `);
 
       // Apply role-based access control

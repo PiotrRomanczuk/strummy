@@ -46,7 +46,7 @@ function wireSupabase(existing: { id: string } | null) {
 
   const selectChain = {
     select: () => ({
-      eq: () => ({ eq: () => ({ single: mockMaybeSingle }) }),
+      eq: () => ({ eq: () => ({ maybeSingle: mockMaybeSingle }) }),
     }),
     insert: mockInsert,
     update: mockUpdate,

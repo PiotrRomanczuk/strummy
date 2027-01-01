@@ -47,7 +47,7 @@ function buildSupabaseMock(integration: Record<string, unknown>) {
 
   const selectChain = {
     eq: jest.fn().mockReturnThis(),
-    single: jest.fn().mockResolvedValue({ data: integration, error: null }),
+    maybeSingle: jest.fn().mockResolvedValue({ data: integration, error: null }),
   };
   const select = jest.fn(() => selectChain);
 
@@ -140,7 +140,7 @@ describe('getGoogleClient() — token refresh (7.5)', () => {
   it('throws when integration is not found', async () => {
     const selectChain = {
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ data: null, error: { message: 'not found' } }),
+      maybeSingle: jest.fn().mockResolvedValue({ data: null, error: { message: 'not found' } }),
     };
     const supabase = { from: jest.fn(() => ({ select: jest.fn(() => selectChain) })) };
     (createClient as jest.Mock).mockResolvedValue(supabase);

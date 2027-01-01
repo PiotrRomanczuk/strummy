@@ -10,7 +10,7 @@ import { signIn, signUp, resendVerificationEmail, resetPassword } from './action
 import { checkAuthRateLimit, clearAllAuthRateLimits } from '@/lib/auth/rate-limiter';
 import {
   checkAccountLockout,
-  incrementFailedAttempts,
+  recordFailedAttempt,
   resetFailedAttempts,
 } from '@/lib/auth/account-lockout';
 
@@ -18,7 +18,11 @@ import {
 const mockSignInWithPassword = jest.fn();
 const mockSignUp = jest.fn();
 const mockResend = jest.fn();
-const mockResetPasswordForEmail = jest.fn();
+const mockSendPasswordLink = jest.fn();
+
+jest.mock('@/lib/auth/accounts', () => ({
+  sendPasswordLink: (...args: unknown[]) => mockSendPasswordLink(...args),
+}));
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() => ({
@@ -26,7 +30,6 @@ jest.mock('@/lib/supabase/server', () => ({
       signInWithPassword: mockSignInWithPassword,
       signUp: mockSignUp,
       resend: mockResend,
-      resetPasswordForEmail: mockResetPasswordForEmail,
     },
   })),
 }));
@@ -96,7 +99,7 @@ jest.mock('@/lib/auth/rate-limiter', () => ({
 // Mock account lockout
 jest.mock('@/lib/auth/account-lockout', () => ({
   checkAccountLockout: jest.fn().mockResolvedValue({ locked: false }),
-  incrementFailedAttempts: jest.fn().mockResolvedValue(undefined),
+  recordFailedAttempt: jest.fn().mockResolvedValue(undefined),
   resetFailedAttempts: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -116,6 +119,8 @@ describe('Auth Actions', () => {
   describe('signIn', () => {
     const email = 'test@example.com';
     const password = 'password123';
+    /** What the lock counts by: this address from this place. */
+    const PLACE = `${email}:192.168.1.1`;
 
     beforeEach(() => {
       mockSignInWithPassword.mockResolvedValue({
@@ -161,7 +166,7 @@ describe('Auth Actions', () => {
 
     it('should check account lockout', async () => {
       await signIn(email, password);
-      expect(checkAccountLockout).toHaveBeenCalledWith(email);
+      expect(checkAccountLockout).toHaveBeenCalledWith(PLACE);
     });
 
     it('should block when account is locked', async () => {
@@ -183,7 +188,7 @@ describe('Auth Actions', () => {
       });
 
       await signIn(email, password);
-      expect(incrementFailedAttempts).toHaveBeenCalledWith(email);
+      expect(recordFailedAttempt).toHaveBeenCalledWith(PLACE);
     });
 
     // An outage or an unconfirmed address used to count as a failed attempt:
@@ -199,7 +204,7 @@ describe('Auth Actions', () => {
       const result = await signIn(email, password);
 
       expect(result.error).toBeTruthy();
-      expect(incrementFailedAttempts).not.toHaveBeenCalled();
+      expect(recordFailedAttempt).not.toHaveBeenCalled();
       expect(resetFailedAttempts).not.toHaveBeenCalled();
     });
 
@@ -217,7 +222,7 @@ describe('Auth Actions', () => {
 
     it('should reset failed attempts on success', async () => {
       await signIn(email, password);
-      expect(resetFailedAttempts).toHaveBeenCalledWith(email);
+      expect(resetFailedAttempts).toHaveBeenCalledWith(PLACE);
     });
 
     it('should show friendly message for invalid credentials', async () => {
@@ -436,7 +441,7 @@ describe('Auth Actions', () => {
       const limited = { allowed: false, remaining: 0, resetTime: Date.now(), retryAfter: 60 };
       (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
       (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
-      mockResetPasswordForEmail.mockResolvedValue({ error: { message: 'boom' } });
+      mockSendPasswordLink.mockResolvedValue({ error: { message: 'boom' } });
 
       await signIn('leak@example.com', 'Password123!');
       await resendVerificationEmail('leak@example.com');
@@ -499,7 +504,7 @@ describe('Auth Actions', () => {
 
   describe('resetPassword', () => {
     beforeEach(() => {
-      mockResetPasswordForEmail.mockResolvedValue({ error: null });
+      mockSendPasswordLink.mockResolvedValue({ error: null });
     });
 
     it('should successfully send password reset email', async () => {
@@ -507,11 +512,11 @@ describe('Auth Actions', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('asks for the plain callback URL (GoTrue rejects a ?next= query)', async () => {
+    it('asks for a link that opens the form itself, in any browser', async () => {
       await resetPassword('test@example.com');
-      expect(mockResetPasswordForEmail).toHaveBeenCalledWith('test@example.com', {
-        redirectTo: 'http://localhost:3000/auth/callback',
-      });
+      expect(mockSendPasswordLink.mock.calls).toEqual([
+        ['test@example.com', 'http://localhost:3000/reset-password'],
+      ]);
     });
 
     it('should check rate limit before sending email', async () => {
@@ -533,7 +538,7 @@ describe('Auth Actions', () => {
       const result = await resetPassword('test@example.com');
       expect(result.error).toContain('Too many password reset attempts');
       expect(result.rateLimited).toBe(true);
-      expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+      expect(mockSendPasswordLink).not.toHaveBeenCalled();
     });
 
     it('should handle missing origin header', async () => {
@@ -543,7 +548,7 @@ describe('Auth Actions', () => {
     });
 
     it('should handle Supabase errors', async () => {
-      mockResetPasswordForEmail.mockResolvedValue({
+      mockSendPasswordLink.mockResolvedValue({
         error: { message: 'Invalid email format' },
       });
 
@@ -554,7 +559,7 @@ describe('Auth Actions', () => {
     it('refuses an invalid address without calling Supabase', async () => {
       const result = await resetPassword('not-an-email');
       expect(result.error).toBe('Valid email required');
-      expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+      expect(mockSendPasswordLink).not.toHaveBeenCalled();
       expect(checkAuthRateLimit).not.toHaveBeenCalled();
     });
   });

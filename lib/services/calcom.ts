@@ -5,6 +5,7 @@ import { createLogger } from '@/lib/logger';
 import { clampLessonMinutes } from '@/lib/lessons/lesson-duration';
 import { offerFirstLesson } from '@/lib/services/billing/first-lesson-offer';
 import { parseCalcomEmail } from '@/schemas/CalcomWebhookSchema';
+import { warnAboutDuplicateBooking } from './calcom-duplicate-notice';
 import { extractIntakeAnswers, resolveStudentId } from './calcom-intake.helpers';
 import { resolveCalcomTeacherId } from './calcom-teacher';
 
@@ -117,6 +118,7 @@ export async function processCalcomBookingPayload(
 
   const teacherId = await resolveCalcomTeacherId(admin);
   const studentId = await resolveStudentId(admin, attendee, email, intake);
+  await warnAboutDuplicateBooking(admin, teacherId, studentId);
   const lessonId = await resolveLessonId(admin, teacherId, studentId, payload);
   // Adults only for now (owner decision 2026-12-06): for a child the teacher issues it by hand.
   if (!intake.isForChild) {

@@ -1,7 +1,7 @@
 /**
  * Lesson Cancellation Email Template
  *
- * Sent when a lesson is cancelled to notify the student.
+ * Sent when a lesson is cancelled, to the student and their parent.
  */
 
 import {
@@ -15,45 +15,38 @@ import {
   createCardSection,
   createDetailRow,
 } from './base-template';
+import { lessonCancelled } from './lesson-change.i18n';
 import type { LessonCancellationData } from '@/types/notifications';
 
 export function generateLessonCancellationHtml(data: LessonCancellationData): string {
-  const { studentName, teacherName, lessonDate, lessonTime, reason, rescheduleLink } = data;
+  const { teacherName, lessonDate, lessonTime, reason, rescheduleLink, guardianFor } = data;
+  const locale = data.locale ?? 'en';
+  const t = lessonCancelled[locale];
 
   const bodyContent = `
-    ${createKicker('Lessons', 'urgent')}
-    ${createSectionHeading('Lesson cancelled')}
-    ${data.guardianFor ? createGuardianNotice(data.guardianFor, data.locale) : ''}
-    ${createGreeting(studentName)}
-    ${createParagraph(
-      data.guardianFor
-        ? `We wanted to let you know that the upcoming guitar lesson for ${escapeHtml(data.guardianFor)} has been cancelled.`
-        : 'We wanted to let you know that your upcoming guitar lesson has been cancelled.'
-    )}
+    ${createKicker(t.kicker, 'urgent')}
+    ${createSectionHeading(t.heading)}
+    ${guardianFor ? createGuardianNotice(guardianFor, locale) : ''}
+    ${createGreeting(data.studentName, locale)}
+    ${createParagraph(guardianFor ? t.guardianIntro(escapeHtml(guardianFor)) : t.intro)}
 
     ${createCardSection(`
-      ${createDetailRow('Date', lessonDate)}
-      ${createDetailRow('Time', lessonTime)}
-      ${createDetailRow('Teacher', teacherName)}
-      ${reason ? createDetailRow('Reason', reason) : ''}
+      ${createDetailRow(t.date, lessonDate)}
+      ${createDetailRow(t.time, lessonTime)}
+      ${teacherName ? createDetailRow(t.teacher, teacherName) : ''}
+      ${reason ? createDetailRow(t.reason, reason) : ''}
     `)}
 
-    ${createParagraph(
-      'We apologize for any inconvenience. Please reach out to your teacher to reschedule at a time that works for both of you.'
-    )}
+    ${createParagraph(t.outro)}
   `;
 
   return generateBaseEmailHtml({
-    subject: 'Lesson Cancelled',
-    preheader: `Your lesson on ${lessonDate} has been cancelled`,
+    subject: t.subject,
+    preheader: t.preheader(lessonDate),
+    locale,
     bodyContent,
     tone: 'urgent',
-    footerNote: 'We look forward to seeing you at your next lesson!',
-    ctaButton: rescheduleLink
-      ? {
-          text: 'Reschedule Lesson',
-          url: rescheduleLink,
-        }
-      : undefined,
+    footerNote: t.footer,
+    ctaButton: rescheduleLink ? { text: t.cta, url: rescheduleLink } : undefined,
   });
 }

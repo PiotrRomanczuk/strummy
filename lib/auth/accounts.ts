@@ -116,9 +116,9 @@ export async function inviteAccount(
 }
 
 /**
- * Mails a set-your-password link to an existing account on someone's behalf.
- * A person who forgot their own password goes through `app/auth/actions.ts`,
- * where the link is tied to the browser that asked for it.
+ * Mails a set-your-password link to an existing account. The link carries the
+ * session itself, so it works in any browser, not only in the one that asked.
+ * An address without an account gets no mail and is not reported as an error.
  */
 export async function sendPasswordLink(email: string, redirectTo: string): Promise<Failure> {
   const { error } = await createAdminClient().auth.resetPasswordForEmail(email, { redirectTo });

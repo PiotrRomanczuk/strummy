@@ -8,14 +8,17 @@ jest.mock('@/lib/services/calendar-lesson-sync', () => ({
 }));
 jest.mock('@/lib/access/lesson-access', () => ({ lessonEditableBy: jest.fn(async () => true) }));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@/lib/notifications/lesson-change-mail', () => ({ queueLessonChangeMail: jest.fn() }));
 
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
+import { queueLessonChangeMail } from '@/lib/notifications/lesson-change-mail';
 import { handleLessonSongsUpdate } from '../utils';
 import { updateLessonHandler } from './update';
 import type { SupabaseClient, UserProfile } from './types';
 
 const teacher: UserProfile = { isAdmin: false, isTeacher: true, isStudent: false };
 const lesson = { id: 'l1' };
+const before = { status: 'CANCELLED', scheduled_at: '2035-06-01T12:00:00Z', student_id: 's1' };
 const single = async () => ({ data: lesson, error: null });
 const supabase = {
   from: () => ({
@@ -24,7 +27,7 @@ const supabase = {
   }),
 } as unknown as SupabaseClient;
 jest.mock('../lesson-status', () => ({
-  lessonStatusBefore: jest.fn(async () => 'CANCELLED'),
+  lessonBefore: jest.fn(async () => before),
 }));
 
 const update = () =>
@@ -102,4 +105,14 @@ describe('updateLessonHandler — length and format', () => {
       undefined
     );
   });
+});
+
+describe('updateLessonHandler — mail to the student', () => {
+  it.each([{ status: 'CANCELLED' }, { scheduled_at: '2035-06-08T12:00:00.000Z' }])(
+    'hands %j over with the lesson before it',
+    async (body) => {
+      await updateLessonHandler(supabase, { id: 'u1' }, teacher, 'l1', body);
+      expect(queueLessonChangeMail).toHaveBeenLastCalledWith(lesson, before);
+    }
+  );
 });

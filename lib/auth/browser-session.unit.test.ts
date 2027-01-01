@@ -4,6 +4,7 @@
  */
 const auth = {
   getUser: jest.fn(),
+  getSession: jest.fn(),
   setSession: jest.fn(),
   updateUser: jest.fn(),
   signOut: jest.fn(),
@@ -13,7 +14,13 @@ const auth = {
 jest.unmock('@/lib/supabase/client');
 jest.mock('@supabase/ssr', () => ({ createBrowserClient: jest.fn(() => ({ auth })) }));
 
-import { adoptLinkSession, getBrowserUser, setPassword, signOutHere } from './browser-session';
+import {
+  adoptLinkSession,
+  getBrowserUser,
+  hasRecoveryLinkSession,
+  setPassword,
+  signOutHere,
+} from './browser-session';
 
 const REFUSED = { error: { message: 'refused' } };
 
@@ -51,6 +58,36 @@ describe('adoptLinkSession', () => {
     expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'acc', refresh_token: 'ref' });
     auth.setSession.mockResolvedValueOnce(REFUSED);
     await expect(adoptLinkSession(tokens)).resolves.toEqual({ error: 'refused' });
+  });
+});
+
+describe('a session from a password-reset link', () => {
+  const token = `h.${btoa(JSON.stringify({ session_id: 's-1' }))}.s`;
+  const adopt = (type?: string) =>
+    adoptLinkSession({ accessToken: token, refreshToken: 'ref', type });
+
+  beforeEach(() => {
+    localStorage.clear();
+    auth.setSession.mockResolvedValue({ error: null });
+    auth.updateUser.mockResolvedValue({ error: null });
+    auth.getSession.mockResolvedValue({ data: { session: { access_token: token } } });
+  });
+
+  it('is known until the new password is saved', async () => {
+    await adopt('recovery');
+    await expect(hasRecoveryLinkSession()).resolves.toBe(true);
+    await setPassword('abc12345');
+    await expect(hasRecoveryLinkSession()).resolves.toBe(false);
+  });
+
+  it('is not an invite, a refused link, or nobody', async () => {
+    await adopt('invite');
+    await expect(hasRecoveryLinkSession()).resolves.toBe(false);
+    auth.setSession.mockResolvedValue(REFUSED);
+    await adopt('recovery');
+    await expect(hasRecoveryLinkSession()).resolves.toBe(false);
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+    await expect(hasRecoveryLinkSession()).resolves.toBe(false);
   });
 });
 

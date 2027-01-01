@@ -1,6 +1,7 @@
 import type { Browser } from '@playwright/test';
 
 import { test, expect } from '../fixtures';
+import { clearFailedSignIns, countFailedSignIns, lockElsewhere } from '../helpers/account-lock';
 import { openNav } from '../helpers/dashboard';
 import { extractVerifyLink, fetchMessageBody, waitForEmail } from '../helpers/mailpit';
 import { adminClient } from '../helpers/seed-ids';
@@ -33,7 +34,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     (
       await adminClient()
         .from('profiles')
-        .select('is_active, is_teacher, failed_login_attempts, locked_until')
+        .select('is_active, is_teacher')
         .eq('id', profileId)
         .single()
     ).data;
@@ -104,6 +105,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
 
   test.afterAll(async () => {
     const db = adminClient();
+    await clearFailedSignIns(EMAIL);
     if (profileId) await db.from('profiles').delete().eq('id', profileId);
     if (authId) await db.auth.admin.deleteUser(authId);
     // F11.5 invites a teacher: GoTrue mints the auth user, the trigger the profile.
@@ -192,15 +194,8 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     loginAs,
   }) => {
     test.setTimeout(60_000);
-    // The lock is what the dashboard widget lists (5 failed attempts, 15 minutes).
-    const { error: lockError } = await adminClient()
-      .from('profiles')
-      .update({
-        failed_login_attempts: 5,
-        locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-      })
-      .eq('id', profileId);
-    expect(lockError, `lock seed failed: ${lockError?.message}`).toBeNull();
+    // The lock is what the dashboard widget lists (5 wrong passwords in one place).
+    await lockElsewhere(EMAIL);
     await loginAs('admin');
     // The admin dashboard fans out into several queries; on a busy dev server
     // its load event can pass 30s. The row assertion below is the real wait.
@@ -217,15 +212,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
       if (await unlock.isVisible()) await unlock.click();
       await expect(row).not.toBeVisible({ timeout: 8_000 });
     }).toPass({ timeout: 40_000 });
-    await expect
-      .poll(
-        async () => {
-          const p = await profile();
-          return { failed_login_attempts: p?.failed_login_attempts, locked_until: p?.locked_until };
-        },
-        { timeout: 10_000 }
-      )
-      .toEqual({ failed_login_attempts: 0, locked_until: null });
+    await expect.poll(() => countFailedSignIns(EMAIL), { timeout: 10_000 }).toBe(0);
   });
 
   test("F11.4 edit a student's roles", async ({ page, loginAs }) => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 
 import { PolishWrapper } from '@/lib/testing/intl-test-utils';
 import { AVATAR_COLORS } from '@/schemas/StudentIntakeSchema';
@@ -9,6 +10,8 @@ const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
+
+jest.mock('sonner', () => ({ toast: { warning: jest.fn() } }));
 
 const fetchMock = jest.fn();
 global.fetch = fetchMock as unknown as typeof fetch;
@@ -97,6 +100,23 @@ describe('useCreateStudentForm', () => {
     expect(result.current.errors.studentEmail).toBeUndefined();
     act(() => result.current.handleSubmit(submitEvent));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
+  });
+
+  it.each([
+    ['name', 'o tym samym imieniu i nazwisku: Emilia Jankowska'],
+    ['phone', 'z tym samym numerem telefonu: Emilia Jankowska'],
+  ])('warns about a student with the same %s and still opens the new one', async (sameBy, text) => {
+    const possibleDuplicate = { id: 'old', fullName: 'Emilia Jankowska', sameBy };
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'abc', possibleDuplicate }),
+    });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
+    act(() => result.current.setField('fullName', 'Emilia Jankowska'));
+    act(() => result.current.handleSubmit(submitEvent));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining(text), expect.anything());
   });
 
   it('shows the Polish save error and never the API text', async () => {

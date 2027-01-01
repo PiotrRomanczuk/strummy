@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from '@sentry/nextjs';
+import { canRecordSession } from '@/lib/logger/session-replay';
 import { SENTRY_DATA_COLLECTION } from './sentry.data-collection';
 
 Sentry.init({
@@ -15,8 +16,8 @@ Sentry.init({
   // Groups issues by deploy and lines up with uploaded source maps.
   release: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA,
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
+  // No recording of a page opened with a session in its address (see the module).
+  integrations: canRecordSession(window.location.hash) ? [Sentry.replayIntegration()] : [],
 
   // 10% of transactions. At ~20-30 DAU full tracing would burn the quota
   // for no extra signal; raise temporarily via env while debugging.

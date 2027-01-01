@@ -115,7 +115,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: {
             access_token: 'mock-access-token',
             refresh_token: 'mock-refresh-token',
@@ -140,7 +140,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: null,
           error: { message: 'Not found' },
         }),
@@ -160,7 +160,7 @@ describe('Google Library', () => {
         from: jest.fn().mockReturnThis(),
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue({
+        maybeSingle: jest.fn().mockResolvedValue({
           data: {
             access_token: 'mock-access-token',
           },
@@ -203,7 +203,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -302,7 +302,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -395,7 +395,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',
@@ -424,17 +424,21 @@ describe('Google Library', () => {
       });
     });
 
-    it.each([404, 410])('does not retry an event that is already gone (%s)', async (code) => {
-      const gone = Object.assign(new Error('Resource has been deleted'), { code });
-      const mockDelete = jest.fn().mockRejectedValue(gone);
-      (google.calendar as unknown as jest.Mock).mockReturnValue({
-        events: { delete: mockDelete },
-      });
+    it.each([404, 410])(
+      'does not retry an event that is already gone (%s)',
+      async (code) => {
+        const gone = Object.assign(new Error('Resource has been deleted'), { code });
+        const mockDelete = jest.fn().mockRejectedValue(gone);
+        (google.calendar as unknown as jest.Mock).mockReturnValue({
+          events: { delete: mockDelete },
+        });
 
-      await expect(deleteGoogleCalendarEvent('user-123', 'event-123')).rejects.toBe(gone);
+        await expect(deleteGoogleCalendarEvent('user-123', 'event-123')).rejects.toBe(gone);
 
-      expect(mockDelete).toHaveBeenCalledTimes(1);
-    }, 15_000);
+        expect(mockDelete).toHaveBeenCalledTimes(1);
+      },
+      15_000
+    );
   });
 
   describe('stopCalendarWatch', () => {
@@ -442,7 +446,7 @@ describe('Google Library', () => {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({
+      maybeSingle: jest.fn().mockResolvedValue({
         data: {
           access_token: 'mock-access-token',
           refresh_token: 'mock-refresh-token',

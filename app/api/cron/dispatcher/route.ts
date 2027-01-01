@@ -27,7 +27,11 @@ import { GET as runCleanupAuthEvents } from '../cleanup-auth-events/route';
 import { GET as runPruneSystemLogs } from '../prune-system-logs/route';
 
 // --- Service functions (simple wrappers / special runtimes) ---
-import { sendDailyReportOnce, sendWeeklyInsightsOnce } from '@/lib/cron/owner-mails';
+import {
+  sendDailyReportOnce,
+  sendDeletionRequestReminderOnce,
+  sendWeeklyInsightsOnce,
+} from '@/lib/cron/owner-mails';
 import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
 import {
   monitorNotifications,
@@ -103,6 +107,10 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
     // Lessons left of a package past its last day leave the balance.
     { name: 'billing-package-expiry', fn: runPackageExpiryJob },
+    {
+      name: 'deletion-request-reminder',
+      fn: async () => outcomeToJobResult(await sendDeletionRequestReminderOnce()),
+    },
     { name: 'admin-monitoring', fn: monitorNotifications },
   ];
 }

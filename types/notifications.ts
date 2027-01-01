@@ -29,6 +29,8 @@ export type NotificationType =
   | 'student_welcome'
   | 'trial_ending_reminder'
   | 'student_joined'
+  // To the teacher, in-app only: a Cal.com booking made a card like one they have
+  | 'possible_duplicate_student'
   // Theory questions (in-app only)
   | 'theory_question_asked'
   | 'theory_question_answered'
@@ -78,6 +80,7 @@ export const NOTIFICATION_CATEGORIES = {
     'student_welcome',
     'trial_ending_reminder',
     'student_joined',
+    'possible_duplicate_student',
     'theory_question_asked',
     'theory_question_answered',
     'song_request_submitted',
@@ -217,7 +220,7 @@ export interface LessonCancellationData {
   lessonTime: string;
   reason?: string;
   rescheduleLink?: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;
@@ -230,7 +233,7 @@ export interface LessonRescheduledData {
   oldTime: string;
   newDate: string;
   newTime: string;
-  /** Language of the parent notice (the body is English-only). */
+  /** Language of the mail; English when absent. */
   locale?: AppLocale;
   /** Set when the email goes to a parent: the child the lesson is for. */
   guardianFor?: string;
@@ -461,6 +464,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  possible_duplicate_student: {
+    label: 'Possible Duplicate Student',
+    description: 'In the app, when a Cal.com booking adds a student who looks like one you have',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   theory_question_asked: {
     label: 'Theory Question',
     description: 'In the app, when a student asks a question under a theory chapter',
@@ -554,6 +563,7 @@ export const NOTIFICATION_TYPE_AUDIENCE: Partial<
 > = {
   teacher_daily_summary: ['teacher', 'admin'],
   student_joined: ['teacher', 'admin'],
+  possible_duplicate_student: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
   song_request_submitted: ['teacher', 'admin'],

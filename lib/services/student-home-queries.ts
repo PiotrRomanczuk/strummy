@@ -53,7 +53,7 @@ export async function getStudentHomeNextLesson(
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      `id, scheduled_at, duration_minutes, format, notes, teacher:profiles!lessons_teacher_id_fkey(${PERSON_COLS})`
+      `id, scheduled_at, duration_minutes, format, notes, teacher:teacher_cards!lessons_teacher_id_fkey(${PERSON_COLS})`
     )
     .eq('student_id', studentId)
     .is('deleted_at', null)

@@ -48,7 +48,7 @@ type AssignmentInput = {
 function buildAssignmentQuery(supabase: SupabaseClient, userId: string, profile: Profile) {
   let query = supabase.from('assignments').select(`
       *,
-      teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+      teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
       student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
       lesson:lessons(id, lesson_teacher_number, scheduled_at),
       song:songs(id, title, author)
@@ -219,7 +219,7 @@ export async function createAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)
@@ -287,7 +287,7 @@ export async function getAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)
@@ -377,7 +377,7 @@ export async function updateAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)

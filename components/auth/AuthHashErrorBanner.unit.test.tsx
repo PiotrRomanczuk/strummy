@@ -22,8 +22,9 @@ describe('AuthHashErrorBanner', () => {
     open('/dashboard');
     renderWithIntl(<AuthHashErrorBanner />);
 
+    // A dead password-reset link can land here too, so the words fit both kinds.
     expect(
-      await screen.findByText(/invitation link has expired\. Ask the person who invited you/i)
+      await screen.findByText(/has expired or was already used.*Forgot password.*invitation/i)
     ).toBeInTheDocument();
     expect(window.location.hash).toBe('');
   });
