@@ -81,6 +81,25 @@ describeIfRls('/api/notifications/unsubscribe', () => {
     expect(await preference(fx.studentA1, TYPE)).toEqual([true]);
   });
 
+  it.each([
+    ['pl', { lang: 'pl' }],
+    ['xx', {}],
+  ])('takes the language of the mail along when the app has it (%s)', async (lang, passedOn) => {
+    actAsAnonymous();
+    const token = generateUnsubscribeToken(fx.studentA1.id, TYPE);
+    const inLanguage = (method: 'GET' | 'POST') =>
+      new NextRequest(`${link(token, method).url}&lang=${lang}`, { method });
+    const pageParams = (response: Response) =>
+      Object.fromEntries(new URL(response.headers.get('location') ?? '').searchParams);
+
+    expect(pageParams(await GET(inLanguage('GET')))).toEqual({ token, ...passedOn });
+    expect(pageParams(await POST(inLanguage('POST')))).toEqual({
+      success: 'true',
+      type: TYPE,
+      ...passedOn,
+    });
+  });
+
   it("the mail app's own button (RFC 8058) gets an answer, not a redirect", async () => {
     actAsAnonymous();
     const url = link(generateUnsubscribeToken(fx.studentA1.id, TYPE), 'POST').url;

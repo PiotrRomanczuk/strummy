@@ -132,4 +132,35 @@ describeIfRls('/api/transcripts/ingest — own students only, on the real databa
     const [stored] = await transcriptsOn(fx.lessonA.id);
     expect(stored.body).toBe('Nauczyciel A: zapis lekcji z uczniem A1, akordy otwarte.');
   });
+
+  // Last: it cancels teacher B's fixture lesson.
+  it('a cancelled lesson in the window is not used: a new one is made, once', async () => {
+    await updateRow(fx.service, 'lessons', fx.lessonB.id, { status: 'CANCELLED' });
+    actAsAnonymous();
+    const body = payload('new', fx.studentB1.email.toUpperCase(), 'Pierwsza wersja zapisu lekcji.');
+    const first = await ingest(keyB.key, body);
+    expect(first.status).toBe(201);
+    expect(first.json.lessonCreated).toBe(true);
+    const lessonId = first.json.lessonId as string;
+    expect(lessonId).not.toBe(fx.lessonB.id);
+    const { data: lesson } = await fx.service
+      .from('lessons')
+      .select('teacher_id, student_id, status')
+      .eq('id', lessonId)
+      .single();
+    expect(lesson).toEqual({
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      status: 'SCHEDULED',
+    });
+
+    const again = await ingest(keyB.key, { ...body, transcript: 'Druga wersja zapisu lekcji.' });
+    expect(again.status).toBe(200);
+    expect(again.json).toMatchObject({ lessonId, transcriptId: first.json.transcriptId });
+    expect(await lessonsOf(fx.teacherB.id, fx.studentB1.id)).toHaveLength(2);
+    expect(await transcriptsOn(lessonId)).toEqual([
+      { id: first.json.transcriptId, body: 'Druga wersja zapisu lekcji.' },
+    ]);
+    expect(await transcriptsOn(fx.lessonB.id)).toEqual([]);
+  });
 });

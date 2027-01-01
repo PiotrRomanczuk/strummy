@@ -41,6 +41,25 @@ describe('queueNotification', () => {
     );
   });
 
+  it("queues with the caller's priority and time", async () => {
+    const { client, insert } = clientReturning({ data: { id: 'queue-1' }, error: null });
+    const scheduledFor = new Date('2026-02-10T10:00:00Z');
+    await queueNotification({ ...params, priority: 8, scheduledFor }, client);
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ priority: 8, scheduled_for: '2026-02-10T10:00:00.000Z' })
+    );
+  });
+
+  it('queues for now at priority 5 when the caller names neither', async () => {
+    jest.useFakeTimers({ now: new Date('2026-02-09T08:00:00Z') });
+    const { client, insert } = clientReturning({ data: { id: 'queue-1' }, error: null });
+    await queueNotification(params, client);
+    jest.useRealTimers();
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ priority: 5, scheduled_for: '2026-02-09T08:00:00.000Z' })
+    );
+  });
+
   it('treats no row and no error (trigger dropped a duplicate) as skipped', async () => {
     const { client } = clientReturning({ data: null, error: null });
     await expect(queueNotification(params, client)).resolves.toEqual({

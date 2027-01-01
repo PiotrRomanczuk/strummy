@@ -18,6 +18,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { carryOutDeletionRequest } from '@/app/actions/account-deletion-requests';
 import { PUT } from '@/app/api/users/[id]/route';
+import { isDeactivatedInvitee } from '@/lib/auth/deactivated-invitee';
 import {
   actAs,
   createRlsUser,
@@ -148,6 +149,10 @@ describeIfRls('inviting a deactivated person', () => {
     const before = [await profileOf('id', id), await auditOf(id)];
 
     expect(await inviteUser(address('unclaimed'), 'Typed Name', 'teacher')).toEqual(REFUSED);
+    // `invite_email` is plain text and the check normalises the address itself.
+    const typed = `  ${address('unclaimed').toUpperCase()} `;
+    expect(await isDeactivatedInvitee(service, typed)).toBe(true);
+    expect(await isDeactivatedInvitee(service, address('nobody'))).toBe(false);
 
     expect([await profileOf('id', id), await auditOf(id)]).toEqual(before);
     expect(before[0]).toMatchObject({ user_id: null, is_shadow: true, is_teacher: false });

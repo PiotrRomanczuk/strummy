@@ -18,6 +18,8 @@ import {
   rlsRunId,
   rlsUserMetadata,
   seedExpectedInvitee,
+  seedRow,
+  updateRow,
 } from '@/lib/testing/rls';
 import { FAILED_SIGN_IN, LOCKOUT_DURATION_MS } from '@/lib/auth/account-lockout';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
@@ -181,6 +183,33 @@ describeIfRls('the account actions on the real auth server', () => {
         .eq('id', profileId)
         .single();
       expect(data).toEqual({ user_id: null, is_shadow: true, invite_email: email });
+    });
+
+    // The answer is the same either way; the account log shows who got as far as the auth server.
+    it('asks the auth server only for an address a profile waits for, however it is typed', async () => {
+      const taken = (await student('taken')).email;
+      const deleted = address('deleted');
+      const byInvite = address('by-invite');
+      const byEmail = address('by-email');
+      const deletedId = await seedExpectedInvitee(service, deleted);
+      profileIds.push(deletedId);
+      profileIds.push(await seedExpectedInvitee(service, byInvite));
+      profileIds.push(await seedRow(service, 'profiles', { email: byEmail, is_shadow: true }));
+      await updateRow(service, 'profiles', deletedId, { deleted_at: new Date().toISOString() });
+
+      const capitalised = `R${byInvite.slice(1)}`;
+      for (const email of [taken, deleted, capitalised, byEmail]) {
+        expect(await register(email)).toEqual({ error: SIGNUP_CLOSED_ERROR });
+      }
+
+      for (const email of [capitalised, byEmail]) {
+        expect(await loggedFor(email, 'signup_failed')).toContain('signup_failed');
+      }
+      const { data, error } = await service
+        .from('auth_events')
+        .select('event_type')
+        .in('user_email', [taken, deleted]);
+      expect({ data, error }).toEqual({ data: [], error: null });
     });
   });
 
