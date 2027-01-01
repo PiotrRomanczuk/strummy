@@ -6,11 +6,12 @@
 import '@/tests/helpers/no-log-persist';
 
 import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 
 import { anonymizedEmailFor } from '@/lib/auth/account-deletion.constants';
-import { createServiceClient, describeIfRls, seedRow } from '@/lib/testing/rls';
+import { createServiceClient, describeIfRls, readRlsEnv, seedRow } from '@/lib/testing/rls';
 
-import { countDueDeletionRequests } from './deletion-request-reminder';
+import { countDueDeletionRequests } from './due-deletion-requests';
 
 const NOW = new Date('2001-03-31T12:00:00Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
@@ -48,5 +49,14 @@ describeIfRls('deletion requests near or past their term', () => {
     await request(31);
     await request(40, true);
     expect(await count()).toEqual({ overdue: 1, dueSoon: 1 });
+  });
+
+  it('throws when the count is refused, so that the day stays open', async () => {
+    const env = readRlsEnv();
+    if (!env) throw new Error('RLS env unavailable inside describeIfRls');
+    const visitor = createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
+    await expect(countDueDeletionRequests(NOW, visitor as never)).rejects.toThrow(
+      'Could not count the deletion requests'
+    );
   });
 });
