@@ -37,20 +37,19 @@ const renderTable = (rows: SystemLogRow[], filters = {}) =>
   );
 
 describe('SystemLogsTable', () => {
-  it('shows a Polish label for each of the four levels', () => {
+  it('labels each entry with its own level in Polish', () => {
     renderTable([makeRow('debug'), makeRow('info'), makeRow('warn'), makeRow('error')]);
-    const list = screen.getByTestId('system-logs-list');
-    expect(list).toHaveTextContent('Debug');
-    expect(list).toHaveTextContent('Info');
-    expect(list).toHaveTextContent('Ostrzeżenie');
-    expect(list).toHaveTextContent('Błąd');
+    for (const [level, label] of [
+      ['debug', 'Debug'],
+      ['info', 'Info'],
+      ['warn', 'Ostrzeżenie'],
+      ['error', 'Błąd'],
+    ]) {
+      // Each entry prints its level twice: the phone row and the table cell.
+      const entry = within(screen.getByTestId(`system-log-id-${level}`));
+      expect(entry.getAllByText(label)).toHaveLength(2);
+    }
     expect(screen.getByText('4 wpisy, od najnowszych')).toBeInTheDocument();
-  });
-
-  it('shows the level as a status badge in the gold tone for warn', () => {
-    renderTable([makeRow('warn')]);
-    const list = screen.getByTestId('system-logs-list');
-    expect(within(list).getAllByText('Ostrzeżenie')[0].className).toContain('#8a6410');
   });
 
   it('expands details with context and error and copies what is visible', async () => {

@@ -11,6 +11,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import {
+  closeCollaboration,
   createRlsUser,
   createSignedInRlsUser,
   describeIfRls,
@@ -88,13 +89,7 @@ describeIfRls('lesson edits after a collaboration ended', () => {
     ids.deleted = await insertLesson(fx.teacherA.id, former.id, { deleted_at: DELETED_AT });
     ids.adminDeleted = await insertLesson(fx.teacherA.id, former.id, { deleted_at: DELETED_AT });
     ids.active = await insertLesson(fx.teacherA.id, fx.studentA1.id);
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', former.id)
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, former.id);
   }, 90_000);
 
   afterAll(async () => {
@@ -106,7 +101,7 @@ describeIfRls('lesson edits after a collaboration ended', () => {
       const result = await fx.service.auth.admin.deleteUser(user.userId);
       if (result.error) failures.push(`deleteUser: ${result.error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

@@ -19,6 +19,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   seedTwoTeachers,
@@ -50,11 +51,12 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
   let formerLessonId = '';
 
   const pairCount = async (teacherId: string, studentId: string) => {
-    const { count } = await fx.service
+    const { count, error } = await fx.service
       .from('lessons')
       .select('id', { count: 'exact', head: true })
       .eq('teacher_id', teacherId)
       .eq('student_id', studentId);
+    if (error) throw new Error(`lessons of the pair: ${error.message}`);
     return count;
   };
   const listAs = async (query = '') =>
@@ -88,20 +90,7 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     expect(oldError).toBeNull();
     formerLessonId = old?.id ?? '';
     createdLessonIds.push(formerLessonId);
-    const { data: link } = await fx.service
-      .from('teacher_student_links')
-      .select('id, created_at')
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', former.id)
-      .is('ended_at', null)
-      .single();
-    // The database's own time: this machine's clock can be behind it, and a link cannot
-    // end before it was created.
-    const { error: endError } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: link?.created_at })
-      .eq('id', link?.id ?? '');
-    expect(endError).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, former.id);
   }, 60_000);
 
   afterAll(async () => {
@@ -137,7 +126,10 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     it('refuses a userId that carries PostgREST filter syntax (400, #1112)', async () => {
       await actAs(fx.teacherB);
       const injected = encodeURIComponent(`${fx.studentA1.id},teacher_id.neq.${fx.teacherB.id}`);
-      expect((await listAs(`?userId=${injected}`)).status).toBe(400);
+      expect(await listAs(`?userId=${injected}`)).toEqual({
+        status: 400,
+        json: { error: 'Invalid userId' },
+      });
     });
 
     // #3735: a key carries no session; the cookie client read as anon and the
@@ -183,10 +175,11 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     });
 
     it('refuses an anonymous caller (401) and writes nothing', async () => {
+      const before = await pairCount(fx.teacherA.id, fx.studentA1.id);
       actAsAnonymous();
       const response = await postLesson(undefined, lessonFor(fx.teacherA.id, fx.studentA1.id));
       expect(response.status).toBe(401);
-      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
+      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(before);
     });
 
     it("teacher B's API key cannot book teacher A's student (403, nothing written)", async () => {
@@ -259,10 +252,11 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     });
 
     it('a student session cannot create lessons (403)', async () => {
+      const before = await pairCount(fx.teacherA.id, fx.studentA1.id);
       await actAs(fx.studentA1);
       const response = await postLesson(undefined, lessonFor(fx.teacherA.id, fx.studentA1.id));
       expect(response.status).toBe(403);
-      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
+      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(before);
     });
 
     it("teacher A's API key books their own student (201) — the refusals above are not blanket", async () => {
@@ -272,17 +266,19 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       );
       expect(status).toBe(201);
       createdLessonIds.push(json.id as string);
+      const lesson = {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title,
+        status: 'SCHEDULED',
+      };
+      expect(json).toMatchObject(lesson);
       const { data: row } = await fx.service
         .from('lessons')
         .select('teacher_id, student_id, title, status')
         .eq('id', json.id as string)
         .single();
-      expect(row).toEqual({
-        teacher_id: fx.teacherA.id,
-        student_id: fx.studentA1.id,
-        title,
-        status: 'SCHEDULED',
-      });
+      expect(row).toEqual(lesson);
     });
 
     it('answers a failed insert with fixed text, never the database message (500)', async () => {

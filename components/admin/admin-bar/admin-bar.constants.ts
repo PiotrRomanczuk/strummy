@@ -20,6 +20,7 @@ export const ADMIN_BAR_HIDDEN_PREFIXES = [
   '/dashboard/admin/repertoire-stats',
   '/dashboard/admin/data-quality',
   '/dashboard/admin/teacher-leads',
+  '/dashboard/admin/recording-path',
 ] as const;
 
 export function isAdminBarHidden(pathname: string): boolean {

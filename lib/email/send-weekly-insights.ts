@@ -13,6 +13,10 @@ interface SendWeeklyInsightsResult {
   errors?: string[];
 }
 
+/** A mail server repeats the recipient in its refusal; logs and results keep the teacher's id only. */
+const withoutAddresses = (text: string): string =>
+  text.replace(/[^\s<>"'(),:;]+@[\p{L}\p{N}.-]*[\p{L}\p{N}]/gu, '[address]');
+
 /**
  * Send weekly insight emails to all teachers and admins
  * Called by cron job every Monday at 9 AM UTC.
@@ -75,7 +79,8 @@ export async function sendWeeklyInsights(): Promise<SendWeeklyInsightsResult> {
 
         emailsSent++;
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage =
+          error instanceof Error ? withoutAddresses(error.message) : 'Unknown error';
         logger.error(
           `[sendWeeklyInsights] Failed to send email to teacher ${teacher.id}:`,
           errorMessage

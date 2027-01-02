@@ -7,6 +7,7 @@
  * @see lib/access/student-card-access.ts
  */
 import {
+  closeCollaboration,
   createSignedInRlsUser,
   describeIfRls,
   seedTwoTeachers,
@@ -60,13 +61,7 @@ describeIfRls('studentCardAccess — who sees which student card', () => {
   });
 
   it('after the collaboration ends, the teacher no longer sees the card', async () => {
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherB.id)
-      .eq('student_id', fx.studentB1.id)
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherB.id, fx.studentB1.id);
     expect(await access(fx.teacherB, 'teacher', fx.studentB1.id)).toBe('not-found');
   });
 });

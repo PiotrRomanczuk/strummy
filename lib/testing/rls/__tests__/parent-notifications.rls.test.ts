@@ -69,16 +69,12 @@ describeIfRls('in_app_notifications — parent copies stay with the parent', () 
       .delete()
       .in('id', Object.values(ids).filter(Boolean));
     if (error) failures.push(`in_app_notifications: ${error.message}`);
-    await fx?.service
-      .from('profiles')
-      .update({ parent_id: null })
-      .in('id', [fx.studentA1.id, fx.studentB1.id]);
     for (const parent of [parentA, parentB]) {
       if (!parent) continue;
       const { error: userError } = await fx.service.auth.admin.deleteUser(parent.userId);
       if (userError) failures.push(`parent ${parent.email}: ${userError.message}`);
     }
-    await fx?.cleanup();
+    await fx?.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

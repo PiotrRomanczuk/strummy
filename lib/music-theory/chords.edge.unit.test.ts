@@ -4,7 +4,7 @@
  * neck, in the chord map and in the quiz.
  */
 
-import { CHORD_DEFINITIONS, getChordDisplayName, getChordNotes } from './chords';
+import { CHORD_DEFINITIONS, getChordDisplayName, getChordNotes, isNoteInChord } from './chords';
 import { CHROMATIC_NOTES, getNoteIndex, noteFromIndex, type NoteName } from './notes';
 
 /** Semitones from one chord tone to the next, root upwards (4 = major third, 3 = minor third). */
@@ -58,11 +58,39 @@ describe('chords against their stacked intervals', () => {
     }
   });
 
-  it('writes every chord with its own suffix', () => {
+  it('writes every chord with its own suffix, on every root', () => {
     for (const key of Object.keys(STACK)) {
-      expect(getChordDisplayName('F#', key)).toBe(`F#${SUFFIX[key]}`);
+      for (const root of CHROMATIC_NOTES) {
+        expect(getChordDisplayName(root, key)).toBe(`${root}${SUFFIX[key]}`);
+      }
     }
     expect(new Set(Object.values(SUFFIX)).size).toBe(Object.keys(STACK).length);
+  });
+});
+
+describe('isNoteInChord', () => {
+  it('says yes to A, C and E in A minor and to nothing else', () => {
+    const inside = CHROMATIC_NOTES.filter((note) => isNoteInChord(note, 'A', 'minor'));
+    expect(inside).toEqual(['C', 'E', 'A']);
+  });
+
+  it('says yes to exactly the chord tones of every chord on every root', () => {
+    for (const key of Object.keys(STACK)) {
+      for (const root of CHROMATIC_NOTES) {
+        sameNotes(
+          CHROMATIC_NOTES.filter((note) => isNoteInChord(note, root, key)),
+          getChordNotes(root, key)
+        );
+      }
+    }
+  });
+});
+
+describe('a chord the app does not know', () => {
+  it('has no notes and is written as its root alone', () => {
+    expect(getChordNotes('C', 'nonexistent')).toEqual([]);
+    expect(isNoteInChord('C', 'C', 'nonexistent')).toBe(false);
+    expect(getChordDisplayName('C', 'nonexistent')).toBe('C');
   });
 });
 

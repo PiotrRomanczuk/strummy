@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/assignments/{{sample_id}}
+  url: {{baseUrl}}/api/assignments/{{sample_assignment_id}}
   auth: inherit
 }
 
 docs {
   Domain assignments. Auth user. schemas=AssignmentSchema
+  supabase/seed.sql has no assignment: put an id of your own stack into sample_assignment_id (environments/local.bru).
 }

@@ -33,19 +33,35 @@ describe.each([
     process.env = OLD_ENV;
   });
 
+  // The person who opened the link reads this text, so it has to name the reason.
   it.each([
-    ['without a token', () => ({}), 400, 'missing_token'],
-    // Links in mails from before the token existed.
-    ['with the old unsigned params', () => ({ userId: USER_ID, type: TYPE }), 400, 'legacy_params'],
-    ['with a token that is not ours', () => ({ token: 'a~b~c~d' }), 401, 'invalid_token'],
-    ['with an expired token', () => ({ token: tokenOfAge(731) }), 401, 'invalid_token'],
-  ])('refuses a link %s', async (_what, params, status, error) => {
+    ['without a token', () => ({}), 400, 'missing_token', 'required'],
+    [
+      // Links in mails from before the token existed.
+      'with the old unsigned params',
+      () => ({ userId: USER_ID, type: TYPE }),
+      400,
+      'legacy_params',
+      'outdated',
+    ],
+    [
+      'with a token that is not ours',
+      () => ({ token: 'a~b~c~d' }),
+      401,
+      'invalid_token',
+      'invalid',
+    ],
+    ['with an expired token', () => ({ token: tokenOfAge(731) }), 401, 'invalid_token', 'expired'],
+  ])('refuses a link %s and says why', async (_what, params, status, error, word) => {
     const query = new URLSearchParams(params() as Record<string, string>);
     const url = `http://localhost:3000/api/notifications/unsubscribe?${query}`;
 
     const response = await handler(new NextRequest(url, { method }));
 
     expect(response.status).toBe(status);
-    expect(await response.json()).toMatchObject({ error, message: expect.any(String) });
+    expect(await response.json()).toMatchObject({
+      error,
+      message: expect.stringContaining(word),
+    });
   });
 });

@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{baseUrl}}/api/lessons/songs/{{sample_lesson_id}}
+  url: {{baseUrl}}/api/lessons/songs/{{missing_id}}
   body: json
   auth: inherit
 }
@@ -17,4 +17,5 @@ body:json {
 }
 docs {
   Domain lessons [orphan]. Auth user.
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

@@ -1,5 +1,6 @@
 export { describeIfRls, isRlsTestEnvAvailable, readRlsEnv } from './env';
 export { createServiceClient, signInAs } from './clients';
+export { closeCollaboration } from './close-collaboration';
 export { actAs, actAsAnonymous, comeFrom, currentSession, resumeSession } from './next-request';
 export { revalidatedPaths } from './next-cache';
 export { createRlsUser, createSignedInRlsUser, RLS_TEST_PASSWORD } from './seedUser';

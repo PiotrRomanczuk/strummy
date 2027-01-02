@@ -41,6 +41,7 @@
     "prompts": "Prompty AI",
     "lessons": "Lekcje",
     "songs": "Utwory",
+    "recording-path": "Ścieżka nagrań",
     "exercises": "Ćwiczenia",
     "assignments": "Zadania",
     "theory": "Teoria",
@@ -710,6 +711,8 @@
     "lyricsTitle": "Tekst",
     "notesEyebrow": "Ze studia",
     "notesTitle": "Notatki",
+    "hintEyebrow": "Wskazówka",
+    "hintTitle": "Jak ćwiczyć",
     "resourcesEyebrow": "Tabulatury i media",
     "resourcesTitle": "Materiały",
     "openLink": "Otwórz →",
@@ -5600,6 +5603,7 @@
     "openNamed": "Otwórz na {site}: {name}",
     "add": "Dodaj",
     "addTitle": "Dodaj nagranie",
+    "addNamed": "Dodaj nagranie: {name}",
     "addHint": "Wklej link do jednego filmu. Zobaczą go uczniowie, którzy mają ten utwór w repertuarze albo na lekcji. Film niepubliczny na YouTube zadziała, prywatny nie.",
     "urlLabel": "Link do YouTube albo TikToka",
     "kindLabel": "Co pokazuje",
@@ -5617,10 +5621,34 @@
     },
     "errors": {
       "invalid_link": "To nie jest link do jednego filmu na YouTube albo TikToku.",
-      "duplicate": "To nagranie jest już na liście.",
+      "duplicate": "Ten link jest już dodany do tego utworu.",
       "forbidden": "To konto nie może dodawać nagrań.",
       "failed": "Nie udało się zapisać. Spróbuj ponownie."
     }
+  },
+  "RecordingPath": {
+    "title": "Ścieżka nagrań",
+    "subtitle": "Ćwiczenia i utwory od najłatwiejszych. Krok zalicza Twoje nagranie „Całość” albo „Wolno”.",
+    "levels": {
+      "beginner": "Początkujący"
+    },
+    "next": "{level} · następne nagranie",
+    "stage": "Etap {number}: {title}",
+    "progress": "{done} z {total} · {percent}%",
+    "progressLabel": "Nagrane kroki: {done} z {total}",
+    "nothingReady": "Wszystko, co da się teraz nagrać, jest nagrane.",
+    "complete": "Cały poziom nagrany.",
+    "exercise": "Ćwiczenie",
+    "otherCopy": "na innej kopii utworu",
+    "states": {
+      "recorded": "Nagrane",
+      "ready": "Do nagrania",
+      "not_written": "Do napisania",
+      "not_loaded": "Napisane, czeka na wgranie",
+      "not_in_catalogue": "Nie ma w utworach"
+    },
+    "offPath": "Poza ścieżką",
+    "offPathCount": "{count, plural, one {# nagranie} few {# nagrania} many {# nagrań} other {# nagrania}}"
   },
   "SongProgress": {
     "eyebrow": "Postęp ucznia",

@@ -14,11 +14,13 @@ import {
   createCodeBlock,
   createCertificateCard,
   createCtaButton,
+  TONES,
 } from './base-template';
 
+const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
 /** What a reader of the mail sees, as opposed to its HTML source. */
-const textOf = (html: string) =>
-  new DOMParser().parseFromString(html, 'text/html').body.textContent;
+const textOf = (html: string) => parse(html).body.textContent ?? '';
 
 describe('base-template (v2 editorial letterpress)', () => {
   const OLD_ENV = process.env;
@@ -108,32 +110,17 @@ describe('base-template (v2 editorial letterpress)', () => {
       expect(html).toContain(`${currentYear} Strummy`);
     });
 
-    it('should default to the gold "default" tone', () => {
-      const html = generateBaseEmailHtml({
-        subject: 'Test',
-        bodyContent: '<p>Test</p>',
-        ctaButton: { text: 'Click', url: 'https://example.com' },
-      });
+    it('gives the top rule and the button of an urgent mail their own accent', () => {
+      const ctaButton = { text: 'Resolve', url: 'https://example.com' };
+      const mail = (tone?: 'urgent') =>
+        generateBaseEmailHtml({ subject: 'Test', bodyContent: '<p>Test</p>', tone, ctaButton });
+      const topRule = (tone: 'default' | 'urgent') => `background-color: ${TONES[tone].rule};`;
 
-      // Tone rule + CTA border both use the default gold accent
-      expect(html).toContain('background-color: #b68235');
-      expect(html).toContain('border: 1px solid #8a5f24');
-      // Georgia serif wordmark on the dark colophon header
-      expect(html).toContain('font-style: italic');
-      expect(html).toContain('background-color: #1a1712');
-      expect(html).toContain('color: #c99a52');
-    });
-
-    it('should switch the tone rule and CTA to the urgent palette', () => {
-      const html = generateBaseEmailHtml({
-        subject: 'Test',
-        bodyContent: '<p>Test</p>',
-        tone: 'urgent',
-        ctaButton: { text: 'Resolve', url: 'https://example.com' },
-      });
-
-      expect(html).toContain('background-color: #a03d31');
-      expect(html).toContain('border: 1px solid #a03d31');
+      expect(TONES.urgent.rule).not.toBe(TONES.default.rule);
+      expect(mail('urgent')).toContain(topRule('urgent'));
+      expect(mail('urgent')).toContain(createCtaButton(ctaButton.text, ctaButton.url, 'urgent'));
+      expect(mail()).toContain(topRule('default'));
+      expect(mail()).toContain(createCtaButton(ctaButton.text, ctaButton.url));
     });
 
     it('should include dark mode badge overrides', () => {
@@ -151,141 +138,91 @@ describe('base-template (v2 editorial letterpress)', () => {
   });
 
   describe('createCardSection', () => {
-    it('should create a card with content', () => {
-      const card = createCardSection('<p>Card content</p>');
+    it('wraps the markup in a card that dark mode can restyle', () => {
+      const card = parse(createCardSection('<p>Card content</p>')).querySelector('.card');
 
-      expect(card).toContain('class="card"');
-      expect(card).toContain('Card content');
-      expect(card).toContain('border-radius: 4px');
-      expect(card).toContain('#e2dfda');
+      expect(card?.querySelector('p')?.textContent).toBe('Card content');
     });
   });
 
   describe('createDetailRow', () => {
     it('should create a label-value pair', () => {
-      const row = createDetailRow('Date', 'February 10, 2026');
+      const cells = parse(createDetailRow('Date', 'February 10, 2026')).querySelectorAll('td');
 
-      expect(row).toContain('Date');
-      expect(row).toContain('February 10, 2026');
-      expect(row).toContain('text-transform: uppercase');
-      expect(row).toContain('#85806f');
-      expect(row).toContain('#201f1d');
+      expect([...cells].map((cell) => cell.textContent)).toEqual(['Date', 'February 10, 2026']);
     });
   });
 
   describe('createStatusBadge', () => {
-    it('should create a translucent success badge', () => {
-      const badge = createStatusBadge('Completed', 'success');
+    it.each(['success', 'warning', 'info', 'urgent', 'default'] as const)(
+      'shows the text of a %s badge under the class dark mode overrides',
+      (status) => {
+        const badge = parse(createStatusBadge('Completed', status)).querySelector(
+          `.badge-${status}`
+        );
 
-      expect(badge).toContain('Completed');
-      expect(badge).toContain('#e7efe4');
-      expect(badge).toContain('#3d6b40');
-      expect(badge).toContain('badge-success');
+        expect(badge?.textContent?.trim()).toBe('Completed');
+      }
+    );
+
+    it('uses the default badge when no status is given', () => {
+      expect(createStatusBadge('Unknown')).toBe(createStatusBadge('Unknown', 'default'));
     });
 
-    it('should create a translucent warning badge', () => {
-      const badge = createStatusBadge('Pending', 'warning');
+    it('gives every status its own look', () => {
+      const looks = (['success', 'warning', 'info', 'urgent', 'default'] as const).map((status) =>
+        parse(createStatusBadge('Same', status)).querySelector('span')?.getAttribute('style')
+      );
 
-      expect(badge).toContain('Pending');
-      expect(badge).toContain('#f7ecd8');
-      expect(badge).toContain('#8a5f24');
-      expect(badge).toContain('badge-warning');
-    });
-
-    it('should create a distinct info badge (not the warning color)', () => {
-      const badge = createStatusBadge('New', 'info');
-
-      expect(badge).toContain('New');
-      expect(badge).toContain('#e4e9ef');
-      expect(badge).toContain('#44586e');
-      expect(badge).toContain('badge-info');
-    });
-
-    it('should create a distinct urgent badge', () => {
-      const badge = createStatusBadge('Overdue', 'urgent');
-
-      expect(badge).toContain('Overdue');
-      expect(badge).toContain('#f6e4e1');
-      expect(badge).toContain('#a03d31');
-      expect(badge).toContain('badge-urgent');
-    });
-
-    it('should create a warm default badge', () => {
-      const badge = createStatusBadge('Unknown');
-
-      expect(badge).toContain('Unknown');
-      expect(badge).toContain('#ecebe7');
-      expect(badge).toContain('#6d675e');
-      expect(badge).toContain('badge-default');
+      expect(new Set(looks).size).toBe(looks.length);
     });
   });
 
   describe('createDivider', () => {
     it('should create a hairline divider', () => {
-      const divider = createDivider();
-
-      expect(divider).toContain('<hr');
-      expect(divider).toContain('border-top: 1px solid #e2dfda');
+      expect(parse(createDivider()).querySelector('hr.hairline')).not.toBeNull();
     });
   });
 
   describe('createGreeting', () => {
     it('should create a "Dear" greeting with name', () => {
-      const greeting = createGreeting('John');
+      const paragraph = parse(createGreeting('John')).querySelector('p');
 
-      expect(greeting).toContain('Dear John,');
-      expect(greeting).toContain('<p');
-      expect(greeting).toContain('#4f4b45');
+      expect(paragraph?.textContent?.trim()).toBe('Dear John,');
     });
   });
 
-  describe('createSectionHeading', () => {
-    it('should create a section heading', () => {
-      const heading = createSectionHeading('Lesson Details');
+  describe('headings and paragraphs', () => {
+    it.each([
+      ['createSectionHeading', 'h2', createSectionHeading],
+      ['createSubsectionHeading', 'h3', createSubsectionHeading],
+      ['createParagraph', 'p', createParagraph],
+    ])('%s puts its text in the %s element', (_name, tag, create) => {
+      const element = parse(create('Lesson Details')).querySelector(tag);
 
-      expect(heading).toContain('Lesson Details');
-      expect(heading).toContain('<h2');
-      expect(heading).toContain('font-size: 25px');
-      expect(heading).toContain('#201f1d');
-    });
-  });
-
-  describe('createSubsectionHeading', () => {
-    it('should create a subsection heading', () => {
-      const heading = createSubsectionHeading('Songs Practiced');
-
-      expect(heading).toContain('Songs Practiced');
-      expect(heading).toContain('<h3');
-      expect(heading).toContain('font-size: 17px');
-      expect(heading).toContain('#201f1d');
-    });
-  });
-
-  describe('createParagraph', () => {
-    it('should create a paragraph', () => {
-      const paragraph = createParagraph('This is a test paragraph.');
-
-      expect(paragraph).toContain('This is a test paragraph.');
-      expect(paragraph).toContain('<p');
-      expect(paragraph).toContain('line-height: 1.65');
-      expect(paragraph).toContain('#4f4b45');
+      expect(element?.textContent?.trim()).toBe('Lesson Details');
     });
   });
 
   describe('createKicker', () => {
-    it('should default to the gold accent', () => {
-      const kicker = createKicker('Lessons');
+    it('shows its text as a kicker', () => {
+      const kicker = parse(createKicker('Lessons')).querySelector('.kicker');
 
-      expect(kicker).toContain('Lessons');
-      expect(kicker).toContain('#8a5f24');
-      expect(kicker).toContain('kicker"');
+      expect(kicker?.textContent?.trim()).toBe('Lessons');
     });
 
-    it('should switch to the urgent red for tone urgent', () => {
-      const kicker = createKicker('System Alert', 'urgent');
+    it('marks an urgent kicker so that it stays urgent in dark mode', () => {
+      const kicker = parse(createKicker('System Alert', 'urgent')).querySelector('.kicker-urgent');
 
-      expect(kicker).toContain('#a03d31');
-      expect(kicker).toContain('kicker-urgent');
+      expect(kicker?.textContent?.trim()).toBe('System Alert');
+    });
+
+    // A mail client without dark mode has only the inline style.
+    it('gives an urgent kicker its own look', () => {
+      const style = (tone?: 'urgent') =>
+        parse(createKicker('Lessons', tone)).querySelector('p')?.getAttribute('style');
+
+      expect(style('urgent')).not.toBe(style());
     });
   });
 
@@ -296,11 +233,7 @@ describe('base-template (v2 editorial letterpress)', () => {
         { value: 2, label: 'New students' }
       );
 
-      expect(row).toContain('14');
-      expect(row).toContain('Lessons completed');
-      expect(row).toContain('2');
-      expect(row).toContain('New students');
-      expect(row).toContain('width: 50%');
+      expect(textOf(row).replace(/\s+/g, ' ').trim()).toBe('14 Lessons completed 2 New students');
     });
   });
 
@@ -316,21 +249,35 @@ describe('base-template (v2 editorial letterpress)', () => {
         'success'
       );
 
-      expect(box).toContain('Songs mastered');
-      expect(box).toContain('&middot;&nbsp; 2');
+      expect(textOf(box)).toMatch(/Songs mastered\s*·\s*2/);
       expect(textOf(box)).toContain('Emma mastered "Blackbird"');
-      expect(box).toContain('August 1, 2026');
-      expect(box).toContain('#3d6b40'); // success title color
+      expect(textOf(box)).toContain('August 1, 2026');
+      expect(textOf(box)).toContain('Leo mastered "Wonderwall"');
+    });
+
+    it('gives the title of every tone its own look', () => {
+      const looks = (['success', 'warning', 'urgent', 'default'] as const).map((tone) =>
+        parse(createListBox('Songs', 0, [], tone))
+          .querySelector('p')
+          ?.getAttribute('style')
+      );
+
+      expect(new Set(looks).size).toBe(looks.length);
     });
   });
 
   describe('createCodeBlock', () => {
-    it('should render a monospace block with a tone-colored left rule', () => {
-      const block = createCodeBlock('Error: something broke', 'urgent');
+    it('shows an error message as written, angle brackets included', () => {
+      const block = createCodeBlock('Error: <unknown> broke', 'urgent');
 
-      expect(block).toContain('Error: something broke');
-      expect(block).toContain("'Courier New'");
-      expect(block).toContain('border-left: 3px solid #a03d31');
+      expect(textOf(block)).toContain('Error: <unknown> broke');
+    });
+
+    it('marks an urgent block differently from a default one', () => {
+      const style = (tone: 'urgent' | 'default') =>
+        parse(createCodeBlock('Error', tone)).querySelector('div')?.getAttribute('style');
+
+      expect(style('urgent')).not.toBe(style('default'));
     });
   });
 
@@ -344,29 +291,31 @@ describe('base-template (v2 editorial letterpress)', () => {
         badgeText: 'No. 12 in your repertoire',
       });
 
-      expect(card).toContain('Song Mastered');
-      expect(card).toContain('Blackbird');
-      expect(card).toContain('by The Beatles');
-      expect(card).toContain('Mastered on August 1, 2026');
-      expect(card).toContain('No. 12 in your repertoire');
-      expect(card).toContain('border: 1px solid #b68235');
+      expect(textOf(card)).toContain('Song Mastered');
+      expect(textOf(card)).toContain('Blackbird');
+      expect(textOf(card)).toContain('by The Beatles');
+      expect(textOf(card)).toContain('Mastered on August 1, 2026');
+      expect(textOf(card)).toContain('No. 12 in your repertoire');
     });
   });
 
   describe('createCtaButton', () => {
-    it('should render a bulletproof outlined button using default tone', () => {
+    it('renders a link with its text and address', () => {
       const button = createCtaButton('View Dashboard', 'https://example.com/dashboard');
+      const link = parse(button).querySelector('a');
 
-      expect(button).toContain('View Dashboard');
-      expect(button).toContain('https://example.com/dashboard');
-      expect(button).toContain('display: block');
-      expect(button).toContain('#8a5f24');
+      expect(link?.textContent).toBe('View Dashboard');
+      expect(link?.getAttribute('href')).toBe('https://example.com/dashboard');
     });
 
-    it('should switch outline/text color for urgent tone', () => {
-      const button = createCtaButton('Resolve Conflict', 'https://example.com', 'urgent');
+    it('gives an urgent button its own colour', () => {
+      const style = (tone?: 'urgent') =>
+        parse(createCtaButton('Resolve', 'https://example.com', tone))
+          .querySelector('a')
+          ?.getAttribute('style');
 
-      expect(button).toContain('#a03d31');
+      expect(style('urgent')).toContain(TONES.urgent.btn);
+      expect(style('urgent')).not.toBe(style());
     });
   });
 

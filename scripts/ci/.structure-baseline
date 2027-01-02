@@ -55,12 +55,9 @@ C18 types/history.types.ts
 C18 types/notifications.ts
 C18 types/onboarding.ts
 C18 types/spotify.ts
-C19 app/actions/student-skills.ts:8:import type { Database } from '@/database.types';
 C2 lib/animations
 C2 lib/calendar
-C2 lib/lessons
 C22 components/dashboard/admin/AIConversationHistory.tsx
-C24 components/assignments/create/useAssignmentFormSubmit.ts:88:        document.getElementById(firstInvalid)?.focus();
 C24 components/shared/FullScreenSearchPicker.tsx:66:    document.body.style.overflow = 'hidden';
 C24 components/shared/FullScreenSearchPicker.tsx:69:      document.body.style.overflow = '';
 C24 hooks/useDatabaseStatus.helpers.ts:16:  document.cookie = `${COOKIE_NAME}=${type}; path=/; max-age=${COOKIE_MAX_AGE}`;
@@ -270,7 +267,6 @@ C26 components/users#20
 C26 components/users#21
 C26 components/users#22
 C26 components/users#23
-C26 components/users#24
 C4 checkRateLimit
 C4 createClient
 C4 executeAgent

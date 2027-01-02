@@ -1,3 +1,5 @@
+import { CANONICAL_GENRES } from '@/lib/data-quality/song-genres';
+
 import { needsValue, normaliseValue, songChange, type SuggestSong } from './fields';
 import { buildMessages, parseAnswer } from './prompt';
 
@@ -32,6 +34,9 @@ describe('needsValue edge cases', () => {
     ['an alias', 'pop/rock', true],
     ['Polish canonical genre', 'Poezja śpiewana', false],
     ['an unknown genre', 'Shoegaze', true],
+    // Not a genre, and not to be replaced by one: the app knows an exercise by this category.
+    ['the exercise category', 'Ćwiczenia', false],
+    ['the other category without recordings', 'Inne', false],
   ])('category %s', (_name, category, expected) => {
     expect(needsValue(song('a', { category }), 'category')).toBe(expected);
   });
@@ -63,6 +68,7 @@ describe('normaliseValue edge cases', () => {
     ['Rock/Pop', null],
     ['Rock, Pop', null],
     ['pop rock', null],
+    ['classic rock', 'Classic Rock'],
     ['😀', null],
   ])('category %p becomes %p', (raw, expected) => {
     expect(normaliseValue('category', raw)).toBe(expected);
@@ -86,6 +92,7 @@ describe('normaliseValue edge cases', () => {
     ['UNKNOWN', null],
     ['Unknown', null],
     ['nieznana', null],
+    ['Nieznany', null],
     ['  Brak ', null],
     ['N/A', null],
     ['none', null],
@@ -138,6 +145,20 @@ describe('buildMessages edge cases', () => {
     expect(user.content).toContain('Żółta łódź 😀');
   });
 
+  it('tells the model everything it may know about a song', () => {
+    const full = {
+      author: 'Oasis',
+      category: 'Pop',
+      chords: 'Em G',
+      tempo: 87,
+      key: 'Em',
+    } as const;
+    const [, user] = buildMessages('level', [song('a', full)]);
+    expect(lines(user.content)).toEqual([
+      '0. {"title":"Song a","artist":"Oasis","current_genre":"Pop","chords":"Em G","tempo":87,"key":"Em"}',
+    ]);
+  });
+
   it('leaves out null, undefined and empty facts but keeps a tempo of 0', () => {
     const [, user] = buildMessages('level', [
       song('a', { author: '', category: null, chords: '', tempo: 0, key: null }),
@@ -157,6 +178,13 @@ describe('buildMessages edge cases', () => {
     expect(lines(user.content).map((l) => l.split('. ')[0])).toEqual(['0', '1', '2']);
   });
 
+  it('asks for JSON, lists the allowed genres and says what the genre is now', () => {
+    const [system, user] = buildMessages('category', [song('a', { category: 'rock n roll' })]);
+    expect(system.content).toMatch(/JSON only/);
+    expect(user.content).toContain(CANONICAL_GENRES.join(', '));
+    expect(user.content).toContain('"current_genre":"rock n roll"');
+  });
+
   it('asks for the right thing per field', () => {
     expect(buildMessages('category', [])[1].content).toContain('genre');
     expect(buildMessages('level', [])[1].content).toContain('starter');
@@ -164,8 +192,14 @@ describe('buildMessages edge cases', () => {
   });
 
   it('does not put the id of a song or anything about a student in the prompt', () => {
-    const [system, user] = buildMessages('level', [song('secret-id-123', { title: 'Hello' })]);
+    // A row read with more columns than the model may see.
+    const row = { title: 'Hello', studentName: 'Ala Example' } as Partial<SuggestSong>;
+    const [system, user] = buildMessages('level', [song('secret-id-123', row)]);
     expect(`${system.content}${user.content}`).not.toContain('secret-id-123');
+    expect(`${system.content}${user.content}`).not.toContain('Ala Example');
+    // The level guide speaks of a guitar student; the genre prompt has no reason to.
+    const genre = buildMessages('category', [song('a', row)]).map((m) => m.content);
+    expect(genre.join(' ')).not.toMatch(/student/i);
   });
 });
 

@@ -6,7 +6,6 @@ import '@/tests/helpers/no-log-persist';
 
 import { randomUUID } from 'node:crypto';
 
-import { processQueuedNotifications } from '@/lib/services/notification-queue-processor';
 import {
   actAsAnonymous,
   createServiceClient,
@@ -17,6 +16,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { drainQueue } from '@/lib/testing/rls/drain-queue';
 import type { NotificationType } from '@/types/notifications';
 
 const mockMails: { to: string }[] = [];
@@ -111,9 +111,9 @@ describeIfRls('repeated notifications', () => {
       template_data: { studentName: 'RLS', ...data },
       entity_type: 'lesson',
       entity_id: entity,
-      priority: 10_000, // first, so a batch of one is this row
+      scheduled_for: '2035-06-01T06:00:00Z', // not due: no other drain takes it while ours waits
     });
-    await processQueuedNotifications(1);
+    await drainQueue(db, { id }, { isEarly: true });
     const { data: row, error } = await db
       .from('notification_queue')
       .select('status')

@@ -1,13 +1,18 @@
 /**
  * Calendar actions under real sessions (`actAs`) on the dev stack. The syncs
  * write with the service role, so their own checks are the access control;
- * rows are read back with the service role. Only Google is faked.
+ * rows are read back with the service role. Google and the auth-event log are
+ * faked. Disconnecting Google: calendar-actions.disconnect.rls.test.ts.
  */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
 import type { calendar_v3 } from 'googleapis';
 
 import {
   actAs,
   describeIfRls,
+  RLS_EMAIL_DOMAIN,
   seedTwoTeachers,
   updateRow,
   type SeededUser,
@@ -30,6 +35,11 @@ jest.mock('googleapis', () => ({
 jest.mock('@/lib/google', () => ({
   ...jest.requireActual('@/lib/google'),
   getGoogleOAuth2Client: () => ({ setCredentials: () => undefined }),
+}));
+// The logger writes auth_events rows; a test run leaves none behind.
+jest.mock('@/lib/auth/auth-event-logger', () => ({
+  ...jest.requireActual('@/lib/auth/auth-event-logger'),
+  logShadowUserCreated: jest.fn(),
 }));
 
 const RUN = `rls-cal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -252,7 +262,10 @@ describeIfRls('calendar sync actions on the real database', () => {
   it('stores the length of the event on an imported lesson', async () => {
     const event = lessonEvent('length', fx.studentA1.email);
     const startsAt = Date.parse(event.start!.dateTime!);
-    calendarReturns({ ...event, end: { dateTime: new Date(startsAt + 30 * 60_000).toISOString() } });
+    calendarReturns({
+      ...event,
+      end: { dateTime: new Date(startsAt + 30 * 60_000).toISOString() },
+    });
     await actAs(fx.teacherA);
 
     await expect(syncLessonsFromCalendar(fx.studentA1.email)).resolves.toEqual({
@@ -302,5 +315,67 @@ describeIfRls('calendar sync actions on the real database', () => {
       expect.objectContaining({ student_id: fx.studentA1.id, google_event_id: own.id }),
     ]);
     expect(await profilesOf(fx.studentB1)).toEqual(beforeB1);
+  });
+
+  describe('an address no profile holds', () => {
+    const address = (name: string) => `${RUN}-${name}@${RLS_EMAIL_DOMAIN}`;
+
+    /** The profiles this run made for its new addresses. */
+    const newStudents = async () => {
+      const { data, error } = await fx.service
+        .from('profiles')
+        .select('id, email, user_id, is_shadow, is_student')
+        .like('email', `${RUN}-%`)
+        .order('email');
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    };
+
+    beforeAll(async () => {
+      // A seeded teacher is a demo account, which may not add students.
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_development: false });
+    });
+
+    afterEach(async () => {
+      const ids = (await newStudents()).map((profile) => profile.id);
+      if (ids.length === 0) return;
+      for (const [table, column] of [
+        ['lessons', 'student_id'],
+        ['teacher_student_links', 'student_id'],
+        ['profiles', 'id'],
+      ]) {
+        const { error } = await fx.service.from(table).delete().in(column, ids);
+        if (error) throw new Error(`${table} cleanup failed: ${error.message}`);
+      }
+    });
+
+    it.each([
+      ['syncing that one student', ['one'], () => syncLessonsFromCalendar(address('one'))],
+      ['syncing everything', ['one', 'two'], () => syncAllLessonsFromCalendar()],
+    ])(
+      'becomes a shadow student without a sign-in account, with the lesson: %s',
+      async (_how, names, sync) => {
+        const lunch = { ...lessonEvent('lunch', address('guest')), description: 'Lunch' };
+        calendarReturns(
+          ...names.map((name) => lessonEvent(name, fx.teacherA.email, address(name))),
+          lunch
+        );
+        await actAs(fx.teacherA);
+
+        await expect(sync()).resolves.toEqual({ success: true, count: names.length });
+
+        const students = await newStudents();
+        const shadow = { user_id: null, is_shadow: true, is_student: true };
+        expect(students).toMatchObject(names.map((name) => ({ email: address(name), ...shadow })));
+        const lessons = (await runLessons()).map((lesson) => [
+          lesson.google_event_id,
+          lesson.teacher_id,
+          lesson.student_id,
+        ]);
+        expect(lessons.sort()).toEqual(
+          names.map((name, i) => [`${RUN}-${name}`, fx.teacherA.id, students[i].id])
+        );
+      }
+    );
   });
 });

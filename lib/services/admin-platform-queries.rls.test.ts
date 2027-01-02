@@ -7,6 +7,7 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  closeCollaboration,
   createSignedInRlsUser,
   describeIfRls,
   seedRow,
@@ -36,11 +37,7 @@ describeIfRls('getAdminPlatform: students drifting away', () => {
       });
     }
     // Teacher B no longer teaches this student.
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('student_id', fx.studentB1.id);
-    if (error) throw new Error(`end collaboration failed: ${error.message}`);
+    await closeCollaboration(fx.service, fx.teacherB.id, fx.studentB1.id);
   }, 60_000);
 
   afterAll(async () => {

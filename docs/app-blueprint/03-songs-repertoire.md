@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-30
+updated: 2027-01-02
 domain: Songs & Repertoire
 tables:
   [
@@ -214,12 +214,20 @@ use the accessible name.
 | Song requests                                                                                                                       | `/dashboard/songs/requests`; the student's form on the songs list                    | **mounted**                                                                                                                                                                                                                                                                         |
 | Song of the Week                                                                                                                    | —                                                                                    | **unbuilt** (actions exist, nothing mounts them)                                                                                                                                                                                                                                    |
 
+### An exercise on the song page
+
+A row with the category `Ćwiczenia` and a tab (`songs.tab_notation`) opens on its tablature, with `songs.notes` above it
+as the hint on how to practise. The chords are one tab away; a Lyrics tab shows only when it has words. A link with
+`?tab=` still opens the tab it names, and an exercise without a tab looks like any song.
+
 ### Missing-links queue (`/dashboard/songs/links`, staff)
 
 Every live song with no `youtube_url`, each with a YouTube search link and a field for the video's link
 (`app/actions/song-links.ts`, `components/songs/links/`). "Exercise" / "Other" set `category` to `Ćwiczenia` /
 `Inne` (`NO_RECORDING_CATEGORIES` in `schemas/SongLinkSchema.ts`) for entries with no recording; those leave the
-queue and appear as category tabs on the list. Entry point: "Missing links" in the songs list header.
+queue and appear as category tabs on the list. No tool takes these two for a wrong genre or looks for a recording
+(data quality, AI genre proposals, Spotify sync, YouTube suggestions), and an exercise is not asked for what only a song
+has: a key, chords, a tempo, a strumming pattern, a tab link. Entry point: "Missing links" in the songs list header.
 
 ## Gaps & planned work
 
@@ -385,9 +393,41 @@ Concept: the teacher's own videos of a song as links — the files live on YouTu
 page plays the YouTube ones in one player (youtube-nocookie, already the only site in `frame-src`) and links to TikTok.
 `songs.youtube_url` stays the ORIGINAL recording, which the song card plays along with — never the teacher's video.
 Staff read all and add; the author or an admin removes; no edit (remove and add). A student reads the recordings of the
-songs in their repertoire or lessons only, because the full videos are unlisted; a demo account
-reads none. Known limits: Strummy does not check
+songs given to them only, because the full videos are unlisted: in their repertoire, in a lesson, or in homework that was
+not deleted or cancelled, as its song or as an exercise linked to a step; a demo account reads none. Known limits: Strummy does not check
 that the video exists or may be embedded — the row's link to the site is the way out; parents see nothing.
+
+### SNG-19 · The owner's recording path (v1.1)
+
+Concept: the owner walks a student's whole path himself and passes a step by recording a training video of it (owner
+decision 2027-01-02). `/dashboard/admin/recording-path` shows the beginner level in order, 10 stages and 18 steps, each
+an exercise or a song: what is recorded, and the next thing to record. The order is code
+(`lib/songs/recording-path/beginner-path.ts`, stages after `skills.lesson_group`, doc 11). Progress is never stored: it
+is read from the owner's own rows of `song_recordings` (SNG-18), where whole song and slow pass a step, hard part and
+short are only listed. A song is found by title and author, an exercise by `songs.exercise_key`; a step that has no row
+yet says what it waits for and counts as not done. Admin only, never shown to a student. Design:
+`docs/analysis/2027-01-02-recording-path-design.md`. Left: the CNT-7 card (doc 09) suggesting the next step, the
+intermediate level.
+
+### SNG-20 · Our own exercises (v1.1)
+
+Concept: an exercise is a row of `songs` with the category `Ćwiczenia`. The ones we write live in code
+(`lib/exercises`) under a stable key (`songs.exercise_key`), so every database gets the same text and a correction is a
+pull request. `scripts/backfill/2027-01-repo-exercises.ts` puts them into a database and may run again at any time: it
+adds what is missing, leaves an exercise deleted in the app deleted, and only lists one whose text was edited there
+(`--overwrite` takes it back to the repo's text). By default it loads what the recording path (SNG-19) asks for, because
+a loaded exercise is in every student's library at once; `--all` loads the rest. It refuses production unless told
+`--production`; the owner runs it there, after the release that brings the exercises.
+
+Two kinds. A pattern (scale, spider, arpeggio) is a list of notes and its tab is generated (`patterns-*.ts`). An exercise
+that teaches something in steps is written by hand, tab included, one file each in `lib/exercises/written/`: two to four
+steps, each one thing harder than the last, each a system of at most 34 characters (what a homework step shows on a small
+phone without scrolling), chord names and counts under the strings. The hint has up to five lines: what to watch in each
+step, and last "Gotowe, gdy …". In homework a student sees the tab alone, so its headings have to make sense without the
+hint. `written-exercises.test.ts` holds the format, compares every strum with the shape of the chord named under it, and
+the strings and fingers a hint names with the app's chord diagrams. Keep digits out of a new key: the secret scan in CI
+can take a mix of letters and digits for an API key, and it reads every commit of every pushed branch. What no test can
+say is whether an exercise teaches well: the owner plays each one before it goes to students.
 
 ## Test plan
 

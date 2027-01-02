@@ -23,7 +23,10 @@ type FakeEvent = {
   attendees?: { email: string; displayName?: string }[];
 };
 
-let mockEvents: FakeEvent[] = [];
+/** Google may send a deleted event as no more than its id and status. */
+type DeletedEvent = { id: string; status: 'cancelled' };
+
+let mockEvents: (FakeEvent | DeletedEvent)[] = [];
 jest.mock('@/lib/google', () => ({
   getCalendarEventsInRangeAdmin: jest.fn(async () => mockEvents),
 }));
@@ -133,6 +136,12 @@ describeIfRls('Google Calendar sync — real database', () => {
     });
   });
 
+  it('imports a lesson that already took place as scheduled, for the teacher to confirm', async () => {
+    mockEvents = [event('past', -3, student.email)];
+    expect(await sync(teacher.userId)).toMatchObject({ success: true, count: 1 });
+    expect(await lesson('past')).toMatchObject([{ status: 'SCHEDULED', duration_minutes: 45 }]);
+  });
+
   it('puts the lesson on the known student without creating a profile', async () => {
     mockEvents = [event('known', 4, student.email)];
     await sync(teacher.userId);
@@ -169,7 +178,8 @@ describeIfRls('Google Calendar sync — real database', () => {
     mockEvents = [moved];
     const result = await sync(teacher.userId);
 
-    expect(result).toMatchObject({ updated: 1 });
+    // Counted as moved only: neither imported again nor skipped.
+    expect(result).toMatchObject({ count: 0, updated: 1, skipped: 0 });
     const [row] = await lesson('move');
     expect(new Date(row.scheduled_at).toISOString()).toBe(
       new Date(moved.start.dateTime).toISOString()
@@ -197,12 +207,12 @@ describeIfRls('Google Calendar sync — real database', () => {
     await service.from('lessons').update({ status: 'COMPLETED' }).eq('id', held.id);
 
     mockEvents = [
-      { ...event('gone', 10, mail('gone')), status: 'cancelled' },
+      { id: eid('gone'), status: 'cancelled' },
       { ...event('held', 11, mail('held')), status: 'cancelled' },
     ];
     const result = await sync(teacher.userId);
 
-    expect(result).toMatchObject({ cancelled: 1 });
+    expect(result).toMatchObject({ count: 0, updated: 0, cancelled: 1, skipped: 0 });
     expect((await lesson('gone'))[0].status).toBe('CANCELLED');
     expect((await lesson('held'))[0].status).toBe('COMPLETED');
   });

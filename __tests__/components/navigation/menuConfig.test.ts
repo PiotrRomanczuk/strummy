@@ -48,7 +48,14 @@ describe('menuConfig — sidebar scope', () => {
   it('admin sidebar shows the teaching items, verified tools and the admin logs', () => {
     const ids = itemIds(getMenuGroups({ isAdmin: true, isTeacher: true, isStudent: false }));
     expect(ids.sort()).toEqual(
-      [...TEACHER_ITEMS, 'logs', 'import-logs', 'repertoire-stats', 'teacher-leads'].sort()
+      [
+        ...TEACHER_ITEMS,
+        'logs',
+        'import-logs',
+        'recording-path',
+        'repertoire-stats',
+        'teacher-leads',
+      ].sort()
     );
   });
 

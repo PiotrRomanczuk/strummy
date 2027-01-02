@@ -140,7 +140,7 @@ describeIfRls('a profile with sales cannot be deleted; its payment history stays
       const { error } = await fx.service.auth.admin.deleteUser(admin.userId);
       if (error) failed.push(`admin: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 60_000);
 

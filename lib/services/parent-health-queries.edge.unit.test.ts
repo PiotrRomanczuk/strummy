@@ -124,14 +124,6 @@ describe('getStudentPracticeHistory — window and bucketing', () => {
     expect(days.reduce((sum, d) => sum + d.minutes, 0)).toBe(0);
   });
 
-  it('returns the seven empty days and logs only the message when the query fails', async () => {
-    result = { data: null, error: { message: 'timeout' } };
-    const days = await getStudentPracticeHistory('c1', now);
-    expect(days).toHaveLength(7);
-    expect(days.every((d) => d.minutes === 0)).toBe(true);
-    expect(mockWarn).toHaveBeenCalledWith(expect.any(String), { error: 'timeout' });
-  });
-
   it('treats null data without an error as no practice', async () => {
     result = ok(null);
     const days = await getStudentPracticeHistory('c1', now);
@@ -204,12 +196,6 @@ describe('getStudentUpcomingLessons', () => {
     ]);
   });
 
-  it('returns [] and logs only the message when the query fails', async () => {
-    result = { data: null, error: { message: 'denied' } };
-    await expect(getStudentUpcomingLessons('c1')).resolves.toEqual([]);
-    expect(mockWarn).toHaveBeenCalledWith(expect.any(String), { error: 'denied' });
-  });
-
   it('returns [] for null data without an error', async () => {
     result = ok(null);
     await expect(getStudentUpcomingLessons('c1')).resolves.toEqual([]);
@@ -225,18 +211,12 @@ describe('getStudentLatestNote', () => {
     expect(mockWarn).not.toHaveBeenCalled();
   });
 
-  it('returns null and logs only the message when the query fails', async () => {
-    result = { data: null, error: { message: 'denied' } };
-    await expect(getStudentLatestNote('c1', now)).resolves.toBeNull();
-    expect(mockWarn).toHaveBeenCalledWith(expect.any(String), { error: 'denied' });
-  });
-
-  it('returns null when an error comes together with a row', async () => {
+  it('does not show a row that comes together with an error', async () => {
     result = {
       data: { id: 'l1', notes: 'x', scheduled_at: '2026-12-01T10:00:00Z' },
       error: { message: 'partial' },
     };
-    await expect(getStudentLatestNote('c1', now)).resolves.toBeNull();
+    expect(await getStudentLatestNote('c1', now).catch(() => null)).toBeNull();
   });
 
   it.each([
@@ -263,5 +243,27 @@ describe('getStudentLatestNote', () => {
   it('gives a null teacher id when the lesson has no teacher', async () => {
     result = ok({ id: 'l1', notes: 'x', scheduled_at: '2026-12-01T10:00:00Z', teacher: null });
     expect(await getStudentLatestNote('c1', now)).toMatchObject({ teacherId: null });
+  });
+});
+
+describe('a read that fails', () => {
+  const reads: [what: string, read: () => Promise<unknown>][] = [
+    ['practice', () => getStudentPracticeHistory('c1')],
+    ['upcoming lessons', () => getStudentUpcomingLessons('c1')],
+    ['the latest note', () => getStudentLatestNote('c1')],
+  ];
+
+  beforeEach(() => {
+    result = { data: null, error: { message: 'timeout' } };
+  });
+
+  it.each(reads)('%s: is logged, with the message only', async (_what, read) => {
+    await read().catch(() => undefined);
+    expect(mockWarn).toHaveBeenCalledWith(expect.any(String), { error: 'timeout' });
+  });
+
+  // Known fault: the parent's page then shows no practice, no lessons or no note.
+  it.failing.each(reads)('%s: is an error, not an empty answer', async (_what, read) => {
+    await expect(read()).rejects.toThrow();
   });
 });

@@ -8,8 +8,9 @@
  *   reports the repeat as already queued;
  * - only the service role may claim.
  *
- * Seeded rows use priority 10000 (the dev backlog tops out at 7), so the
- * claims below take exactly this file's rows. Every row is deleted by id.
+ * The cases that claim put their rows at the very front of the queue and hold its
+ * lease among the suites, so their claims take exactly this file's rows. The others
+ * leave theirs at the default, behind the rows a suite claims. Every row is deleted by id.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -20,9 +21,8 @@ import {
   seedTwoTeachers,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { front, withQueueLease } from '@/lib/testing/rls/drain-queue';
 import { queueNotification } from './queue-notification';
-
-const TOP_PRIORITY = 10_000;
 
 type ClaimedRow = { id: string; recipient_email: string };
 
@@ -30,12 +30,15 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
   let fx: TwoTeacherFixture;
   const createdIds: string[] = [];
 
-  async function seedPending(count: number): Promise<string[]> {
+  async function seedPending(
+    count: number,
+    place: Partial<ReturnType<typeof front>> = front()
+  ): Promise<string[]> {
     const rows = Array.from({ length: count }, () => ({
       notification_type: 'assignment_due_reminder' as const,
       recipient_profile_id: fx.studentA1.id,
       template_data: {},
-      priority: TOP_PRIORITY,
+      ...place,
       entity_type: 'assignment',
       entity_id: randomUUID(),
     }));
@@ -69,8 +72,10 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
   });
 
   it('two parallel drains get disjoint rows', async () => {
-    const ids = await seedPending(4);
-    const [first, second] = await Promise.all([claim(2), claim(2)]);
+    const [ids, first, second] = await withQueueLease(fx.service, async () => {
+      const seeded = await seedPending(4);
+      return [seeded, ...(await Promise.all([claim(2), claim(2)]))];
+    });
     const firstIds = first.map((r) => r.id);
     const secondIds = second.map((r) => r.id);
 
@@ -79,26 +84,27 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
     expect(first[0]?.recipient_email).toBe(fx.studentA1.email);
   });
 
-  it('a claimed row is skipped until its claim expires', async () => {
-    const [id] = await seedPending(1);
-    expect((await claim(1)).map((r) => r.id)).toEqual([id]);
+  it('a claimed row is skipped until its claim expires', () =>
+    withQueueLease(fx.service, async () => {
+      const [id] = await seedPending(1);
+      expect((await claim(1)).map((r) => r.id)).toEqual([id]);
 
-    const { data: row } = await fx.service
-      .from('notification_queue')
-      .select('status, claimed_at')
-      .eq('id', id)
-      .single();
-    expect(row?.status).toBe('pending');
-    expect(row?.claimed_at).not.toBeNull();
+      const { data: row } = await fx.service
+        .from('notification_queue')
+        .select('status, claimed_at')
+        .eq('id', id)
+        .single();
+      expect(row?.status).toBe('pending');
+      expect(row?.claimed_at).not.toBeNull();
 
-    // Simulate a drain that died an hour ago: the next claim takes the row again.
-    const anHourAgo = new Date(Date.now() - 3_600_000).toISOString();
-    await fx.service.from('notification_queue').update({ claimed_at: anHourAgo }).eq('id', id);
-    expect((await claim(1)).map((r) => r.id)).toEqual([id]);
-  });
+      // Simulate a drain that died an hour ago: the next claim takes the row again.
+      const anHourAgo = new Date(Date.now() - 3_600_000).toISOString();
+      await fx.service.from('notification_queue').update({ claimed_at: anHourAgo }).eq('id', id);
+      expect((await claim(1)).map((r) => r.id)).toEqual([id]);
+    }));
 
   it('drops a second pending row for the same entity, allows one after it was sent', async () => {
-    const [id] = await seedPending(1);
+    const [id] = await seedPending(1, {});
     const { data: original } = await fx.service
       .from('notification_queue')
       .select('entity_id')
@@ -142,7 +148,6 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
       templateData: {} as never,
       entityType: 'assignment',
       entityId: randomUUID(),
-      priority: TOP_PRIORITY,
     };
 
     const first = await queueNotification(params, fx.service);

@@ -128,6 +128,63 @@ describe('SongDetail shell', () => {
     expect(screen.getByText('e|---0---|')).toBeInTheDocument();
   });
 
+  describe('an exercise', () => {
+    const EXERCISE = {
+      ...SONG,
+      title: 'Zmiana G–C–D',
+      category: 'Ćwiczenia',
+      notes: 'Zmieniaj chwyt na cztery.',
+      tab_notation: 'e|-3-3-|\nB|-0-0-|',
+    } as Song;
+    const show = (song: Song) =>
+      renderServerTree(
+        <SongDetail
+          song={song}
+          stats={STATS}
+          learners={LEARNERS}
+          related={RELATED}
+          sections={[]}
+          canSeeProduction={false}
+        />
+      );
+    const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+    it('opens on its tab, with the hint on how to practise it above', async () => {
+      await show(EXERCISE);
+      expect(tabNames()).toEqual(['Chords & structure', 'Tabs']);
+      const hint = screen.getByText('Zmieniaj chwyt na cztery.');
+      const firstString = screen.getByText('e|-3-3-|');
+      expect(screen.getByText('How to practise')).toBeInTheDocument();
+      expect(hint.compareDocumentPosition(firstString)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('keeps the words on their own tab when it has some, and the hint in one place', async () => {
+      await show({ ...EXERCISE, lyrics_with_chords: 'G    C\nraz dwa' } as Song);
+      expect(screen.getByText('e|-3-3-|')).toBeInTheDocument();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lyrics' }));
+      expect(screen.getByText('raz dwa')).toBeInTheDocument();
+      expect(screen.queryByText('Zmieniaj chwyt na cztery.')).not.toBeInTheDocument();
+    });
+
+    it('without a tab looks like any song: chords first, notes under Lyrics', async () => {
+      await show({ ...EXERCISE, tab_notation: ' \n' } as Song);
+      expect(tabNames()).toEqual(['Chords & structure', 'Lyrics']);
+      expect(screen.getByText('Am')).toBeInTheDocument();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lyrics' }));
+      expect(screen.getByText('Zmieniaj chwyt na cztery.')).toBeInTheDocument();
+      expect(screen.getByText('Notes')).toBeInTheDocument();
+    });
+
+    it('is told by its category: a song with a tab still opens on chords', async () => {
+      await show({ ...EXERCISE, category: 'Rock' } as Song);
+      expect(screen.getByRole('tab', { name: 'Chords & structure' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(screen.queryByText('e|-3-3-|')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows the data-quality card only when a score is passed (admin)', async () => {
     const props = {
       song: SONG,

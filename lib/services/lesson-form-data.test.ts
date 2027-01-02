@@ -54,21 +54,21 @@ describe('lesson-form-data', () => {
     expect(await getStudentOptions('p1', isAdmin)).toEqual([emptyStudent]);
   });
 
-  it.each([
-    ['an admin', true],
-    ['a teacher', false],
-  ])('gives %s no students, and logs it, when they cannot be read', async (_who, isAdmin) => {
-    mockAnswers.profiles = failed;
-    expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { error: 'db error' });
+  it('keeps the e-mail of a student without a name, and the name stays empty', async () => {
+    const email = 'bob@example.com';
+    mockAnswers.profiles = ok([{ id: 's1', full_name: null, email }]);
+    expect(await getStudentOptions('p1', false)).toEqual([{ ...emptyStudent, email }]);
   });
 
   it.each([
     ['an admin', true],
     ['a teacher', false],
-  ])('gives %s no students when the answer is empty', async (_who, isAdmin) => {
-    mockAnswers.profiles = ok(null);
-    expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
+  ])('gives %s no students, and logs nothing, when the answer is empty', async (_who, isAdmin) => {
+    for (const empty of [[], null]) {
+      mockAnswers.profiles = ok(empty);
+      expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
+    }
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -76,7 +76,8 @@ describe('lesson-form-data', () => {
     ['has students that cannot be read', failed],
   ])('never falls back to other profiles when the teacher %s', async (_what, pairs) => {
     mockAnswers.teacher_students = pairs;
-    expect(await getStudentOptions('p1', false)).toEqual([]);
+    const read = getStudentOptions('p1', false);
+    expect(await (pairs === failed ? read.catch(() => []) : read)).toEqual([]);
   });
 
   it('gives a song with only a title as nulls', async () => {
@@ -92,13 +93,39 @@ describe('lesson-form-data', () => {
     ]);
   });
 
-  it('gives no songs when they cannot be read, and logs it', async () => {
-    mockAnswers.songs = failed;
-    expect(await getSongOptions()).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
+  it('gives no songs, and logs nothing, when the answer is empty', async () => {
     mockAnswers.songs = ok(null);
     expect(await getSongOptions()).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  describe('a list that cannot be read', () => {
+    const lists: [what: string, table: string, read: () => Promise<unknown>][] = [
+      ['the students of an admin', 'profiles', () => getStudentOptions('p1', true)],
+      ['the students of a teacher', 'profiles', () => getStudentOptions('p1', false)],
+      ['the songs', 'songs', () => getSongOptions()],
+    ];
+
+    it.each(lists)('%s: is logged, with the message only', async (_what, table, read) => {
+      mockAnswers[table] = failed;
+      await read().catch(() => undefined);
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { error: 'db error' });
+    });
+
+    // Known fault (OpenProject #4453): the form then shows nobody, or nothing, to choose.
+    const links: (typeof lists)[number] = [
+      'whom a teacher teaches', // not logged either
+      'teacher_students',
+      () => getStudentOptions('p1', false),
+    ];
+    it.failing.each([...lists, links])(
+      '%s: is an error, not an empty list',
+      async (_what, table, read) => {
+        mockAnswers[table] = failed;
+        expect(await read().catch((error) => ({ error }))).not.toEqual([]);
+      }
+    );
   });
 
   it('gives a lesson with nothing filled in as nulls and no songs', async () => {

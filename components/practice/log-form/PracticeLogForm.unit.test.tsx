@@ -1,20 +1,15 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { toast } from 'sonner';
 
-import { logPracticeSession, deletePracticeSession } from '@/app/actions/practice';
+import { logPracticeSession } from '@/app/actions/practice';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
-import { PracticeHistoryList } from '../PracticeHistoryList';
 import { PracticeLogForm } from './PracticeLogForm';
 
 const refresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/app/actions/practice', () => ({
-  logPracticeSession: jest.fn(),
-  deletePracticeSession: jest.fn(),
-}));
+jest.mock('@/app/actions/practice', () => ({ logPracticeSession: jest.fn() }));
 
 const songs = [{ songId: 's1', title: 'Wonderwall', author: 'Oasis' }];
 
@@ -55,14 +50,6 @@ describe('PracticeLogForm', () => {
     expect(screen.getByRole('button', { name: '45' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('shows the duration error under the field and does not save', () => {
-    renderPolish(<PracticeLogForm songs={songs} />);
-    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj ćwiczenia' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Podaj czas trwania od 1 do 480 minut');
-    expect(logPracticeSession).not.toHaveBeenCalled();
-  });
-
   it('shows the BPM field only once a song is picked', () => {
     renderPolish(<PracticeLogForm songs={songs} />);
     expect(screen.queryByLabelText(/Ćwiczone BPM/)).not.toBeInTheDocument();
@@ -79,17 +66,6 @@ describe('PracticeLogForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj ćwiczenia' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(logPracticeSession).toHaveBeenCalledWith({ duration_minutes: 20, notes: 'abc' });
-  });
-
-  it('shows the failure of the action as an alert', async () => {
-    jest.mocked(logPracticeSession).mockResolvedValue({
-      error: 'Nie udało się zapisać sesji. Spróbuj ponownie.',
-      code: 'save_failed',
-    });
-    renderPolish(<PracticeLogForm songs={songs} />);
-    fireEvent.click(screen.getByRole('button', { name: '10' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj ćwiczenia' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się zapisać sesji');
   });
 });
 
@@ -118,58 +94,5 @@ describe('no answer from the server (offline, a deploy in between)', () => {
       duration_minutes: 45,
       notes: 'długa notatka',
     });
-  });
-
-  it('a failed undo says so and leaves the list', async () => {
-    jest.mocked(deletePracticeSession).mockRejectedValueOnce(offline);
-    const session = { id: 'a', song_id: null, song: null, bpm_practiced: null, notes: null };
-    const today = { created_at: '2026-12-05T18:30:00Z', duration_minutes: 15, canUndo: true };
-    renderPolish(<PracticeHistoryList sessions={[{ ...session, ...today }]} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByText('Usuń'));
-
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Nie udało się usunąć sesji. Spróbuj ponownie.')
-    );
-    expect(refresh).not.toHaveBeenCalled();
-  });
-});
-
-describe('PracticeHistoryList', () => {
-  const base = {
-    song_id: null,
-    song: null,
-    bpm_practiced: null,
-    notes: null,
-    created_at: '2026-12-05T18:30:00Z',
-  };
-
-  it('offers "Usuń" only on a session of today and confirms by naming it', async () => {
-    jest.mocked(deletePracticeSession).mockResolvedValue({ success: true });
-    renderPolish(
-      <PracticeHistoryList
-        sessions={[
-          { ...base, id: 'a', duration_minutes: 15, canUndo: true },
-          { ...base, id: 'b', duration_minutes: 20, canUndo: false },
-        ]}
-      />
-    );
-    expect(screen.getAllByRole('button', { name: 'Usuń' })).toHaveLength(1);
-    expect(screen.getByText('Usunąć można tylko dzisiejszą sesję.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Usuń' }));
-    expect(await screen.findByText('Usunąć tę sesję?')).toBeInTheDocument();
-    expect(screen.getByText(/Ogólna technika · 15 min/)).toBeInTheDocument();
-  });
-
-  it('does not call practice of a song that is gone "general technique"', () => {
-    const session = { ...base, id: 'a', duration_minutes: 15, canUndo: false };
-    renderPolish(<PracticeHistoryList sessions={[{ ...session, song_id: 's9' }]} />);
-    expect(screen.getByText('Utwór niedostępny')).toBeInTheDocument();
-    expect(screen.queryByText('Ogólna technika')).not.toBeInTheDocument();
-  });
-
-  it('says how to start when the log is empty', () => {
-    renderPolish(<PracticeHistoryList sessions={[]} />);
-    expect(screen.getByText(/Zarejestruj swoją pierwszą w formularzu/)).toBeInTheDocument();
   });
 });

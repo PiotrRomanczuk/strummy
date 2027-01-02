@@ -10,10 +10,11 @@ const NOW = new Date('2026-12-31T23:30:00Z');
 
 const make = (lessons: number, songs: number): StudentExport => ({
   student: { full_name: 'Łucja Żak', email: null, created_at: '2026-01-15T12:00:00Z' },
+  // Newest first, a day apart, as they are read.
   lessons: Array.from({ length: lessons }, (_, i) => ({
     id: `lesson-${i}`,
     title: null,
-    scheduled_at: '2026-12-01T10:00:00Z',
+    scheduled_at: `2026-12-${30 - i}T10:00:00Z`,
     status: i === 0 ? 'COMPLETED' : 'SCHEDULED',
     notes: i === 0 ? null : `Ćwiczenie ${i} ${'x'.repeat(60)}`,
     songs: i === 0 ? [{ title: 'Dziś', author: null, status: 'started' }] : [],
@@ -44,7 +45,7 @@ describe('student export', () => {
     expect(exportFileName('', 'xlsx', NOW)).toBe('progress-student-2027-01-01.xlsx');
   });
 
-  it('puts the totals, the repertoire and the last ten lessons into the PDF', async () => {
+  it('puts the totals, the repertoire and the ten newest lessons into the PDF', async () => {
     const pdf = await pdfText(make(12, 2));
     expect(pdf).toContain('(Student: Lucja Zak)');
     expect(pdf).toContain('(Email: N/A)');
@@ -52,7 +53,9 @@ describe('student export', () => {
     expect(pdf).toContain('Songs: 2 \\(1 mastered\\)');
     expect(pdf).toContain('(Piesn 1)');
     expect(pdf).toContain('(to learn)');
-    expect(pdf.match(/\(2026-12-01\)/g)).toHaveLength(10);
+    expect(pdf.match(/(?<=\()2026-12-\d\d(?=\))/g)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `2026-12-${30 - i}`)
+    );
   });
 
   it('leaves out an empty table and starts a new page when a heading does not fit', async () => {

@@ -3,6 +3,8 @@ import * as path from 'path';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { RLS_EMAIL_DOMAIN } from '../../lib/testing/rls/run-marker';
+
 /**
  * The rule (`.claude/rules/playwright-testing.md`): a spec deletes every row it
  * creates. This is its check: the rows created since the run started that are
@@ -17,6 +19,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * E2E_LEAK_CHECK=strict (Core flows, the full E2E job, the nightly) can fail the
  * run on a leftover. A local run only reports; one started during a CI run
  * would show up in that run's list.
+ *
+ * The database suites (`npm run test:rls`) use the same stack at any time, and end
+ * with this check themselves. So a browser run leaves out what is theirs
+ * (`ignoreDatabaseSuites`): every row with one of their marks (`run-marker.ts`), which
+ * no file under `tests/` writes, and the rows that hang off it, such as lessons, links,
+ * songs and the students without an account they teach. Still counted, because they
+ * carry no mark: a lead or a profile with an address in another domain, a profile
+ * without an address that no marked row names, a skill, a prompt template, a job's
+ * record, and what names only a profile whose `created_at` a suite has set back.
  */
 
 /** Written by triggers and the app as a side effect; trimmed by age, not per spec. */
@@ -52,10 +63,18 @@ export const DERIVED_ROWS: Record<string, { column: string; value: string }> = {
 
 const LABEL_COLUMNS = ['title', 'name', 'email', 'full_name', 'label', 'notes'];
 const SAMPLE = 20;
+const PAGE = 1000;
 
 export type Leak = { table: string; count: number; rows: { id: string; label: string }[] };
 
 type WatchedTable = { name: string; label: string | null };
+
+type Row = Record<string, unknown>;
+
+/** The rows of one table created since the run started; sign-in accounts are `auth.users`. */
+export type CreatedRows = { table: WatchedTable; rows: Row[] };
+
+export type LeakOptions = { ignoreDatabaseSuites?: boolean };
 
 /** Tables of `database.types.ts` that have `id` and `created_at`, minus the derived ones. */
 export function watchedTables(
@@ -87,47 +106,89 @@ export async function runStartedAt(supabaseUrl: string): Promise<string> {
   return new Date(Date.now() - 5_000).toISOString();
 }
 
-async function leaksOf(
+async function rowsSince(
   db: SupabaseClient,
   table: WatchedTable,
   since: string
-): Promise<Leak | null> {
-  const columns = table.label ? `id, ${table.label}` : 'id';
+): Promise<CreatedRows> {
   const derived = DERIVED_ROWS[table.name];
-  let query = db.from(table.name).select(columns, { count: 'exact' }).gte('created_at', since);
-  if (derived) query = query.neq(derived.column, derived.value);
-  const { data, count, error } = await query.limit(SAMPLE);
-  if (error) throw new Error(`leak check: ${table.name}: ${error.message}`);
-  if (!count) return null;
-  const rows = (data as unknown as Record<string, unknown>[]).map((row) => ({
-    id: String(row.id),
-    label: table.label ? String(row[table.label] ?? '') : '',
-  }));
-  return { table: table.name, count, rows };
+  const rows: Row[] = [];
+  for (;;) {
+    let query = db.from(table.name).select('*').gte('created_at', since);
+    if (derived) query = query.neq(derived.column, derived.value);
+    const { data, error } = await query.order('id').range(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(`leak check: ${table.name}: ${error.message}`);
+    rows.push(...data);
+    if (data.length < PAGE) return { table, rows };
+  }
 }
 
-async function authLeaks(db: SupabaseClient, since: string): Promise<Leak | null> {
-  const rows: Leak['rows'] = [];
+async function accountsSince(db: SupabaseClient, since: string): Promise<CreatedRows> {
+  const rows: Row[] = [];
   for (let page = 1; ; page++) {
-    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: PAGE });
     if (error) throw new Error(`leak check: auth.users: ${error.message}`);
-    for (const user of data.users) {
-      if (user.created_at >= since) rows.push({ id: user.id, label: user.email ?? '' });
-    }
-    if (data.users.length < 1000) break;
+    rows.push(
+      ...data.users.filter((user) => user.created_at >= since).map((user) => ({ ...user }))
+    );
+    if (data.users.length < PAGE) return { table: { name: 'auth.users', label: 'email' }, rows };
   }
-  return rows.length
-    ? { table: 'auth.users', count: rows.length, rows: rows.slice(0, SAMPLE) }
-    : null;
+}
+
+/**
+ * A mark of `lib/testing/rls/run-marker.ts`: an address in their domain (an account, a
+ * profile, an invited student, a lead), the run id of an account, a title like their songs'.
+ */
+const isMarkedBySuite = ({ email, invite_email, user_metadata, title }: Row) =>
+  [email, invite_email].some((address) => String(address).endsWith(`@${RLS_EMAIL_DOMAIN}`)) ||
+  Boolean((user_metadata as { rlsRunId?: string } | null)?.rlsRunId) ||
+  String(title).startsWith('RLS ');
+
+/**
+ * Ids of the rows with a mark of the database suites, of every row that names
+ * one of these ids in a column, and of a profile without an account that such a row
+ * names. Step by step, to the end.
+ */
+function databaseSuiteIds(created: CreatedRows[]): Set<unknown> {
+  const rows = created.flatMap((found) => found.rows);
+  const profiles = created.find(({ table }) => table.name === 'profiles')?.rows ?? [];
+  const noAccount = new Set(profiles.flatMap((row) => (row.user_id ? [] : [row.id])));
+  const ids = new Set(rows.filter(isMarkedBySuite).map(({ id }) => id));
+  for (let known = 0; known < ids.size;) {
+    known = ids.size;
+    for (const row of rows) {
+      const values = Object.values(row);
+      if (!values.some((value) => ids.has(value))) continue;
+      for (const value of values) if (value === row.id || noAccount.has(value)) ids.add(value);
+    }
+  }
+  return ids;
+}
+
+/** What a run left behind, out of every row created since it started. */
+export function leaksAmong(created: CreatedRows[], options: LeakOptions = {}): Leak[] {
+  const ignored = options.ignoreDatabaseSuites ? databaseSuiteIds(created) : new Set();
+  return created.flatMap(({ table: { name, label }, rows }) => {
+    const left = rows.filter((row) => !ignored.has(row.id));
+    const sample = left.slice(0, SAMPLE).map((row) => ({
+      id: String(row.id),
+      label: label ? String(row[label] ?? '') : '',
+    }));
+    return left.length > 0 ? [{ table: name, count: left.length, rows: sample }] : [];
+  });
 }
 
 /** Rows created at or after `since` that still exist, per table. Empty = the run cleaned up. */
-export async function findLeaks(db: SupabaseClient, since: string): Promise<Leak[]> {
-  const found = await Promise.all([
-    authLeaks(db, since),
-    ...watchedTables().map((table) => leaksOf(db, table, since)),
+export async function findLeaks(
+  db: SupabaseClient,
+  since: string,
+  options: LeakOptions = {}
+): Promise<Leak[]> {
+  const created = await Promise.all([
+    accountsSince(db, since),
+    ...watchedTables().map((table) => rowsSince(db, table, since)),
   ]);
-  return found.filter((leak): leak is Leak => leak !== null);
+  return leaksAmong(created, options);
 }
 
 export function formatLeaks(leaks: Leak[]): string {

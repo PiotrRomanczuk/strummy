@@ -13,6 +13,7 @@
  */
 import {
   actAs,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   seedRow,
@@ -78,19 +79,7 @@ describeIfRls('teacher-student-check against the SQL definition', () => {
       title: 'RLS relation lesson',
       scheduled_at: new Date().toISOString(),
     });
-    const { data: row } = await service
-      .from('teacher_student_links')
-      .select('id, created_at')
-      .eq('teacher_id', teacherB.id)
-      .eq('student_id', ids.ended)
-      .is('ended_at', null)
-      .single();
-    // ended_at = created_at: the earliest value the table's check allows, immune to clock skew.
-    const ended = await service
-      .from('teacher_student_links')
-      .update({ ended_at: row.created_at })
-      .eq('id', row.id);
-    expect(ended.error).toBeNull();
+    await closeCollaboration(service, teacherB.id, ids.ended);
 
     const songId = await fx.seedSong('relation');
     repertoireId = await seedRow(service, 'student_repertoire', {
@@ -113,7 +102,7 @@ describeIfRls('teacher-student-check against the SQL definition', () => {
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

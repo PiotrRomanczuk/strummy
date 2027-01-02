@@ -202,18 +202,18 @@ Several files exist twice:
 
 ### P1 — Highest-leverage gaps (cheap tests, high blast-radius if broken)
 
-| Target                                          | Why                                                                                                                       | Effort |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ |
-| **All untested Zod schemas** (19)               | Pure functions, no mocks; one bad schema = data corruption                                                                | XS     |
-| **`lib/access/*`, RBAC helpers**                | Single source of truth for student/teacher/admin gating                                                                   | S      |
-| **`app/api/admin/*`** (9 routes)                | Privileged ops; broken authz = security incident                                                                          | M      |
-| **`app/api/spotify/*` token refresh path**      | OAuth refresh failures already showed up in `lib/__tests__/spotify-error-handling.test.ts` — extend to the route handlers | M      |
-| **`app/api/webhooks/*` and `oauth2/*`**         | External trust boundary, signature verification                                                                           | M      |
-| **Cron handlers** (13 routes)                   | Silent failures in production, need at minimum a "happy + 401 + 500" trio                                                 | S each |
-| **`hooks/useDashboardStats`, `useLessonStats`** | Drive most-loaded screens; would catch tanstack-query regressions                                                         | S      |
-| **`app/actions/api-keys.ts`**                   | Issues/rotates secrets, currently zero tests                                                                              | S      |
-| **`app/actions/calendar-conflicts.ts`**         | Time-math is the classic bug zone                                                                                         | S      |
-| **`app/actions/parse-text-to-csv.ts`**          | Pure parser → table-driven unit tests are a freebie                                                                       | XS     |
+| Target                                          | Why                                                                                              | Effort |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------ |
+| **All untested Zod schemas** (19)               | Pure functions, no mocks; one bad schema = data corruption                                       | XS     |
+| **`lib/access/*`, RBAC helpers**                | Single source of truth for student/teacher/admin gating                                          | S      |
+| **`app/api/admin/*`** (9 routes)                | Privileged ops; broken authz = security incident                                                 | M      |
+| **`app/api/spotify/*` token refresh path**      | OAuth refresh failures already showed up in `lib/spotify.test.ts` — extend to the route handlers | M      |
+| **`app/api/webhooks/*` and `oauth2/*`**         | External trust boundary, signature verification                                                  | M      |
+| **Cron handlers** (13 routes)                   | Silent failures in production, need at minimum a "happy + 401 + 500" trio                        | S each |
+| **`hooks/useDashboardStats`, `useLessonStats`** | Drive most-loaded screens; would catch tanstack-query regressions                                | S      |
+| **`app/actions/api-keys.ts`**                   | Issues/rotates secrets, currently zero tests                                                     | S      |
+| **`app/actions/calendar-conflicts.ts`**         | Time-math is the classic bug zone                                                                | S      |
+| **`app/actions/parse-text-to-csv.ts`**          | Pure parser → table-driven unit tests are a freebie                                              | XS     |
 
 ### P2 — Surface area worth boxing in (component-level tests)
 

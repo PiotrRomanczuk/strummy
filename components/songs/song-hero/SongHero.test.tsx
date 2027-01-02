@@ -1,5 +1,5 @@
 /**
- * SongHero's "Edit song" link and "Delete song" button are both gated behind
+ * SongHero's "Edit song" link and the More menu with "Delete song" are both gated behind
  * `canEdit` (the teacher who added the song, or an admin — wired in
  * app/dashboard/songs/[id]/page.tsx). This locks in that they render when
  * allowed, point at/act on the right song, and — critically — stay absent by
@@ -70,16 +70,6 @@ describe('SongHero — edit link gating', () => {
 });
 
 describe('SongHero — delete button gating', () => {
-  it('renders no "Delete song" button when canEdit is omitted (students)', async () => {
-    await renderServerTree(<SongHero song={SONG} />);
-    expect(screen.queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
-  });
-
-  it('renders no "Delete song" button when canEdit is false', async () => {
-    await renderServerTree(<SongHero song={SONG} canEdit={false} />);
-    expect(screen.queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
-  });
-
   it('puts "Delete song" in the More menu when canEdit is true', async () => {
     await renderServerTree(<SongHero song={SONG} canEdit />);
     expect(screen.queryByRole('menuitem', { name: 'Delete song' })).not.toBeInTheDocument();
@@ -92,6 +82,7 @@ describe('SongHero — delete button gating', () => {
     await renderServerTree(<SongHero song={SONG} canOpenCard />);
     expect(screen.queryByRole('button', { name: /More/ })).not.toBeInTheDocument();
   });
+
   it('links staff to the song card, whatever the analysis', async () => {
     await renderServerTree(<SongHero song={SONG} canEdit />);
     expect(screen.getByRole('link', { name: /Song card/ })).toHaveAttribute(

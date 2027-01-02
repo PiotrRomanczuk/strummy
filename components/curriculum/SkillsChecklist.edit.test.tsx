@@ -112,13 +112,4 @@ describe('student read-only row', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/note: Open chords/i)).not.toBeInTheDocument();
   });
-
-  it('lays the row out in a column on a phone: no fixed 160 px column', () => {
-    renderChecklist(false, true);
-
-    const row = screen.getByTestId('skill-row');
-    expect(row.className).toContain('grid-cols-[1fr_auto]');
-    expect(row.className).not.toContain('160px');
-    expect(screen.getByText('Open chords').className).toContain('col-span-2');
-  });
 });

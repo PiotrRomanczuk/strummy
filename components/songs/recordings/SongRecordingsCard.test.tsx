@@ -3,10 +3,11 @@ import '@testing-library/jest-dom';
 
 import { addSongRecording, deleteSongRecording } from '@/app/actions/song-recordings';
 import { listRecordingsOfSong } from '@/lib/services/song-recordings';
-import { renderServerTree } from '@/lib/testing/intl-test-utils';
+import { renderServerTree, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import type { SongRecording } from '@/schemas/SongRecordingSchema';
 
 import { SongRecordingsCard } from './SongRecordingsCard';
+import { SongRecordingAddButton } from './SongRecordingsCard.AddButton';
 
 jest.mock('@/lib/services/song-recordings', () => ({ listRecordingsOfSong: jest.fn() }));
 jest.mock('@/app/actions/song-recordings', () => ({
@@ -137,12 +138,81 @@ describe('adding a recording', () => {
 
   it.each([
     ['invalid_link', /not a link to one video/],
-    ['duplicate', /already on the list/],
+    ['duplicate', /already been added to this song/],
   ] as const)('stays open and explains %s', async (error, message) => {
     jest.mocked(addSongRecording).mockResolvedValue({ error });
     await open();
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('names the song on a page that lists many, on the button and in the dialog', () => {
+    renderWithIntl(<SongRecordingAddButton songId={SONG} songTitle="Zombie" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a recording: Zombie' }));
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+  });
+
+  it('gives the focus to the heading of its card when it goes', () => {
+    const card = (songId: string | null) => (
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={songId} songTitle="Zombie" />
+      </section>
+    );
+    const { rerender } = renderWithIntl(card(null));
+    expect(document.body).toHaveFocus(); // nothing was there to lose it
+
+    rerender(card(SONG));
+    screen.getByRole('button').focus();
+    rerender(card(null));
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Next' })).toHaveFocus();
+  });
+
+  it('gets the focus back when its window closes, not the heading of its card', async () => {
+    renderWithIntl(
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={SONG} songTitle="Zombie" />
+      </section>
+    );
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('takes no focus from where someone is busy when it goes', () => {
+    const card = (songId: string | null) => (
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={songId} songTitle="Zombie" />
+        <a href="/dashboard">Elsewhere</a>
+      </section>
+    );
+    const { rerender } = renderWithIntl(card(SONG));
+    screen.getByRole('link').focus();
+    rerender(card(null));
+    expect(screen.getByRole('link')).toHaveFocus();
+  });
+
+  it('adds to the song it was opened for, also when the page moves on to another one meanwhile', async () => {
+    jest.mocked(addSongRecording).mockResolvedValue({ recordingId: 'new' });
+    const { rerender } = renderWithIntl(
+      <SongRecordingAddButton songId={SONG} songTitle="Zombie" />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add a recording: Zombie' }));
+    fireEvent.change(screen.getByLabelText('Link to YouTube or TikTok'), {
+      target: { value: 'https://youtu.be/aaaaaaaaaaa' },
+    });
+    rerender(<SongRecordingAddButton songId="next-song" songTitle="Wonderwall" />);
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+    save();
+
+    const next = await screen.findByRole('button', { name: 'Add a recording: Wonderwall' });
+    expect(addSongRecording).toHaveBeenCalledWith(expect.objectContaining({ songId: SONG }));
+    fireEvent.click(next);
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Wonderwall' })).toBeInTheDocument();
   });
 });

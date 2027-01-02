@@ -23,10 +23,11 @@ const metrics = (barreShare: number) => ({
 });
 
 test.describe('Songs list difficulty filter', { tag: ['@cross-role', '@access-control'] }, () => {
-  const db = adminClient();
+  let db: ReturnType<typeof adminClient>;
   const ids: string[] = [];
 
   test.beforeAll(async () => {
+    db = adminClient();
     for (const [kind, title] of Object.entries(titles)) {
       const { data, error } = await db
         .from('songs')

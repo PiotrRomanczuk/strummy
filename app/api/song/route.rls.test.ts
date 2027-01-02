@@ -18,6 +18,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { DELETE, GET, POST, PUT } from './route';
 
 type SongRow = Record<string, unknown> & { id: string; title: string };
@@ -279,6 +280,35 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       expect(status).toBe(400);
       expect(json.error).toMatch(/active lesson/);
       expect((await rowOf(id)).deleted_at).toBeNull();
+    });
+  });
+
+  describe('a request the database fails', () => {
+    let own = '';
+    /** What is asked for, the request that fails on the way, and the call. */
+    const CALLS: [what: string, method: string, call: () => Promise<{ json: unknown }>][] = [
+      ['the list', 'GET', () => list()],
+      ['a new song', 'POST', () => post(input('not saved'))],
+      ['a changed song', 'PATCH', () => put(own, input('not saved'))],
+    ];
+
+    beforeAll(async () => {
+      own = await seedRow(fx.service, 'songs', mine('not to change'));
+    });
+    beforeEach(() => actAs(fx.teacherA));
+
+    it.each(CALLS)('%s: the answer is 500', async (_what, method, call) => {
+      expect(await withFailingRequest({ method, table: 'songs' }, call)).toEqual({
+        status: 500,
+        json: { error: expect.any(String) },
+      });
+    });
+
+    // Known fault: the text of the database is sent on; a failed delete has a fixed one.
+    it.failing.each(CALLS)('%s: the text is a fixed one', async (_what, method, call) => {
+      const { json } = await withFailingRequest({ method, table: 'songs' }, call);
+      // Anywhere in the answer: words of our own around it do not make it a fixed text.
+      expect(JSON.stringify(json)).not.toContain('request failed by the test');
     });
   });
 });

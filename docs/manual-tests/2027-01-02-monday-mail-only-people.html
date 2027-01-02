@@ -34,6 +34,12 @@
       <tr><td>Demo or deactivated teacher, student</td><td>none</td><td>none</td></tr>
     </table>
 
+    <p>
+      A failed mail is logged with the teacher's id. A mail server often repeats the recipient in its
+      refusal (<code>550 &lt;name@example.com&gt;: mailbox unavailable</code>), so any address in that
+      text is written as <code>[address]</code>, in the log and in the job's result.
+    </p>
+
     <h2>How to check</h2>
     <pre>npx jest lib/email/send-weekly-insights.test.ts
 npm run test:rls -- lib/email/send-weekly-insights.rls.test.ts</pre>

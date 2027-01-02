@@ -13,6 +13,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -194,6 +195,16 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
       expect(await rowOf(id)).toMatchObject({ title, deleted_at: null });
     });
 
+    it("teacher A cannot link teacher B's lesson", async () => {
+      const id = await homework();
+      const refused = await patch(id, { lesson_id: await lesson('B') }, keys.teacherA.key);
+      expect(refused.status).toBe(400);
+      expect(refused.json).toEqual({
+        error: 'Lesson does not match specified teacher and student',
+      });
+      expect(await rowOf(id)).toMatchObject({ lesson_id: null });
+    });
+
     it('a student reads their own assignment and changes nothing', async () => {
       const id = await homework();
       const { key } = keys.studentA1;
@@ -206,20 +217,13 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
     it('teacher A changes nothing for a student they no longer teach', async () => {
       const id = await homework();
       const { key } = keys.teacherA;
-      const link = (ended_at: string | null) =>
-        fx.service
-          .from('teacher_student_links')
-          .update({ ended_at })
-          .eq('teacher_id', fx.teacherA.id)
-          .eq('student_id', fx.studentA1.id)
-          .throwOnError();
-      await link(new Date().toISOString());
+      const reopen = await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
       try {
         expect((await patch(id, { title: 'RLS late edit' }, key)).status).toBe(403);
         expect((await remove(id, key)).status).toBe(403);
         expect(await rowOf(id)).toMatchObject({ title, deleted_at: null });
       } finally {
-        await link(null);
+        await reopen();
       }
     });
   });

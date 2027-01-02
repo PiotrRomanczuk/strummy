@@ -23,10 +23,14 @@ import {
   type TwoTeacherFixture,
 } from './index';
 
+/** What the clock in the studio shows, e.g. `2026-07-10 00:00:00`. */
+const inStudio = (at: Date) => at.toLocaleString('sv-SE', { timeZone: 'Europe/Warsaw' });
+/** The day there, `ms` from now. */
+const studioDayIn = (ms: number) => inStudio(new Date(Date.now() + ms)).slice(0, 10);
+
 /** 00:00 today in Warsaw: of the zone's two offsets, the one that reads back as midnight. */
 const studioMidnight = (): Date => {
-  const inStudio = (at: Date) => at.toLocaleString('sv-SE', { timeZone: 'Europe/Warsaw' });
-  const today = inStudio(new Date()).slice(0, 10);
+  const today = studioDayIn(0);
   const midnight = ['+01:00', '+02:00']
     .map((offset) => new Date(`${today}T00:00:00${offset}`))
     .find((at) => inStudio(at) === `${today} 00:00:00`);
@@ -64,6 +68,14 @@ describeIfRls('undo of a practice session, on the studio clock', () => {
 
   afterAll(async () => {
     await fx?.cleanup();
+  });
+
+  // "Today" must not end during a case, neither on this machine's clock nor on the database's:
+  // within ten seconds before midnight in Warsaw the case waits until five seconds after it.
+  beforeEach(async () => {
+    while (studioDayIn(-5_000) !== studioDayIn(10_000)) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
   });
 
   it.each([

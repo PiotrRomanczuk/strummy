@@ -31,19 +31,17 @@ import type { BillingSummary } from '@/lib/services/billing/family-billing.helpe
 import { ParentDashboard } from './ParentDashboard';
 
 /**
- * Practice is off in production (SHOW_PRACTICE_FEATURES). The flag is mocked as
- * a mutable property rather than a literal so this suite can cover both states:
- * the default matches production, and the practice-card tests opt back in. The
- * component reads it as a live property access on the mocked module on every
- * render, so flipping it between renders takes effect.
+ * Practice is on in the app (SHOW_PRACTICE_FEATURES). The flag is mocked as a
+ * mutable property so one case can switch it off: the component reads it on
+ * every render.
  */
-jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: false }));
+jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: true }));
 const featuresMock = jest.requireMock('@/lib/config/features') as {
   SHOW_PRACTICE_FEATURES: boolean;
 };
 
 beforeEach(() => {
-  featuresMock.SHOW_PRACTICE_FEATURES = false;
+  featuresMock.SHOW_PRACTICE_FEATURES = true;
 });
 
 const buildDays = (): PracticeDay[] =>
@@ -118,20 +116,18 @@ const renderDashboard = (overrides: {
   );
 
 describe('ParentDashboard', () => {
-  it('renders the child check-in without practice: hero, songs, lessons, billing, note', () => {
+  it('renders the child check-in: hero, practice, lessons, billing, note', () => {
     renderDashboard({});
 
     expect(screen.getByText('Checking in on')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Lily Park' })).toBeInTheDocument();
     expect(screen.getByText('Beginner · with Dana Ross')).toBeInTheDocument();
 
-    // Streak and weekly minutes are practice-derived; only the song count
-    // survives with the flag off.
-    expect(screen.queryByText('day streak')).not.toBeInTheDocument();
-    expect(screen.queryByText('this week')).not.toBeInTheDocument();
+    expect(screen.getByText('day streak')).toBeInTheDocument();
+    expect(screen.getByText('this week')).toBeInTheDocument();
     expect(screen.getByText('songs')).toBeInTheDocument();
 
-    expect(screen.queryByText('Recent practice')).not.toBeInTheDocument();
+    expect(screen.getByText('Recent practice')).toBeInTheDocument();
     expect(screen.getByText('Upcoming lessons')).toBeInTheDocument();
     expect(screen.getByText('Fingerstyle intro')).toBeInTheDocument();
 
@@ -152,17 +148,20 @@ describe('ParentDashboard', () => {
     expect(screen.queryByText('Recent practice')).not.toBeInTheDocument();
   });
 
-  it('shows the practice card and its chips when the flag is on', () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
+  it('drops the practice card and both practice chips when practice is switched off', () => {
+    featuresMock.SHOW_PRACTICE_FEATURES = false;
     renderDashboard({});
 
-    expect(screen.getByText('Recent practice')).toBeInTheDocument();
-    expect(screen.getByText('day streak')).toBeInTheDocument();
-    expect(screen.getByText('this week')).toBeInTheDocument();
+    expect(screen.queryByText('Recent practice')).not.toBeInTheDocument();
+    expect(screen.queryByText('day streak')).not.toBeInTheDocument();
+    expect(screen.queryByText('this week')).not.toBeInTheDocument();
+    // The rest of the page stays.
+    expect(screen.getByText('songs')).toBeInTheDocument();
+    expect(screen.getByText('Fingerstyle intro')).toBeInTheDocument();
+    expect(screen.getByText('Lesson package')).toBeInTheDocument();
   });
 
   it('shows an "On track this week" badge when practice clears the goal', () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     renderDashboard({ child: buildChild({ practiceWeek: buildWeek({ onTrack: true }) }) });
 
     expect(screen.getByText('On track this week')).toBeInTheDocument();
@@ -170,7 +169,6 @@ describe('ParentDashboard', () => {
   });
 
   it('shows a "Needs attention" badge when practice is thin', () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     renderDashboard({
       child: buildChild({ practiceWeek: buildWeek({ totalMinutes: 40, onTrack: false }) }),
     });
@@ -241,7 +239,6 @@ describe('ParentDashboard', () => {
   });
 
   it('labels practice days and minutes in English', () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     renderDashboard({});
     expect(screen.getAllByText('Tue').length).toBeGreaterThan(0);
     expect(screen.getByText('Today')).toBeInTheDocument();
@@ -293,7 +290,6 @@ describe('ParentDashboard in Polish', () => {
   });
 
   it('labels practice days in Polish', () => {
-    featuresMock.SHOW_PRACTICE_FEATURES = true;
     renderPl();
     expect(screen.getByText('W tym tygodniu idzie dobrze')).toBeInTheDocument();
     expect(screen.getByText('Dziś')).toBeInTheDocument();

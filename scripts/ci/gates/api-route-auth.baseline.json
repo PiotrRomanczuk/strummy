@@ -1,5 +1,5 @@
 {
-  "count": 25,
+  "count": 24,
   "items": [
     "app/api/admin/lab/alphatab/[...path]/route.ts",
     "app/api/admin/lab/tabs/[sha1]/file/route.ts",

@@ -94,16 +94,12 @@ describeIfRls('parent family panel — own child only, read only', () => {
         .in('id', [ids.a, ids.b].filter(Boolean));
       if (error) failures.push(`${table}: ${error.message}`);
     }
-    await fx?.service
-      .from('profiles')
-      .update({ parent_id: null })
-      .in('id', [fx.studentA1.id, fx.studentB1.id]);
     for (const parent of [parentA, parentB, noChildParent]) {
       if (!parent) continue;
       const { error } = await fx.service.auth.admin.deleteUser(parent.userId);
       if (error) failures.push(`parent ${parent.email}: ${error.message}`);
     }
-    await fx?.cleanup();
+    await fx?.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

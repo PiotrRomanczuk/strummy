@@ -1,5 +1,7 @@
 /** Pure checks behind the song quality profile. */
+import { NO_RECORDING_CATEGORIES } from '@/schemas/SongLinkSchema';
 import type { RuleContext } from './quality.types';
+import { isNoRecordingCategory } from './song-genres';
 import type { SongQualityRecord } from './song-quality-record';
 
 export const DRAFT_MAX_AGE_DAYS = 30;
@@ -9,6 +11,15 @@ export const JUNK_TITLE =
   /^(e2e\b|rls |nieznan|nie pami)|fixture|^(test|untitled|unknown|bez tytułu)\s*\d*$|^[\p{P}\p{S}\s]*$/iu;
 
 export const hasText = (value: string | null): boolean => !!value && value.trim().length > 0;
+
+const categoryOf = (song: SongQualityRecord): string => (song.category ?? '').trim();
+
+/** An exercise is its tab: a key, chords, a tempo, a strumming pattern and a page on a tab site are a song's. */
+export const isSong = (song: SongQualityRecord): boolean =>
+  categoryOf(song) !== NO_RECORDING_CATEGORIES.exercise;
+
+export const mayHaveRecording = (song: SongQualityRecord): boolean =>
+  !isNoRecordingCategory(categoryOf(song));
 
 const hasChordContent = (song: SongQualityRecord): boolean =>
   hasText(song.chords) || hasText(song.lyrics_with_chords);

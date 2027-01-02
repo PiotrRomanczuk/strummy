@@ -56,6 +56,7 @@ export const SongCardBar = (props: Props) => {
         {chords.map((chord, i) => (
           <span
             key={i}
+            data-unsure={isUnsure || undefined}
             className={`absolute top-3 whitespace-nowrap pl-2.5 font-serif text-[22px] font-semibold leading-none ${
               i === 1 ? 'left-1/2' : 'left-0'
             } ${chordTone(isCorrected, isRepeat, isUnsure)}`}

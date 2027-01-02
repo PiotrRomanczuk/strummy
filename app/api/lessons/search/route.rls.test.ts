@@ -113,6 +113,27 @@ describeIfRls('/api/lessons/search on the real database', () => {
     expect(await titles({ ...may, status: 'COMPLETED' })).toEqual([]);
   });
 
+  it('includes a lesson that starts exactly at either end of the range', async () => {
+    const start = '2026-05-10T10:00:00Z';
+    expect(await titles({ dateFrom: start, dateTo: '2026-05-31' })).toEqual(['Scales']);
+    expect(await titles({ dateFrom: '2026-05-01', dateTo: start })).toEqual(['Scales']);
+  });
+
+  it('applies the text, student, status and date filters together', async () => {
+    if (!admin) throw new Error('no admin');
+    await actAs(admin);
+    const filters = { dateFrom: '2026-05-01', dateTo: '2026-06-30', status: 'SCHEDULED' };
+    expect(await sorted(filters)).toEqual(['Other', 'Scales']);
+    const ofA1 = { ...filters, studentId: fx.studentA1.id };
+    // Chords is in this range: only its status leaves it out.
+    expect(await titles(ofA1)).toEqual(['Scales']);
+    expect(await titles({ ...ofA1, q: `Other ${token}` })).toEqual([]);
+    // Scales is scheduled too: only the end of the range leaves it out.
+    expect(await titles({ ...ofA1, dateFrom: '2026-04-01', dateTo: '2026-04-30' })).toEqual([
+      'Riffs',
+    ]);
+  });
+
   it('sorts by the requested field and way; newest first otherwise', async () => {
     expect(await titles()).toEqual(['Riffs', 'Chords', 'Scales']);
     expect(await titles({ sortBy: 'bogus', sortOrder: 'asc' })).toEqual([

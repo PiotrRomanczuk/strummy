@@ -43,7 +43,9 @@ export async function endTeacherStudentLink(
 ): Promise<{ ended: number; error: string | null }> {
   const { data, error } = await supabase
     .from('teacher_student_links')
-    .update({ ended_at: new Date().toISOString() })
+    // The database's own time: it set the start and refuses an end before it, and this
+    // server's clock may be behind.
+    .update({ ended_at: 'now' })
     .eq('teacher_id', teacherId)
     .eq('student_id', studentId)
     .is('ended_at', null)

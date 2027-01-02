@@ -28,16 +28,13 @@ describe('RecurringLessonInputSchema', () => {
     expect(() => RecurringLessonInputSchema.parse({ ...valid, dayOfWeek: d })).toThrow();
   });
 
-  it.each(['9:00', '24:00', '14-30', 'morning', '09:60'])('rejects malformed time %s', (time) => {
-    // The schema regex /^\d{2}:\d{2}$/ permits any two digits; the truly
-    // invalid times above have wrong shape (`:` missing or extra chars).
-    // It does not validate hour/minute ranges — that's a deliberate carry.
-    if (/^\d{2}:\d{2}$/.test(time)) return; // skip ones that match shape
+  it.each(['9:00', '14-30', 'morning'])('rejects malformed time %s', (time) => {
     expect(() => RecurringLessonInputSchema.parse({ ...valid, time })).toThrow(/timeFormatInvalid/);
   });
 
-  it('accepts well-formed time even if hour > 23 (schema does not range-check)', () => {
-    expect(RecurringLessonInputSchema.parse({ ...valid, time: '25:99' }).time).toBe('25:99');
+  // The schema checks two digits, a colon and two digits, not the range of the hour or minute.
+  it.failing.each(['24:00', '09:60', '25:99'])('refuses %s, which no clock shows', (time) => {
+    expect(RecurringLessonInputSchema.safeParse({ ...valid, time }).success).toBe(false);
   });
 
   it.each([1, 52])('accepts weeks boundary %i', (w) => {

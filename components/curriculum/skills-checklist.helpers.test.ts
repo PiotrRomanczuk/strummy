@@ -1,11 +1,15 @@
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
-import type { SkillStatus } from '@/types/StudentSkills';
+import type { SkillLevel, SkillStatus } from '@/types/StudentSkills';
 import {
   assessedSkills,
+  countMastered,
   firstAssessedLevel,
   groupSkillsByLesson,
+  groupSkillsByLevel,
   isMilestoneLesson,
   lessonProgress,
+  resolveChecklistEmpty,
+  skillStatusTone,
   withMilestoneLessons,
 } from './skills-checklist.helpers';
 
@@ -17,8 +21,7 @@ import {
  * "simplifies" away. These tests exist to make that refactor fail loudly.
  *
  * Note `tsconfig.json` excludes `*.test.ts` from `npm run typecheck`, so these
- * factories are NOT type-checked — every required field is spelled out by hand
- * (the older factory in SkillsChecklist.test.tsx silently omits `lesson_group`).
+ * factories are NOT type-checked — every required field is spelled out by hand.
  */
 const skill = (overrides: Partial<Skill> = {}): Skill => ({
   id: 'skill-1',
@@ -44,6 +47,90 @@ const assessment = (skillId: string, status: SkillStatus): StudentSkill =>
     updated_at: null,
     skill: skill({ id: skillId }),
   }) as StudentSkill;
+
+describe('groupSkillsByLevel', () => {
+  it('buckets skills into beginner/intermediate/advanced', () => {
+    const grouped = groupSkillsByLevel([
+      skill({ id: '1', level: 'beginner' }),
+      skill({ id: '2', level: 'intermediate' }),
+      skill({ id: '3', level: 'advanced' }),
+      skill({ id: '4', level: 'beginner' }),
+    ]);
+
+    expect(grouped.get('beginner')?.map((s) => s.id)).toEqual(['1', '4']);
+    expect(grouped.get('intermediate')?.map((s) => s.id)).toEqual(['2']);
+    expect(grouped.get('advanced')?.map((s) => s.id)).toEqual(['3']);
+  });
+
+  it('drops skills with no level or an unknown level, without throwing', () => {
+    const grouped = groupSkillsByLevel([
+      skill({ id: '1', level: null }),
+      skill({ id: '2', level: 'beginner' }),
+      skill({ id: '3', level: 'expert' as SkillLevel }),
+    ]);
+
+    expect([...grouped.keys()]).toEqual(['beginner', 'intermediate', 'advanced']);
+    expect([...grouped.values()].flat().map((s) => s.id)).toEqual(['2']);
+  });
+
+  it('always returns all three level buckets, even when empty', () => {
+    expect([...groupSkillsByLevel([]).keys()]).toEqual(['beginner', 'intermediate', 'advanced']);
+  });
+});
+
+describe('countMastered', () => {
+  const skills = ['1', '2', '3', '4', '5'].map((id) => skill({ id }));
+
+  it('counts only skills whose student assessment is mastered', () => {
+    const assessed = [
+      assessment('1', 'mastered'),
+      assessment('2', 'developing'),
+      assessment('3', 'mastered'),
+      assessment('4', 'progressing'),
+      assessment('5', 'proficient'),
+    ];
+
+    expect(countMastered(skills, assessed)).toBe(2);
+  });
+
+  it('does not count skills with no student assessment yet', () => {
+    expect(countMastered(skills, [])).toBe(0);
+  });
+});
+
+describe('skillStatusTone', () => {
+  it('maps statuses to badge tones: neutral, blue, gold, green', () => {
+    expect(skillStatusTone('developing')).toBe('neutral');
+    expect(skillStatusTone('progressing')).toBe('info');
+    expect(skillStatusTone('proficient')).toBe('gold');
+    expect(skillStatusTone('mastered')).toBe('success');
+    expect(skillStatusTone(null)).toBe('neutral');
+  });
+});
+
+describe('resolveChecklistEmpty', () => {
+  const a = skill({ id: 'a' });
+  const assessedA = [assessment('a', 'mastered')];
+
+  it('student with no assessments at all: the global empty state', () => {
+    expect(resolveChecklistEmpty(true, [], [a])).toBe('student-all');
+  });
+
+  it('student, level with no assessments: the student sentence, even for an empty catalog level', () => {
+    expect(resolveChecklistEmpty(true, assessedA, [skill({ id: 'b' })])).toBe('level-student');
+    // Catalog empty at this level must NOT surface the catalog sentence to a student.
+    expect(resolveChecklistEmpty(true, assessedA, [])).toBe('level-student');
+  });
+
+  it('student with assessments at the level: no empty state', () => {
+    expect(resolveChecklistEmpty(true, assessedA, [a])).toBeNull();
+  });
+
+  it('teacher: only an empty catalog level is empty', () => {
+    expect(resolveChecklistEmpty(false, [], [])).toBe('level-catalog');
+    expect(resolveChecklistEmpty(false, [], [a])).toBeNull();
+  });
+});
 
 describe('groupSkillsByLesson', () => {
   it('orders lessons ascending regardless of input order', () => {

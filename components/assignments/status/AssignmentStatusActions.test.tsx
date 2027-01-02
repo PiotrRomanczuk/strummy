@@ -26,8 +26,10 @@ describe('AssignmentStatusActions', () => {
       <AssignmentStatusActions assignmentId="a1" currentStatus="not_started" canManage />
     );
 
-    expect(screen.getByRole('button', { name: 'Start working' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument();
+    // A leaked cancel button has no label of its own, so the whole list is compared.
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Start working' }),
+    ]);
   });
 
   it('limits a student to the student-safe targets', () => {
@@ -35,7 +37,9 @@ describe('AssignmentStatusActions', () => {
       <AssignmentStatusActions assignmentId="a1" currentStatus="in_progress" canManage={false} />
     );
 
-    expect(screen.getByRole('button', { name: 'Mark complete' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Mark complete' }),
+    ]);
   });
 
   it('shows "no further actions" for a finished assignment', () => {

@@ -1,5 +1,5 @@
 {
-  "count": 19,
+  "count": 16,
   "items": [
     "app/actions/ai-conversations.ts#1",
     "app/actions/ai-conversations.ts#2",
@@ -7,9 +7,6 @@
     "app/actions/ai-conversations.ts#4",
     "app/actions/ai-conversations.ts#5",
     "app/actions/ai-history.ts#1",
-    "app/actions/ai-history.ts#2",
-    "app/actions/ai-history.ts#3",
-    "app/actions/ai-history.ts#4",
     "app/actions/api-keys.ts#1",
     "app/actions/fretboard-presets.ts#1",
     "app/actions/fretboard-presets.ts#2",

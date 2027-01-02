@@ -20,6 +20,7 @@ import * as draft from '@/app/dashboard/lessons/transcript-draft-actions';
 import { apiRequest, readResponse } from './api-request';
 import {
   actAs,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   seedRow,
@@ -93,12 +94,7 @@ describeIfRls('writes of a lesson summary and a transcript draft', () => {
     await seedRow(fx.service, 'lesson_transcripts', transcript);
     if (studentId !== former.id) return id;
     // A lesson written by the server starts the collaboration again: end it.
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
-      .match({ teacher_id: fx.teacherA.id, student_id: former.id })
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, former.id);
     return id;
   };
   /** Everything these writes could change. */

@@ -376,6 +376,13 @@ describe('StudentDetail', () => {
     expect(screen.getByText('Needs attention ·')).toBeInTheDocument();
   });
 
+  it('keeps the streak tile of the same student when practice is off', async () => {
+    featuresMock.SHOW_PRACTICE_FEATURES = false;
+    await renderDetail({ repertoire: [buildRepertoireRow({ lastPracticedAt: daysAgoIso(20) })] });
+    expect(tile('Practice streak')).toHaveTextContent(/0\s*days/);
+    expect(screen.queryByText('Last practiced')).not.toBeInTheDocument();
+  });
+
   const PRACTICE_HISTORY = (): PracticeDay[] =>
     Array.from({ length: 14 }, (_, i) => ({
       date: `2026-07-${String(i + 1).padStart(2, '0')}`,

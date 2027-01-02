@@ -1,8 +1,9 @@
 /**
  * The teacher's recordings of a song through the real actions and loader, under
- * real sessions (`actAs`), and straight at the table (migration
- * 20261228210000): staff read all and add; the author or an admin removes; a
- * student reads the songs given to them and writes nothing.
+ * real sessions (`actAs`), and straight at the table (migrations
+ * 20261228210000 and 20270102070000): staff read all and add; the author or an
+ * admin removes; a student reads the songs given to them (repertoire, a lesson,
+ * homework) and writes nothing; a parent reads nothing.
  */
 import {
   actAs,
@@ -25,13 +26,16 @@ import { addSongRecording, deleteSongRecording } from './song-recordings';
 
 const ID = 'dQw4w9WgXcQ';
 const WATCH = `https://www.youtube.com/watch?v=${ID}`;
-const SONGS = ['repertoire', 'lesson', 'library', 'deleted'] as const;
+const SONGS = ['repertoire', 'lesson', 'homework', 'exercise', 'library', 'deleted'] as const;
 
 describeIfRls('song recordings on the real database', () => {
   let fx: TwoTeacherFixture;
   let admin: SeededUser;
   let demoTeacher: SeededUser;
+  let parent: SeededUser;
   const id = {} as Record<(typeof SONGS)[number], string>;
+  /** Homework of student A: one is about a song, one has a step that links an exercise. */
+  const homeworkOf = {} as Record<'homework' | 'exercise', string>;
 
   const stored = async (songId: string) => {
     const { data, error } = await fx.service
@@ -53,6 +57,9 @@ describeIfRls('song recordings on the real database', () => {
     return data.id as string;
   };
 
+  const kindsFor = async (song: (typeof SONGS)[number]) =>
+    (await listRecordingsOfSong(id[song]))?.map(({ kind }) => kind);
+
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     for (const who of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
@@ -61,6 +68,12 @@ describeIfRls('song recordings on the real database', () => {
     admin = await createSignedInRlsUser(fx.service, 'admin', `recordings-${Date.now()}`);
     await updateRow(fx.service, 'profiles', admin.id, { is_development: false });
     demoTeacher = await createRlsUser(fx.service, 'teacher', `recordings-demo-${Date.now()}`);
+    parent = await createSignedInRlsUser(fx.service, 'student', `recordings-parent-${Date.now()}`, {
+      is_student: false,
+      is_parent: true,
+      is_development: false,
+    });
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parent.id });
     for (const song of SONGS) id[song] = await fx.seedSong(`recordings-${song}`);
     for (const song of ['repertoire', 'deleted'] as const) {
       const entry = { student_id: fx.studentA1.id, song_id: id[song], assigned_by: fx.teacherA.id };
@@ -69,6 +82,18 @@ describeIfRls('song recordings on the real database', () => {
     await seedRow(fx.service, 'lesson_songs', { lesson_id: fx.lessonA.id, song_id: id.lesson });
     // The lesson also put it in the repertoire; here only the lesson should count.
     await fx.service.from('student_repertoire').delete().eq('song_id', id.lesson);
+    const give = (values: object) =>
+      seedRow(fx.service, 'assignments', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: 'RLS recordings homework',
+        ...values,
+      });
+    homeworkOf.homework = await give({ song_id: id.homework });
+    const step = { id: 'step-1', text: 'RLS step', done: false };
+    homeworkOf.exercise = await give({
+      checklist: [step, { ...step, id: 'step-2', song_id: id.exercise }],
+    });
   }, 90_000);
 
   beforeEach(async () => {
@@ -76,7 +101,7 @@ describeIfRls('song recordings on the real database', () => {
   });
 
   afterAll(async () => {
-    for (const user of [admin, demoTeacher]) {
+    for (const user of [admin, demoTeacher, parent]) {
       if (user) await fx.service.auth.admin.deleteUser(user.userId);
     }
     await fx?.cleanup(); // the songs, and with them their recordings
@@ -141,25 +166,65 @@ describeIfRls('song recordings on the real database', () => {
     expect(await stored(id.library)).toEqual([]);
   });
 
+  it('an admin adds a link under their own name', async () => {
+    await actAs(admin);
+    const input = { songId: id.library, kind: 'full', url: WATCH };
+    expect(await addSongRecording(input)).toEqual({ recordingId: expect.any(String) });
+    expect(await stored(id.library)).toEqual([expect.objectContaining({ created_by: admin.id })]);
+  });
+
   it('lists the whole song first, to staff and to the student the song was given to', async () => {
-    for (const song of ['repertoire', 'lesson', 'library'] as const) {
+    const given = ['repertoire', 'lesson', 'homework', 'exercise'] as const;
+    for (const song of [...given, 'library'] as const) {
       await seed(id[song], 'https://vm.tiktok.com/ZMabc123', 'short');
       await seed(id[song], WATCH, 'full');
     }
-    const kindsFor = async (song: (typeof SONGS)[number]) =>
-      (await listRecordingsOfSong(id[song]))?.map(({ kind }) => kind);
 
     for (const staff of [fx.teacherA, fx.teacherB, admin]) {
       await actAs(staff);
       expect(await kindsFor('library')).toEqual(['full', 'short']);
     }
+    const seenBy = async (who: SeededUser) => {
+      await actAs(who);
+      const lists = await Promise.all([...given, 'library' as const].map(kindsFor));
+      return lists.map((kinds) => kinds?.join());
+    };
+    expect(await seenBy(fx.studentA1)).toEqual([...given.map(() => 'full,short'), '']);
+    const nothing = ['', '', '', '', ''];
+    expect(await seenBy(fx.studentB1)).toEqual(nothing);
+    expect(await seenBy(parent)).toEqual(nothing);
+    // A parent who learns too reads their child's homework, but the songs were not given to them.
+    await updateRow(fx.service, 'profiles', parent.id, { is_student: true });
+    expect(await seenBy(parent)).toEqual(nothing);
+  });
+
+  it.each([
+    ['deleted', { deleted_at: new Date().toISOString() }, { deleted_at: null }],
+    ['cancelled', { status: 'cancelled' }, { status: 'not_started' }],
+  ])('homework that was %s no longer gives its songs', async (_how, change, back) => {
+    await seed(id.homework);
+    await seed(id.exercise);
     await actAs(fx.studentA1);
-    expect(await kindsFor('repertoire')).toEqual(['full', 'short']);
-    expect(await kindsFor('lesson')).toEqual(['full', 'short']);
-    expect(await kindsFor('library')).toEqual([]);
-    await actAs(fx.studentB1);
-    expect(await kindsFor('repertoire')).toEqual([]);
-    expect(await kindsFor('lesson')).toEqual([]);
+    for (const song of ['homework', 'exercise'] as const) {
+      expect(await kindsFor(song)).toEqual(['full']);
+      await updateRow(fx.service, 'assignments', homeworkOf[song], change);
+      try {
+        expect(await kindsFor(song)).toEqual([]);
+      } finally {
+        await updateRow(fx.service, 'assignments', homeworkOf[song], back);
+      }
+    }
+  });
+
+  it('finished homework still gives its song', async () => {
+    await seed(id.homework);
+    await actAs(fx.studentA1);
+    await updateRow(fx.service, 'assignments', homeworkOf.homework, { status: 'completed' });
+    try {
+      expect(await kindsFor('homework')).toEqual(['full']);
+    } finally {
+      await updateRow(fx.service, 'assignments', homeworkOf.homework, { status: 'not_started' });
+    }
   });
 
   describe('at the table itself, without the action', () => {

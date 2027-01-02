@@ -14,6 +14,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 
 import { getWeeklyInsightsData } from './weekly-insights';
 
@@ -89,9 +90,7 @@ describeIfRls('weekly insights of one teacher', () => {
 
   // Lessons, homework and repertoire go with the accounts.
   afterAll(async () => {
-    const removed = newcomer && (await fx.service.auth.admin.deleteUser(newcomer.userId));
-    await fx?.cleanup();
-    if (removed?.error) throw new Error(`cleanup failed: ${removed.error.message}`);
+    if (fx) await cleanUpAll(fx, [newcomer]);
   });
 
   it.each([

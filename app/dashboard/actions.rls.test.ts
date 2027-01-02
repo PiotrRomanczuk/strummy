@@ -37,20 +37,28 @@ import {
   sendUserInvite,
 } from './actions';
 
-// The e-mail send is the only fake. It does not cover inviteUser for a NEW address, which asks
-// the auth server to mail directly: every such call here is refused before it gets that far.
+// Only the two sends are faked, the invite to a new address included: there the auth server makes
+// the account as well. A call that is no longer refused mails nobody.
 const mockDispatchInvite = jest.fn();
 jest.mock('@/lib/auth/invite-delivery', () => ({
   ...jest.requireActual('@/lib/auth/invite-delivery'),
   dispatchInvite: (...args: unknown[]) => mockDispatchInvite(...args),
+}));
+const mockInviteAccount = jest.fn(async () => ({
+  accountId: null,
+  error: { message: 'no mail from a test' },
+}));
+jest.mock('@/lib/auth/accounts', () => ({
+  ...jest.requireActual('@/lib/auth/accounts'),
+  inviteAccount: () => mockInviteAccount(),
 }));
 
 describeIfRls('dashboard user actions — the action gate, on the real database', () => {
   let fx: TwoTeacherFixture;
   let shadowId: string;
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  const shadowEmail = `rls-dash-shadow-${token}@example.com`;
-  const strangerEmail = `rls-dash-invite-${token}@example.com`;
+  const shadowEmail = `rls-dash-shadow-${token}@${RLS_EMAIL_DOMAIN}`;
+  const strangerEmail = `rls-dash-invite-${token}@${RLS_EMAIL_DOMAIN}`;
 
   const adminAccountIds: string[] = [];
   const createAdmin = async (label: string) => {
@@ -75,6 +83,10 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
       .select('id', { count: 'exact', head: true })
       .or(`email.eq.${email},invite_email.eq.${email}`);
     return count;
+  };
+  const expectNoMail = () => {
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
+    expect(mockInviteAccount).not.toHaveBeenCalled();
   };
   /** The audit line is written without await; wait for it so cleanup finds it. */
   const auditLine = async (email: string) => {
@@ -113,9 +125,10 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     const addresses = [shadowEmail, strangerEmail];
     const events = await fx.service.from('auth_events').delete().in('user_email', addresses);
     if (events.error) failed.push(`auth_events: ${events.error.message}`);
-    if (shadowId) {
-      const { error } = await fx.service.from('profiles').delete().eq('id', shadowId);
-      if (error) failed.push(`shadow ${shadowId}: ${error.message}`);
+    // The shadow, and any profile a call that was not refused made for the free address.
+    for (const column of ['email', 'invite_email']) {
+      const { error } = await fx.service.from('profiles').delete().in(column, addresses);
+      if (error) failed.push(`profiles by ${column}: ${error.message}`);
     }
     await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
@@ -133,7 +146,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     await expect(deleteUser(fx.studentA1.id)).rejects.toThrow('Unauthorized');
     expect(await profilesWith(strangerEmail)).toBe(0);
     expect(await profileRow(fx.studentA1.id)).toEqual(expect.objectContaining({ is_active: true }));
-    expect(mockDispatchInvite).not.toHaveBeenCalled();
+    expectNoMail();
   });
 
   it('refuses a student', async () => {
@@ -153,7 +166,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     await expect(deleteUser(fx.teacherA.id)).rejects.toThrow('Admin access required');
     expect(await profilesWith(strangerEmail)).toBe(0);
     expect(await profileRow(fx.teacherA.id)).toEqual(expect.objectContaining({ is_active: true }));
-    expect(mockDispatchInvite).not.toHaveBeenCalled();
+    expectNoMail();
   });
 
   it("refuses teacher B on teacher A's student, and nothing changes", async () => {
@@ -172,7 +185,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     expect(await profileRow(shadowId)).toEqual(before);
     expect(await profileRow(fx.studentA1.id)).toEqual(expect.objectContaining({ is_active: true }));
     expect(await profilesWith(strangerEmail)).toBe(0);
-    expect(mockDispatchInvite).not.toHaveBeenCalled();
+    expectNoMail();
   });
 
   // Nobody has signed in to the account yet, so the mail goes out as well.

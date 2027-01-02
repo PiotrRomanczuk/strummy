@@ -30,6 +30,9 @@ export const isYoutubeVideoUrl = (value: string): boolean => {
 export const NO_RECORDING_CATEGORIES = { exercise: 'Ćwiczenia', other: 'Inne' } as const;
 export type NoRecordingKind = keyof typeof NO_RECORDING_CATEGORIES;
 
+/** PostgREST `or` filter: leaves those entries out, and keeps the ones without a category. */
+export const MAY_HAVE_RECORDING = `category.is.null,category.not.in.(${Object.values(NO_RECORDING_CATEGORIES).join(',')})`;
+
 export const SongYoutubeLinkSchema = z.object({
   songId: z.string().uuid(),
   url: z.string().trim().max(300).refine(isYoutubeVideoUrl, { message: 'invalidYoutubeLink' }),

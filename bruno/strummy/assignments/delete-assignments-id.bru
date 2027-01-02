@@ -5,10 +5,11 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/api/assignments/{{sample_id}}
+  url: {{baseUrl}}/api/assignments/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain assignments. Auth user. schemas=AssignmentSchema
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

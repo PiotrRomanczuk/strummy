@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/content/posts/{{sample_id}}
+  url: {{baseUrl}}/api/content/posts/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain content. Auth user, role:teacher.
+  No seeded row has a fixed id here: missing_id belongs to nothing, so "not found" is the right answer.
 }

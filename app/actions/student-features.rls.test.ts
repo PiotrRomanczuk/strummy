@@ -15,6 +15,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   describeIfRls,
   updateRow,
   type TwoTeacherFixture,
@@ -96,13 +97,7 @@ describeIfRls('setStudentFeature — only the student’s own teacher, on the re
   });
 
   it('teacher A is refused once the collaboration has ended, on and off', async () => {
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', fx.studentA1.id)
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
 
     await actAs(fx.teacherA);
     await expect(

@@ -7,34 +7,47 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 import { getSkills, getStudentSkills } from './student-skills-queries';
 
 describeIfRls('skill reads', () => {
   let fx: TwoTeacherFixture;
+  /** Another student of teacher A. */
+  let second: Awaited<ReturnType<typeof createRlsUser>>;
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
+    second = await createRlsUser(fx.service, 'student', 'skills-second');
+    await seedRow(fx.service, 'lessons', {
+      teacher_id: fx.teacherA.id,
+      student_id: second.id,
+      scheduled_at: '2031-01-01T10:00:00Z',
+    });
     await actAs(fx.teacherA);
   }, 60_000);
 
   afterAll(async () => {
-    await fx?.cleanup();
+    if (fx) await cleanUpAll(fx, [second]);
   });
 
-  it('an assessment comes with its skill from the catalogue', async () => {
+  it("the chosen student's assessments, each with its skill from the catalogue", async () => {
     // By name, a skill that another test run adds never comes first.
     const [skill] = (await getSkills()).sort((a, b) => a.name.localeCompare(b.name));
     const row = { student_id: fx.studentA1.id, skill_id: skill.id, status: 'developing' };
     const id = await seedRow(fx.service, 'student_skills', { ...row, notes: 'Watch the wrist' });
+    const ofSecond = { ...row, student_id: second.id };
+    await seedRow(fx.service, 'student_skills', ofSecond);
 
     expect(await getStudentSkills(fx.studentA1.id)).toEqual([
       expect.objectContaining({ ...row, id, notes: 'Watch the wrist', skill }),
     ]);
+    expect(await getStudentSkills(second.id)).toEqual([expect.objectContaining(ofSecond)]);
   });
 
   it('a read that fails throws instead of answering an empty list', async () => {

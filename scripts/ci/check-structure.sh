@@ -175,6 +175,9 @@ else
     | sed -E "s/.*['\"]([^'\"]+)['\"].*/\1/" \
     | sed -E 's|.*/||' \
     | sort -u > "$IMPORTS"
+  # A Jest environment of our own is loaded by the line a test names it in.
+  grep -rhoE "@jest-environment[[:space:]]+\./[^[:space:]]+" $SRC_DIRS --include='*.test.ts' --include='*.test.tsx' 2>/dev/null \
+    | sed -E 's|.*/||; s|\.tsx?$||' >> "$IMPORTS"
 
   while IFS= read -r f; do
     case "$f" in

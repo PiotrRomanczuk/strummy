@@ -6,6 +6,7 @@ import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
 import { guardDemoAI } from '@/lib/auth/test-account-guard';
 import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
+import { MAY_HAVE_RECORDING } from '@/schemas/SongLinkSchema';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
@@ -67,8 +68,9 @@ async function streamSync(request: Request, userId: string) {
 
         if (songIds && songIds.length > 0) {
           queryBuilder = queryBuilder.in('id', songIds);
-        } else if (!force) {
-          queryBuilder = queryBuilder.is('spotify_link_url', null);
+        } else {
+          queryBuilder = queryBuilder.or(MAY_HAVE_RECORDING);
+          if (!force) queryBuilder = queryBuilder.is('spotify_link_url', null);
         }
 
         const { data: songs, error } = await queryBuilder;
