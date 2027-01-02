@@ -398,8 +398,18 @@ an exercise or a song: what is recorded, and the next thing to record. The order
 is read from the owner's own rows of `song_recordings` (SNG-18), where whole song and slow pass a step, hard part and
 short are only listed. A song is found by title and author, an exercise by `songs.exercise_key`; a step that has no row
 yet says what it waits for and counts as not done. Admin only, never shown to a student. Design:
-`docs/analysis/2027-01-02-recording-path-design.md`. Left: writing the seven missing exercises and loading the two
-written ones, the CNT-7 card (doc 09) suggesting the next step, the intermediate level.
+`docs/analysis/2027-01-02-recording-path-design.md`. Left: writing the seven missing exercises (SNG-20), the CNT-7 card
+(doc 09) suggesting the next step, the intermediate level.
+
+### SNG-20 · Our own exercises (v1.1)
+
+Concept: an exercise is a row of `songs` with the category `Ćwiczenia`. The ones we write live in code
+(`lib/exercises`) under a stable key (`songs.exercise_key`), so every database gets the same text and a correction is a
+pull request. `scripts/backfill/2027-01-repo-exercises.ts` puts them into a database and may run again at any time: it
+adds what is missing, leaves an exercise deleted in the app deleted, and only lists one whose text was edited there
+(`--overwrite` takes it back to the repo's text). By default it loads what the recording path (SNG-19) asks for, because
+a loaded exercise is in every student's library at once; `--all` loads the rest. It refuses production unless told
+`--production`; the owner runs it there, after the release that brings the exercises.
 
 ## Test plan
 
