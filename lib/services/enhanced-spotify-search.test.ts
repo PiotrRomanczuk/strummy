@@ -301,6 +301,23 @@ describe('Enhanced Spotify Search Service', () => {
       expect(result.match.confidence).toBe(95);
       expect(result.match.track?.id).toBe(mockSpotifyTrack.id);
     });
+
+    it('does not try the next query of a song until 150 ms after a weak answer', async () => {
+      (analyzeAndNormalizeSong as jest.Mock).mockResolvedValue(mockAIAnalysis);
+      (generateSearchQueries as jest.Mock).mockReturnValue(['query1', 'query2']);
+      (scoreMatch as jest.Mock).mockReturnValue(50);
+      (searchTracks as jest.Mock).mockResolvedValue({ tracks: { items: [mockSpotifyTrack] } });
+
+      const promise = searchSongWithAI(mockSong);
+
+      await jest.advanceTimersByTimeAsync(149);
+      expect(searchTracks).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(searchTracks).toHaveBeenCalledTimes(2);
+
+      await jest.runAllTimersAsync();
+      await promise;
+    });
   });
 
   describe('searchSongsWithAI (batch processing)', () => {
@@ -353,34 +370,6 @@ describe('Enhanced Spotify Search Service', () => {
       });
     });
 
-    it('should calculate correct batch statistics', async () => {
-      (analyzeAndNormalizeSong as jest.Mock).mockResolvedValue(mockAIAnalysis);
-      (generateSearchQueries as jest.Mock).mockReturnValue(['query1']);
-      (scoreMatch as jest.Mock).mockReturnValue(85);
-
-      (searchTracks as jest.Mock).mockResolvedValue({
-        tracks: {
-          items: [mockSpotifyTrack],
-        },
-      });
-
-      const options: EnhancedSearchOptions = {
-        maxQueries: 3,
-        minConfidenceScore: 70,
-        enableAIAnalysis: true,
-      };
-
-      const promise = searchSongsWithAI(mockSongs, options);
-      await jest.runAllTimersAsync();
-      const results = await promise;
-
-      const totalQueries = results.reduce((sum, r) => sum + r.queriesUsed, 0);
-      const successfulMatches = results.filter((r) => r.match.confidence >= 70).length;
-
-      expect(totalQueries).toBeGreaterThan(0);
-      expect(successfulMatches).toBe(3); // All should succeed with 85% confidence
-    });
-
     it('should handle mixed success and failure results', async () => {
       (analyzeAndNormalizeSong as jest.Mock).mockResolvedValue(mockAIAnalysis);
       (generateSearchQueries as jest.Mock).mockReturnValue(['query1']);
@@ -406,38 +395,28 @@ describe('Enhanced Spotify Search Service', () => {
       await jest.runAllTimersAsync();
       const results = await promise;
 
-      const successful = results.filter((r) => r.match.confidence >= 70);
-      const unsuccessful = results.filter((r) => r.match.confidence < 70);
-
-      expect(successful).toHaveLength(2);
-      expect(unsuccessful).toHaveLength(1);
+      expect(results.map((r) => [r.song.id, r.match.confidence, r.queriesUsed])).toEqual([
+        ['song-123', 90, 1],
+        ['song-124', 50, 1],
+        ['song-125', 85, 1],
+      ]);
     });
 
-    it('should apply rate limiting between songs', async () => {
+    it('does not search for the next song until 300 ms have passed', async () => {
       (analyzeAndNormalizeSong as jest.Mock).mockResolvedValue(mockAIAnalysis);
       (generateSearchQueries as jest.Mock).mockReturnValue(['query1']);
       (scoreMatch as jest.Mock).mockReturnValue(90);
+      (searchTracks as jest.Mock).mockResolvedValue({ tracks: { items: [mockSpotifyTrack] } });
 
-      (searchTracks as jest.Mock).mockResolvedValue({
-        tracks: {
-          items: [mockSpotifyTrack],
-        },
-      });
+      const promise = searchSongsWithAI(mockSongs, { maxQueries: 1 });
 
-      const options: EnhancedSearchOptions = {
-        maxQueries: 1,
-        enableAIAnalysis: true,
-      };
+      await jest.advanceTimersByTimeAsync(299);
+      expect(searchTracks).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(searchTracks).toHaveBeenCalledTimes(2);
 
-      const promise = searchSongsWithAI(mockSongs, options);
-
-      // Verify that setTimeout is called for rate limiting (300ms between songs)
       await jest.runAllTimersAsync();
       await promise;
-
-      // Should have delays: 150ms per query + 300ms between songs
-      // Total timers: 3 songs * (1 query delay + 1 song delay) = 6 timers
-      expect(jest.getTimerCount()).toBe(0); // All timers should be consumed
     });
   });
 });

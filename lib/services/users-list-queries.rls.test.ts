@@ -19,6 +19,7 @@ import {
   createRlsUser,
   describeIfRls,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { queryFiltersFor } from '@/components/users/users-list/users-list.helpers';
@@ -97,6 +98,27 @@ describeIfRls('users list — scope and next lesson, on the real database', () =
     expect(new Date(result.users[0].nextLessonAt ?? 0).toISOString()).toBe(dayThreeA);
   });
 
+  it("a teacher who is the student's parent too still gets their own next lesson", async () => {
+    const setParent = (parent_id: string | null) =>
+      updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id });
+    await setParent(fx.teacherA.id);
+    try {
+      // As the parent they may read the other teacher's lesson, which is sooner.
+      const { data } = await fx.teacherA.client
+        .from('lessons')
+        .select('teacher_id')
+        .eq('student_id', fx.studentA1.id)
+        .eq('teacher_id', fx.teacherB.id);
+      expect(data).toHaveLength(1);
+
+      await actAs(fx.teacherA);
+      const { users } = await getUsersPage(teacherScope(fx.teacherA.id));
+      expect(new Date(users[0].nextLessonAt ?? 0).toISOString()).toBe(dayThreeA);
+    } finally {
+      await setParent(null);
+    }
+  });
+
   it('the other teacher sees the shared student with their own (earlier) lesson', async () => {
     await actAs(fx.teacherB);
     const result = await getUsersPage(teacherScope(fx.teacherB.id));
@@ -127,15 +149,17 @@ describeIfRls('users list — scope and next lesson, on the real database', () =
     ]);
   });
 
-  it('a second role widens the list: teacher and student, admin and teacher', async () => {
+  it('a second role widens the list: a teacher or an admin who is a student too', async () => {
     await actAs(fx.teacherB);
     const both = await getUsersPage({ ...teacherScope(fx.teacherB.id), isStudent: true });
     expect(both.users.map((u) => u.id).sort()).toEqual([fx.studentA1.id, fx.studentB1.id].sort());
 
     await actAs(admin);
-    const scope = { ...adminScope(), isTeacher: true, isStudent: true };
-    const found = await getUsersPage(scope, { search: fx.studentB1.email });
-    expect(found.users.map((u) => u.id)).toEqual([fx.studentB1.id]);
+    for (const isTeacher of [false, true]) {
+      const scope = { ...adminScope(), isTeacher, isStudent: true };
+      const found = await getUsersPage(scope, { search: fx.studentB1.email });
+      expect(found.users.map((u) => u.id)).toEqual([fx.studentB1.id]);
+    }
   });
 
   it('role=parent lists only parents', async () => {

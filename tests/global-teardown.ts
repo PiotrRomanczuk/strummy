@@ -26,7 +26,8 @@ async function collectLeaks(): Promise<LeakCheck> {
   const since = process.env.E2E_RUN_STARTED_AT;
   if (!since) return { leaks: [], error: new Error('E2E_RUN_STARTED_AT is not set') };
   try {
-    return { leaks: await findLeaks(getSupabaseClient(), since) };
+    const leaks = await findLeaks(getSupabaseClient(), since, { ignoreDatabaseSuites: true });
+    return { leaks };
   } catch (error) {
     if ((error as { isProductionRefusal?: boolean })?.isProductionRefusal) throw error;
     return { leaks: [], error: error as Error };

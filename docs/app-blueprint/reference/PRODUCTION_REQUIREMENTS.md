@@ -549,7 +549,7 @@ This table shows the implementation status and test coverage for each major feat
 | Sign Up | ✅ | ✅ `SignUpForm.test.tsx`, `sign-up/page.test.tsx` | ✅ `auth-test.cy.ts` | Full coverage |
 | Password Reset | ✅ | ✅ `ForgotPasswordForm.test.tsx`, `ResetPasswordForm.test.tsx` | ✅ `auth-password-reset.cy.ts` | Full coverage |
 | Role-Based Access | ✅ | ✅ `middleware.test.ts`, `getUserWithRolesSSR.test.ts` | ✅ `auth-role-access.cy.ts` | Admin/Teacher/Student roles |
-| Google OAuth | ✅ | ✅ `google.test.ts` | ❌ | OAuth flow difficult to E2E test |
+| Google OAuth | ✅ | ✅ `google.test.ts`, `google.calendar.rls.test.ts` | ❌ | OAuth flow difficult to E2E test |
 | **User Management** |
 | User List | ✅ | ✅ `users/page.test.tsx` | ✅ `admin-users-workflow.cy.ts` | Full CRUD |
 | User Create/Edit | ✅ | ✅ `UserFormFields.test.tsx` | ✅ `admin-users-workflow.cy.ts` | Full coverage |
@@ -575,7 +575,7 @@ This table shows the implementation status and test coverage for each major feat
 | Student Filtering | ✅ | ✅ `student-filtering.test.ts` | ⚠️ | Role-based filtering |
 | Admin Lessons API | ✅ | ✅ `admin/lessons/route.rls.test.ts` | ✅ | Admin access |
 | **Assignment Management** |
-| Assignment List | ✅ | ✅ `AssignmentList.test.tsx`, `assignments/page.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full CRUD |
+| Assignment List | ✅ | ✅ `AssignmentList.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full CRUD |
 | Assignment Create/Edit | ✅ | ✅ `AssignmentForm.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full coverage |
 | Assignment Completion | ✅ | ⚠️ | ✅ `student-assignment-completion.cy.ts` | Student workflow |
 | Assignment History | ✅ | ✅ `assignment-history.unit.test.ts` | ❌ | Change tracking |
@@ -592,12 +592,12 @@ This table shows the implementation status and test coverage for each major feat
 | Calendar Sync Modal | ✅ | ✅ `SyncCalendarModal.test.tsx` | ❌ | Import dialog |
 | Calendar Events List | ✅ | ✅ `CalendarEventsList.test.tsx` | ❌ | Event display |
 | Connect Google Button | ✅ | ✅ `ConnectGoogleButton.test.tsx` | ❌ | OAuth flow |
-| Google Auth | ✅ | ✅ `google.test.ts`, `google/google.test.ts` | ❌ | Token handling |
+| Google Auth | ✅ | ✅ `google.calendar.rls.test.ts`, `google/google.test.ts` | ❌ | Token handling |
 | **Settings** |
 | Settings UI | ✅ | ✅ `SettingsComponents.test.tsx` | ❌ | Settings page |
 | Settings Hook | ✅ | ✅ `useSettings.test.tsx` | ❌ | State management |
 | **UI Components** |
-| Skeleton Loaders | ✅ | ✅ `skeleton.test.tsx` | ❌ | Loading states |
+| Skeleton Loaders | ✅ | ✅ `skeleton-screens.test.tsx` | ❌ | Loading states |
 | Spinners | ✅ | ✅ `spinner.test.tsx` | ❌ | Loading indicators |
 | History Timeline | ✅ | ✅ `HistoryTimeline.unit.test.tsx` | ❌ | Timeline display |
 | System Logs | ✅ | ✅ `SystemLogs.unit.test.tsx` | ❌ | Debug view |
@@ -605,10 +605,10 @@ This table shows the implementation status and test coverage for each major feat
 | Bearer Token Auth | ✅ | ✅ `bearer-auth.test.ts` | ❌ | External API auth |
 | Middleware | ✅ | ✅ `middleware.test.ts` | ✅ | Route protection |
 | **Database Scripts** |
-| Shadow Users | ✅ | ✅ `shadow-users.test.ts` | ❌ | User linking |
+| Shadow Users | ✅ | ✅ `shadow-and-invite.rls.test.ts`, `calendar-actions.rls.test.ts` | ❌ | User linking |
 | Shadow User Linking | ✅ | ✅ `shadow-user-linking.test.ts` | ❌ | Account merge |
-| Lesson Sync | ✅ | ✅ `sync-all-lessons.test.ts` | ❌ | Data sync |
-| Orphan Cleanup | ✅ | ✅ `orphan-profile-cleanup.test.ts` | ❌ | Data cleanup |
+| Lesson Sync | ✅ | ✅ `calendar-actions.rls.test.ts` | ❌ | Data sync |
+| Orphan Cleanup | ✅ | ✅ `shadow-and-invite.rls.test.ts` | ❌ | Data cleanup |
 | Drive Backup | ✅ | ✅ `upload-to-drive.test.ts` | ❌ | Backup system |
 | **AI Features** |
 | AI Providers | ✅ | ✅ `provider-factory.test.ts`, `openrouter.test.ts` | ❌ | OpenRouter/Ollama |

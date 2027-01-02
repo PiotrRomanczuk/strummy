@@ -15,14 +15,36 @@ import {
 } from '@/lib/testing/rls';
 import { apiRequest, deleteApiKeys, readResponse, seedApiKey } from '@/lib/testing/rls/api-request';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { SongInputSchema } from '@/schemas/SongSchema';
 import { DELETE, GET, POST, PUT } from './route';
 
 type Answer = { id?: string; error?: string; success?: boolean; songs?: { id: string }[] };
-type Who = 'teacher' | 'admin' | 'student' | 'demo';
+type Who = 'teacher' | 'admin' | 'student' | 'demo' | 'inactive';
 
 const token = `key-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 /** Every song this suite sends names it: how the suite finds and deletes them, whoever owns them. */
 const AUTHOR = `RLS ${token}`;
+/** What a song can be sent with besides the four fields of `input`. */
+const DETAILS = {
+  chords: 'Em G D A',
+  tempo: 128,
+  capo_fret: 2,
+  strumming_pattern: 'DDUUDU',
+  category: 'rock',
+  time_signature: 4,
+  duration_ms: 258000,
+  release_year: 1995,
+  short_title: 'Wall',
+  notes: 'Great for beginners',
+  lyrics_with_chords: '[Em]Na na [G]na',
+  ultimate_guitar_link: 'https://ultimate-guitar.com/tabs/123',
+  youtube_url: 'https://www.youtube.com/watch?v=abc',
+  spotify_link_url: 'https://open.spotify.com/track/abc',
+  tiktok_short_url: 'https://vm.tiktok.com/abc',
+  cover_image_url: 'https://example.com/cover.jpg',
+  gallery_images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+  audio_files: { backing: 'https://example.com/backing.mp3' },
+};
 
 describeIfRls('/api/song with an API key', () => {
   const service = createServiceClient();
@@ -48,9 +70,11 @@ describeIfRls('/api/song with an API key', () => {
 
   beforeAll(async () => {
     actAsAnonymous();
-    for (const who of ['teacher', 'admin', 'student', 'demo'] as const) {
-      const user = await createRlsUser(service, who === 'demo' ? 'teacher' : who, token, {
+    for (const who of ['teacher', 'admin', 'student', 'demo', 'inactive'] as const) {
+      const role = who === 'demo' || who === 'inactive' ? 'teacher' : who;
+      const user = await createRlsUser(service, role, token, {
         is_development: who === 'demo',
+        is_active: who !== 'inactive',
       });
       userIds.push(user.userId);
       profile[who] = user.id;
@@ -73,36 +97,23 @@ describeIfRls('/api/song with an API key', () => {
   });
 
   it.each(['teacher', 'admin'] as const)(
-    'the key of a %s adds a song, with every field and its owner as the author',
+    'the key of a %s adds a song, with every field and its owner as the author, and gets it back',
     async (who) => {
-      const body = input(`added by ${who}`, {
-        chords: 'Em G D A',
-        tempo: 128,
-        capo_fret: 2,
-        strumming_pattern: 'DDUUDU',
-        category: 'rock',
-        time_signature: 4,
-        duration_ms: 258000,
-        release_year: 1995,
-        short_title: 'Wall',
-        notes: 'Great for beginners',
-        ultimate_guitar_link: 'https://ultimate-guitar.com/tabs/123',
-        spotify_link_url: 'https://open.spotify.com/track/abc',
-        cover_image_url: 'https://example.com/cover.jpg',
-      });
+      const body = input(`added by ${who}`, DETAILS);
+      expect(Object.keys(body).sort()).toEqual(Object.keys(SongInputSchema.shape).sort());
 
       const { status, json } = await post(key[who], body);
 
       expect(status).toBe(201);
-      expect(await songsBy('title', body.title)).toEqual([
-        expect.objectContaining({ ...body, id: json.id, created_by: profile[who] }),
-      ]);
+      expect(json).toMatchObject({ ...body, created_by: profile[who] });
+      expect(await songsBy('title', body.title)).toEqual([json]);
     }
   );
 
   it.each([
     ['of a student', () => key.student, 403, /Only teachers and admins/],
     ['of a demo account', () => key.demo, 403, new RegExp(TEST_ACCOUNT_MUTATION_ERROR)],
+    ['of a deactivated account', () => key.inactive, 401, /^Unauthorized$/],
     ['nobody was given', () => 'gcrm_unknown', 401, /./],
   ])('a key %s adds nothing', async (what, bearer, status, error) => {
     const body = input(`refused ${what}`);
@@ -110,6 +121,15 @@ describeIfRls('/api/song with an API key', () => {
     expect(answer.status).toBe(status);
     expect(answer.json.error).toMatch(error);
     expect(await songsBy('title', body.title)).toEqual([]);
+  });
+
+  // Known fault: nothing here looks for the same title and author; only the form in the app does.
+  // What the second answer should be is not decided (#4444), so only the stored songs are counted.
+  it.failing('the same song sent twice is stored once', async () => {
+    const body = input('sent twice');
+    expect((await post(key.teacher, body)).status).toBe(201);
+    await post(key.teacher, body);
+    expect(await songsBy('title', body.title)).toHaveLength(1);
   });
 
   it('a song without a title is refused', async () => {

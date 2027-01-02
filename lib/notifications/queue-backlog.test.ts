@@ -10,23 +10,7 @@ import {
 
 import type { createAdminClient } from '@/lib/supabase/admin';
 
-// A stand-in client passed to readQueueBacklog: only `from` is used.
-const mockFrom = jest.fn();
-const client = { from: mockFrom } as unknown as ReturnType<typeof createAdminClient>;
-
 const NOW = new Date('2026-11-27T12:00:00.000Z');
-
-function mockQuery(result: { data: unknown; count: number | null; error: unknown }) {
-  const chain = {
-    select: jest.fn(() => chain),
-    eq: jest.fn(() => chain),
-    lte: jest.fn(() => chain),
-    order: jest.fn(() => chain),
-    limit: jest.fn().mockResolvedValue(result),
-  };
-  mockFrom.mockReturnValue(chain);
-  return chain;
-}
 
 describe('summarizeBacklog', () => {
   it('is not stale when nothing is overdue', () => {
@@ -63,38 +47,18 @@ describe('backlogCutoff', () => {
   });
 });
 
+// Which rows count is tested on the real queue in `queue-backlog.rls.test.ts`.
 describe('readQueueBacklog', () => {
-  beforeEach(() => mockFrom.mockReset());
-
-  it('counts pending rows due before the cut-off, oldest first', async () => {
-    const chain = mockQuery({
-      data: [{ scheduled_for: '2026-11-27T10:00:00.000Z' }],
-      count: 2,
-      error: null,
-    });
-
-    await expect(readQueueBacklog(NOW, client)).resolves.toMatchObject({
-      overdue: 2,
-      oldestAgeMinutes: 120,
-      isStale: true,
-    });
-    expect(mockFrom).toHaveBeenCalledWith('notification_queue');
-    expect(chain.select).toHaveBeenCalledWith('scheduled_for', { count: 'exact' });
-    expect(chain.eq).toHaveBeenCalledWith('status', 'pending');
-    expect(chain.lte).toHaveBeenCalledWith('scheduled_for', '2026-11-27T11:00:00.000Z');
-    expect(chain.order).toHaveBeenCalledWith('scheduled_for', { ascending: true });
-  });
-
-  it('reports an empty queue as not stale', async () => {
-    mockQuery({ data: [], count: 0, error: null });
-    await expect(readQueueBacklog(NOW, client)).resolves.toMatchObject({
-      isStale: false,
-      overdue: 0,
-    });
-  });
-
   it('throws on a query error so the run is reported as failed', async () => {
-    mockQuery({ data: null, count: null, error: { message: 'boom' } });
+    const query = {
+      select: () => query,
+      eq: () => query,
+      lte: () => query,
+      order: () => query,
+      limit: async () => ({ data: null, count: null, error: { message: 'boom' } }),
+    };
+    const client = { from: () => query } as unknown as ReturnType<typeof createAdminClient>;
+
     await expect(readQueueBacklog(NOW, client)).rejects.toThrow('queue backlog query failed: boom');
   });
 });

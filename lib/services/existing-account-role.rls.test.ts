@@ -21,6 +21,7 @@ import { addRoleToExistingAccount } from './existing-account-role';
 import type { ExpectedPerson } from './expected-profile';
 
 const NO_ROLES = { is_admin: false, is_teacher: false, is_student: false, is_parent: false };
+const EVERY_ROLE = { is_admin: true, is_teacher: true, is_student: true, is_parent: true };
 
 describeIfRls('addRoleToExistingAccount', () => {
   const service = createServiceClient();
@@ -66,16 +67,19 @@ describeIfRls('addRoleToExistingAccount', () => {
   it.each(['student', 'teacher', 'admin'] as const)(
     'adds %s to the other roles and keeps the stored name and phone',
     async (role) => {
-      const profile = { ...NO_ROLES, is_parent: true, full_name: 'Stored Name', phone: '111' };
-      const invited = await person(role, profile);
-      const bystander = await person(`${role}-other`, profile);
+      const card = { full_name: 'Stored Name', phone: '111' };
+      const oneOther = { ...NO_ROLES, is_parent: true, ...card };
+      const everyOther = { ...EVERY_ROLE, [`is_${role}`]: false, ...card };
+      const bystander = await person(`${role}-bystander`, oneOther);
 
-      // However the address is typed.
-      const typed = ` ${invited.email.toUpperCase()} `;
-      await expect(invite(typed, role)).resolves.toBe(invited.userId);
-
-      expect(await stored(invited.id)).toEqual({ ...profile, [`is_${role}`]: true });
-      expect(await stored(bystander.id)).toEqual(profile);
+      for (const profile of [oneOther, everyOther]) {
+        const invited = await person(role, profile);
+        // However the address is typed.
+        const typed = ` ${invited.email.toUpperCase()} `;
+        await expect(invite(typed, role)).resolves.toBe(invited.userId);
+        expect(await stored(invited.id)).toEqual({ ...profile, [`is_${role}`]: true });
+      }
+      expect(await stored(bystander.id)).toEqual(oneOther);
     }
   );
 

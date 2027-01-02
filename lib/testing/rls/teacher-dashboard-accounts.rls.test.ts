@@ -16,6 +16,7 @@ import { getAtRiskStudents } from '@/lib/services/teacher-dashboard-backfill-que
 
 import {
   actAs,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   RLS_EMAIL_DOMAIN,
@@ -140,7 +141,7 @@ describeIfRls('needs attention and accounts not claimed yet', () => {
     }
     const { error } = await fx.service.from('profiles').delete().in('id', profiles);
     if (error) failures.push(`profiles: ${error.message}`);
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
 
@@ -222,10 +223,7 @@ describeIfRls('needs attention and accounts not claimed yet', () => {
   it("is about the teacher's own students, now", async () => {
     const mine = await teach(fx.teacherA, await added('mine'));
     const past = await teach(fx.teacherA, await added('past'));
-    await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date(Date.now() + 1000).toISOString() })
-      .eq('student_id', past);
+    await closeCollaboration(fx.service, fx.teacherA.id, past);
     expect(await placeOf(past)).toEqual({ flagged: false, invite: false });
 
     await actAs(fx.teacherB);

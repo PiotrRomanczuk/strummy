@@ -18,6 +18,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { withRowCap } from '@/lib/testing/rls/only-rows';
 import {
   getStudentLatestNote,
   getStudentPracticeHistory,
@@ -88,10 +89,16 @@ describeIfRls('parent health reads — the chosen child only', () => {
     await practised(fx.studentA1.id, '2026-07-10T08:00:00Z', 15);
     await practised(sibling.id, '2026-07-10T08:00:00Z', 40);
 
-    const minutes = async (childId: string) =>
-      (await getStudentPracticeHistory(childId, now)).map((day) => day.minutes);
+    const minutes = async (childId: string, days?: number) =>
+      (await getStudentPracticeHistory(childId, now, days)).map((day) => day.minutes);
     await actAs(parent);
     expect(await minutes(fx.studentA1.id)).toEqual([10, 0, 0, 0, 0, 0, 15]);
+    expect(await minutes(fx.studentA1.id, 8)).toEqual([90, 10, 0, 0, 0, 0, 0, 15]);
+    // Sessions from before the window must not take the place of the newest in a cut answer.
+    const cut = await withRowCap('practice_sessions', 2, () => minutes(fx.studentA1.id));
+    expect(cut).toEqual([10, 0, 0, 0, 0, 0, 15]);
+    const cutDay = await withRowCap('practice_sessions', 1, () => minutes(fx.studentA1.id, 1));
+    expect(cutDay).toEqual([15]);
     expect(await minutes(sibling.id)).toEqual([0, 0, 0, 0, 0, 0, 40]);
     const [today] = await getStudentPracticeHistory(fx.studentA1.id, now, 1);
     expect(today).toMatchObject({ minutes: 15, songs: [expect.stringContaining('RLS health')] });

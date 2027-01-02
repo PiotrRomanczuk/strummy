@@ -5,6 +5,7 @@
  */
 
 import {
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   rlsRunId,
@@ -143,20 +144,7 @@ describeIfRls('teacher_update_student RLS', () => {
     });
 
     it('ending the collaboration ends the right to edit', async () => {
-      // ended_at must not precede created_at (a check constraint); take the
-      // database's own timestamp, not this machine's clock, and fail loudly.
-      const { data: link } = await fx.service
-        .from('teacher_student_links')
-        .select('id, created_at')
-        .eq('teacher_id', fx.teacherA.id)
-        .eq('student_id', newStudent.id)
-        .single();
-      const endedAt = new Date(Date.parse(link!.created_at as string) + 1000).toISOString();
-      const ended = await fx.service
-        .from('teacher_student_links')
-        .update({ ended_at: endedAt })
-        .eq('id', link!.id);
-      expect(ended.error).toBeNull();
+      await closeCollaboration(fx.service, fx.teacherA.id, newStudent.id);
 
       const { error } = await fx.teacherA.client.rpc('teacher_update_student', {
         p_student_id: newStudent.id,

@@ -32,12 +32,12 @@ describeIfRls('/api/widget/admin with an API key', () => {
   let fx: TwoTeacherFixture;
   let adminAuthId: string | undefined;
   const keys: Record<string, SeededApiKey> = {};
-  // Early enough to be among the ten nearest lessons of the shared stack.
-  const soon = new Date(Date.now() + 60 * 1000).toISOString();
+  // The widget takes the ten first lessons from midnight UTC on: at midnight itself
+  // no other lesson of the shared stack comes before this one.
+  const firstOfToday = () => `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
-    await updateRow(fx.service, 'lessons', fx.lessonA.id, { scheduled_at: soon });
     const tag = `widget-admin-${Date.now().toString(36)}`;
     const admin = await createRlsUser(fx.service, 'admin', tag);
     adminAuthId = admin.userId;
@@ -62,6 +62,8 @@ describeIfRls('/api/widget/admin with an API key', () => {
   };
 
   it("gives an admin's key the numbers and the coming lessons", async () => {
+    // Right before the call, so that both mean the same day.
+    await updateRow(fx.service, 'lessons', fx.lessonA.id, { scheduled_at: firstOfToday() });
     const { status, json } = await call(keys.admin);
 
     expect(status).toBe(200);

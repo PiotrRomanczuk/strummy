@@ -1,34 +1,34 @@
 /**
  * @jest-environment node
  *
- * GET /auth/signout without a session: the SSR client runs against an empty
- * cookie store (no `@/lib/supabase` mock). Whether signOut succeeds, fails or
- * throws, the route logs it and still ends on /sign-in.
+ * GET /auth/signout when signing out does not work: the person still leaves for
+ * the sign-in page. Signing out itself is tested on the real auth server in
+ * `route.rls.test.ts` and `route.one-browser.rls.test.ts`.
  */
-const mockCookieStore = { get: () => undefined, getAll: () => [], set: jest.fn() };
-
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(async () => mockCookieStore),
-}));
-
-jest.mock('next/server', () => ({
-  NextResponse: {
-    redirect: (url: URL, init?: { status?: number }) => ({
-      status: init?.status ?? 307,
-      headers: new Map([['location', String(url)]]),
-    }),
-  },
-}));
-
+import { signOutServer } from '@/lib/auth/session';
 import { GET } from './route';
 
-describe('GET /auth/signout', () => {
-  it('redirects to /sign-in with 303 even when there is no session to end', async () => {
-    const response = (await GET(new Request('http://localhost:3000/auth/signout'))) as unknown as {
-      status: number;
-      headers: Map<string, string>;
-    };
+jest.mock('next/server', () => jest.requireActual('next/server'));
+jest.mock('@/lib/auth/session', () => ({ signOutServer: jest.fn() }));
 
+describe('GET /auth/signout when signing out fails', () => {
+  it.each([
+    [
+      'the auth server answers with an error',
+      async () => ({ error: { message: 'session_not_found', status: 403 } }),
+    ],
+    [
+      'signing out throws',
+      async () => {
+        throw new Error('fetch failed');
+      },
+    ],
+  ])('redirects to /sign-in with 303 when %s', async (_label, failure) => {
+    jest.mocked(signOutServer).mockImplementation(failure);
+
+    const response = await GET(new Request('http://localhost:3000/auth/signout'));
+
+    expect(signOutServer).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(303);
     expect(response.headers.get('location')).toBe('http://localhost:3000/sign-in');
   });

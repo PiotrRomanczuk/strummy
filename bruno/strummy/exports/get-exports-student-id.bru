@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/exports/student/{{sample_id}}
+  url: {{baseUrl}}/api/exports/student/{{sample_student_id}}
   auth: inherit
 }
 
 docs {
   Domain exports. Auth user, role:admin+teacher+student.
+  supabase/seed.sql has no student: put an id of your own stack into sample_student_id (environments/local.bru).
 }

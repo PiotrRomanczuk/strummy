@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { MAY_HAVE_RECORDING } from '@/schemas/SongLinkSchema';
 
 const SEARCH_ENDPOINT = 'https://www.googleapis.com/youtube/v3/search';
 
@@ -76,6 +77,7 @@ export async function suggestYoutubeLinks(
     .is('deleted_at', null)
     .eq('is_draft', false)
     .or('youtube_url.is.null,youtube_url.eq.')
+    .or(MAY_HAVE_RECORDING)
     .limit(batchSize);
 
   const suggestions: YoutubeSuggestion[] = [];

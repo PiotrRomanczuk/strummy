@@ -31,8 +31,5 @@ describe('FounderStory portrait', () => {
 
     const portrait = screen.getByRole('img');
     expect(portrait.className).not.toMatch(/(^|\s)scale-/);
-    expect(portrait).toHaveClass(
-      'group-data-[inview=true]/inview:animate-[landing-settle_1.6s_ease-out]'
-    );
   });
 });

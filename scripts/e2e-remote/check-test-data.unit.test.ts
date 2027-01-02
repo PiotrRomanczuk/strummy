@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Runs the report; `psql` is the bash that answers each query, with the query in $sql. */
+/** Runs the report; `psql` is the bash that answers each query: $sql, asked of $container. */
 function report(psql: string) {
   const docker = join(dir, 'docker');
   const out = join(dir, 'report.txt');
@@ -27,7 +27,7 @@ function report(psql: string) {
     docker,
     `#!/usr/bin/env bash
 [ "$3" = true ] && exit 0
-sql="\${!#}"
+container="$2" sql="\${!#}"
 ${psql}
 `
   );
@@ -52,6 +52,15 @@ describe('check-test-data.sh', () => {
     expect(stdout.match(/^- \[(prod|dev)\] .*: 0$/gm)).toHaveLength(6);
     expect(stdout).toContain('no critical findings');
     expect(file).toBe(stdout);
+  });
+
+  it('reads each number from the database its line names', () => {
+    const { stdout } = report(`case "$container" in
+  *Production) echo 7 ;;
+  *Development) echo 12 ;;
+esac`);
+    expect(stdout.match(/^- \[prod\] .*: 7$/gm)).toHaveLength(4);
+    expect(stdout.match(/^- \[dev\] .*: 12$/gm)).toHaveLength(2);
   });
 
   it('reports a finding without failing the build', () => {

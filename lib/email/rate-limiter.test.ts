@@ -1,20 +1,14 @@
 /**
- * Tests for Supabase-backed email rate limiter
+ * What the mail limiter does when the count cannot be read, and the system-wide
+ * threshold, which a test cannot reach on the shared database. The limit of one
+ * recipient is counted for real in rate-limiter.rls.test.ts.
  */
+import { checkRateLimit, checkSystemRateLimit } from './rate-limiter';
 
-import {
-  checkRateLimit,
-  checkSystemRateLimit,
-  recordEmailSent,
-  __testing__,
-} from './rate-limiter';
-
-// Mock the admin client
 const mockRpc = jest.fn();
-const mockSupabase = { rpc: mockRpc };
 
 jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: jest.fn(() => mockSupabase),
+  createAdminClient: jest.fn(() => ({ rpc: mockRpc })),
 }));
 
 jest.mock('@/lib/notifications/notification-logger', () => ({
@@ -26,145 +20,35 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('Email Rate Limiter (Supabase-backed)', () => {
-  describe('checkRateLimit', () => {
-    it('should allow when user count is below limit', async () => {
-      mockRpc.mockResolvedValue({ data: 50, error: null });
+describe.each([
+  ['the limit of one recipient', () => checkRateLimit('profile-1')],
+  ['the system-wide limit', () => checkSystemRateLimit()],
+])('%s, when the count cannot be read', (_name, check) => {
+  it('allows the mail after a database error', async () => {
+    // A count over the limit next to the error: the error has to win.
+    mockRpc.mockResolvedValue({ data: 5000, error: { message: 'DB error' } });
 
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(true);
-      expect(result.retryAfter).toBeUndefined();
-      expect(mockRpc).toHaveBeenCalledWith(
-        'get_user_email_count_last_hour',
-        { p_user_id: 'user-123' }
-      );
-    });
-
-    it('should block when user count reaches limit', async () => {
-      mockRpc.mockResolvedValue({ data: 100, error: null });
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(false);
-      expect(result.retryAfter).toBe(__testing__.WINDOW_SECONDS);
-    });
-
-    it('should block when user count exceeds limit', async () => {
-      mockRpc.mockResolvedValue({ data: 150, error: null });
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(false);
-      expect(result.retryAfter).toBe(__testing__.WINDOW_SECONDS);
-    });
-
-    it('should fail open on RPC error', async () => {
-      mockRpc.mockResolvedValue({ data: null, error: { message: 'DB error' } });
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(true);
-    });
-
-    it('should fail open on thrown exception', async () => {
-      mockRpc.mockRejectedValue(new Error('Connection failed'));
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(true);
-    });
-
-    it('should treat null data as 0 count', async () => {
-      mockRpc.mockResolvedValue({ data: null, error: null });
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(true);
-    });
-
-    it('should allow at count just below limit', async () => {
-      mockRpc.mockResolvedValue({ data: __testing__.USER_LIMIT - 1, error: null });
-
-      const result = await checkRateLimit('user-123');
-
-      expect(result.allowed).toBe(true);
-    });
+    await expect(check()).resolves.toEqual({ allowed: true });
   });
 
-  describe('checkSystemRateLimit', () => {
-    it('should allow when system count is below limit', async () => {
-      mockRpc.mockResolvedValue({ data: 500, error: null });
+  it('allows the mail when the call throws', async () => {
+    mockRpc.mockRejectedValue(new Error('Connection failed'));
 
-      const result = await checkSystemRateLimit();
+    await expect(check()).resolves.toEqual({ allowed: true });
+  });
+});
 
-      expect(result.allowed).toBe(true);
-      expect(result.retryAfter).toBeUndefined();
-      expect(mockRpc).toHaveBeenCalledWith('get_system_email_count_last_hour');
-    });
+describe('the system-wide limit', () => {
+  it('allows the 1000th mail of the hour', async () => {
+    mockRpc.mockResolvedValue({ data: 999, error: null });
 
-    it('should block when system count reaches limit', async () => {
-      mockRpc.mockResolvedValue({ data: 1000, error: null });
-
-      const result = await checkSystemRateLimit();
-
-      expect(result.allowed).toBe(false);
-      expect(result.retryAfter).toBe(__testing__.WINDOW_SECONDS);
-    });
-
-    it('should block when system count exceeds limit', async () => {
-      mockRpc.mockResolvedValue({ data: 1500, error: null });
-
-      const result = await checkSystemRateLimit();
-
-      expect(result.allowed).toBe(false);
-      expect(result.retryAfter).toBe(__testing__.WINDOW_SECONDS);
-    });
-
-    it('should fail open on RPC error', async () => {
-      mockRpc.mockResolvedValue({ data: null, error: { message: 'DB error' } });
-
-      const result = await checkSystemRateLimit();
-
-      expect(result.allowed).toBe(true);
-    });
-
-    it('should fail open on thrown exception', async () => {
-      mockRpc.mockRejectedValue(new Error('Connection failed'));
-
-      const result = await checkSystemRateLimit();
-
-      expect(result.allowed).toBe(true);
-    });
-
-    it('should allow at count just below limit', async () => {
-      mockRpc.mockResolvedValue({ data: __testing__.SYSTEM_LIMIT - 1, error: null });
-
-      const result = await checkSystemRateLimit();
-
-      expect(result.allowed).toBe(true);
-    });
+    await expect(checkSystemRateLimit()).resolves.toEqual({ allowed: true });
+    expect(mockRpc).toHaveBeenCalledWith('get_system_email_count_last_hour');
   });
 
-  describe('recordEmailSent', () => {
-    it('should be a no-op', async () => {
-      await recordEmailSent('user-123');
+  it('refuses once 1000 mails went out, and says to retry in an hour', async () => {
+    mockRpc.mockResolvedValue({ data: 1000, error: null });
 
-      expect(mockRpc).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('constants', () => {
-    it('should have correct user limit', () => {
-      expect(__testing__.USER_LIMIT).toBe(100);
-    });
-
-    it('should have correct system limit', () => {
-      expect(__testing__.SYSTEM_LIMIT).toBe(1000);
-    });
-
-    it('should have 1 hour window', () => {
-      expect(__testing__.WINDOW_SECONDS).toBe(3600);
-    });
+    await expect(checkSystemRateLimit()).resolves.toEqual({ allowed: false, retryAfter: 3600 });
   });
 });

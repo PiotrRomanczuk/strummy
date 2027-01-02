@@ -15,6 +15,14 @@ export type PatternExercise = {
   /** Six-line text tab, high e on top. */
   tab: string;
   notes: string;
+  /** Chords whose diagrams stand beside the tab, written as in `songs.chords`. */
+  chords?: string;
+};
+
+/** Any exercise the repo holds, as it goes into `songs`. */
+export type RepoExercise = Omit<PatternExercise, 'tempo'> & {
+  /** Null when there is nothing to count. */
+  tempo: number | null;
 };
 
 /** One fretted note. `string` follows STANDARD_TUNING: 0 = low E, 5 = high e. */

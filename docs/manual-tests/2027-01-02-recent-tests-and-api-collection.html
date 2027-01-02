@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recent tests and the API request collection</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Recent tests and the API request collection</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests and test tools only; no app code, no migration, nothing
+      to see in a browser
+    </p>
+
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        117 test files were added after the audit of 1 January. Each was read and broken on purpose;
+        the 25 remarks that came out of it are dealt with here.
+      </li>
+      <li>
+        The unit tests run in UTC on every machine, as they do in CI. On a computer set to Warsaw
+        time a missing time zone used to look right. A test that needs Warsaw time says so at the
+        top of its file (<code>lib/testing/jest.warsaw-environment.ts</code>).
+      </li>
+      <li>
+        The API request collection (<code>bruno/strummy</code>) has a test: every request must ask
+        for a route the app has, with a method it answers, and may only use variables that someone
+        fills in. Three requests for removed routes are gone.
+      </li>
+      <li>
+        <code>scripts/ci/run-bruno.sh</code> has a test too. Production takes
+        <code>--get-only</code> runs only, whatever name or address it is given by.
+      </li>
+      <li>
+        The request generator keeps what is already there; <code>--overwrite</code> writes anew.
+      </li>
+      <li>
+        New checks on the real database: who reads the notification figures, whose calendars the
+        sync job reads, the people list with every filter at once, a booking that matches another
+        teacher's student, lessons in an export from the newest.
+      </li>
+      <li>
+        Two wanted behaviours the app does not have yet are written down as
+        <code>it.failing</code>: who is listed as at risk in the weekly mail, and the numbers of
+        <code>/api/teachers/performance</code>. They turn red on the day the app is corrected, so
+        that somebody makes them normal tests.
+      </li>
+    </ul>
+
+    <h2>How it was checked</h2>
+    <p>
+      Every changed test was seen red with the app broken by hand, then green again. A second reader
+      repeated it with other breaks. Eight more on the finished branch:
+    </p>
+    <table>
+      <tr>
+        <th>Break</th>
+        <th>Test that turned red</th>
+      </tr>
+      <tr>
+        <td>notification figures open to teachers</td>
+        <td><code>app/api/admin/notification-analytics/route.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a screen reader hears nothing once every song is recorded</td>
+        <td><code>components/songs/recording-path/RecordingPath.test.tsx</code></td>
+      </tr>
+      <tr>
+        <td>the mail about a moved lesson swaps the old and the new time</td>
+        <td><code>lib/email/templates/lesson-change.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>lessons under way count as completed</td>
+        <td><code>lib/services/lesson-analytics.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the calendar job reads accounts of other providers</td>
+        <td><code>lib/services/calendar-sync-service.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the request runner looks at the name of the environment only</td>
+        <td><code>lib/testing/ci/run-bruno.unit.test.ts</code> (ten cases)</td>
+      </tr>
+      <tr>
+        <td>a request asks for a route that does not exist</td>
+        <td><code>lib/testing/ci/bruno-collection.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>changed chords of an exercise are not offered for loading</td>
+        <td><code>scripts/backfill/repo-exercises-core.test.ts</code></td>
+      </tr>
+    </table>
+
+    <h2>How to check it yourself</h2>
+    <ol>
+      <li><code>npm test</code> and <code>npm run test:integration</code>. Expected: all green.</li>
+      <li>
+        <code>npx jest lib/testing/ci/bruno-collection</code>, then rename a path in any
+        <code>bruno/strummy/**/*.bru</code> and run it again. Expected: red, with the name of the
+        file and the route it asks for. Undo it.
+      </li>
+      <li>
+        <code>npm run test:rls -- lib/services/calendar-sync-service</code> (dev stack). Expected:
+        one green test, no leftover rows.
+      </li>
+    </ol>
+  </body>
+</html>

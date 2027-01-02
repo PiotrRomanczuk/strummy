@@ -1,6 +1,8 @@
 /**
  * The post form opened from the list: it holds the post being edited, starts
  * empty for a new one and sends only what was changed. Fetch is the only fake.
+ *
+ * @jest-environment ./lib/testing/jest.warsaw-environment.ts
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,17 +61,15 @@ const field = (dialog: HTMLElement, selector: string) =>
 beforeEach(() => {
   fetchMock.mockReset();
   // Desktop: the responsive dialog is a Dialog, which jsdom can drive.
-  jest
-    .spyOn(window, 'matchMedia')
-    .mockImplementation(
-      (query) =>
-        ({
-          matches: true,
-          media: query,
-          addEventListener: jest.fn(),
-          removeEventListener: jest.fn(),
-        }) as unknown as MediaQueryList
-    );
+  jest.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: true,
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      }) as unknown as MediaQueryList
+  );
 });
 
 describe('PostFormDialog', () => {
@@ -78,8 +78,8 @@ describe('PostFormDialog', () => {
     const dialog = await edit(user, 'First hook');
 
     expect(field(dialog, 'input[maxlength="280"]')).toHaveValue('First hook');
-    const time = field(dialog, 'input[type="datetime-local"]').value;
-    expect(new Date(time).toISOString()).toBe(SCHEDULED_AT);
+    // 18:00 UTC in Warsaw, the zone of this file (see the top).
+    expect(field(dialog, 'input[type="datetime-local"]')).toHaveValue('2031-06-06T20:00');
     const [platform, status] = within(dialog).getAllByRole('combobox');
     expect(platform).toHaveTextContent('Instagram');
     expect(status).toHaveTextContent('Failed');

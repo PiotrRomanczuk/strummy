@@ -181,6 +181,7 @@ describe('Ollama provider', () => {
       const chunks = await collect(createOllamaProvider({ baseUrl }).completeStream!(request));
       expect(chunks).toEqual([
         expect.objectContaining({
+          content: '',
           done: true,
           finishReason: 'error',
           error: 'HTTP 404 model missing',
@@ -198,6 +199,21 @@ describe('Ollama provider', () => {
       });
       const chunks = await collect(createOllamaProvider({ baseUrl }).completeStream!(request));
       expect(chunks[0]).toMatchObject({ error: 'HTTP 500 Oops' });
+    });
+
+    it('yields one delta per line and ends with the done chunk', async () => {
+      fetchSpy.mockResolvedValue(
+        new Response(
+          bodyOf([
+            '{"message":{"content":"Hello"},"done":false}\n',
+            '{"message":{"content":" world"},"done":false}\n',
+            '{"message":{"content":""},"done":true}\n',
+          ])
+        )
+      );
+      const chunks = await collect(createOllamaProvider({ baseUrl }).completeStream!(request));
+      expect(chunks.map((c) => c.content)).toEqual(['Hello', ' world', '']);
+      expect(chunks.map((c) => Boolean(c.done))).toEqual([false, false, true]);
     });
 
     it('skips blank and non-JSON lines and handles split chunks', async () => {

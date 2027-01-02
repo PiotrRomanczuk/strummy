@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Server logic tests without repeats and without fakes of the database</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Server logic tests without repeats and without fakes of the database</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests only (one comment in
+      <code>lib/music-theory/chord-voicings.ts</code>); no migration, nothing to see in a browser
+    </p>
+
+    <h2>What changed</h2>
+    <p>
+      The remarks of the 1 January audit on webhooks, scheduled jobs, error answers, exports,
+      schemas, music theory, billing helpers, AI providers and mail are dealt with. 935 written
+      cases became 519: most of what went away tried the same rule two or three times, or checked a
+      constant against itself.
+    </p>
+    <ul>
+      <li>
+        The song export and the song statistics are tested on the real database, the late part of
+        the notification queue and the hourly mail limit of one person too.
+      </li>
+      <li>
+        The Spotify tests use the real helpers: the retry after an expired token, the wait Spotify
+        asks for, the pause after five failures in a row.
+      </li>
+      <li>
+        The list of scheduled jobs on the health page is compared with what the dispatcher really
+        starts on each day of the week.
+      </li>
+      <li>
+        Schemas are compared with the value lists of the database, so a new status or key that is
+        missing in one place shows.
+      </li>
+      <li>
+        Each AI agent is run with a fake model: what it sends, which role it refuses, what it puts
+        into its prompt about a student.
+      </li>
+      <li>
+        Faults found on the way are not fixed here. Where the wanted behaviour is clear it is
+        written as <code>it.failing</code>: one daily job is missing on the health page, a time such
+        as 25:99 is accepted for a recurring lesson, the fallback of two song agents never works,
+        every song counts as one with an audio file.
+      </li>
+    </ul>
+
+    <h2>How it was checked</h2>
+    <p>
+      Each changed test was seen red with the app broken by hand. A second reader made other breaks
+      and compared every removed case with its successor; what got lost was put back. Then the lines
+      of the app that the unit tests reach were compared before and after: an agent whose records
+      cannot be read, the draft it returns when the AI is down, its token count and a Spotify error
+      without JSON had lost their test and have one again. Nine more breaks on the finished branch:
+    </p>
+    <table>
+      <tr>
+        <th>Break</th>
+        <th>Test that turned red</th>
+      </tr>
+      <tr>
+        <td>sign-out answers 307 instead of 303</td>
+        <td><code>app/auth/signout/route.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a missing role answers 401 instead of 403</td>
+        <td><code>lib/auth/with-auth.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the export shows deleted songs</td>
+        <td><code>app/api/song/export/route.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a homework title may have 250 characters</td>
+        <td><code>schemas/__tests__/AssignmentSchema.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>paid packages count as still open</td>
+        <td><code>lib/services/billing/family-billing.helpers.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a major seventh chord is written differently</td>
+        <td><code>lib/music-theory/chords.edge.unit.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the system-wide mail limit is ten times higher</td>
+        <td><code>lib/email/rate-limiter.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>AI agents run although the limit is used up</td>
+        <td><code>lib/ai/agents/agents.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the AI provider named in the settings is ignored</td>
+        <td><code>lib/ai/provider-factory.test.ts</code></td>
+      </tr>
+    </table>
+
+    <h2>How to check it yourself</h2>
+    <ol>
+      <li><code>npm test</code> and <code>npm run test:integration</code>. Expected: all green.</li>
+      <li>
+        <code
+          >npm run test:rls -- app/api/song/export app/api/song/stats lib/email/rate-limiter</code
+        >
+        (dev stack). Expected: green, no leftover rows.
+      </li>
+      <li>
+        In <code>lib/email/rate-limiter.ts</code> raise <code>SYSTEM_LIMIT</code> and run
+        <code>npx jest lib/email/rate-limiter.test.ts</code>. Expected: red. Undo it.
+      </li>
+    </ol>
+  </body>
+</html>

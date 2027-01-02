@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/lessons/songs/{{sample_lesson_id}}
+  url: {{baseUrl}}/api/lessons/songs/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain lessons [orphan]. Auth user.
+  No seeded row has a fixed id here: missing_id belongs to nothing, so "not found" is the right answer.
 }

@@ -42,7 +42,7 @@ describe('createAssignmentAction — the notice to the student', () => {
       'https://app.example.test',
     ],
     ['the API address without it', '', 'https://api.example.test', 'https://api.example.test'],
-    ['a relative link without either', '', '', ''],
+    ['a relative link when neither is set', undefined, undefined, ''],
   ])('links the notice to the homework with %s', async (_what, app, api, host) => {
     jest.replaceProperty(process, 'env', {
       ...process.env,

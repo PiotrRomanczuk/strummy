@@ -10,18 +10,27 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 import { getConversation, saveConversationMessages, trackAIUsage } from './ai-conversations';
+
+/** Only the date is fake: the requests to the database need real timers. */
+const REAL_TIMERS =
+  'hrtime nextTick performance queueMicrotask setImmediate clearImmediate setInterval clearInterval setTimeout clearTimeout'.split(
+    ' '
+  ) as 'setTimeout'[];
 
 describeIfRls('AI chat messages and usage', () => {
   let fx: TwoTeacherFixture;
+  let admin: Awaited<ReturnType<typeof createRlsUser>>;
 
-  /** Conversations, their messages and usage rows go with the profile in fx.cleanup(). */
+  /** Conversations, their messages and usage rows go with the account at the end. */
   const conversationOf = (profileId: string) =>
     seedRow(fx.service, 'ai_conversations', { profile_id: profileId, model_id: 'rls-model' });
   const titleOf = async (id: string) => {
@@ -53,10 +62,11 @@ describeIfRls('AI chat messages and usage', () => {
     for (const user of [fx.teacherA, fx.teacherB]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
+    admin = await createRlsUser(fx.service, 'admin', 'ai-usage', { is_development: false });
   }, 60_000);
 
   afterAll(async () => {
-    await fx?.cleanup();
+    if (fx) await cleanUpAll(fx, [admin]);
   });
 
   it('stores the question and the answer, and the owner reads both back', async () => {
@@ -121,17 +131,28 @@ describeIfRls('AI chat messages and usage', () => {
   it('adds usage up per person, model and day', async () => {
     const earlier = { date: '2026-01-01', model_id: 'rls-model', request_count: 7 };
     await seedRow(fx.service, 'ai_usage_stats', { ...earlier, profile_id: fx.teacherA.id });
-    await actAs(fx.teacherB);
-    await trackAIUsage({ modelId: 'rls-model', tokensUsed: 5, latencyMs: 50 });
-    await actAs(fx.teacherA);
-    await trackAIUsage({ modelId: 'rls-model', tokensUsed: 100, latencyMs: 1000 });
-    await trackAIUsage({ modelId: 'rls-model', tokensUsed: 20, latencyMs: 300, isError: true });
-    await trackAIUsage({ modelId: 'rls-other-model' });
+    // A call counts for the UTC day it is made on. Here it is 31 December in UTC and already
+    // 1 January in Warsaw; the clock stands still, so all calls fall on one day.
+    jest.useFakeTimers({ now: new Date('2026-12-31T23:30:00Z'), doNotFake: REAL_TIMERS });
+    try {
+      await actAs(fx.teacherB);
+      await trackAIUsage({ modelId: 'rls-model', tokensUsed: 5, latencyMs: 50 });
+      await actAs(fx.teacherA);
+      await trackAIUsage({ modelId: 'rls-model', tokensUsed: 100, latencyMs: 1000 });
+      await trackAIUsage({ modelId: 'rls-model', tokensUsed: 20, latencyMs: 300, isError: true });
+      await trackAIUsage({ modelId: 'rls-other-model' });
+      // An admin can read the rows of both teachers, and still adds to their own only.
+      await actAs(admin);
+      await trackAIUsage({ modelId: 'rls-model' });
+      await trackAIUsage({ modelId: 'rls-model' });
+    } finally {
+      jest.useRealTimers();
+    }
 
     const usageOf = async (profileId: string) => {
       const { data, error } = await fx.service
         .from('ai_usage_stats')
-        .select('model_id, request_count, total_tokens, total_latency_ms, error_count')
+        .select('date, model_id, request_count, total_tokens, total_latency_ms, error_count')
         .eq('profile_id', profileId)
         .order('date')
         .order('model_id');
@@ -139,10 +160,11 @@ describeIfRls('AI chat messages and usage', () => {
       return data.map((row) => Object.values(row));
     };
     expect(await usageOf(fx.teacherA.id)).toEqual([
-      ['rls-model', 7, 0, 0, 0],
-      ['rls-model', 2, 120, 1300, 1],
-      ['rls-other-model', 1, 0, 0, 0],
+      ['2026-01-01', 'rls-model', 7, 0, 0, 0],
+      ['2026-12-31', 'rls-model', 2, 120, 1300, 1],
+      ['2026-12-31', 'rls-other-model', 1, 0, 0, 0],
     ]);
-    expect(await usageOf(fx.teacherB.id)).toEqual([['rls-model', 1, 5, 50, 0]]);
+    expect(await usageOf(fx.teacherB.id)).toEqual([['2026-12-31', 'rls-model', 1, 5, 50, 0]]);
+    expect(await usageOf(admin.id)).toEqual([['2026-12-31', 'rls-model', 2, 0, 0, 0]]);
   });
 });

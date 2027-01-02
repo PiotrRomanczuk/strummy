@@ -41,6 +41,7 @@
     "prompts": "AI prompts",
     "lessons": "Lessons",
     "songs": "Songs",
+    "recording-path": "Recording Path",
     "exercises": "Exercises",
     "assignments": "Assignments",
     "theory": "Theory",
@@ -710,6 +711,8 @@
     "lyricsTitle": "Lyrics",
     "notesEyebrow": "From the studio",
     "notesTitle": "Notes",
+    "hintEyebrow": "Hint",
+    "hintTitle": "How to practise",
     "resourcesEyebrow": "Tabs & media",
     "resourcesTitle": "Resources",
     "openLink": "Open →",
@@ -5600,6 +5603,7 @@
     "openNamed": "Open on {site}: {name}",
     "add": "Add",
     "addTitle": "Add a recording",
+    "addNamed": "Add a recording: {name}",
     "addHint": "Paste a link to one video. Students who have this song in their repertoire or lessons will see it. An unlisted YouTube video works; a private one does not.",
     "urlLabel": "Link to YouTube or TikTok",
     "kindLabel": "What it shows",
@@ -5617,10 +5621,34 @@
     },
     "errors": {
       "invalid_link": "This is not a link to one video on YouTube or TikTok.",
-      "duplicate": "This recording is already on the list.",
+      "duplicate": "This link has already been added to this song.",
       "forbidden": "This account cannot add recordings.",
       "failed": "Could not save. Try again."
     }
+  },
+  "RecordingPath": {
+    "title": "Recording path",
+    "subtitle": "Exercises and songs, easiest first. Your recording of the whole song or a slow one passes a step.",
+    "levels": {
+      "beginner": "Beginner"
+    },
+    "next": "{level} · record next",
+    "stage": "Stage {number}: {title}",
+    "progress": "{done} of {total} · {percent}%",
+    "progressLabel": "Recorded steps: {done} of {total}",
+    "nothingReady": "Everything that can be recorded now is recorded.",
+    "complete": "The whole level is recorded.",
+    "exercise": "Exercise",
+    "otherCopy": "on another copy of the song",
+    "states": {
+      "recorded": "Recorded",
+      "ready": "To record",
+      "not_written": "To be written",
+      "not_loaded": "Written, waiting to be loaded",
+      "not_in_catalogue": "Not in the songs"
+    },
+    "offPath": "Off the path",
+    "offPathCount": "{count, plural, one {# recording} other {# recordings}}"
   },
   "SongProgress": {
     "eyebrow": "Student progress",

@@ -24,6 +24,19 @@ import { GET as weeklyDigest } from './weekly-digest/route';
 
 type Job = (request: Request) => Promise<Response>;
 
+const mockOurs = new Set<string>();
+jest.mock('@/lib/notifications/queue-notification', () => {
+  const real = jest.requireActual('@/lib/notifications/queue-notification');
+  return {
+    ...real,
+    // The jobs select everybody: what they queue for others is dropped.
+    queueNotification: async (params: { recipientUserId: string }) =>
+      mockOurs.has(params.recipientUserId)
+        ? real.queueNotification(params)
+        : { success: true, skipped: true },
+  };
+});
+
 const NOW = '2034-06-14T06:10:00.000Z';
 const DELETED = { deleted_at: '2034-06-01T10:00:00.000Z' };
 
@@ -73,6 +86,7 @@ describeIfRls('student jobs leave soft-deleted rows out', () => {
   beforeAll(async () => {
     process.env.CRON_SECRET = 'deleted-rows-suite';
     fx = await seedTwoTeachers();
+    mockOurs.add(fx.studentA1.id);
     actAsAnonymous(); // points the app's service client at the test stack
   }, 60_000);
 

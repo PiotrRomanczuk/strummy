@@ -4,7 +4,11 @@
  * (SNG-14), never from a model.
  */
 
-import { CANONICAL_GENRES, isCanonicalGenre } from '@/lib/data-quality/song-genres';
+import {
+  CANONICAL_GENRES,
+  isCanonicalGenre,
+  isNoRecordingCategory,
+} from '@/lib/data-quality/song-genres';
 import { DifficultyLevelEnum } from '@/schemas/CommonSchema';
 
 export const SUGGEST_FIELDS = ['category', 'level', 'author'] as const;
@@ -51,8 +55,11 @@ const hasText = (value: string | null): value is string => !!value && value.trim
 
 /** Whether the field is empty or non-standard, so a suggestion may fill it. */
 export function needsValue(song: SuggestSong, field: SuggestField): boolean {
-  if (field === 'category')
-    return !hasText(song.category) || !isCanonicalGenre(song.category.trim());
+  if (field === 'category') {
+    const category = (song.category ?? '').trim();
+    // A genre in place of "Ćwiczenia" would take an exercise off the list of exercises.
+    return !isCanonicalGenre(category) && !isNoRecordingCategory(category);
+  }
   if (field === 'level') return !song.level;
   return !hasText(song.author);
 }

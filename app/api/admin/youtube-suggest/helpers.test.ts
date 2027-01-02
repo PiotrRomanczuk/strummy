@@ -4,29 +4,26 @@
 
 import { suggestYoutubeLinks } from './helpers';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { fakeSupabase } from '@/lib/testing/query-chain-mock';
 
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
-function mockSupabase(songs: Array<{ id: string; title: string; author: string | null }>) {
-  return {
-    from: () => ({
-      select: () => ({
-        is: () => ({
-          eq: () => ({
-            or: () => ({
-              limit: () => Promise.resolve({ data: songs, error: null }),
-            }),
-          }),
-        }),
-      }),
-    }),
-  } as unknown as SupabaseClient;
-}
+const mockSupabase = (songs: Array<{ id: string; title: string; author: string | null }>) =>
+  fakeSupabase({ songs: [{ data: songs }] }).client as unknown as SupabaseClient;
 
 describe('suggestYoutubeLinks', () => {
   const originalFetch = global.fetch;
+
+  it('looks for no exercise and no other entry that has no recording', async () => {
+    const { client, calls } = fakeSupabase({ songs: [{ data: [] }] });
+    await suggestYoutubeLinks(client as unknown as SupabaseClient, 5, 'key');
+    expect(calls('songs', 'or')).toEqual([
+      ['youtube_url.is.null,youtube_url.eq.'],
+      ['category.is.null,category.not.in.(Ćwiczenia,Inne)'],
+    ]);
+  });
 
   afterEach(() => {
     global.fetch = originalFetch;
@@ -89,9 +86,7 @@ describe('suggestYoutubeLinks', () => {
     const result = await suggestYoutubeLinks(supabase, 25, 'test-api-key');
 
     expect(result.suggestions).toHaveLength(0);
-    expect(result.failed).toEqual([
-      { songId: 'song-2', error: expect.stringContaining('403') },
-    ]);
+    expect(result.failed).toEqual([{ songId: 'song-2', error: expect.stringContaining('403') }]);
   });
 
   it('returns an empty result when no songs are missing youtube_url', async () => {

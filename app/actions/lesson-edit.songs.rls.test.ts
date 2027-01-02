@@ -29,6 +29,17 @@ describeIfRls('lesson songs through the form actions', () => {
     if (error) throw new Error(error.message);
     return data.map((row) => row.song_id);
   };
+  /** The lessons teacher A has with student A1 at that time. */
+  const lessonIdsAt = async (scheduledAt: string) => {
+    const { data, error } = await fx.service
+      .from('lessons')
+      .select('id')
+      .eq('teacher_id', fx.teacherA.id)
+      .eq('student_id', fx.studentA1.id)
+      .eq('scheduled_at', scheduledAt);
+    if (error) throw new Error(error.message);
+    return data.map((row) => row.id);
+  };
   const values = (songIds: string[]) => ({
     studentId: fx.studentA1.id,
     scheduledAt: '2030-05-10T15:00:00.000Z',
@@ -47,11 +58,14 @@ describeIfRls('lesson songs through the form actions', () => {
 
   it('creates the lesson once and warns when its songs cannot be saved', async () => {
     await actAs(fx.teacherA);
+    const scheduledAt = '2030-05-11T15:00:00.000Z'; // no other lesson here has this time
 
-    const result = await createLessonAction(values([randomUUID()]));
+    const result = await createLessonAction({ ...values([randomUUID()]), scheduledAt });
 
     expect(result).toEqual({ lessonId: expect.any(String), warnings: ['songs_not_saved'] });
-    if ('lessonId' in result) await expect(songIdsOf(result.lessonId)).resolves.toEqual([]);
+    if (!('lessonId' in result)) throw new Error(result.error);
+    await expect(lessonIdsAt(scheduledAt)).resolves.toEqual([result.lessonId]);
+    await expect(songIdsOf(result.lessonId)).resolves.toEqual([]);
   });
 
   it('keeps the lesson’s songs and says so when the new ones cannot be saved', async () => {

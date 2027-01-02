@@ -55,7 +55,8 @@ function fakeAdmin(opts: { profile?: Row | null; lessons?: Row[]; insertError?: 
       }
       if (mode === 'update') {
         updates.push(payload);
-        return { data: null, error: null };
+        // No row matched: an update that selects answers with an empty list, not null.
+        return { data: [], error: null };
       }
       const hit = lessons.find((l) => filters.every(([c, v]) => l[c] === v));
       return { data: hit ? pick(hit) : null, error: hit ? null : { message: 'no rows' } };
@@ -162,7 +163,11 @@ describe('fetchAndSyncRecentEvents: which events become lessons', () => {
   ])('imports nothing for an event that %s', async (_label, ev) => {
     const { inserts } = fakeAdmin();
     (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([ev]);
-    await fetchAndSyncRecentEvents('auth-1');
+    // A sync that failed half-way would import nothing either.
+    await expect(fetchAndSyncRecentEvents('auth-1')).resolves.toMatchObject({
+      success: true,
+      count: 0,
+    });
     expect(inserts).toEqual([]);
   });
 

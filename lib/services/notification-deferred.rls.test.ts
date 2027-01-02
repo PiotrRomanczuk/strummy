@@ -8,6 +8,8 @@
  */
 import '@/tests/helpers/no-log-persist';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   actAsAnonymous,
   createRlsUser,
@@ -18,9 +20,9 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { drainQueue } from '@/lib/testing/rls/drain-queue';
 import { notifyTeacherOfCompletion } from './assignment-completion-notifier';
 import { sendLessonSummary } from './lesson-summary';
-import { processQueuedNotifications } from './notification-queue-processor';
 
 const mockMailedTo: string[] = [];
 const unreadable = new Set<string | undefined>();
@@ -75,11 +77,8 @@ describeIfRls('a notification put off until its preference can be read', () => {
     if (error) throw new Error(`inbox read failed: ${error.message}`);
     return data.map((row) => row.notification_type);
   };
-  /** Top priority and a batch of one, so that the drain claims exactly this row. */
-  const drain = async (queueId: string) => {
-    await updateRow(fx.service, 'notification_queue', queueId, { priority: 10_000 });
-    expect(await processQueuedNotifications(1)).toEqual({ processed: 1, failed: 0 });
-  };
+  const drain = async (id: string) =>
+    expect(await drainQueue(fx.service, { id })).toEqual({ processed: 1, failed: 0 });
 
   beforeAll(async () => {
     globalThis.fetch = fetchWithTimeouts;
@@ -156,6 +155,16 @@ describeIfRls('a notification put off until its preference can be read', () => {
       .eq('id', lessonId)
       .single();
     expect(data).toEqual({ summary_sent_at: null });
+  });
+
+  it('a completion notice that went out at once is not queued as well', async () => {
+    const id = randomUUID(); // only passed on, never looked up
+    const assignment = { id, title: 'Scales', student_id: fx.studentA1.id };
+    await notifyTeacherOfCompletion({ ...assignment, teacher_id: fx.teacherA.id });
+
+    expect(await inboxOf(fx.teacherA.id, id)).toEqual(['assignment_completed']);
+    expect(mockMailedTo).toEqual([fx.teacherA.email]);
+    expect(await queueOf(id)).toEqual({});
   });
 
   it("puts a teacher's deferred completion notice in the inbox, not only in a mail", async () => {

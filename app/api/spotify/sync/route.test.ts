@@ -74,6 +74,12 @@ describe('Spotify Sync API', () => {
     });
   });
 
+  it('looks for no exercise and no other entry that has no recording', async () => {
+    const { calls } = useDatabase({ songs: [{ data: [] }] });
+    await sync();
+    expect(calls('songs', 'or')).toEqual([['category.is.null,category.not.in.(Ćwiczenia,Inne)']]);
+  });
+
   it('syncs songs successfully', async () => {
     const song1 = { id: '1', title: 'Song 1', author: 'Artist 1' };
     const song2 = { id: '2', title: 'Song 2', author: 'Artist 2' };

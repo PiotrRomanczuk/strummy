@@ -11,6 +11,7 @@ import { markSongPartTempo } from '@/app/actions/song-part-progress';
 import { getSongProgressMarks } from '@/lib/services/song-part-progress';
 import {
   actAs,
+  closeCollaboration,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -28,16 +29,6 @@ describeIfRls('progress marks: read by the teachers a student has now', () => {
   const marksSeenBy = async (reader: SeededUser, studentId: string) => {
     await actAs(reader);
     return (await getSongProgressMarks(studentId, songId)).map((mark) => mark.tempoPercent);
-  };
-  const setEnded = async (teacherId: string, studentId: string, ended_at: string | null) => {
-    const { data, error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at })
-      .eq('teacher_id', teacherId)
-      .eq('student_id', studentId)
-      .select('id');
-    expect(error).toBeNull();
-    expect(data).toHaveLength(1);
   };
 
   beforeAll(async () => {
@@ -90,10 +81,10 @@ describeIfRls('progress marks: read by the teachers a student has now', () => {
     expect(await marksSeenBy(fx.teacherB, student)).toEqual([85]);
 
     // Teacher A's lesson with the student stays; the collaboration decides.
-    await setEnded(fx.teacherA.id, student, new Date().toISOString());
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, student);
     expect(await marksSeenBy(fx.teacherA, student)).toEqual([]);
     expect(await marksSeenBy(fx.teacherB, student)).toEqual([85]);
-    await setEnded(fx.teacherA.id, student, null);
+    await reopen();
     expect(await marksSeenBy(fx.teacherA, student)).toEqual([85]);
   });
 

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Server actions tested on the real database</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Server actions tested on the real database</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests, and two pure functions moved out of their action; no
+      migration, nothing to see in a browser
+    </p>
+
+    <h2>What changed</h2>
+    <p>
+      The remarks of the 1 January audit on the server actions: calendar, accounts without a login,
+      API keys, AI feedback, log clean-up, songs, sections, song requests, quiz, practice, the two
+      dashboards, billing settings and theory chapters. Most of these tests asked a stand-in of the
+      database what it had been told to answer. 347 unit cases became 97, and the real database has
+      200 instead of 96.
+    </p>
+    <ul>
+      <li>
+        Calendar: only Google is faked. A saved token is used for each call, a changed lesson sends
+        every changed field, a refused or expired connection is told apart, disconnecting stops the
+        channel and removes the saved access.
+      </li>
+      <li>
+        Songs, sections, requests, quiz and practice: each action is run as a teacher, as an admin
+        who is not a teacher, as a student and signed out, and the rows are read back.
+      </li>
+      <li>
+        Dashboards: two teachers and their students, so that nobody's numbers contain the other
+        teacher's rows. Two identical copies of one function became one, and the week chart is a
+        pure function now. Nothing changes on the screen.
+      </li>
+      <li>
+        Faults found on the way are not fixed here. They are written as <code>it.failing</code>: a
+        rating or a key that was not changed is answered with success, a normal priority song comes
+        after a low one, the homework numbers of the older teacher dashboard are always empty.
+      </li>
+    </ul>
+
+    <h2>How it was checked</h2>
+    <p>
+      Each changed test was seen red with the app broken by hand. A second reader broke the app in
+      another place for each of the 27 files and compared all 279 removed cases with their
+      successors: 17 checks that had got lost were put back and the weak spots repaired. Then ten
+      more breaks on the finished branch:
+    </p>
+    <table>
+      <tr>
+        <th>Break</th>
+        <th>Test that turned red</th>
+      </tr>
+      <tr>
+        <td>a moved lesson loses its length in the calendar</td>
+        <td><code>lib/google.calendar.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a new API key is stored switched off</td>
+        <td><code>app/actions/api-keys.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>disconnecting Google leaves the channel open</td>
+        <td><code>app/dashboard/calendar-actions.disconnect.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>anyone signed in may end the song of the week</td>
+        <td><code>app/actions/song-of-the-week.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the link of a song request is not saved</td>
+        <td><code>app/actions/song-requests.list.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a bulk delete with failures answers success</td>
+        <td><code>app/actions/songs.no-caller.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>finished homework shows as active</td>
+        <td><code>app/actions/student/dashboard.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a theory chapter names itself as its course</td>
+        <td><code>app/actions/theory-scale-chapters.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>saving another teacher's package answers success</td>
+        <td><code>app/actions/billing-settings.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a new student is not linked to the teacher and nobody is told</td>
+        <td><code>app/actions/lesson-edit.helpers.test.ts</code></td>
+      </tr>
+    </table>
+
+    <h2>How to check it yourself</h2>
+    <ol>
+      <li><code>npm test</code> and <code>npm run test:integration</code>. Expected: all green.</li>
+      <li>
+        <code
+          >npm run test:rls -- app/actions app/dashboard/calendar lib/google
+          lib/services/google</code
+        >
+        (dev stack). Expected: green, no leftover rows.
+      </li>
+      <li>
+        In <code>app/actions/api-keys.ts</code> store a new key with
+        <code>is_active: false</code> and run <code>npm run test:rls -- app/actions/api-keys</code>.
+        Expected: red. Undo it.
+      </li>
+    </ol>
+  </body>
+</html>

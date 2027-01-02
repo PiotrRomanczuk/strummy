@@ -5,7 +5,13 @@
  */
 
 import { CHROMATIC_NOTES, getNoteIndex, noteFromIndex, type NoteName } from './notes';
-import { SCALE_DEFINITIONS, getNoteDegree, getScaleNotes, getScaleStepFormula } from './scales';
+import {
+  SCALE_DEFINITIONS,
+  getNoteDegree,
+  getScaleNotes,
+  getScaleStepFormula,
+  isNoteInScale,
+} from './scales';
 
 const SEMITONES: Record<string, number> = { H: 1, W: 2, WH: 3 };
 
@@ -107,12 +113,39 @@ describe('getNoteDegree', () => {
     for (const key of Object.keys(STEPS)) {
       for (const root of CHROMATIC_NOTES) {
         const notes = getScaleNotes(root, key);
-        const degrees = CHROMATIC_NOTES.map((note) => getNoteDegree(note, root, key));
-        expect(degrees.filter((degree) => degree > 0).sort((a, b) => a - b)).toEqual(
+        expect(notes.map((note) => getNoteDegree(note, root, key))).toEqual(
           notes.map((_, i) => i + 1)
         );
-        expect(degrees.filter((degree) => degree === 0)).toHaveLength(12 - notes.length);
+        const outside = CHROMATIC_NOTES.filter((note) => !notes.includes(note));
+        expect(outside.map((note) => getNoteDegree(note, root, key))).toEqual(outside.map(() => 0));
       }
     }
+  });
+});
+
+describe('isNoteInScale', () => {
+  it('says yes to the five notes of A minor pentatonic and to nothing else', () => {
+    const inside = CHROMATIC_NOTES.filter((n) => isNoteInScale(n, 'A', 'pentatonic_minor'));
+    expect(inside).toEqual(['C', 'D', 'E', 'G', 'A']);
+  });
+
+  it('says yes to exactly the scale tones of every scale on every root', () => {
+    for (const key of Object.keys(STEPS)) {
+      for (const root of CHROMATIC_NOTES) {
+        sameNotes(
+          CHROMATIC_NOTES.filter((note) => isNoteInScale(note, root, key)),
+          getScaleNotes(root, key)
+        );
+      }
+    }
+  });
+});
+
+describe('a scale the app does not know', () => {
+  it('has no notes, no degrees and no step formula', () => {
+    expect(getScaleNotes('C', 'nonexistent')).toEqual([]);
+    expect(isNoteInScale('C', 'C', 'nonexistent')).toBe(false);
+    expect(getNoteDegree('C', 'C', 'nonexistent')).toBe(0);
+    expect(getScaleStepFormula('nonexistent')).toBe('');
   });
 });

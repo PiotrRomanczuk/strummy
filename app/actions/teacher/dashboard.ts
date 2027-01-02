@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getTeacherStudentIds } from '@/lib/services/teacher-students';
+import { getLevelFromLessonCount } from './dashboard.helpers';
 
 export type TeacherDashboardData = {
   students: {
@@ -101,12 +102,6 @@ const DIFFICULTY_MAP: Record<string, 'Easy' | 'Medium' | 'Hard'> = {
 };
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function getLevelFromLessonCount(count: number): 'Beginner' | 'Intermediate' | 'Advanced' {
-  if (count >= 20) return 'Advanced';
-  if (count >= 5) return 'Intermediate';
-  return 'Beginner';
-}
 
 function getWeekBounds(): { weekStart: string; weekEnd: string } {
   const now = new Date();

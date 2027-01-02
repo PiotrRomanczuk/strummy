@@ -5,9 +5,6 @@
  * checks (role, ownership by `teacher_id`, input bounds) are the whole access
  * control. Every assertion reads the rows back with the service role.
  *
- * The mocked `billing-settings.test.ts` only checks the filters the action
- * hands to a fake client; this one proves what actually lands in the tables.
- *
  * @see app/actions/billing-settings.ts
  */
 import {
@@ -20,6 +17,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { saveBillingSettings, saveLessonPackage, setLessonPackageActive } from './billing-settings';
 
@@ -91,10 +89,10 @@ describeIfRls('billing settings actions on the real database', () => {
   });
 
   describe('saveLessonPackage', () => {
-    it('adds a package under the caller, price converted to grosze', async () => {
+    it('adds a package under the caller: name trimmed, price converted to grosze', async () => {
       await actAs(fx.teacherA);
       await expect(
-        saveLessonPackage({ name: 'Karnet 4', lessonCount: 4, price: '480,50' })
+        saveLessonPackage({ name: ' Karnet 4 ', lessonCount: '4', price: '480,50' })
       ).resolves.toEqual({ ok: true });
 
       expect(await packagesOf(fx.teacherA.id)).toEqual([
@@ -214,7 +212,7 @@ describeIfRls('billing settings actions on the real database', () => {
     it('saves for the caller only and leaves another teacher untouched', async () => {
       await actAs(fx.teacherA);
       await expect(
-        saveBillingSettings({ billingStartOn: '2026-11-01', paymentTermDays: 14 })
+        saveBillingSettings({ billingStartOn: '2026-11-01', paymentTermDays: '14' })
       ).resolves.toEqual({ ok: true });
       expect(await settingsOf(fx.teacherA.id)).toEqual({
         billing_start_on: '2026-11-01',
@@ -329,6 +327,15 @@ describeIfRls('billing settings actions on the real database', () => {
         .select('delta')
         .eq('purchase_id', purchaseId);
       expect(purchaseCredit).toEqual([{ delta: 4 }]);
+    });
+
+    it('does not answer ok when the lesson entries could not be rebuilt', async () => {
+      await actAs(fx.teacherA);
+      const result = await withFailingRequest(
+        { method: 'POST', table: 'rpc/rebuild_lesson_credit_entries' },
+        () => saveBillingSettings({ billingStartOn: '', paymentTermDays: 14 })
+      );
+      expect(result).toEqual({ error: expect.any(String) });
     });
 
     it.each([

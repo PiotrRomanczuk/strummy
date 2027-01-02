@@ -4,11 +4,13 @@
  * Verifies that all streaming agent functions log their results
  * to the ai_generations table on both success and failure.
  *
- * @see app/actions/ai.ts — executeAgentStream, saveAIGeneration
+ * @see app/actions/ai/shared.ts — executeAgentStream, saveAIGeneration
  * @see supabase/migrations/20260210000000_table_ai_generations.sql
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 // ── Track all Supabase inserts ──────────────────────────────────
 const insertedRows: Record<string, unknown>[] = [];
@@ -168,6 +170,7 @@ jest.mock('../ai-conversations', () => ({
 }));
 
 // ── Import AFTER all mocks are set up ──────────────────────────
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import {
   generateLessonNotesStream,
   generateAssignmentStream,
@@ -217,9 +220,8 @@ async function consumeStream(generator: AsyncGenerator<string>): Promise<string>
 }
 
 // ── Helper: wait for fire-and-forget saveAIGeneration ──────────
-async function flushPromises() {
-  await new Promise((resolve) => setTimeout(resolve, 50));
-}
+// Every fake above answers at once, so the log is written before the next turn.
+const flushPromises = () => nextTurn();
 
 // ═══════════════════════════════════════════════════════════════
 // TESTS
@@ -261,6 +263,11 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'lesson-notes-assistant',
       generationType: 'lesson_notes',
+      input: {
+        student_name: 'Test Student',
+        songs_covered: 'Wonderwall',
+        lesson_topic: 'Chord progressions',
+      },
     },
     {
       name: 'generateAssignmentStream',
@@ -273,6 +280,11 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'assignment-generator',
       generationType: 'assignment',
+      input: {
+        student_name: 'Test Student',
+        student_level: 'beginner',
+        assignment_focus: 'Scales',
+      },
     },
     {
       name: 'generateEmailDraftStream',
@@ -284,6 +296,7 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'email-draft-generator',
       generationType: 'email_draft',
+      input: { template_type: 'lesson_reminder', student_name: 'Test Student' },
     },
     {
       name: 'analyzeStudentProgressStream',
@@ -294,6 +307,7 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'student-progress-insights',
       generationType: 'student_progress',
+      input: { student_ids: ['student-123'], time_period: 'last_30_days' },
     },
     {
       name: 'generateSongNotesStream',
@@ -305,6 +319,7 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'song-notes-assistant',
       generationType: 'song_notes',
+      input: { title: 'Wonderwall', author: 'Oasis', level: 'beginner' },
     },
     {
       name: 'generateAdminInsightsStream',
@@ -318,10 +333,11 @@ describe('AI Generation Logging to ai_generations table', () => {
         }),
       agentId: 'admin-dashboard-insights',
       generationType: 'admin_insights',
+      input: { total_students: 25, total_lessons: 100, analysis_period: 'last_30_days' },
     },
   ];
 
-  describe.each(agentTestCases)('$name', ({ fn, agentId, generationType }) => {
+  describe.each(agentTestCases)('$name', ({ fn, agentId, generationType, input }) => {
     beforeEach(() => {
       const spec = createMockAgentSpec(agentId);
       spec.inputValidation.allowedFields = [
@@ -361,7 +377,7 @@ describe('AI Generation Logging to ai_generations table', () => {
       await flushPromises();
 
       // Verify content was streamed
-      expect(content).toContain('AI generated');
+      expect(content).toBe(MOCK_STREAMED_CONTENT);
 
       // Verify a row was inserted into ai_generations
       expect(mockFrom).toHaveBeenCalledWith('ai_generations');
@@ -373,12 +389,11 @@ describe('AI Generation Logging to ai_generations table', () => {
         generation_type: generationType,
         agent_id: agentId,
         is_successful: true,
+        input_params: input,
+        output_content: MOCK_STREAMED_CONTENT,
+        model_id: 'test-model',
+        provider: 'mockprovider',
       });
-      expect(row.output_content).toBeTruthy();
-      expect((row.output_content as string).length).toBeGreaterThan(0);
-      expect(row.input_params).toBeDefined();
-      expect(row.model_id).toBeDefined();
-      expect(row.provider).toBeDefined();
     });
   });
 
@@ -412,27 +427,44 @@ describe('AI Generation Logging to ai_generations table', () => {
       generation_type: 'lesson_notes',
       agent_id: 'lesson-notes-assistant',
       is_successful: false,
+      error_message: 'Model overloaded',
     });
-    expect(row.error_message).toBeTruthy();
   });
 
-  // ── Auth failure: no logging ───────────────────────────────
+  // ── Refused callers ────────────────────────────────────────
 
-  it('does NOT log to ai_generations when auth fails', async () => {
-    mockRequireAIAuth.mockRejectedValue(new Error('Authentication required'));
+  it('logs a refused signed-in caller as a failure with the reason', async () => {
+    mockRequireAIAuth.mockRejectedValue(new Error('Role not allowed'));
 
     const content = await consumeStream(generateLessonNotesStream({ studentName: 'Test Student' }));
     await flushPromises();
 
-    expect(content).toContain('Error');
-    // saveAIGeneration IS called on error, but with is_successful: false
-    // The important thing is the error path works correctly
-    expect(mockInsert).toHaveBeenCalledTimes(1);
-    const row = insertedRows[0];
-    expect(row).toMatchObject({
-      is_successful: false,
-      error_message: 'Authentication required',
-    });
+    expect(content).toContain('Role not allowed');
+    expect(insertedRows).toEqual([
+      expect.objectContaining({
+        profile_id: MOCK_PROFILE_ID,
+        is_successful: false,
+        error_message: 'Role not allowed',
+      }),
+    ]);
+  });
+
+  it('logs nothing for a visitor without a profile', async () => {
+    mockRequireAIAuth.mockRejectedValue(new Error('Authentication required'));
+    jest.mocked(getUserWithRolesSSR).mockResolvedValueOnce({
+      user: null,
+      profileId: null,
+      isAdmin: false,
+      isTeacher: false,
+      isStudent: false,
+    } as Awaited<ReturnType<typeof getUserWithRolesSSR>>);
+
+    const content = await consumeStream(generateLessonNotesStream({ studentName: 'Test Student' }));
+    await flushPromises();
+
+    expect(content).toContain('Authentication required');
+    expect(getUserWithRolesSSR).toHaveBeenCalledTimes(1);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 
   // ── Agent not found ────────────────────────────────────────
@@ -443,32 +475,7 @@ describe('AI Generation Logging to ai_generations table', () => {
     const content = await consumeStream(generateLessonNotesStream({ studentName: 'Test Student' }));
     await flushPromises();
 
-    expect(content).toContain('Error');
     expect(content).toContain('not found');
-    // No insert since we returned early before the try/catch that logs
-    // (the agent-not-found check is inside the try block but before streaming)
-    // Actually it DOES get caught by the outer catch — let's just verify correctness
-  });
-
-  // ── Context entity tracking ────────────────────────────────
-
-  it('includes context entity info when studentId is provided', async () => {
-    const spec = createMockAgentSpec('lesson-notes-assistant');
-    spec.inputValidation.allowedFields = ['studentName', 'studentId'];
-    mockGetAgent.mockReturnValue(spec);
-
-    await consumeStream(
-      generateLessonNotesStream({
-        studentName: 'Test Student',
-        studentId: 'student-uuid-123',
-      })
-    );
-    await flushPromises();
-
-    expect(mockInsert).toHaveBeenCalledTimes(1);
-    // The generation row should track which entity was referenced
-    const row = insertedRows[0];
-    expect(row.generation_type).toBe('lesson_notes');
-    expect(row.is_successful).toBe(true);
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 });

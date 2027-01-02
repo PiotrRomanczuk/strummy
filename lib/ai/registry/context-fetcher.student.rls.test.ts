@@ -117,21 +117,39 @@ describeIfRls('fetchContextData — one student in a prompt', () => {
     expect(await fetchFor(fx.teacherB, key, fx.studentA1.id)).toEqual(NOTHING[key]);
   });
 
-  it('a failed read of the person is an error, of anything else an empty answer', async () => {
-    await actAs(fx.teacherA);
-    const timedOut = { code: '57014', message: 'canceling statement' };
-    const database = jest.spyOn(globalThis, 'fetch');
-    database.mockImplementation(async () => Response.json(timedOut, { status: 500 }));
+  describe('a read that fails', () => {
     const read = (key: string) => fetchFor(fx.teacherA, key, fx.studentA1.id);
-    const person = ['currentUser', 'currentStudent', 'studentData'];
-    const lists = ['recentLessons', 'lessonHistory', 'assignmentHistory'];
-    lists.push('studentLessons', 'studentAssignments', 'studentRepertoire');
-    try {
-      for (const key of person) await expect(read(key)).rejects.toThrow('Failed to fetch');
-      for (const key of lists) expect(await read(key)).toEqual([]);
-      expect(await read('studentSkillProfile')).toBe('');
-    } finally {
-      database.mockRestore();
-    }
+    const timedOut = { code: '57014', message: 'canceling statement' };
+    let database: jest.SpyInstance;
+
+    beforeAll(async () => {
+      await actAs(fx.teacherA);
+    });
+
+    beforeEach(() => {
+      database = jest.spyOn(globalThis, 'fetch');
+      database.mockImplementation(async () => Response.json(timedOut, { status: 500 }));
+    });
+
+    afterEach(() => database.mockRestore());
+
+    it.each(['currentUser', 'currentStudent', 'studentData'])('%s: is an error', async (key) => {
+      await expect(read(key)).rejects.toThrow('Failed to fetch');
+    });
+
+    // Known fault: the answer is empty, and the prompt says "No songs in repertoire." or the like.
+    it.failing.each([
+      'recentLessons',
+      'lessonHistory',
+      'assignmentHistory',
+      'studentLessons',
+      'studentAssignments',
+      'studentRepertoire',
+      'studentSkillProfile',
+      'schoolStats',
+      'enrollmentData',
+    ])('%s: is an error, not an empty answer', async (key) => {
+      await expect(read(key)).rejects.toThrow();
+    });
   });
 });

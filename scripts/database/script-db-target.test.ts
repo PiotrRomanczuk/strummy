@@ -18,6 +18,29 @@ describe('resolveScriptDb', () => {
     expect(() => resolveScriptDb('import', 'remote', {})).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
   });
 
+  const LOCAL = {
+    NEXT_PUBLIC_SUPABASE_LOCAL_URL: 'http://192.168.1.75:55321',
+    SUPABASE_LOCAL_SERVICE_ROLE_KEY: 'local-key',
+  };
+  const REMOTE = {
+    NEXT_PUBLIC_SUPABASE_URL: 'http://192.168.1.75:55321',
+    SUPABASE_SERVICE_ROLE_KEY: 'remote-key',
+  };
+  it.each([
+    ['local', 'address', 'NEXT_PUBLIC_SUPABASE_LOCAL_URL'],
+    ['local', 'key', 'SUPABASE_LOCAL_SERVICE_ROLE_KEY'],
+    ['remote', 'address', 'NEXT_PUBLIC_SUPABASE_URL'],
+    ['remote', 'key', 'SUPABASE_SERVICE_ROLE_KEY'],
+  ] as const)(
+    '%s without its %s is refused, not filled in from the other pair',
+    (mode, _, name) => {
+      const incomplete = { ...LOCAL, ...REMOTE, [name]: undefined };
+      expect(() => resolveScriptDb('import', mode, incomplete)).toThrow(
+        /there is no default database/
+      );
+    }
+  );
+
   it.each(['http://127.0.0.1:54321', 'http://192.168.1.75:54321', 'https://db.strummy.online'])(
     'refuses %s',
     (url) => {

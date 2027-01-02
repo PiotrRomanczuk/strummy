@@ -12,7 +12,6 @@ const mockList = jest.fn();
 const mockLinks = jest.fn();
 const mockLessons = jest.fn();
 const mockRange = jest.fn();
-const mockFilter = jest.fn();
 const mockRpc = jest.fn();
 
 jest.mock('@/lib/logger', () => ({
@@ -29,7 +28,7 @@ function mockFrom(table: string) {
     range: (...args: unknown[]) => (mockRange(...args), mockList()),
   };
   for (const filter of ['select', 'eq', 'in', 'or', 'is', 'gte', 'order']) {
-    query[filter] = (...args: unknown[]) => (mockFilter(table, filter, ...args), query);
+    query[filter] = () => query;
   }
   return query;
 }
@@ -207,26 +206,6 @@ describe('when there is nothing to list, or a read fails', () => {
       expect(jest.mocked(logger.warn).mock.calls).toEqual(warnings);
     }
   );
-});
-
-it('sends every filter at once, for the own students of a teacher', async () => {
-  mockLinks.mockResolvedValue({ data: [{ student_id: 'u-1' }], error: null });
-
-  await getUsersPage(teacherScope, {
-    search: 'emma',
-    role: 'student',
-    studentStatus: 'archived',
-    active: 'false',
-  });
-
-  const sent = mockFilter.mock.calls.filter(([, name]) => ['in', 'or', 'eq'].includes(name));
-  expect(sent).toEqual([
-    ['profiles', 'in', 'id', ['u-1']],
-    ['profiles', 'or', 'email.imatch."***=emma",full_name.imatch."***=emma"'],
-    ['profiles', 'eq', 'is_student', true],
-    ['profiles', 'eq', 'student_status', 'archived'],
-    ['profiles', 'eq', 'is_active', false],
-  ]);
 });
 
 describe('the size of a page', () => {

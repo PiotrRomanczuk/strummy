@@ -8,8 +8,13 @@ import { readNotificationAnalytics } from './notification-analytics';
 
 jest.mock('server-only', () => ({}));
 
+const statusAt = (index: number) => {
+  if (index < 1200) return 'sent';
+  if (index < 1350) return 'failed';
+  return index < 1440 ? 'bounced' : 'skipped';
+};
 const rows = Array.from({ length: 1500 }, (_, index) => ({
-  status: index < 1200 ? 'sent' : 'failed',
+  status: statusAt(index),
   notification_type: 'lesson_recap',
   created_at: index < 1000 ? '2026-12-01T10:00:00Z' : '2026-12-02T10:00:00Z',
 }));
@@ -25,11 +30,13 @@ function client(error: { message: string } | null = null) {
   return { from: () => query } as never;
 }
 
-it('counts every row, past the size of one page', async () => {
+it('counts every row, past the size of one page, and the share of each status', async () => {
   await expect(readNotificationAnalytics(new Date(0), client())).resolves.toMatchObject({
     totalSent: 1500,
     successRate: 80,
-    failureRate: 20,
+    failureRate: 10,
+    bounceRate: 6,
+    optOutRate: 4,
     sentByType: { lesson_recap: 1500 },
     sentByDay: [
       { date: '2026-12-01', count: 1000 },

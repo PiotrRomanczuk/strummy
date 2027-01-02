@@ -119,6 +119,7 @@ describe('POST /api/webhooks/calcom', () => {
       const response = await POST(makeRequest(bookingEnvelope('real@example.com'), null));
 
       expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'Invalid HMAC signature' });
       expect(mockSupabase.from).not.toHaveBeenCalled();
     });
 
@@ -151,11 +152,14 @@ describe('POST /api/webhooks/calcom', () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(body.result).toEqual({
+      expect(body).toEqual({
         success: true,
-        action: 'created',
-        lessonId: 'lesson_1',
-        studentId: 'student_1',
+        result: {
+          success: true,
+          action: 'created',
+          lessonId: 'lesson_1',
+          studentId: 'student_1',
+        },
       });
       expect(lessonsChain.insert).toHaveBeenCalledWith(
         expect.objectContaining({ calcom_booking_id: 'real_booking_uid' })
@@ -182,10 +186,10 @@ describe('POST /api/webhooks/calcom', () => {
     );
 
     it.each([
-      ['a comma (filter injection)', 'x@y.pl,is_admin.eq.true'],
-      ['a closing bracket', 'x@y.pl)'],
-      ['an opening bracket', '(x@y.pl'],
-      ['whitespace', 'x y@z.pl'],
+      ['a comma (filter injection)', 'x@example.com,is_admin.eq.true'],
+      ['a closing bracket', 'x@example.com)'],
+      ['an opening bracket', '(x@example.com'],
+      ['whitespace', 'x y@example.com'],
       ['no domain', 'x@'],
       ['an empty string', ''],
     ])('answers 400 and queries nothing for an attendee e-mail with %s', async (_label, email) => {

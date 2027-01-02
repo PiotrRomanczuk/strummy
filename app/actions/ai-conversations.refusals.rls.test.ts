@@ -16,6 +16,7 @@ import {
   describeIfRls,
   seedRow,
 } from '@/lib/testing/rls';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import {
   archiveConversation,
@@ -44,12 +45,13 @@ describeIfRls('AI conversations — refused and failed calls', () => {
     return data;
   };
   const messages = { userMessage: 'x', assistantMessage: 'y', modelId: 'rls-model' };
-  const writes = [
-    () => createConversation({ modelId: 'rls-model' }),
-    (id: string) => updateConversationTitle(id, 'x'),
-    (id: string) => archiveConversation(id, true),
-    (id: string) => deleteConversation(id),
-    (id: string) => saveConversationMessages({ ...messages, conversationId: id }),
+  type Call = [what: string, run: (id: string) => Promise<{ error?: string }>];
+  const writes: Call[] = [
+    ['starting a chat', (id) => createConversation({ modelId: 'rls-model', contextId: id })],
+    ['renaming a chat', (id) => updateConversationTitle(id, 'x')],
+    ['archiving a chat', (id) => archiveConversation(id, true)],
+    ['deleting a chat', (id) => deleteConversation(id)],
+    ['saving a question', (id) => saveConversationMessages({ ...messages, conversationId: id })],
   ];
 
   afterAll(async () => {
@@ -68,14 +70,14 @@ describeIfRls('AI conversations — refused and failed calls', () => {
     const before = await rowsOf('ai_conversations', 'profile_id', demo.id);
 
     await actAs(demo);
-    for (const write of writes) {
+    for (const [, write] of writes) {
       expect(await write(id)).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
     }
     const tracked = trackAIUsage({ modelId: 'rls-model' });
     await expect(tracked).rejects.toThrow(TEST_ACCOUNT_MUTATION_ERROR);
 
     actAsAnonymous();
-    for (const write of writes) expect(await write(id)).toEqual({ error: 'Unauthorized' });
+    for (const [, write] of writes) expect(await write(id)).toEqual({ error: 'Unauthorized' });
     expect(await listConversations()).toEqual({ data: [], total: 0, error: 'Unauthorized' });
     expect(await getConversation(id)).toEqual({ error: 'Unauthorized' });
     await expect(trackAIUsage({ modelId: 'rls-model' })).resolves.toBeUndefined();
@@ -85,19 +87,46 @@ describeIfRls('AI conversations — refused and failed calls', () => {
     expect(await rowsOf('ai_usage_stats', 'profile_id', demo.id)).toEqual([]);
   });
 
-  it('a call the database rejects is reported, not taken for an empty answer', async () => {
-    await actAs(await person(false));
-    const list = await listConversations({ contextType: 'nonsense' as 'song' });
-    expect(list).toMatchObject({ data: [], total: 0 });
-    const answers: { error?: string }[] = [
-      list,
-      await getConversation('not-an-id'),
-      await createConversation({ modelId: 'rls-model', contextId: 'not-an-id' }),
+  describe('a call the database rejects', () => {
+    const noSuchContext = { contextType: 'nonsense' as 'song' };
+    const calls: Call[] = [
+      ...writes,
+      ['opening a chat', (id) => getConversation(id)],
+      ['the list', () => listConversations(noSuchContext)],
     ];
-    for (const write of writes.slice(1)) answers.push(await write('not-an-id'));
 
-    const errors = answers.map((answer) => answer.error);
-    expect(errors).toEqual(answers.map(() => expect.any(String)));
-    expect(errors).not.toContain('Unauthorized'); // the person was let in
+    let owner: Awaited<ReturnType<typeof person>>;
+
+    beforeAll(async () => {
+      owner = await person(false);
+      await actAs(owner);
+    });
+
+    it.each(calls)('%s: is reported, not taken for an empty answer', async (_what, run) => {
+      const { error } = await run('not-an-id');
+      expect(error).toEqual(expect.any(String));
+      expect(error).not.toBe('Unauthorized'); // the person was let in
+    });
+
+    it('the list is empty, with the error next to it', async () => {
+      const answer = await listConversations(noSuchContext);
+      expect(answer).toEqual({ data: [], total: 0, error: expect.any(String) });
+    });
+
+    it('opening a chat whose messages cannot be read is an error, not a chat without messages', async () => {
+      const chat = { profile_id: owner.id, title: 'own', model_id: 'rls-model' };
+      const id = await seedRow(service, 'ai_conversations', chat);
+      const open = () => getConversation(id);
+      expect(await withFailingRequest({ method: 'GET', table: 'ai_messages' }, open)).toEqual({
+        error: expect.any(String),
+      });
+      expect((await open()).data?.messages).toEqual([]);
+    });
+
+    // Known fault: the actions pass on the database's own words, and the chat shows them when it
+    // cannot start.
+    it.failing.each(calls)('%s: the text is a fixed one', async (_what, run) => {
+      expect((await run('not-an-id')).error).not.toMatch(/invalid input/);
+    });
   });
 });

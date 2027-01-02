@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/drive/files/{{sample_fileId}}
+  url: {{baseUrl}}/api/drive/files/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain drive. Auth user. schemas=DriveFileSchema
+  No seeded row has a fixed id here: missing_id belongs to nothing, so "not found" is the right answer.
 }

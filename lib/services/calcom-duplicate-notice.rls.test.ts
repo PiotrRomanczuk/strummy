@@ -19,6 +19,9 @@ import { processCalcomBookingPayload, type CalcomBookingPayload } from './calcom
 const TAG = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const NAME = `Żaneta Duplikat ${TAG}`;
 const DIGITS = String(Date.now()).slice(-9);
+/** The student of teacher B, who takes no bookings. */
+const OTHER_NAME = `Bożena Cudza ${TAG}`;
+const OTHER_DIGITS = String(Number(DIGITS) + 1).padStart(9, '0');
 
 describeIfRls('a possible duplicate student', () => {
   let fx: TwoTeacherFixture;
@@ -68,6 +71,10 @@ describeIfRls('a possible duplicate student', () => {
     await updateRow(fx.service, 'profiles', fx.studentA1.id, {
       full_name: NAME,
       phone: `+48 ${DIGITS}`,
+    });
+    await updateRow(fx.service, 'profiles', fx.studentB1.id, {
+      full_name: OTHER_NAME,
+      phone: OTHER_DIGITS,
     });
   }, 60_000);
 
@@ -138,6 +145,20 @@ describeIfRls('a possible duplicate student', () => {
 
     const fresh = await addByHand({ full_name: `Zupełnie Inna ${TAG}` });
     expect(fresh.json.possibleDuplicate).toBeNull();
+  });
+
+  // A booking is read with the admin client, so no policy hides the other teacher's students.
+  it.each([
+    ['name', OTHER_NAME, undefined],
+    ['phone', `Ktoś Inny ${TAG}`, OTHER_DIGITS],
+  ])("a booking with the %s of another teacher's student is not pointed out", async (...given) => {
+    const [sameBy, name, phone] = given;
+    const { studentId } = await book(name, {}, phone);
+    expect(await notices(studentId)).toEqual([]);
+
+    // Their own teacher would be told: the two do look like one person.
+    const forTheirTeacher = findPossibleDuplicate(createAdminClient(), fx.teacherB.id, studentId);
+    expect(await forTheirTeacher).toMatchObject({ id: fx.studentB1.id, sameBy });
   });
 
   it("another teacher's student is never named", async () => {

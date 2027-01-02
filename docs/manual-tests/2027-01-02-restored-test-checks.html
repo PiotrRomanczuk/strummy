@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Restored checks: accounts, calendar, lessons, songs</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Restored checks: accounts, calendar, lessons, songs</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests only, no app code, no migration, nothing to see in a
+      browser
+    </p>
+    <h2>What changed</h2>
+    <p>
+      The test batches of 1 January (#1908 to #1915) replaced tests that repeated a stub. An
+      independent reading of what was removed found checks that no other test did. They are back,
+      most of them on the dev database under real sessions. Some of the new tests also had weak
+      spots of their own: two filters that hid each other, a former student without an old lesson, a
+      fake of the invoicing service that could not notice a call. Those are repaired.
+    </p>
+    <p>
+      A fault of the app that a test found is written as <code>it.failing</code>: the test turns red
+      on the day the fault is fixed and then becomes a normal test.
+    </p>
+    <h2>How to check</h2>
+    <ol>
+      <li><code>npx jest $(git diff --name-only origin/dev | grep test | grep -v rls)</code></li>
+      <li>
+        <code
+          >npx jest --config jest.config.rls.ts $(git diff --name-only origin/dev | grep
+          rls.test)</code
+        >
+        (dev database)
+      </li>
+      <li>
+        Break the app on purpose, see red, undo:
+        <table>
+          <tr>
+            <th>Break</th>
+            <th>Red</th>
+          </tr>
+          <tr>
+            <td>
+              In <code>app/api/lessons/search/route.ts</code> ignore the status as soon as a student
+              is given
+            </td>
+            <td>&ldquo;applies the text, student, status and date filters together&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              In <code>lib/services/lesson-form-data.ts</code> take the teacher's students from
+              <code>lessons</code> instead of <code>teacher_students</code>
+            </td>
+            <td>&ldquo;does not offer a teacher a student they no longer teach&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              In <code>app/api/cron/assignment-overdue-check/route.ts</code> drop the filter on the
+              status
+            </td>
+            <td>&ldquo;homework that is completed, the day after it was due in 2061-07&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              In <code>lib/getUserWithRolesSSR.ts</code> drop the admin role of an account that is
+              also a student
+            </td>
+            <td>&ldquo;surfaces isAdmin and isStudent, and nothing else&rdquo;</td>
+          </tr>
+        </table>
+      </li>
+    </ol>
+  </body>
+</html>

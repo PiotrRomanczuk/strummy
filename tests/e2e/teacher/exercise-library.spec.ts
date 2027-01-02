@@ -32,10 +32,11 @@ const part = (n: number, name: string) => ({
 });
 
 test.describe('Exercise library', { tag: ['@teacher'] }, () => {
-  const db = adminClient();
+  let db: ReturnType<typeof adminClient>;
   let songId = '';
 
   test.beforeAll(async () => {
+    db = adminClient();
     const { data, error } = await db
       .from('songs')
       .insert({ title: `E2E exercises ${STAMP}`, author: 'E2E', level: 'beginner' })

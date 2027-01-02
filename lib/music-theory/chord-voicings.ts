@@ -31,7 +31,7 @@ export interface ChordVoicing {
 
 /**
  * 30 voicings: open chords + a few barre + common 7ths.
- * Hand-curated, validated by chord-voicings.test.ts against getChordNotes().
+ * Hand-curated, validated by chord-voicings.edge.unit.test.ts against getChordNotes().
  */
 const CURATED_VOICINGS: ReadonlyArray<ChordVoicing> = [
   // --- Open major chords ---

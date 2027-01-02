@@ -19,7 +19,8 @@ import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { GET } from './route';
 
 type Row = {
-  title: string;
+  id: string;
+  title: string | null;
   date: string;
   start_time: string;
   profile: { id: string; full_name: string };
@@ -119,6 +120,21 @@ describeIfRls('GET /api/lessons — filters, order and pages', () => {
       date: '2031-03-04',
     });
     expect(lesson.start_time).toMatch(/^\d\d:30$/);
+  });
+
+  it('lists a lesson that has only its people and a time', async () => {
+    const people = { teacher_id: fx.teacherB.id, student_id: fx.studentB1.id };
+    const scheduled_at = '2031-03-04T12:30:00Z';
+    const id = await seedRow(fx.service, 'lessons', { ...people, scheduled_at });
+    await actAs(fx.teacherB);
+    const { lessons } = await list();
+    expect(lessons).toHaveLength(2);
+    expect(lessons.find((lesson) => lesson.id === id)).toMatchObject({
+      title: null,
+      notes: null,
+      lesson_songs: [],
+      date: '2031-03-04',
+    });
   });
 
   it('answers 500, not an empty list, when the lessons cannot be read', async () => {
