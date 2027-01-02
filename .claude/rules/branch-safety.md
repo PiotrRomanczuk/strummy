@@ -21,7 +21,8 @@ console (owner decision 2026-11-22 — before that every merge was his click).
 
 1. migrations applied cleanly to `StrummyTest` (production-shaped data);
 2. full Playwright suite, plus the persona checks on anonymised real accounts;
-3. the dispatcher run once against `test` (crons only run on production deployments otherwise);
+3. the dispatcher run once against `test` (crons only run on production deployments otherwise):
+   `tests/e2e/test-stack/daily-jobs.spec.ts`, part of every "E2E on StrummyTest" run;
 4. the owner reviewed the screen gallery and the backend-changes summary on the review page.
 
 ### A release (since 2026-12-16)

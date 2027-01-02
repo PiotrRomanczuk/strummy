@@ -45,7 +45,7 @@ describe('stale test-data sweep patterns', () => {
     ['e2e.flow.1792441798509@dev.local', true],
     ['flow.teacher.1792441798509@dev.local', true],
     ['debug-onb-1785692947680@dev.local', true],
-    ['wa-test-kuba@dev.local', false],
+    ['wa-test-igor@dev.local', false],
     ['zosia@strummy.app', false],
     ['rls-teacher-a@guitarcrm.local', false],
     ['p.romanczuk@gmail.com', false],

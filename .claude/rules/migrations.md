@@ -15,8 +15,9 @@ A migration reaches a database when it lands on that database's branch —
 | `test`  | `StrummyTest` (`test`)            | waits for a running refresh        | replay of `test`'s migrations == StrummyTest                              |
 | `main`  | `StudentProduction` (`prod`)      | pg_dump; destructive files: rule 4 | replay of `main`'s migrations == production → **DB ready for production** |
 
-The last check is the Vercel Deployment Check: the production build is aliased
-only after it passes.
+The last check is meant to be the Vercel Deployment Check: the production build
+is aliased only after it passes. Vercel does not wait for it until it is required
+there (`CLAUDE.md`, "Deployment").
 
 `StrummyTest` is an anonymised copy of production, so it is the canary: every
 migration runs there before it reaches `main`. Its refresh
@@ -63,7 +64,7 @@ index|constraint|sequence` the same file does not recreate. Drop-then-
    migrations (2026-10-21 #943/#944, 2026-11-15).
 
 **Enforced:** `migrate-db.sh` (immutability, destructive gate, ≤10 pending per
-run), `deploy-db.yml` (order; replay check on `test` and `main`; approval
+run besides the files the push itself brought), `deploy-db.yml` (order; replay check on `test` and `main`; approval
 before production), Vercel Deployment Check (no alias before the DB is ready),
 and in `e2e.yml`:
 `db-parity` (against the branch database), `migrations-replay` and

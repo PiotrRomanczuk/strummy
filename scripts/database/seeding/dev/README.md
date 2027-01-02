@@ -55,7 +55,7 @@ For the README screenshot refresh, the dev stack got extra out-of-band polish on
 of this seed (not part of `dev-studio-seed.sql`, so a re-run does **not** recreate it):
 
 - `teacher@dev.local` profile named **Sarah Mitchell**; `student@dev.local` → **Emma Wright**;
-  the five `wa-test-*@dev.local` profiles got real-looking names (Ola Wisniewska, etc.)
+  the five `wa-test-*@dev.local` profiles got real-looking names
 - Seeded lesson times spread across 10:00–18:30 (the seed left them all at the run time);
   three extra lessons tagged `notes = 'seed:dev-studio-today'`
 - Six `UG tab NNNNN` songs renamed to real classics; keys/levels set on ~14 visible songs

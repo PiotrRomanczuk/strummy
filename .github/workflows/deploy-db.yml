@@ -44,9 +44,9 @@ on:
     inputs:
       max_pending:
         # migrate-db.sh refuses more than 10 pending files: usually that means the
-        # bookkeeping is behind the schema. A release that really carries more
-        # (2026-11-22: 11 after eight days of queued PRs) is run by hand with the
-        # count from the plan — pushes and the schedule keep the default.
+        # bookkeeping is behind the schema. Files the push itself brought do not
+        # count (MIGRATE_PUSH_BASE below), so a release needs no run by hand. This
+        # is for the rest: many files of an earlier push whose run failed.
         description: 'Largest batch of pending migrations to accept (default 10)'
         required: false
         default: '10'
@@ -70,6 +70,8 @@ env:
   # Not the e2e.yml replay job's scratch database: the two may run at once.
   MIGRATION_SHADOW_DB: strummy_deploy_shadow
   MIGRATE_MAX_PENDING: ${{ inputs.max_pending || '10' }}
+  # A push: the commit the branch stood on before. Empty for the other triggers.
+  MIGRATE_PUSH_BASE: ${{ github.event.before }}
 
 jobs:
   branch-db:

@@ -37,7 +37,7 @@ jest.mock('@/app/dashboard/lessons/recurring-actions', () => ({
 
 const students = [
   { id: 's1', name: 'Emma Johnson', email: 'emma@example.com' },
-  { id: 's2', name: 'Kuba Nowak', email: null },
+  { id: 's2', name: 'Igor Nowak', email: null },
 ];
 const songs = [
   { id: 'sg1', title: 'Blackbird', author: 'The Beatles', musicalKey: 'G' },
@@ -108,8 +108,8 @@ describe('LessonForm', () => {
     fireEvent.click(studentPill('Emma'));
     expect(studentPill('Emma')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(studentPill('Kuba'));
-    expect(studentPill('Kuba')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(studentPill('Igor'));
+    expect(studentPill('Igor')).toHaveAttribute('aria-pressed', 'true');
     expect(studentPill('Emma')).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -117,7 +117,7 @@ describe('LessonForm', () => {
     renderWithIntl(
       <LessonForm mode="create" students={students} songs={songs} defaultStudentId="s2" />
     );
-    expect(studentPill('Kuba')).toHaveAttribute('aria-pressed', 'true');
+    expect(studentPill('Igor')).toHaveAttribute('aria-pressed', 'true');
   });
 
   // #3744: the recurring slot from the student form was saved and never used.
@@ -128,7 +128,7 @@ describe('LessonForm', () => {
     renderWithIntl(<LessonForm mode="create" students={withSlot} songs={songs} />);
     expect(screen.getByLabelText(/^Time/)).toHaveValue('');
 
-    fireEvent.click(studentPill('Kuba'));
+    fireEvent.click(studentPill('Igor'));
 
     expect(screen.getByLabelText(/^Time/)).toHaveValue('17:30');
     expect(
@@ -157,7 +157,7 @@ describe('LessonForm', () => {
     expect(time()).toHaveValue('10:00');
     expect(pressedDuration()).toBe('60 min');
 
-    fireEvent.click(studentPill('Kuba'));
+    fireEvent.click(studentPill('Igor'));
     expect(time()).toHaveValue('17:30');
     expect(pressedDuration()).toBe('30 min');
 
@@ -165,7 +165,7 @@ describe('LessonForm', () => {
     expect(time()).toHaveValue('');
     expect(pressedDuration()).toBe('45 min');
 
-    fireEvent.click(studentPill('Kuba'));
+    fireEvent.click(studentPill('Igor'));
     fireEvent.change(time(), { target: { value: '09:15' } });
     fireEvent.click(studentPill('Emma'));
     expect(time()).toHaveValue('09:15');

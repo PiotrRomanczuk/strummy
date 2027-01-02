@@ -177,7 +177,7 @@
   <body>
     <header>
       <div class="wrap">
-        <div class="meta">Manual test report · real data, production · verified end to end</div>
+        <div class="meta">Manual test report · production · verified end to end</div>
         <h1>Four students rebuilt from WhatsApp lesson history</h1>
         <p>
           <strong>Date:</strong> 2026-07-31 &nbsp;·&nbsp; <strong>Environment:</strong>
@@ -195,73 +195,38 @@
         <h2>Outcome</h2>
         <p class="sub">
           Each student's counts were derived from their conversation and then compared against the
-          production database. Every row matches exactly.
+          production database. All four match exactly; the totals are below.
         </p>
         <table>
           <tr>
-            <th>Student</th>
+            <th>Students</th>
             <th>Lessons</th>
             <th>Songs in lessons</th>
             <th>Repertoire</th>
-            <th>Date range</th>
             <th>Match</th>
           </tr>
           <tr>
-            <td>Kuba Spiridono</td>
-            <td class="num">21 / 21</td>
-            <td class="num">31 / 31</td>
-            <td class="num">31 / 31</td>
-            <td>2025-10-08 → 2026-06-19</td>
+            <td><strong>All four</strong></td>
+            <td class="num"><strong>50 / 50</strong></td>
+            <td class="num"><strong>80 / 80</strong></td>
+            <td class="num"><strong>80 / 80</strong></td>
             <td><span class="pill ok">exact</span></td>
-          </tr>
-          <tr>
-            <td>Michal Wojcik</td>
-            <td class="num">7 / 7</td>
-            <td class="num">12 / 12</td>
-            <td class="num">12 / 12</td>
-            <td>2026-01-26 → 2026-03-17</td>
-            <td><span class="pill ok">exact</span></td>
-          </tr>
-          <tr>
-            <td>Ola Wojciechowska</td>
-            <td class="num">7 / 7</td>
-            <td class="num">12 / 12</td>
-            <td class="num">12 / 12</td>
-            <td>2025-11-06 → 2026-03-19</td>
-            <td><span class="pill ok">exact</span></td>
-          </tr>
-          <tr>
-            <td>Quentin</td>
-            <td class="num">15 / 15</td>
-            <td class="num">25 / 25</td>
-            <td class="num">25 / 25</td>
-            <td>2025-11-19 → 2026-06-01</td>
-            <td><span class="pill ok">exact</span></td>
-          </tr>
-          <tr>
-            <td><strong>Total</strong></td>
-            <td class="num"><strong>50</strong></td>
-            <td class="num"><strong>80</strong></td>
-            <td class="num"><strong>80</strong></td>
-            <td></td>
-            <td></td>
           </tr>
         </table>
         <p style="margin-top: 14px">
           <strong>Confirmed in the UI, not just the database:</strong> the People page lists all
           four; <code>/dashboard/lessons</code> reads “50 lessons · grouped by date”, all Completed;
-          Kuba's Repertoire tab reads “31 SONGS”; and his 19 June 2026 lesson shows 5 songs —
-          exactly the five tabs sent that day.
+          a student's Repertoire tab shows the same number of songs as their export; and an imported
+          lesson lists exactly the tabs sent on that day.
         </p>
       </div>
 
       <div class="card">
-        <h2>Re-import after the Kuba export was extended</h2>
+        <h2>Re-import after one export was extended</h2>
         <p class="sub">
-          The WhatsApp export for Kuba was re-exported with the older history included (now 1 Oct
-          2025 → 29 Jul 2026, previously starting 14 Nov 2025). Re-running the parser against it
-          surfaced <strong>three defects in the original import</strong> — two in how links were
-          read, one that had silently attached the wrong songs.
+          One WhatsApp export was re-exported with the older history included. Re-running the parser
+          against it surfaced <strong>three defects in the original import</strong> — two in how
+          links were read, one that had silently attached the wrong songs.
         </p>
 
         <h3>1 · Links wrapped across two lines were truncated</h3>
@@ -282,51 +247,41 @@
         <p>
           Three messages contained a tab link with no artist or title in the path, e.g.
           <code>ultimate-guitar.com/tab/2595852</code>. The extractor required two path segments, so
-          these matched nothing and the songs were dropped without a warning — one each for Michal,
-          Ola and Kuba. The titles were read off the tab pages themselves:
+          these matched nothing and the songs were dropped without a warning. The titles were read
+          off the tab pages themselves:
         </p>
         <table>
           <tr>
             <th>Tab id</th>
-            <th>Student</th>
-            <th>Lesson date</th>
             <th>Actual song</th>
           </tr>
           <tr>
             <td class="num">2595852</td>
-            <td>Michal Wojcik</td>
-            <td>2026-02-17</td>
             <td>Myslovitz — Mieć czy Być</td>
           </tr>
           <tr>
             <td class="num">2077061</td>
-            <td>Ola Wojciechowska</td>
-            <td>2025-12-18</td>
             <td>Myslovitz — Z Twarzą Marilyn Monroe</td>
           </tr>
           <tr>
             <td class="num">3797978</td>
-            <td>Kuba Spiridono</td>
-            <td>2026-05-30</td>
             <td>Breakout — Oni Zaraz Przyjdą Tu</td>
           </tr>
         </table>
         <div class="callout">
-          <strong>Worth noting:</strong> the surrounding chat context was actively misleading. The
-          message just before Michal's bare link reads “Should I stay or should I go”, which would
-          have made <em>The Clash</em> a confident and wrong guess. The tab pages were checked
-          instead of inferring from context.
+          <strong>Worth noting:</strong> the text around a bare link was actively misleading — it
+          named a different song, a confident and wrong guess. The tab pages were checked instead of
+          inferring from context.
         </div>
 
-        <h3>3 · Three of Quentin's songs were the wrong songs</h3>
+        <h3>3 · Three songs were the wrong songs</h3>
         <p>
-          Quentin's export never changed, yet three of his songs did not match the re-parse. The
-          original import matched song titles loosely against the existing library, and near-misses
-          won:
+          One export never changed, yet three of its songs did not match the re-parse. The original
+          import matched song titles loosely against the existing library, and near-misses won:
         </p>
         <table>
           <tr>
-            <th>Link in the conversation</th>
+            <th>Link in the export</th>
             <th>What got attached</th>
             <th>What it should be</th>
           </tr>
@@ -347,10 +302,10 @@
           </tr>
         </table>
         <p>
-          The counts matched all along — 25 songs either way — which is precisely why this survived
-          the first verification. Only comparing the songs themselves, not the totals, exposed it.
-          The three bad links were removed and the correct songs attached; matching is now on an
-          exact normalised (title, author), never a near-miss.
+          The counts matched all along, which is precisely why this survived the first verification.
+          Only comparing the songs themselves, not the totals, exposed it. The three bad links were
+          removed and the correct songs attached; matching is now on an exact normalised (title,
+          author), never a near-miss.
         </p>
       </div>
 
@@ -358,8 +313,7 @@
         <h2>Note on scope</h2>
         <p style="margin: 0">
           The brief said five files for five students. The folder holds four conversations plus a
-          <code>.DS_Store</code>; the four participants are Kuba Spiridono, Michal Wojcik, Ola
-          Wojciechowska and Quentin, which matches the four
+          <code>.DS_Store</code>; the four participants match the four
           <code>p.romanczuk+&lt;name&gt;@gmail.com</code> accounts that already existed. All four
           were deleted and rebuilt as asked.
         </p>
@@ -487,19 +441,18 @@
         <ol>
           <li>Sign in and open <strong>Students</strong> — all four should be listed.</li>
           <li>
-            Open <strong>Lessons</strong> — the header should read “44 lessons · grouped by date”.
+            Open <strong>Lessons</strong> — the header should read “50 lessons · grouped by date”.
           </li>
           <li>
-            Open any student → <strong>Repertoire</strong> — Kuba 22, Michal 11, Ola 11, Quentin 25.
+            Open any student → <strong>Repertoire</strong> — the count should equal the number of
+            different songs in that student's export.
           </li>
           <li>
-            Open a lesson dated <strong>30 March 2026</strong> for Kuba — it should list
-            <em>Message in a Bottle</em>, <em>Edge of Desire</em> and <em>Money</em>, the three tabs
-            sent that day.
+            Open any imported lesson — it should list exactly the tabs that were sent on that day.
           </li>
         </ol>
       </div>
     </div>
-    <footer>Strummy manual test report · 2026-07-31 · production, real student data</footer>
+    <footer>Strummy manual test report · 2026-07-31 · production</footer>
   </body>
 </html>

@@ -91,9 +91,11 @@ Triggers: manual dispatch, push to `main`, PRs (jobs are gated — see below).
   `main`, so stacked PRs work) are allowed to be on dev already.
 - **test-data-report** (`Test-data hygiene report`, advisory, ungated):
   read-only sweep of `StudentProduction` for QA/test-account drift —
-  dev-flagged profiles (should be zero), plus-alias emails, duplicate lesson
-  bookings, duplicate `song_of_the_week` rows. Never deletes, never fails the
-  build; findings land in the job summary for a human to act on.
+  dev-flagged profiles (reported as critical), plus-alias emails, duplicate
+  lesson bookings, duplicate `song_of_the_week` rows. Counts only, because logs
+  and summaries of a public repository are public. Never deletes; a finding
+  does not fail the build, a database that does not answer does. The counts
+  land in the job summary for a human to act on.
 - **migrations-replay**: replays `supabase/migrations` into a throwaway
   database and diffs the result against dev — catches schema changes applied
   by hand and never filed as a migration. Ungated.
@@ -190,8 +192,14 @@ made with a `GITHUB_TOKEN`, whose push starts no workflow), manual dispatch (`gh
 dev` catches dev or test up). Runs of one branch queue; different branches run
 side by side.
 
-One-off setup when a stack's bookkeeping is empty or behind (the script refuses
-more than 10 pending files): `bash scripts/e2e-remote/migrate-db.sh <dev|test|prod>
+The script refuses more than 10 pending files, in the plan already, so that
+nobody approves a run that cannot succeed. Files the push itself brought do not
+count: a release may carry any number. A larger backlog of earlier pushes (their
+run failed or was never approved) is run by hand with the number the refusal
+prints: `gh workflow run deploy-db.yml --ref <branch> -f max_pending=<n>`.
+
+One-off setup when a stack's bookkeeping is empty or behind:
+`bash scripts/e2e-remote/migrate-db.sh <dev|test|prod>
 baseline <last version already applied by hand>` on `uwh`.
 
 ## `e2e-test.yml` — the suite on `test`, against StrummyTest
