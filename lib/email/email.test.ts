@@ -72,7 +72,7 @@ describe('Email System', () => {
       expect(html).toContain('January 15, 2025');
     });
 
-    it('should include Guitar CRM branding', () => {
+    it('should carry the Guitar Student Management header and the lesson summary heading', () => {
       const html = generateLessonRecapHtml(baseData);
 
       expect(html).toContain('Guitar Student Management');
@@ -441,8 +441,8 @@ describe('Email System', () => {
       };
       const html = generateLessonRecapHtml(data);
 
-      // Should not include Songs Practiced section
-      expect(html).not.toContain('Songs Practiced');
+      // Should not include the songs section
+      expect(html).not.toContain('Songs practiced');
     });
 
     it('should handle very long notes', () => {
@@ -486,18 +486,6 @@ describe('Email System', () => {
       const html = generateLessonRecapHtml(data);
 
       expect(html).toContain('http://localhost:3000/dashboard/songs/song-123');
-    });
-  });
-
-  describe('SMTP Client Configuration', () => {
-    it('should export a transporter with sendMail method', () => {
-      expect(transporter).toBeDefined();
-      expect(typeof transporter.sendMail).toBe('function');
-    });
-
-    it('should use the mocked transporter', () => {
-      expect(mockSendMail).toBeDefined();
-      expect(jest.isMockFunction(mockSendMail)).toBe(true);
     });
   });
 });

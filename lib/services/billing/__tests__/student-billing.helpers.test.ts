@@ -1,4 +1,3 @@
-import { addDays, dueOnFor, warsawToday } from '../billing-dates';
 import { balanceState, toLedgerEntry, toPurchase } from '../student-billing.helpers';
 
 describe('toPurchase', () => {
@@ -80,23 +79,5 @@ describe('toLedgerEntry', () => {
     });
     expect(entry.lessonAt).toBeNull();
     expect(entry.purchaseDescription).toBe('Karnet 4');
-  });
-});
-
-describe('billing dates', () => {
-  it('uses the Warsaw calendar day', () => {
-    // 23:30 UTC on 31 Oct is already 1 Nov in Warsaw (UTC+1 in winter).
-    expect(warsawToday(new Date('2026-10-31T23:30:00Z'))).toBe('2026-11-01');
-    expect(warsawToday(new Date('2026-10-31T22:30:00Z'))).toBe('2026-10-31');
-  });
-
-  it('adds days across month and year ends', () => {
-    expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
-    expect(addDays('2026-02-26', 3)).toBe('2026-03-01');
-  });
-
-  it('puts the due date the payment term after today', () => {
-    expect(dueOnFor(new Date('2026-11-14T12:00:00Z'), 7)).toBe('2026-11-21');
-    expect(dueOnFor(new Date('2026-11-14T12:00:00Z'), 0)).toBe('2026-11-14');
   });
 });

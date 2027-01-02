@@ -56,20 +56,25 @@ describe('suggestBatch edge cases', () => {
     });
   });
 
-  it('stamps every suggestion with the source', async () => {
+  it.each([
+    ['category', 'Rock', 'Pop'],
+    ['level', 'beginner', 'advanced'],
+    ['author', 'Kult', 'Hey'],
+  ] as const)('stamps every %s suggestion with its field and source', async (field, one, two) => {
     const content = JSON.stringify([
-      { i: 0, value: 'Rock', confidence: 0.9 },
-      { i: 1, value: 'Pop', confidence: 0.4 },
+      { i: 0, value: one, confidence: 0.9 },
+      { i: 1, value: two, confidence: 0.4 },
     ]);
     const result = await suggestBatch(
-      'category',
+      field,
       [song('a'), song('b')],
       answering(content),
       'claude:test'
     );
-    expect(result.suggestions.map((s) => [s.songId, s.source])).toEqual([
-      ['a', 'claude:test'],
-      ['b', 'claude:test'],
+    const shared = { field, reason: null, source: 'claude:test' };
+    expect(result.suggestions).toEqual([
+      { ...shared, songId: 'a', value: one, confidence: 0.9 },
+      { ...shared, songId: 'b', value: two, confidence: 0.4 },
     ]);
   });
 

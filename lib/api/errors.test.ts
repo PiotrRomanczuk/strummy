@@ -1,13 +1,8 @@
 /**
- * API Error Utilities Tests
+ * @jest-environment node
  *
- * Tests the centralized error handling utilities:
- * - ApiError class
- * - ApiErrors factory functions
- * - mapSupabaseError function
- *
- * Note: formatZodErrors and related Zod tests are tested via integration
- * as Jest mock environment doesn't preserve Zod's class structure fully.
+ * The shared API errors: the ApiError class and its factories, the messages for
+ * Supabase errors, and how zod errors become field details.
  *
  * @see lib/api/errors.ts
  */
@@ -17,6 +12,8 @@ import {
   ApiError,
   ApiErrors,
   mapSupabaseError,
+  formatZodErrors,
+  parseZodErrorsFlat,
   safeParse,
   handleApiError,
   errorResponse,
@@ -238,24 +235,59 @@ describe('mapSupabaseError', () => {
   });
 });
 
-describe('safeParse', () => {
-  const testSchema = z.object({
-    name: z.string().min(1),
-    email: z.string().email(),
+describe('zod errors', () => {
+  const schema = z.object({
+    name: z
+      .string()
+      .min(2, 'name too short')
+      .regex(/^[A-Z]/, 'name needs a capital'),
+    songs: z.array(z.object({ title: z.string('title missing') })),
+  });
+  const invalid = { name: 'a', songs: [{}] };
+  const details = {
+    name: ['name too short', 'name needs a capital'],
+    'songs.0.title': ['title missing'],
+  };
+  const zodError = (data: unknown) => schema.safeParse(data).error!;
+
+  it('formatZodErrors groups every message by field path', () => {
+    expect(formatZodErrors(zodError(invalid))).toEqual(details);
   });
 
-  it('should return success with data when valid', () => {
-    const result = safeParse(testSchema, { name: 'John', email: 'john@example.com' });
-
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data).toEqual({ name: 'John', email: 'john@example.com' });
-    }
+  it('formatZodErrors files an error of the whole value under _root', () => {
+    expect(Object.keys(formatZodErrors(zodError('text')))).toEqual(['_root']);
   });
 
-  // Note: Invalid input test skipped because Jest mock environment doesn't
-  // preserve Zod's class structure (error.errors is not iterable).
-  // This is tested via integration tests instead.
+  it('parseZodErrorsFlat keeps the first message per field', () => {
+    expect(parseZodErrorsFlat(zodError(invalid))).toEqual({
+      name: 'name too short',
+      'songs.0.title': 'title missing',
+    });
+  });
+
+  it('safeParse returns the data as the schema changed it when valid', () => {
+    const trimmed = z.object({ name: z.string().trim() });
+    expect(safeParse(trimmed, { name: ' Anna ' })).toEqual({
+      success: true,
+      data: { name: 'Anna' },
+    });
+  });
+
+  it('safeParse returns a 400 ApiError with the field details when invalid', () => {
+    const result = safeParse(schema, invalid);
+
+    expect(result).toEqual({ success: false, error: expect.any(ApiError) });
+    expect(result).toMatchObject({ error: { code: 'VALIDATION_ERROR', status: 400, details } });
+  });
+
+  it('handleApiError maps a ZodError to VALIDATION_ERROR with the field details', () => {
+    expect(handleApiError(zodError(invalid))).toEqual({
+      error: 'VALIDATION_ERROR',
+      message: 'Validation failed',
+      details,
+      status: 400,
+    });
+  });
 });
 
 describe('handleApiError', () => {
@@ -281,6 +313,7 @@ describe('handleApiError', () => {
     const response = handleApiError(error);
 
     expect(response.error).toBe('INTERNAL_ERROR');
+    expect(response.message).toBe('An unexpected error occurred');
     expect(response.status).toBe(500);
   });
 
@@ -294,7 +327,15 @@ describe('handleApiError', () => {
 });
 
 describe('errorResponse', () => {
-  it('should be a function', () => {
-    expect(typeof errorResponse).toBe('function');
+  it('answers with the status of the error and a body without it', async () => {
+    const details = { email: ['Invalid format'] };
+    const response = errorResponse({ error: 'CONFLICT', message: 'Taken', details, status: 409 });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Taken', details });
+  });
+
+  it('answers 400 when the error has no status', () => {
+    expect(errorResponse({ error: 'TEST', message: 'Test' }).status).toBe(400);
   });
 });

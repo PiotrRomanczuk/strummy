@@ -51,6 +51,12 @@ describe('getNoteAtFret', () => {
 });
 
 describe('buildFretboard', () => {
+  it('draws standard tuning up to the 15th fret unless told otherwise', () => {
+    const board = buildFretboard();
+    expect(board.map((row) => row[0])).toEqual(['E', 'A', 'D', 'G', 'B', 'E']);
+    expect(board.map((row) => row.length)).toEqual([16, 16, 16, 16, 16, 16]);
+  });
+
   it.each(Object.entries(TUNINGS))('%s: one row per string, opening on its note', (_, tuning) => {
     const board = buildFretboard(tuning, 24);
     expect(board.map((row) => row[0])).toEqual(tuning);

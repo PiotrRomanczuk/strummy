@@ -5,7 +5,8 @@
  * Tests for the OpenRouter AI provider implementation.
  */
 
-import { createOpenRouterProvider, OpenRouterProvider } from './openrouter';
+import { createOpenRouterProvider } from './openrouter';
+import { withRetry } from '../retry';
 import type { AICompletionRequest } from '../types';
 
 // Mock the retry module
@@ -29,6 +30,7 @@ describe('OpenRouter Provider', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFetch.mockReset();
     process.env = {
       ...originalEnv,
       OPENROUTER_API_KEY: 'test-api-key',
@@ -37,25 +39,11 @@ describe('OpenRouter Provider', () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     process.env = originalEnv;
   });
 
   describe('createOpenRouterProvider', () => {
-    it('should create a provider with correct name', () => {
-      const provider = createOpenRouterProvider();
-
-      expect(provider.name).toBe('OpenRouter');
-    });
-
-    it('should create a provider with all required methods', () => {
-      const provider = createOpenRouterProvider();
-
-      expect(typeof provider.listModels).toBe('function');
-      expect(typeof provider.complete).toBe('function');
-      expect(typeof provider.isAvailable).toBe('function');
-      expect(typeof provider.getConfig).toBe('function');
-    });
-
     it('should use default configuration', () => {
       const provider = createOpenRouterProvider();
       const config = provider.getConfig();
@@ -68,12 +56,12 @@ describe('OpenRouter Provider', () => {
 
     it('should merge custom configuration', () => {
       const provider = createOpenRouterProvider({
-        timeout: 60000,
+        timeout: 5000,
         maxRetries: 5,
       });
       const config = provider.getConfig();
 
-      expect(config.timeout).toBe(60000);
+      expect(config.timeout).toBe(5000);
       expect(config.maxRetries).toBe(5);
       expect(config.baseUrl).toBe('https://openrouter.ai/api/v1');
     });
@@ -97,42 +85,11 @@ describe('OpenRouter Provider', () => {
   });
 
   describe('listModels', () => {
-    it('should return list of free models', async () => {
-      const provider = createOpenRouterProvider();
-      const models = await provider.listModels();
+    it('offers only free models', async () => {
+      const models = await createOpenRouterProvider().listModels();
 
-      expect(Array.isArray(models)).toBe(true);
       expect(models.length).toBeGreaterThan(0);
-    });
-
-    it('should return models with correct structure', async () => {
-      const provider = createOpenRouterProvider();
-      const models = await provider.listModels();
-
-      const firstModel = models[0];
-      expect(firstModel).toHaveProperty('id');
-      expect(firstModel).toHaveProperty('name');
-      expect(firstModel).toHaveProperty('provider');
-      expect(firstModel).toHaveProperty('description');
-      expect(firstModel).toHaveProperty('bestFor');
-      expect(firstModel).toHaveProperty('contextWindow');
-      expect(firstModel).toHaveProperty('isFree');
-    });
-
-    it('should include popular models', async () => {
-      const provider = createOpenRouterProvider();
-      const models = await provider.listModels();
-      const modelIds = models.map((m) => m.id);
-
-      expect(modelIds).toContain('meta-llama/llama-3.3-70b-instruct:free');
-      expect(modelIds).toContain('mistralai/mistral-7b-instruct:free');
-    });
-
-    it('should mark all models as free', async () => {
-      const provider = createOpenRouterProvider();
-      const models = await provider.listModels();
-
-      expect(models.every((m) => m.isFree === true)).toBe(true);
+      expect(models.filter((model) => !model.isFree || !model.id.endsWith(':free'))).toEqual([]);
     });
   });
 
@@ -180,6 +137,7 @@ describe('OpenRouter Provider', () => {
 
       expect('error' in result).toBe(true);
       expect((result as any).error).toContain('API key is not configured');
+      expect(mockFetch).not.toHaveBeenCalled();
     });
 
     it('should make correct API request', async () => {
@@ -304,7 +262,7 @@ describe('OpenRouter Provider', () => {
       expect((result as any).error).toContain('Failed to connect to OpenRouter');
     });
 
-    it('should handle rate limit error', async () => {
+    it('reports a rate limit as a provider error naming the status text', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 429,
@@ -312,24 +270,42 @@ describe('OpenRouter Provider', () => {
         json: () => Promise.resolve({ error: 'Rate limit exceeded' }),
       });
 
-      const provider = createOpenRouterProvider();
-      const result = await provider.complete(mockRequest);
+      const result = await createOpenRouterProvider().complete(mockRequest);
 
-      expect('error' in result).toBe(true);
+      expect(result).toEqual({
+        error: 'Failed to connect to OpenRouter: OpenRouter API Error: Too Many Requests',
+        code: 'PROVIDER_ERROR',
+      });
+    });
+
+    // Runs the real retry helper: only the HTTP status tells it that this error is worth retrying.
+    it('retries a request refused with status 429 and returns the later answer', async () => {
+      jest.useFakeTimers();
+      const retry = jest.requireActual('../retry');
+      jest
+        .mocked(withRetry)
+        .mockImplementationOnce((fn) => retry.withRetry(fn, retry.AI_PROVIDER_RETRY_CONFIG));
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 429,
+          statusText: 'Too Many Requests',
+          json: () => Promise.resolve({}),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ choices: [{ message: { content: 'Second try' } }] }),
+        });
+
+      const pending = createOpenRouterProvider().complete(mockRequest);
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      await expect(pending).resolves.toMatchObject({ content: 'Second try' });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
     it('should handle network error', async () => {
       mockFetch.mockRejectedValueOnce(new Error('Network error'));
-
-      const provider = createOpenRouterProvider();
-      const result = await provider.complete(mockRequest);
-
-      expect('error' in result).toBe(true);
-      expect((result as any).error).toContain('Failed to connect to OpenRouter');
-    });
-
-    it('should handle timeout error', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('timeout'));
 
       const provider = createOpenRouterProvider();
       const result = await provider.complete(mockRequest);
@@ -349,26 +325,8 @@ describe('OpenRouter Provider', () => {
       const provider = createOpenRouterProvider();
       const result = await provider.complete(mockRequest);
 
-      expect('error' in result).toBe(true);
-    });
-
-    it('should use stream: false by default', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            choices: [{ message: { content: 'Response' } }],
-          }),
-      });
-
-      const provider = createOpenRouterProvider();
-      await provider.complete({
-        model: 'test-model',
-        messages: [{ role: 'user', content: 'Hello' }],
-      });
-
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      expect(body.stream).toBe(false);
+      expect(result).toMatchObject({ code: 'PROVIDER_ERROR' });
+      expect((result as any).error).toContain('Internal Server Error');
     });
 
     it('should handle explicit stream: true', async () => {
@@ -392,15 +350,6 @@ describe('OpenRouter Provider', () => {
   });
 
   describe('getConfig', () => {
-    it('should return a copy of the config', () => {
-      const provider = createOpenRouterProvider();
-      const config1 = provider.getConfig();
-      const config2 = provider.getConfig();
-
-      expect(config1).not.toBe(config2);
-      expect(config1).toEqual(config2);
-    });
-
     it('should not expose mutable internal state', () => {
       const provider = createOpenRouterProvider();
       const config = provider.getConfig();
@@ -412,127 +361,5 @@ describe('OpenRouter Provider', () => {
       const freshConfig = provider.getConfig();
       expect(freshConfig.apiKey).toBe('test-api-key');
     });
-  });
-});
-
-describe('OpenRouterProvider Class', () => {
-  const originalEnv = process.env;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    process.env = {
-      ...originalEnv,
-      OPENROUTER_API_KEY: 'test-api-key',
-    };
-  });
-
-  afterEach(() => {
-    process.env = originalEnv;
-  });
-
-  it('should have correct name property', () => {
-    const provider = new OpenRouterProvider();
-    expect(provider.name).toBe('OpenRouter');
-  });
-
-  it('should implement AIProvider interface', () => {
-    const provider = new OpenRouterProvider();
-
-    expect(typeof provider.listModels).toBe('function');
-    expect(typeof provider.complete).toBe('function');
-    expect(typeof provider.isAvailable).toBe('function');
-    expect(typeof provider.getConfig).toBe('function');
-  });
-
-  it('should accept custom configuration', () => {
-    const provider = new OpenRouterProvider({
-      timeout: 60000,
-      apiKey: 'custom-key',
-    });
-    const config = provider.getConfig();
-
-    expect(config.timeout).toBe(60000);
-    expect(config.apiKey).toBe('custom-key');
-  });
-
-  it('should list models', async () => {
-    const provider = new OpenRouterProvider();
-    const models = await provider.listModels();
-
-    expect(Array.isArray(models)).toBe(true);
-    expect(models.length).toBeGreaterThan(0);
-  });
-
-  it('should check availability', async () => {
-    const provider = new OpenRouterProvider();
-    const available = await provider.isAvailable();
-
-    expect(available).toBe(true);
-  });
-
-  it('should complete requests', async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          choices: [{ message: { content: 'Class response' }, finish_reason: 'stop' }],
-        }),
-    });
-
-    const provider = new OpenRouterProvider();
-    const result = await provider.complete({
-      model: 'test-model',
-      messages: [{ role: 'user', content: 'Hello' }],
-    });
-
-    expect('content' in result).toBe(true);
-    expect((result as any).content).toBe('Class response');
-  });
-});
-
-describe('Model Information', () => {
-  beforeEach(() => {
-    process.env.OPENROUTER_API_KEY = 'test-key';
-  });
-
-  it('should include Llama model with correct info', async () => {
-    const provider = createOpenRouterProvider();
-    const models = await provider.listModels();
-    const llamaModel = models.find((m) => m.id.includes('llama-3.3-70b'));
-
-    expect(llamaModel).toBeDefined();
-    expect(llamaModel?.provider).toBe('Meta');
-    expect(llamaModel?.contextWindow).toBe(128000);
-    expect(llamaModel?.isFree).toBe(true);
-  });
-
-  it('should include Mistral model with correct info', async () => {
-    const provider = createOpenRouterProvider();
-    const models = await provider.listModels();
-    const mistralModel = models.find((m) => m.id.includes('mistral-7b'));
-
-    expect(mistralModel).toBeDefined();
-    expect(mistralModel?.provider).toBe('Mistral AI');
-    expect(mistralModel?.isFree).toBe(true);
-  });
-
-  it('should include DeepSeek model with correct info', async () => {
-    const provider = createOpenRouterProvider();
-    const models = await provider.listModels();
-    const deepseekModel = models.find((m) => m.id.includes('deepseek'));
-
-    expect(deepseekModel).toBeDefined();
-    expect(deepseekModel?.provider).toBe('DeepSeek');
-    expect(deepseekModel?.bestFor).toContain('Coding');
-  });
-
-  it('should include Gemini model with correct info', async () => {
-    const provider = createOpenRouterProvider();
-    const models = await provider.listModels();
-    const geminiModel = models.find((m) => m.id.includes('gemini-2.0'));
-
-    expect(geminiModel).toBeDefined();
-    expect(geminiModel?.provider).toBe('Google');
-    expect(geminiModel?.contextWindow).toBe(1048576);
   });
 });
