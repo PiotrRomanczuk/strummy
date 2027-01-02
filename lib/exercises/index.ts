@@ -5,6 +5,7 @@ import { openScaleDrafts } from './patterns-scales-open';
 import { techniqueDrafts } from './patterns-technique';
 import { warmupDrafts } from './patterns-warmup';
 import { renderTab } from './tab-render';
+import { writtenExercises } from './written';
 
 export type { PatternExercise, RepoExercise } from './exercise.types';
 
@@ -34,5 +35,5 @@ export function patternExercises(): PatternExercise[] {
 
 /** Every exercise the repo holds: what `scripts/backfill/2027-01-repo-exercises.ts` can load. */
 export function repoExercises(): RepoExercise[] {
-  return patternExercises();
+  return [...writtenExercises, ...patternExercises()];
 }

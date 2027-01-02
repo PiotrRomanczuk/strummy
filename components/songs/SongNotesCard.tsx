@@ -25,8 +25,8 @@ export const SongNotesCard = async ({ notes, isHint = false }: Props) => {
         eyebrow={t(isHint ? 'hintEyebrow' : 'notesEyebrow')}
         title={t(isHint ? 'hintTitle' : 'notesTitle')}
       />
-      <div className="whitespace-pre-wrap px-5 pb-[22px] font-serif text-[15px] italic leading-normal text-[var(--ink-2)] md:px-6">
-        {text}
+      <div className="flex flex-col gap-2 whitespace-pre-wrap px-5 pb-[22px] font-serif text-[15px] italic leading-normal text-[var(--ink-2)] md:px-6">
+        {isHint ? text.split(/\n+/).map((line, index) => <p key={index}>{line}</p>) : text}
       </div>
     </Card>
   );

@@ -18,7 +18,10 @@ export const BEGINNER_PATH: RecordingPathLevel = {
   stages: [
     {
       title: 'Gitara gotowa do grania',
-      steps: [exercise('Strojenie gitary'), song('Gdy nie ma dzieci', 'Kult')],
+      steps: [
+        exercise('Strojenie gitary', 'tuning-tuner-then-by-ear'),
+        song('Gdy nie ma dzieci', 'Kult'),
+      ],
     },
     {
       title: 'Akordy otwarte',
@@ -29,27 +32,42 @@ export const BEGINNER_PATH: RecordingPathLevel = {
     },
     {
       title: 'Zmiany akordów',
-      steps: [exercise('Zmiana G–C–D'), song("Knockin' on Heaven's Door", 'Bob Dylan')],
+      steps: [
+        exercise('Zmiana G–C–D', 'chord-change-g-c-d'),
+        song("Knockin' on Heaven's Door", 'Bob Dylan'),
+      ],
     },
     {
       title: 'Równe bicie z metronomem',
-      steps: [exercise('Ósemki na jednym akordzie'), song('Zombie', 'The Cranberries')],
+      steps: [
+        exercise('Ósemki na jednym akordzie', 'strumming-eighths-em-d-du-udu'),
+        song('Zombie', 'The Cranberries'),
+      ],
     },
     {
       title: 'Power chordy i palm muting',
-      steps: [exercise('Palm mute na power chordzie'), song('You Really Got Me', 'The Kinks')],
+      steps: [
+        exercise('Palm mute na power chordach', 'palm-mute-power-chords-e5-g5-f5'),
+        song('You Really Got Me', 'The Kinks'),
+      ],
     },
     {
       title: 'Pierwsze F',
-      steps: [exercise('F krok po kroku'), song('Zawsze tam gdzie Ty', 'Lady Pank')],
+      steps: [
+        exercise('F krok po kroku', 'f-chord-fmaj7-small-f-barre'),
+        song('Zawsze tam gdzie Ty', 'Lady Pank'),
+      ],
     },
     {
       title: 'Słuch',
-      steps: [exercise('Dur czy moll, pary akordów')],
+      steps: [exercise('Dur czy moll, pary akordów', 'ear-major-minor-pairs-e-a-d')],
     },
     {
       title: 'Kapodaster',
-      steps: [exercise('Te same chwyty na różnych progach'), song('Wonderwall', 'Oasis')],
+      steps: [
+        exercise('Te same chwyty na różnych progach', 'capo-same-shapes-different-frets'),
+        song('Wonderwall', 'Oasis'),
+      ],
     },
     {
       title: 'Kostkowanie i slajdy',
