@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { toast } from 'sonner';
 
 import plMessages from '@/messages/pl.json';
-import { STATUS_TONE_CLASSES, getStatusEntry } from '@/lib/utils/status-dictionary';
+import { STATUS_TONE_CLASSES, type StatusTone } from '@/lib/utils/status-dictionary';
 import { updateRepertoireEntryAction } from '@/app/actions/repertoire';
 import type { StudentRepertoireWithSong } from '@/types/StudentRepertoire';
 
@@ -37,28 +37,26 @@ const renderRow = (entry: StudentRepertoireWithSong, canEdit = true) =>
     </NextIntlClientProvider>
   );
 
-const toneClass = (status: string) =>
-  STATUS_TONE_CLASSES[getStatusEntry('songProgress', status).tone].split(' ')[0];
+/** The fill of a tone: the badge has no other sign of it. */
+const toneClass = (tone: StatusTone) => STATUS_TONE_CLASSES[tone].split(' ')[0];
 
 beforeEach(() => jest.clearAllMocks());
 
 describe('RepertoireRow stage badge', () => {
   it.each([
-    ['to_learn', 'Do nauki'],
-    ['started', 'Rozpoczęty'],
-    ['remembered', 'Zapamiętany'],
-    ['with_author', 'Gra z nagraniem'],
-    ['mastered', 'Opanowany'],
-  ])('maps %s to the v2 badge "%s"', (status, label) => {
-    renderRow(makeEntry({ current_status: status as never }));
-    const badges = screen.getAllByText(label);
-    expect(badges[0].className).toContain('rounded-full');
-    expect(badges[0].className).toContain(toneClass(status));
+    ['to_learn', 'Do nauki', 'neutral'],
+    ['started', 'Rozpoczęty', 'info'],
+    ['remembered', 'Zapamiętany', 'info'],
+    ['with_author', 'Gra z nagraniem', 'gold'],
+    ['mastered', 'Opanowany', 'ok'],
+  ] as const)('maps %s to the v2 badge "%s"', (status, label, tone) => {
+    renderRow(makeEntry({ current_status: status }));
+    expect(screen.getAllByText(label)[0]).toHaveClass(toneClass(tone));
   });
 
   it('shows an unknown status raw, in the neutral tone', () => {
     renderRow(makeEntry({ current_status: 'weird' as never }));
-    expect(screen.getAllByText('weird')[0].className).toContain(toneClass('weird'));
+    expect(screen.getAllByText('weird')[0]).toHaveClass(toneClass('neutral'));
   });
 
   it('formats the last practice in Polish', () => {

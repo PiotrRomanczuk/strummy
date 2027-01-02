@@ -141,12 +141,12 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 The `@ai` specs need a model and run nightly, not on a pull request.
 
-| #          | Function                                           | E2E                                                                     | Also                                                                 |
-| ---------- | -------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1645, 1661 | The chat, and the answer as it is being written    | `e2e/ai/ai-playground.spec.ts`, `e2e/ai/lesson-notes-form.spec.ts`      |                                                                      |
-| 2143       | The page with the AI tools                         | `e2e/teacher/ai-tools.spec.ts`, `e2e/cross-role/access-control.spec.ts` |                                                                      |
-| 1656, 2145 | Choice of the provider and the model, the fallback |                                                                         | `lib/ai/providers/fallback.test.ts`, `lib/ai/model-mappings.test.ts` |
-| 1657, 2147 | Who may use it and how often                       | `e2e/cross-role/access-control.spec.ts`                                 | `lib/ai/auth.test.ts`, `lib/ai/ai-rate-limiter.test.ts`              |
+| #          | Function                                           | E2E                                                                | Also                                                                                                                                                              |
+| ---------- | -------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1645, 1661 | The chat, and the answer as it is being written    | `e2e/ai/ai-playground.spec.ts`, `e2e/ai/lesson-notes-form.spec.ts` |                                                                                                                                                                   |
+| 2143       | The page with the AI tools                         | `e2e/cross-role/access-control.spec.ts`                            | `app/dashboard/ai/page.test.tsx`, `components/dashboard/admin/StudentProgressInsights.test.tsx`, `components/dashboard/admin/EmailDraftGenerator.result.test.tsx` |
+| 1656, 2145 | Choice of the provider and the model, the fallback |                                                                    | `lib/ai/providers/fallback.test.ts`, `lib/ai/model-mappings.test.ts`                                                                                              |
+| 1657, 2147 | Who may use it and how often                       | `e2e/cross-role/access-control.spec.ts`                            | `lib/ai/auth.test.ts`, `lib/ai/ai-rate-limiter.test.ts`                                                                                                           |
 
 ## Administration and recordings
 

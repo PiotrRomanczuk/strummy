@@ -170,7 +170,7 @@ rebuilding it cheap enough that the decision did not hold._
   §B5.
 - **E2E (missing per journeys)**: A5.2 full link round-trip (integration-covered), A5.3
   templates (blocked on ASG-1).
-- **Unit/integration**: `AssignmentCreate.test.tsx`,
+- **Unit/integration**: `AssignmentCreate.core.test.tsx`, `AssignmentCreate.submit.test.tsx`,
   `app/actions/__tests__/assignment-templates.test.ts`, state-machine tests around
   `validateStatusTransition`, notify-on-create tests (create succeeds when
   `queueNotification` throws), assignments RLS assertions in the `jest.config.rls.ts`

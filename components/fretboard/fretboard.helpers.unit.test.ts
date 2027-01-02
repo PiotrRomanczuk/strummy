@@ -127,6 +127,10 @@ describe('a link opens the view it was made from', () => {
     expect(new URLSearchParams(search).getAll('lang')).toEqual(['pl']);
     expect(parseStateFromSearch(search, DEFAULTS)).toMatchObject({ key: 'F#', mode: 'off' });
   });
+
+  it('leaves the query string alone when the address has no ?lang=', () => {
+    expect(keepLangParam('?key=A&mode=scale', '?key=C')).toBe('?key=A&mode=scale');
+  });
 });
 
 describe('a link typed or cut by hand', () => {

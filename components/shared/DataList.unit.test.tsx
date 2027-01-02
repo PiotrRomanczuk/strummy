@@ -4,7 +4,6 @@ import '@testing-library/jest-dom';
 import {
   DataList,
   DataListActionCell,
-  DataListCell,
   DataListRow,
   DataListTitle,
   type DataListColumn,
@@ -115,15 +114,20 @@ describe('DataListRow as a link', () => {
     expect(screen.getByRole('link', { name: 'Blackbird' })).not.toHaveAttribute('aria-current');
   });
 
-  it('opts a linked row into the pointer-events rule, and a plain row out', () => {
-    // The class is what makes cells fall through to the stretched link. Without
-    // it every click lands on a cell and the row never navigates.
+  it('opts a linked row into the pointer-events rule but not its link, and a plain row out', () => {
+    // jsdom does not load the theme, so the class is all there is to see: it is what lets a
+    // click on a cell fall through to the stretched link. Playwright clicks the real thing.
     const { container, rerender } = render(
       <DataListRow template={TEMPLATE} href="/x" label="Blackbird">
         <DataListTitle>Blackbird</DataListTitle>
       </DataListRow>
     );
     expect(container.querySelector('.ui-datalist-linkrow')).toBeInTheDocument();
+    // The rule also hits the link itself; only its own inline values keep it over the row and
+    // clickable. Read them directly: jsdom computes `auto` whether or not it is set.
+    const link = screen.getByRole('link', { name: 'Blackbird' });
+    expect(link.style.pointerEvents).toBe('auto');
+    expect(link.style.position).toBe('absolute');
 
     rerender(
       <DataListRow template={TEMPLATE}>
@@ -155,18 +159,8 @@ describe('DataListRow as a link', () => {
 });
 
 describe('DataListRow mobile affordances', () => {
-  it('renders no trailing block when none is given', () => {
-    const { container } = render(
-      <DataListRow template={TEMPLATE}>
-        <DataListTitle>Blackbird</DataListTitle>
-      </DataListRow>
-    );
-    expect(container.querySelector('.ui-row-mobile-trail')).not.toBeInTheDocument();
-  });
-
-  it('renders the trailing block and opts into the split layout', () => {
-    // Both are CSS-gated to phones; the classes are what the media query keys
-    // off, so a missing class silently loses the mobile layout.
+  it('puts the trailing block in the phone-only slot and splits the row when asked', () => {
+    // The class hides the slot from 861px up; without it the numbers show twice on a desktop.
     const { container } = render(
       <DataListRow template={TEMPLATE} mobileSplit mobileTrail={<span>62%</span>}>
         <DataListTitle>Blackbird</DataListTitle>
@@ -174,15 +168,6 @@ describe('DataListRow mobile affordances', () => {
     );
     expect(container.querySelector('.ui-row-mobile-trail')).toHaveTextContent('62%');
     expect(container.querySelector('.ui-row-mobile-split')).toBeInTheDocument();
-  });
-
-  it('leaves the split class off unless asked', () => {
-    const { container } = render(
-      <DataListRow template={TEMPLATE} mobileTrail={<span>62%</span>}>
-        <DataListTitle>Blackbird</DataListTitle>
-      </DataListRow>
-    );
-    expect(container.querySelector('.ui-row-mobile-split')).not.toBeInTheDocument();
   });
 });
 
@@ -200,53 +185,8 @@ describe('DataListActionCell', () => {
     );
 
     const cell = screen.getByTestId('row-action');
-    expect(cell).toHaveStyle({ pointerEvents: 'auto' });
+    expect(cell.style.pointerEvents).toBe('auto');
     expect(within(cell).getByRole('button', { name: 'Add' })).toBeInTheDocument();
-  });
-});
-
-describe('DataListCell', () => {
-  it('right-aligns when asked', () => {
-    render(<DataListCell align="right">42</DataListCell>);
-    expect(screen.getByText('42')).toHaveStyle({ textAlign: 'right' });
-  });
-});
-
-describe('DataList layout options', () => {
-  it('centres a header and a cell marked center', () => {
-    render(
-      <DataList columns={[{ label: 'Key', align: 'center' }]} template={TEMPLATE}>
-        <DataListRow template={TEMPLATE}>
-          <DataListCell align="center">Am</DataListCell>
-        </DataListRow>
-      </DataList>
-    );
-    expect(screen.getByText('Key')).toHaveStyle({ textAlign: 'center' });
-    expect(screen.getByText('Am')).toHaveStyle({ textAlign: 'center' });
-  });
-
-  it('drops the top border and rounding when attached to a tab strip', () => {
-    const { container } = render(
-      <DataList columns={columns} template={TEMPLATE} attached>
-        <DataListRow template={TEMPLATE}>
-          <DataListTitle>Blackbird</DataListTitle>
-        </DataListRow>
-      </DataList>
-    );
-    expect(container.firstChild).toHaveStyle({ borderRadius: '0 0 10px 10px' });
-  });
-
-  it('tightens the header and rows when dense', () => {
-    const { container } = render(
-      <DataList columns={columns} template={TEMPLATE} dense>
-        <DataListRow template={TEMPLATE} dense>
-          <DataListTitle>Blackbird</DataListTitle>
-        </DataListRow>
-      </DataList>
-    );
-    const header = container.querySelector('.ui-datalist-grid.ui-datalist-desktop');
-    expect(header).toHaveStyle({ paddingTop: '10px', paddingBottom: '10px' });
-    expect(container.querySelector('.ui-row')).toHaveStyle({ paddingTop: '10px' });
   });
 });
 

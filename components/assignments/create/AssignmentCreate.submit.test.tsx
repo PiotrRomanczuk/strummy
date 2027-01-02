@@ -1,8 +1,9 @@
 /**
  * Sending the assignment form when something goes wrong on the way: nobody gets
- * the same homework twice, and the form never stays locked.
+ * the same homework twice, and the form never stays locked. Also what stops the
+ * form, and the title it saves.
  *
- * The fields themselves are covered in AssignmentCreate.test.tsx.
+ * The fields themselves are covered in AssignmentCreate.core.test.tsx.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
@@ -88,6 +89,20 @@ describe('a request that never reaches the server', () => {
   });
 });
 
+describe('a send the server refuses', () => {
+  it('says so, keeps what was typed and stays on the page', async () => {
+    mockCreate.mockResolvedValue({ error: 'failed' });
+    fillNew('Emma');
+    fireEvent.click(submit());
+
+    const title = await screen.findByText('Could not save the assignment.');
+    expect(title.closest('[role="alert"]')).toHaveTextContent('Saving failed. Please try again.');
+    expect(screen.getByLabelText('What to do')).toHaveValue('Scales');
+    expect(submit()).toBeEnabled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
 describe('a batch that stops half-way', () => {
   it.each([
     ['is refused', () => Promise.resolve({ error: 'failed' as const })],
@@ -141,10 +156,23 @@ describe('a batch that stops half-way', () => {
     await screen.findByText('You can only assign work to your own students.');
     expect(screen.queryByText(/already has it/)).not.toBeInTheDocument();
     expect(pill('Emma')).toHaveAttribute('aria-pressed', 'true');
+    // Nothing is sent after the refusal.
+    expect(sentTo()).toEqual(['s1']);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });
 
 describe('a field that stops the form', () => {
+  it('with nothing filled in, both are named and the student field gets the focus', () => {
+    renderWithIntl(<AssignmentCreate mode="create" students={students} songs={[]} />);
+    fireEvent.click(submit());
+
+    expect(screen.getByText('Choose at least one student.')).toBeInTheDocument();
+    expect(screen.getByText('Pick a song or describe the task.')).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.querySelector('#assignment-student'));
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it('with no song and no task, the task field gets the focus', () => {
     fillNew('Emma');
     fireEvent.change(screen.getByLabelText('What to do'), { target: { value: ' ' } });
@@ -167,6 +195,7 @@ describe('a field that stops the form', () => {
     fireEvent.click(submit());
 
     expect(step).toBeVisible();
+    expect(screen.getByText('Enter the step text or remove the item.')).toBeInTheDocument();
     expect(hiddenOnFocus).toHaveBeenCalledWith(false);
     // Out from behind the bar at the bottom of a phone.
     expect(mockScroll.mock.contexts).toEqual([step]);
@@ -179,13 +208,13 @@ describe('a field that stops the form', () => {
 
 describe('while the next page is loading', () => {
   it.each([
-    ['one student', ['Emma'], ['s1']],
-    ['several students', ['Emma', 'Liam'], ['s1', 's2']],
-  ])('a second click does not send it again (%s)', async (_who, names, ids) => {
+    ['one student', ['Emma'], ['s1'], '/dashboard/assignments/a1'],
+    ['several students', ['Emma', 'Liam'], ['s1', 's2'], '/dashboard/assignments'],
+  ])('a second click does not send it again (%s)', async (_who, names, ids, next) => {
     mockCreate.mockResolvedValue({ assignmentId: 'a1' });
     fillNew(...names);
     fireEvent.click(submit());
-    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(next));
 
     expect(submit()).toBeDisabled();
     fireEvent.click(submit());
@@ -202,6 +231,21 @@ describe('while the next page is loading', () => {
 });
 
 describe('the title that is saved', () => {
+  it('is the first line of the task when there is no title and no song', async () => {
+    mockCreate.mockResolvedValue({ assignmentId: 'a1' });
+    fillNew('Emma');
+    fireEvent.change(screen.getByLabelText('What to do'), {
+      target: { value: 'Spider exercise at 80 bpm\nThen 90 bpm' },
+    });
+    fireEvent.click(submit());
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      title: 'Spider exercise at 80 bpm',
+      songId: null,
+    });
+  });
+
   it('is the typed one in full, up to the 200 characters a title may have', async () => {
     mockUpdate.mockResolvedValue({ assignmentId: 'a1' });
     const title = 'T'.repeat(200);

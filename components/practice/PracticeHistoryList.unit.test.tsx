@@ -67,9 +67,29 @@ describe('PracticeHistoryList: a row', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('5 gru, 19:30 · 15 min')).toBeInTheDocument();
   });
+
+  it('does not call practice of a song that is gone "general technique"', () => {
+    renderPolish(<PracticeHistoryList sessions={[session({ song_id: 's9' })]} />);
+    expect(screen.getByText('Utwór niedostępny')).toBeInTheDocument();
+    expect(screen.queryByText('Ogólna technika')).not.toBeInTheDocument();
+  });
+
+  it('says how to start when the log is empty', () => {
+    renderPolish(<PracticeHistoryList sessions={[]} />);
+    expect(screen.getByText(/Zarejestruj swoją pierwszą w formularzu/)).toBeInTheDocument();
+  });
 });
 
 describe('PracticeHistoryList: who may undo', () => {
+  it('offers "Usuń" only on a session of today, and says so', () => {
+    renderPolish(
+      <PracticeHistoryList sessions={[technique, session({ id: 'older', duration_minutes: 20 })]} />
+    );
+    expect(rowOf(0).getByRole('button', { name: 'Usuń' })).toBeInTheDocument();
+    expect(rowOf(1).queryByRole('button', { name: 'Usuń' })).not.toBeInTheDocument();
+    expect(screen.getByText('Usunąć można tylko dzisiejszą sesję.')).toBeInTheDocument();
+  });
+
   it('gives a teacher the history without "Usuń", also for a session of today', () => {
     renderPolish(<PracticeHistoryList sessions={[technique, wonderwall]} canUndo={false} />);
     expect(rows()).toHaveLength(2);
@@ -96,6 +116,23 @@ describe('PracticeHistoryList: undo', () => {
     expect(jest.mocked(deletePracticeSession).mock.calls).toEqual([['wonderwall']]);
     expect(toast.success).toHaveBeenCalledWith('Sesja ćwiczeń usunięta');
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a session without a song as general technique before deleting it', () => {
+    renderPolish(<PracticeHistoryList sessions={[technique]} />);
+    undoIn(0);
+    expect(dialog()).toHaveTextContent('Ogólna technika · 15 min');
+  });
+
+  it('says so when the delete gets no answer from the server, and keeps the list', async () => {
+    jest.mocked(deletePracticeSession).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPolish(<PracticeHistoryList sessions={[technique]} />);
+    undoIn(0);
+    await confirm();
+    expect(toast.error).toHaveBeenCalledWith('Nie udało się usunąć sesji. Spróbuj ponownie.');
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(1);
   });
 
   it('deletes nothing when the student changes their mind', () => {

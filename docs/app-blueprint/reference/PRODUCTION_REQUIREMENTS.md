@@ -575,7 +575,7 @@ This table shows the implementation status and test coverage for each major feat
 | Student Filtering | ✅ | ✅ `student-filtering.test.ts` | ⚠️ | Role-based filtering |
 | Admin Lessons API | ✅ | ✅ `admin/lessons/route.rls.test.ts` | ✅ | Admin access |
 | **Assignment Management** |
-| Assignment List | ✅ | ✅ `AssignmentList.test.tsx`, `assignments/page.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full CRUD |
+| Assignment List | ✅ | ✅ `AssignmentList.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full CRUD |
 | Assignment Create/Edit | ✅ | ✅ `AssignmentForm.test.tsx` | ✅ `admin-assignments-workflow.cy.ts` | Full coverage |
 | Assignment Completion | ✅ | ⚠️ | ✅ `student-assignment-completion.cy.ts` | Student workflow |
 | Assignment History | ✅ | ✅ `assignment-history.unit.test.ts` | ❌ | Change tracking |
@@ -597,7 +597,7 @@ This table shows the implementation status and test coverage for each major feat
 | Settings UI | ✅ | ✅ `SettingsComponents.test.tsx` | ❌ | Settings page |
 | Settings Hook | ✅ | ✅ `useSettings.test.tsx` | ❌ | State management |
 | **UI Components** |
-| Skeleton Loaders | ✅ | ✅ `skeleton.test.tsx` | ❌ | Loading states |
+| Skeleton Loaders | ✅ | ✅ `skeleton-screens.test.tsx` | ❌ | Loading states |
 | Spinners | ✅ | ✅ `spinner.test.tsx` | ❌ | Loading indicators |
 | History Timeline | ✅ | ✅ `HistoryTimeline.unit.test.tsx` | ❌ | Timeline display |
 | System Logs | ✅ | ✅ `SystemLogs.unit.test.tsx` | ❌ | Debug view |

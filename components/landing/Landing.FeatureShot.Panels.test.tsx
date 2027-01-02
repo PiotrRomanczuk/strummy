@@ -1,4 +1,4 @@
-/** Repertoire and practice panels: the status that advances and the bars that rise. */
+/** Repertoire, practice and notes panels: what they list, and the status that advances. */
 import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
@@ -20,27 +20,33 @@ describe('FeatureShotPanels', () => {
       .getAllByText('Remembered')
       .filter((el) => el.getAttribute('aria-hidden') === 'true');
     expect(rest).toHaveLength(0);
-    expect(to).toHaveClass('opacity-0', `${IN_VIEW}opacity-100`, 'motion-reduce:delay-0');
-    expect(to.parentElement).toBe(from.parentElement);
+    expect(to).toHaveClass('opacity-0', `${IN_VIEW}opacity-100`);
   });
 
-  it('keeps the other songs on a single status', async () => {
+  it('lists four songs, each row with its own key, artist and status', async () => {
     await render(<FeatureShotPanels />);
 
-    for (const status of ['To learn', 'Mastered']) {
-      expect(screen.getByText(status).className).not.toContain('opacity-0');
+    expect(screen.getByText('Repertoire')).toBeInTheDocument();
+    // Blackbird's row holds two statuses: the one it starts with and the one it moves to.
+    for (const [key, title, artist, status] of [
+      ['G', 'Blackbird', 'The Beatles', 'StartedRemembered'],
+      ['C', 'Landslide', 'Fleetwood Mac', 'Remembered'],
+      ['Am', 'Classical Gas', 'Mason Williams', 'To learn'],
+      ['C', 'Dust in the Wind', 'Kansas', 'Mastered'],
+    ]) {
+      const row = screen.getByText(title).parentElement?.parentElement;
+      expect(row?.textContent).toBe(`${key}${title}${artist}${status}`);
     }
   });
 
-  it('starts the fourteen practice bars flat, each with a later delay', async () => {
-    const { container } = await render(<FeatureShotPanels />);
+  it('shows a practice chart of fourteen days and the note of the last lesson', async () => {
+    await render(<FeatureShotPanels />);
 
-    const bars = [...container.querySelectorAll('.origin-bottom')];
-    expect(bars).toHaveLength(14);
-    for (const bar of bars) {
-      expect(bar).toHaveClass('scale-y-0', `${IN_VIEW}scale-y-100`, 'motion-reduce:delay-0');
-    }
-    expect(bars[0]).toHaveClass('delay-[0ms]');
-    expect(bars[13]).toHaveClass('delay-[650ms]');
+    // The chart is decoration, hidden from screen readers; one bar per day of its heading.
+    const chart = screen.getByText('Practice · 14 days').nextElementSibling;
+    expect(chart).toHaveAttribute('aria-hidden', 'true');
+    expect(chart?.children).toHaveLength(14);
+    expect(screen.getByText('Lesson notes · last session')).toBeInTheDocument();
+    expect(screen.getByText(/Alternating bass pattern is solid at 60 BPM/)).toBeInTheDocument();
   });
 });
