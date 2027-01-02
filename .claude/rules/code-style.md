@@ -71,7 +71,7 @@ inside it keeps its PascalCase filename.
 **Tests** live beside their subject and inherit its name, plus an optional
 flavor: `X.test.tsx`, `X.unit.test.ts`, `X.integration.test.ts`. A test covering
 several modules in one directory takes the directory's subject
-(`SharedPrimitives.unit.test.tsx`). No `__tests__/` directories under
+(`import-logs/ImportLogs.test.tsx`). No `__tests__/` directories under
 `components/` — 59 of 60 tests were already colocated; that is the convention.
 
 ## Naming (identifiers)

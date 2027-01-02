@@ -83,6 +83,15 @@ describe('FamilyBillingPage heading and subject switch', () => {
       '/dashboard/billing?child=zosia'
     );
   });
+
+  it('student who is also a parent: on the child, links back to their own billing', () => {
+    renderPolish(
+      <FamilyBillingPage billing={billing()} subjects={[me, jan]} activeId="jan" childName="Jan" />
+    );
+    const own = screen.getByRole('link', { name: 'Ja' });
+    expect(own).toHaveAttribute('href', '/dashboard/billing');
+    expect(own).not.toHaveAttribute('aria-current');
+  });
 });
 
 describe('FamilyBillingPage without billing', () => {

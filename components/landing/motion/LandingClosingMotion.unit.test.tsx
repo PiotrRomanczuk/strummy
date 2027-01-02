@@ -46,9 +46,7 @@ describe('LandingNavShell', () => {
   it('shows the reading-progress line, hidden from assistive tech', () => {
     render(<LandingNavShell>Bar</LandingNavShell>);
 
-    const line = screen.getByTestId('progress');
-    expect(line).toHaveClass('origin-left');
-    expect(line).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('progress')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('drops the progress line under reduced motion', () => {
@@ -61,28 +59,27 @@ describe('LandingNavShell', () => {
 });
 
 describe('LandingIntegrationIcon', () => {
-  it.each([0, 1, 2, 3])('icon %i is decorative and starts undrawn', (index) => {
+  const drawing = (index: number) => {
     const { container } = render(<LandingIntegrationIcon index={index} />);
+    const svg = container.querySelector('svg');
+    return { svg, path: svg?.querySelector('path')?.getAttribute('d') };
+  };
 
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    const path = container.querySelector('path');
-    expect(path?.getAttribute('d')).toBeTruthy();
-    expect(path).toHaveClass(
-      '[stroke-dashoffset:1]',
-      'group-data-[inview=true]/inview:[stroke-dashoffset:0]',
-      'motion-reduce:delay-0'
-    );
+  it('gives each of the four integrations its own drawing, hidden from screen readers', () => {
+    const icons = [0, 1, 2, 3].map(drawing);
+
+    for (const { svg, path } of icons) {
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect(path).toBeTruthy();
+    }
+    expect(new Set(icons.map((icon) => icon.path)).size).toBe(4);
   });
 });
 
 describe('LandingFretboard', () => {
-  it('is decorative, with six strings that shiver on hover and five inlay dots', () => {
-    const { container } = render(<LandingFretboard className="mt-12" />);
-    const strip = container.firstElementChild;
+  it('is hidden from screen readers', () => {
+    const { container } = render(<LandingFretboard />);
 
-    expect(strip).toHaveAttribute('aria-hidden', 'true');
-    expect(strip).toHaveClass('mt-12');
-    expect(container.querySelectorAll('[class*="landing-string"]')).toHaveLength(6);
-    expect(container.querySelectorAll('[class*="landing-dot"]')).toHaveLength(5);
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 });

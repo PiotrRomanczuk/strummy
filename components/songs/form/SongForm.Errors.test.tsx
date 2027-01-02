@@ -19,43 +19,51 @@ const Harness = ({ errors }: { errors: Record<string, string> }) => {
   );
 };
 
-describe('song form field errors', () => {
-  it('renders the text under the field it belongs to and links it to the control', () => {
-    renderWithIntl(<Harness errors={{ title: 'Enter the song title.' }} />);
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Enter the song title.');
-    const title = document.querySelector('input[name="title"]')!;
-    expect(title).toHaveAttribute('aria-describedby', alert.id);
-    expect(title).toHaveAttribute('aria-invalid', 'true');
-  });
+/** Widgets that post a hidden input: no single control carries their error. */
+const WIDGET_FIELDS = [
+  ['level', 'Difficulty'],
+  ['capo_fret', 'Capo (fret)'],
+  ['strumming_pattern', 'Strumming pattern'],
+  ['chords', 'Chords'],
+  ['cover_image_url', 'Images'],
+] as const;
 
+const controlOf = (field: string) =>
+  document.querySelector(`[name="${field}"]:not([type="hidden"])`);
+
+describe('song form field errors', () => {
   it.each([
     'title',
     'author',
-    'level',
     'key',
     'category',
     'youtube_url',
     'spotify_link_url',
     'ultimate_guitar_link',
     'tiktok_short_url',
-    'capo_fret',
     'tempo',
     'time_signature',
     'release_year',
-    'strumming_pattern',
-    'chords',
     'lyrics_with_chords',
     'tab_notation',
     'notes',
-    'cover_image_url',
   ])('a rejected %s is explained on the page', (field) => {
+    renderWithIntl(<Harness errors={{ [field]: `Wrong ${field}` }} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(`Wrong ${field}`);
+
+    const control = controlOf(field);
+    expect(control).toBeInTheDocument();
+    expect(control).toBeInvalid();
+    expect(control).toHaveAccessibleDescription(`Wrong ${field}`);
+  });
+
+  it.each(WIDGET_FIELDS)('a rejected %s is explained on the page', (field, label) => {
     renderWithIntl(<Harness errors={{ [field]: `Wrong ${field}` }} />);
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(`Wrong ${field}`);
-
-    const control = document.querySelector(`[name="${field}"]:not([type="hidden"])`);
-    if (control) expect(control).toHaveAttribute('aria-describedby', alert.id);
+    // Under its own field: the block that holds the message holds that field's label.
+    expect(alert.parentElement?.querySelector('[data-slot="label"]')).toHaveTextContent(label);
+    expect(controlOf(field)).not.toBeInTheDocument();
   });
 
   it('shows no error text for a field that has none', () => {

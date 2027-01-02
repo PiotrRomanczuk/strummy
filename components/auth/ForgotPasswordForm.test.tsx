@@ -75,10 +75,7 @@ describe('ForgotPasswordForm', () => {
 
   describe('Form Submission', () => {
     it('should call resetPassword with correct email', async () => {
-      mockResetPassword.mockResolvedValue({
-        data: {},
-        error: null,
-      });
+      mockResetPassword.mockResolvedValue({ success: true });
 
       render(<ForgotPasswordForm />);
 
@@ -94,10 +91,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('should show success message on successful submission', async () => {
-      mockResetPassword.mockResolvedValue({
-        data: {},
-        error: null,
-      });
+      mockResetPassword.mockResolvedValue({ success: true });
 
       render(<ForgotPasswordForm />);
 
@@ -115,7 +109,7 @@ describe('ForgotPasswordForm', () => {
 
     it('lets the user resend the link or go back to change the email', async () => {
       jest.useFakeTimers();
-      mockResetPassword.mockResolvedValue({ data: {}, error: null });
+      mockResetPassword.mockResolvedValue({ success: true });
 
       render(<ForgotPasswordForm />);
       fireEvent.change(screen.getByLabelText(/email/i), {
@@ -141,23 +135,37 @@ describe('ForgotPasswordForm', () => {
       expect(screen.queryByRole('heading', { name: 'Check your inbox.' })).not.toBeInTheDocument();
     });
 
-    it('should show error message on failure', async () => {
-      mockResetPassword.mockResolvedValue({
-        data: null,
-        error: 'User not found',
-      });
+    // What `resetPassword` answers when it does not send the link.
+    it.each([
+      [
+        'a rate limit',
+        {
+          error: 'Too many password reset attempts. Please try again in 5 minutes.',
+          rateLimited: true,
+          retryAfter: 300,
+        },
+        'Too many attempts. Please try again in 5 minutes.',
+      ],
+      [
+        'a limiter that could not check',
+        {
+          error: 'Something went wrong. Try again in a moment.',
+          rateLimited: false,
+          retryAfter: 60,
+        },
+        'Something went wrong. Try again in a moment.',
+      ],
+      ['a failed send', { error: 'An unexpected error occurred' }, 'An unexpected error occurred'],
+    ])('stays on the form and says why after %s', async (_what, answer, shown) => {
+      mockResetPassword.mockResolvedValue(answer);
 
       render(<ForgotPasswordForm />);
-
-      fireEvent.change(screen.getByLabelText(/email/i), {
-        target: { value: 'nonexistent@example.com' },
-      });
-
+      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
       fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
 
-      await waitFor(() => {
-        expect(screen.getByText(/something went wrong|unexpected/i)).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('alert')).toHaveTextContent(shown);
+      expect(screen.queryByRole('heading', { name: 'Check your inbox.' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /send reset link/i })).toBeEnabled();
     });
 
     it('unlocks with a message when no answer comes back, and the next try sends the link', async () => {
@@ -179,7 +187,7 @@ describe('ForgotPasswordForm', () => {
 
     it('should disable submit button while submitting', async () => {
       mockResetPassword.mockImplementation(
-        () => new Promise((resolve) => setTimeout(() => resolve({ data: {}, error: null }), 100))
+        () => new Promise((resolve) => setTimeout(() => resolve({ success: true }), 100))
       );
 
       render(<ForgotPasswordForm />);
@@ -200,7 +208,7 @@ describe('ForgotPasswordForm', () => {
 
     it('should show loading state while submitting', async () => {
       mockResetPassword.mockImplementation(
-        () => new Promise((resolve) => setTimeout(() => resolve({ data: {}, error: null }), 100))
+        () => new Promise((resolve) => setTimeout(() => resolve({ success: true }), 100))
       );
 
       render(<ForgotPasswordForm />);
