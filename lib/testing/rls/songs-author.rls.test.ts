@@ -1,7 +1,7 @@
 /**
  * Who changes a song (migration 20261230160000): the teacher who added it, or an
  * admin. Every teacher reads the whole library; a song without an author is the
- * admin's. Straight at the tables, then through the edit and duplicate actions.
+ * admin's; a student adds, changes and deletes none. Straight at the tables, then through the edit and duplicate actions.
  * The API is in app/api/song and app/api/external/songs, the bin in
  * song-soft-delete.rls.test.ts.
  */
@@ -45,8 +45,9 @@ describeIfRls('songs belong to the teacher who added them', () => {
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
-    for (const teacher of [fx.teacherA, fx.teacherB]) {
-      await updateRow(fx.service, 'profiles', teacher.id, { is_development: false });
+    // Not demo accounts: what refuses below is the policy, not the guard of the demo accounts.
+    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
     admin = await createSignedInRlsUser(fx.service, 'admin', token, { is_development: false });
     songOfA = await fx.seedSong(`${token} a`);
@@ -73,6 +74,36 @@ describeIfRls('songs belong to the teacher who added them', () => {
     expect((await setTempo(fx.teacherB, songOfA, 102)).data).toEqual([]);
     expect((await stored(songOfA))?.tempo).toBe(101);
     expect((await setTempo(admin, songOfA, 103)).data).toHaveLength(1);
+  });
+
+  it.each([
+    ["the teacher's own student", 'studentA1'],
+    ["another teacher's student", 'studentB1'],
+  ] as const)('%s adds, changes and deletes no song', async (_who, key) => {
+    const student = fx[key];
+    const song = await fx.seedSong(`${token} ${key}`);
+    const whole = async () =>
+      (await fx.service.from('songs').select('*').eq('id', song).single()).data;
+    const before = await whole();
+    const added = rlsSongTitle(`${token} by ${key}`);
+
+    for (const created_by of [student.id, fx.teacherA.id, null]) {
+      const { error } = await student.client.from('songs').insert({ title: added, created_by });
+      expect(error?.code).toBe('42501');
+    }
+    const changed = await setTempo(student, song, 55);
+    const deleted = await student.client.from('songs').delete().eq('id', song).select('id');
+
+    expect([changed.data, deleted.data]).toEqual([[], []]);
+    expect(before).toMatchObject({ id: song, created_by: fx.teacherA.id });
+    expect(await whole()).toEqual(before);
+    const made = await fx.service.from('songs').select('id').eq('title', added);
+    expect(made.data).toEqual([]);
+
+    // The same row and the same requests, from the people who may.
+    expect((await setTempo(fx.teacherA, song, 56)).data).toHaveLength(1);
+    const byAdmin = await admin.client.from('songs').delete().eq('id', song).select('id');
+    expect(byAdmin.data).toEqual([{ id: song }]);
   });
 
   it("a song without an author is the admin's", async () => {

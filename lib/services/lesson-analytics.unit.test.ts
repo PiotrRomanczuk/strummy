@@ -24,7 +24,7 @@ function clientWith(pages: { data: unknown; error: unknown }[]) {
 }
 
 describe('lesson analytics', () => {
-  it('counts lessons, songs, teachers and studio-clock hours', () => {
+  it('counts lessons (completed: not planned or under way), songs, teachers, studio hours', () => {
     const result = summariseLessonAnalytics([
       lesson({
         lesson_songs: [
@@ -33,13 +33,15 @@ describe('lesson analytics', () => {
         ],
       }),
       lesson({ id: 'l2', status: 'CANCELLED', duration_minutes: null, teacher: null }),
+      lesson({ id: 'l3', status: 'SCHEDULED' }),
+      lesson({ id: 'l4', status: 'IN_PROGRESS' }),
     ]);
 
     expect(result.overview).toEqual({
-      totalLessons: 2,
+      totalLessons: 4,
       completedLessons: 1,
       cancelledLessons: 1,
-      completionRate: 50,
+      completionRate: 25,
       averageDuration: 45,
     });
     expect(result.progress).toEqual({
@@ -49,12 +51,13 @@ describe('lesson analytics', () => {
       levelDistribution: { beginner: 1, unknown: 1 },
     });
     expect(result.teacherPerformance.t1).toMatchObject({
-      totalLessons: 2,
-      completionRate: 50,
+      totalLessons: 4,
+      completedLessons: 1,
+      completionRate: 25,
       teacher: { email: 't@example.test', fullName: 'Teacher' },
     });
-    expect(result.timeAnalytics.peakHours).toEqual({ '17': 2 });
-    expect(result.timeAnalytics.weeklyDistribution).toEqual({ Monday: 2 });
+    expect(result.timeAnalytics.peakHours).toEqual({ '17': 4 });
+    expect(result.timeAnalytics.weeklyDistribution).toEqual({ Monday: 4 });
   });
 
   it('reads past the first 1000 rows', async () => {

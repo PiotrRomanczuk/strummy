@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/content/posts/{{sample_id}}/metrics
+  url: {{baseUrl}}/api/content/posts/{{missing_id}}/metrics
   body: json
   auth: inherit
 }
@@ -23,4 +23,5 @@ body:json {
 docs {
   Domain content. Auth user, role:teacher. Appends a metrics snapshot; server computes
   engagement_rate and defaults captured_at to now.
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

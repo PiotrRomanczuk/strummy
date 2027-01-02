@@ -5,10 +5,11 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/api/users/{{sample_id}}
+  url: {{baseUrl}}/api/users/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain users. Auth user, role:admin+teacher+student.
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

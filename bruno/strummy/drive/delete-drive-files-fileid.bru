@@ -5,10 +5,11 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/api/drive/files/{{sample_fileId}}
+  url: {{baseUrl}}/api/drive/files/{{missing_id}}
   auth: inherit
 }
 
 docs {
   Domain drive. Auth user. schemas=DriveFileSchema
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

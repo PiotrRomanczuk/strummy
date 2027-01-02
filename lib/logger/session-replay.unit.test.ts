@@ -43,9 +43,34 @@ describe('the client configuration', () => {
     expect(await start('')).toEqual([replay]);
     expect(await start(SESSION)).toEqual([]);
   });
+
+  it('starts the SDK with our data collection settings', async () => {
+    await start('');
+    expect(init.mock.lastCall?.[0].dataCollection).toEqual(SENTRY_DATA_COLLECTION);
+  });
 });
 
 describe('the SDK with our data collection settings', () => {
+  const VISITOR_HEADERS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
+
+  // What we leave out the SDK collects, and so does a setting with a misspelt name.
+  it('collects no people, cookies, bodies, AI texts or queries, nor headers that name a visitor', async () => {
+    Sentry.init({ dsn: 'https://key@sentry.example/1', dataCollection: SENTRY_DATA_COLLECTION });
+    const withoutVisitor = { deny: expect.arrayContaining(VISITOR_HEADERS) };
+
+    expect(Sentry.getClient()?.getDataCollectionOptions()).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { request: withoutVisitor, response: withoutVisitor },
+      httpBodies: [],
+      urlQueryParams: withoutVisitor,
+      genAI: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      graphQL: { document: false, variables: false },
+    });
+    await Sentry.close();
+  });
+
   it('sends an error and its breadcrumbs without the session in the address', async () => {
     window.history.replaceState(null, '', `/reset-password${SESSION}`);
     const sent: Sentry.ErrorEvent[] = [];

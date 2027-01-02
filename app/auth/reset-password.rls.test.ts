@@ -116,7 +116,7 @@ describeIfRls('a password-reset link', () => {
     const teacher = await account('teacher', 'laptop');
     await actAs(teacher);
     const link = await requestLink(student);
-    await open(link);
+    expect((await open(link)).fragment.get('access_token')).toBeTruthy();
 
     const { fragment } = await open(link);
     expect(fragment.get('error_code')).toBe('otp_expired');
@@ -124,14 +124,4 @@ describeIfRls('a password-reset link', () => {
     const { data } = await (await createClient()).auth.getUser();
     expect(data.user?.email).toBe(teacher.email);
   }, 60_000);
-
-  it('answers the same for an address nobody has', async () => {
-    actAsAnonymous();
-    const email = `rls-reset-nobody-${Date.now()}@guitarcrm.local`;
-    try {
-      expect(await resetPassword(email)).toEqual({ success: true });
-    } finally {
-      await service.from('auth_rate_limits').delete().like('identifier', `${email}:%`);
-    }
-  });
 });

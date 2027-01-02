@@ -94,7 +94,7 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
   'scripts/backfill/2026-12-song-genres-deezer.ts': BACKFILL,
   'scripts/backfill/theory-course-import.ts': BACKFILL,
   'scripts/ci/run-bruno.sh':
-    'the env is chosen by argument; not guarded yet; classified in the task tracker (3037)',
+    'its own guard: production accepts --get-only runs only (run-bruno.unit.test.ts)',
   'scripts/database/gen-types.sh':
     'read-only schema dump; without the variable it uses the dev stack',
   'scripts/database/maintenance/check-db-quality.sh':
@@ -121,6 +121,8 @@ export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
     'quotes a CLI message that names the variable; the CLI is a stub, connects to nothing',
   'lib/testing/ci/prod-url-consumers.ts':
     'this inventory: names the variables in its patterns and reasons',
+  'lib/testing/ci/run-bruno.unit.test.ts':
+    'runs the script with made-up addresses and stand-ins for bru and curl; connects to nothing',
   'lib/testing/jest.global-setup.ts':
     'sets a placeholder address for unit tests; connects to nothing',
   'lib/testing/rls/catalog.unit.test.ts':

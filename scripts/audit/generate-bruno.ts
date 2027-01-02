@@ -2,10 +2,15 @@
 /**
  * Scaffold one .bru file per (method × route) from docs/api-inventory.json.
  *
- * Hand-edited files are preserved: any .bru with `hand-edited` in its
- * meta name is skipped on regeneration.
+ * Creates only the files that are missing; a request that is already there keeps
+ * its text. `--overwrite` writes every file anew and loses what was edited by hand.
+ * A path parameter becomes `{{missing_id}}` (an id no row has): put in the sample
+ * id the request needs (environments/local.bru).
  *
- * Run: npm run audit:bruno
+ * Run `npm run audit:routes` first: the inventory in the repo can be older than the
+ * routes. A route whose file is gone is skipped.
+ *
+ * Run: npm run audit:bruno [-- --overwrite]
  */
 
 import fs from 'node:fs';
@@ -16,6 +21,8 @@ const INVENTORY = path.join(REPO_ROOT, 'docs', 'api-inventory.json');
 const BRUNO_ROOT = path.join(REPO_ROOT, 'bruno', 'strummy');
 
 const RESERVED = new Set(['_auth', 'environments']);
+/** Routes made for API clients. Any other route that accepts a key is asked with the signed-in persona. */
+const KEY_CLIENT_DOMAINS = new Set(['external', 'widget']);
 
 interface RouteEntry {
   file: string;
@@ -46,7 +53,7 @@ function slugify(routePath: string): string {
 }
 
 function pathWithSampleParams(routePath: string): string {
-  return routePath.replace(/:([a-zA-Z0-9_]+)/g, (_, name) => `{{sample_${name}}}`);
+  return routePath.replace(/[:*][a-zA-Z0-9_]+/g, '{{missing_id}}');
 }
 
 function buildBru(route: RouteEntry, method: string, seq: number): string {
@@ -55,7 +62,8 @@ function buildBru(route: RouteEntry, method: string, seq: number): string {
   const url = `{{baseUrl}}${pathWithSampleParams(route.path)}`;
 
   const usesCron = route.auth.requiresCronSecret;
-  const usesApiKey = route.auth.requiresApiKey;
+  const usesApiKey =
+    route.auth.requiresApiKey && (!route.auth.requiresUser || KEY_CLIENT_DOMAINS.has(route.domain));
   const usesServiceRole = route.auth.requiresServiceRole;
 
   let authBlock = '';
@@ -101,21 +109,24 @@ ${authBlock}${bodyBlock}docs {
 `;
 }
 
-function isHandEdited(file: string): boolean {
-  if (!fs.existsSync(file)) return false;
-  const head = fs.readFileSync(file, 'utf8').slice(0, 400);
-  return head.includes('hand-edited');
-}
-
 function main(): void {
+  const args = process.argv.slice(2);
+  const unknown = args.filter((arg) => arg !== '--overwrite');
+  if (unknown.length > 0) {
+    console.error(`Unknown argument: ${unknown.join(' ')}. The only option is --overwrite.`);
+    process.exit(2);
+  }
+  const overwrite = args.includes('--overwrite');
+
   const inv = JSON.parse(fs.readFileSync(INVENTORY, 'utf8')) as { routes: RouteEntry[] };
-  let created = 0;
-  let skipped = 0;
+  let written = 0;
+  let kept = 0;
   const seqByDomain = new Map<string, number>();
 
   for (const route of inv.routes) {
     if (RESERVED.has(route.domain)) continue;
     if (route.methods.length === 0) continue;
+    if (!fs.existsSync(path.join(REPO_ROOT, route.file))) continue;
     const domainDir = path.join(BRUNO_ROOT, route.domain);
     fs.mkdirSync(domainDir, { recursive: true });
 
@@ -126,17 +137,17 @@ function main(): void {
       const slug = slugify(route.path);
       const file = path.join(domainDir, `${method.toLowerCase()}-${slug}.bru`);
 
-      if (isHandEdited(file)) {
-        skipped++;
+      if (!overwrite && fs.existsSync(file)) {
+        kept++;
         continue;
       }
 
       fs.writeFileSync(file, buildBru(route, method, seq));
-      created++;
+      written++;
     }
   }
 
-  console.log(`Bruno scaffold: ${created} files generated, ${skipped} hand-edited skipped.`);
+  console.log(`Bruno scaffold: ${written} files written, ${kept} already there and kept.`);
   console.log(`  → ${path.relative(REPO_ROOT, BRUNO_ROOT)}`);
 }
 

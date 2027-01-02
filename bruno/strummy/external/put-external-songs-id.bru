@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{baseUrl}}/api/external/songs/{{sample_id}}
+  url: {{baseUrl}}/api/external/songs/{{missing_id}}
   body: json
   auth: bearer
 }
@@ -20,4 +20,5 @@ body:json {
 }
 docs {
   Domain external [orphan]. Auth api-key.
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

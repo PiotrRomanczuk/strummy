@@ -89,13 +89,16 @@ describe('functions', () => {
     ['is_admin', () => db.rpc.isAdmin(), {}],
     ['is_teacher', () => db.rpc.isTeacher(), {}],
     ['is_student', () => db.rpc.isStudent(), {}],
-    ['has_role', () => db.rpc.hasRole('admin'), { _role: 'admin' }],
     [
       'soft_delete_song_with_cascade',
       () => db.rpc.softDeleteSong('song-1', 'user-1'),
       { song_uuid: 'song-1', user_uuid: 'user-1' },
     ],
-    ['sql', () => unifiedDB.raw('select 1'), { query: 'select 1', params: [] }],
+    [
+      'has_active_lesson_assignments',
+      () => db.rpc.hasActiveLessonAssignments('song-1'),
+      { p_song_id: 'song-1' },
+    ],
   ])('calls %s', async (name, call, args) => {
     await call();
 

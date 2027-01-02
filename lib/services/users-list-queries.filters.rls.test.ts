@@ -2,7 +2,9 @@
  * The filters, the order and the pages of the users list, on the real database.
  * The list holds the admin who reads it and six students' cards without an
  * account that differ in one thing each; a token in their names keeps every
- * other profile of the shared database out of the answer.
+ * other profile of the shared database out of the answer. Two more sets of cards
+ * try the filters together: one for the admin, one for a teacher, who is limited
+ * to their own students.
  *
  * @see lib/services/users-list-queries.ts
  */
@@ -17,6 +19,8 @@ import {
   RLS_EMAIL_DOMAIN,
   rlsRunId,
   seedRow,
+  signInAs,
+  updateRow,
 } from '@/lib/testing/rls';
 import { getUsersPage, type UserListFilters } from './users-list-queries';
 
@@ -45,6 +49,25 @@ const EVERYBODY = ['admin', ...Object.keys(CARDS)];
  */
 const ID_RANKS = [5, 4, 2, 0, 3, 1];
 const OWN_MOMENT = 2;
+
+/** What the admin asks for at once; every card but the first differs in one thing. */
+const ALL_FILTERS = { role: 'student', studentStatus: 'archived', active: 'false' };
+const COMBINED_CARDS: Record<string, { card?: Partial<typeof PLAIN>; name?: string }> = {
+  wanted: {},
+  named: { name: 'another name' },
+  role: { card: { is_student: false } },
+  status: { card: { student_status: 'active' } },
+  active: { card: { is_active: true } },
+};
+
+/** What a teacher asks for; every card below but the first differs in one thing. */
+const ASKED = { is_student: true, student_status: 'archived' };
+const TEACHER_CARDS: Record<string, { card?: Partial<typeof PLAIN>; name?: string; of?: 'B' }> = {
+  wanted: {},
+  named: { name: 'another name' },
+  active: { card: { student_status: 'active' } },
+  foreign: { of: 'B' },
+};
 const without = (name: string) => EVERYBODY.filter((who) => who !== name);
 
 describeIfRls('users list — filters, order and pages', () => {
@@ -125,5 +148,101 @@ describeIfRls('users list — filters, order and pages', () => {
       [3, 7],
       [1, 7],
     ]);
+  });
+
+  describe('the search and every filter at once', () => {
+    const ids = new Map<string, string>();
+    const search = `combined ${token}`;
+
+    beforeAll(async () => {
+      for (const [who, { card, name }] of Object.entries(COMBINED_CARDS)) {
+        const id = await seedRow(service, 'profiles', {
+          ...PLAIN,
+          is_student: true,
+          student_status: 'archived',
+          is_active: false,
+          ...card,
+          full_name: `RLS ${name ?? search} ${who}`,
+          email: `rls-combined-${who}-${token}@${RLS_EMAIL_DOMAIN}`,
+        });
+        ids.set(who, id);
+      }
+    }, 60_000);
+
+    afterAll(async () => {
+      const { error } = await service
+        .from('profiles')
+        .delete()
+        .in('id', [...ids.values()]);
+      if (error) throw new Error(`cleanup failed: profiles: ${error.message}`);
+    }, 60_000);
+
+    it('an admin finds only the card that matches all of them', async () => {
+      const { users, total } = await page({ search, ...ALL_FILTERS });
+
+      expect(users.map((user) => user.id)).toEqual([ids.get('wanted')]);
+      expect(total).toBe(1);
+    });
+  });
+
+  describe('a teacher', () => {
+    const ids = new Map<string, string>();
+    const teachers: Awaited<ReturnType<typeof createRlsUser>>[] = [];
+    const search = `teacher ${token}`;
+
+    beforeAll(async () => {
+      for (const which of ['a', 'b']) {
+        teachers.push(await createRlsUser(service, 'teacher', `filters-${which}-${token}`));
+      }
+      const [teacherA, teacherB] = teachers;
+      for (const [who, { card, name, of }] of Object.entries(TEACHER_CARDS)) {
+        const id = await seedRow(service, 'profiles', {
+          ...PLAIN,
+          ...ASKED,
+          ...card,
+          full_name: `RLS ${name ?? search} ${who}`,
+          email: `rls-of-teacher-${who}-${token}@${RLS_EMAIL_DOMAIN}`,
+        });
+        ids.set(who, id);
+        const pair = { p_teacher_id: (of ? teacherB : teacherA).id, p_student_id: id };
+        const link = await service.rpc('ensure_teacher_student_link', pair);
+        if (link.error) throw new Error(`link failed: ${link.error.message}`);
+      }
+      // As a parent, teacher A may read the card of B's student: no policy hides it.
+      await updateRow(service, 'profiles', teacherA.id, { is_parent: true });
+      await updateRow(service, 'profiles', ids.get('foreign') ?? '', { parent_id: teacherA.id });
+    }, 60_000);
+
+    afterAll(async () => {
+      const failed: string[] = [];
+      const { error } = await service
+        .from('profiles')
+        .delete()
+        .in('id', [...ids.values()]);
+      if (error) failed.push(`profiles: ${error.message}`);
+      for (const { userId } of teachers) {
+        const account = await service.auth.admin.deleteUser(userId);
+        if (account.error) failed.push(`account: ${account.error.message}`);
+      }
+      if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
+    }, 60_000);
+
+    it('finds only their own student who matches the search and the status', async () => {
+      const [teacherA] = teachers;
+      const client = await signInAs(teacherA.email, teacherA.password);
+      const readable = await client
+        .from('profiles')
+        .select('id')
+        .in('id', [...ids.values()]);
+      expect(readable.data).toHaveLength(ids.size);
+
+      await actAs(teacherA);
+      const scope = { profileId: teacherA.id, isAdmin: false, isTeacher: true, isStudent: false };
+      const filters = { search, role: 'student', studentStatus: 'archived', active: 'true' };
+      const { users, total } = await getUsersPage(scope, filters);
+
+      expect(users.map((user) => user.id)).toEqual([ids.get('wanted')]);
+      expect(total).toBe(1);
+    });
   });
 });

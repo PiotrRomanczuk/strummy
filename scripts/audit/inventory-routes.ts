@@ -65,6 +65,16 @@ function routeToDomain(routePath: string): string {
   return parts[0] || 'root';
 }
 
+/** A route opts in to API keys with `allowApiKey`, in its own file or in the options it imports from a neighbour. */
+function acceptsApiKey(file: string, source: string): boolean {
+  const neighbours = Array.from(source.matchAll(/from\s+['"](\.{1,2}\/[^'"]+)['"]/g), (m) =>
+    path.resolve(path.dirname(file), `${m[1]}.ts`)
+  ).filter((neighbour) => fs.existsSync(neighbour));
+  return [source, ...neighbours.map((neighbour) => fs.readFileSync(neighbour, 'utf8'))].some(
+    (text) => /\ballowApiKey:\s*true\b|\bverifyApiKey\b|\bx-api-key\b/i.test(text)
+  );
+}
+
 function analyseFile(file: string): RouteEntry {
   const source = fs.readFileSync(file, 'utf8');
   const lines = source.split('\n').length;
@@ -91,7 +101,7 @@ function analyseFile(file: string): RouteEntry {
     ),
     requiresAdminClient: /\bcreateAdminClient\b/.test(source),
     requiresCronSecret: /\bverifyCronSecret\b|\bCRON_SECRET\b/.test(source),
-    requiresApiKey: /\bverifyApiKey\b|\bx-api-key\b/i.test(source),
+    requiresApiKey: acceptsApiKey(file, source),
     requiresServiceRole: /\bSUPABASE_SERVICE_ROLE_KEY\b|\bSERVICE_ROLE_KEY\b/.test(source),
     roleChecks,
   };

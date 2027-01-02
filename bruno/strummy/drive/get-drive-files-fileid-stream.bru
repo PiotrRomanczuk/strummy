@@ -5,10 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/drive/files/{{sample_fileId}}/stream
+  url: {{baseUrl}}/api/drive/files/{{missing_id}}/stream
   auth: inherit
 }
 
 docs {
   Domain drive [orphan]. Auth user.
+  No seeded row has a fixed id here: missing_id belongs to nothing, so "not found" is the right answer.
 }
