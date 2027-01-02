@@ -92,6 +92,25 @@ describeIfRls('endCollaboration — a teacher ends only their own link, on the r
     expect(await activeLink(fx.teacherB.id, fx.studentB1.id)).toBe(false);
   });
 
+  // The start is the database's time, and the database refuses an end before it. For a teacher it
+  // writes the end itself; an admin's is stored as the app sends it.
+  it('an admin ends one that has just begun, also when the clock of this server is behind', async () => {
+    const pair = { studentId: fx.studentA1.id, teacherId: fx.teacherB.id };
+    const { error } = await fx.service.rpc('ensure_teacher_student_link', {
+      p_student_id: pair.studentId,
+      p_teacher_id: pair.teacherId,
+    });
+    expect(error).toBeNull();
+    await actAs(admin);
+    jest.useFakeTimers({ now: Date.now() - 60_000, advanceTimers: true });
+    try {
+      await expect(endCollaboration(pair)).resolves.toEqual({});
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(await activeLink(pair.teacherId, pair.studentId)).toBe(false);
+  });
+
   it('teacher A ends their own; after that they can no longer assign homework to the student', async () => {
     await actAs(fx.teacherA);
     await expect(endCollaboration({ studentId: fx.studentA1.id })).resolves.toEqual({});
