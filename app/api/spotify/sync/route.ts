@@ -7,6 +7,7 @@ import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
 import { guardDemoAI } from '@/lib/auth/test-account-guard';
 import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
+import { MAY_HAVE_RECORDING } from '@/schemas/SongLinkSchema';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
@@ -39,7 +40,8 @@ async function runSync(request: Request) {
     .select(
       'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at'
     )
-    .is('deleted_at', null); // Only active songs
+    .is('deleted_at', null) // Only active songs
+    .or(MAY_HAVE_RECORDING);
 
   if (!force) {
     // Prioritize songs missing Spotify data

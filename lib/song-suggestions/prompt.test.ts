@@ -19,6 +19,9 @@ describe('fields', () => {
     expect(needsValue(song(), 'author')).toBe(true);
     expect(needsValue(song({ author: 'Ben E. King' }), 'author')).toBe(false);
     expect(needsValue(song({ category: 'rock n roll' }), 'category')).toBe(true);
+    // Not a genre, and not to be replaced by one: the app knows an exercise by this category.
+    expect(needsValue(song({ category: 'Ćwiczenia' }), 'category')).toBe(false);
+    expect(needsValue(song({ category: 'Inne' }), 'category')).toBe(false);
     expect(needsValue(song({ category: 'Pop' }), 'category')).toBe(false);
     expect(needsValue(song({ level: 'beginner' }), 'level')).toBe(false);
   });

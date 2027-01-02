@@ -7,6 +7,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import {
+  MAY_HAVE_RECORDING,
   NO_RECORDING_CATEGORIES,
   SongLinkPageSchema,
   SongLinkUndoSchema,
@@ -42,7 +43,6 @@ export interface SongsMissingLinkResult {
 }
 
 const QUEUE_PATH = '/dashboard/songs/links';
-const NO_RECORDING_LIST = `(${Object.values(NO_RECORDING_CATEGORIES).join(',')})`;
 
 /**
  * Songs with no YouTube link that are expected to have one (exercises and
@@ -61,7 +61,7 @@ export async function getSongsMissingLink(page?: SongLinkPage): Promise<SongsMis
     .select('id, title, author, category, duration_ms, spotify_link_url', { count: 'exact' })
     .is('deleted_at', null)
     .or('youtube_url.is.null,youtube_url.eq.')
-    .or(`category.is.null,category.not.in.${NO_RECORDING_LIST}`);
+    .or(MAY_HAVE_RECORDING);
   // A teacher can fix only the songs they added; the rest would be a list of refusals.
   if (!isAdmin && profileId) query = query.eq('created_by', profileId);
   const { data, count, error } = await query
