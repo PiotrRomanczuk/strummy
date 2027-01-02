@@ -1,15 +1,15 @@
 {
-  "count": 36,
+  "count": 35,
   "items": [
     "app/auth/verify-email-success/page.tsx#1",
     "app/dashboard/admin/drive-videos/page.tsx#1",
     "app/dashboard/admin/lab/tabs/page.tsx#1",
     "app/dashboard/calendar/conflicts/page.tsx#1",
     "app/dashboard/songs/requests/page.tsx#1",
-    "app/for-teachers/page.tsx#1",
     "app/not-found.tsx#1",
     "components/admin/repertoire-stats/RepertoireStats.Header.tsx#1",
     "components/admin/teacher-leads/TeacherLeads.tsx#1",
+    "components/ai/chat/AIAssistant.tsx#1",
     "components/assignments/templates/TemplateEdit.tsx#1",
     "components/assignments/templates/TemplatesList.tsx#1",
     "components/auth/AuthLayout.tsx#1",

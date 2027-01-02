@@ -1,6 +1,8 @@
 import React from 'react';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
+
+import { Skeleton } from '@/components/ui/skeleton';
 
 import {
   CalendarSkeleton,
@@ -40,4 +42,12 @@ it('translates the screen-reader label', () => {
 it('ListSkeleton honours the number of rows', () => {
   const { container } = renderWithIntl(<ListSkeleton rows={3} />);
   expect(container.querySelectorAll('.divide-y > div')).toHaveLength(3);
+});
+
+it('Skeleton passes props through and lets the caller override the shape of the bone', () => {
+  render(<Skeleton className="h-12 w-12 rounded-full" data-testid="bone" />);
+  const bone = screen.getByTestId('bone');
+  expect(bone).toHaveClass('animate-pulse', 'bg-muted', 'h-12', 'w-12', 'rounded-full');
+  // The caller's radius replaces the default one: both on the element would leave it to CSS order.
+  expect(bone).not.toHaveClass('rounded-md');
 });

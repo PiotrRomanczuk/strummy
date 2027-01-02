@@ -1,22 +1,29 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ConnectGoogleButton } from '@/components/dashboard/calendar/ConnectGoogleButton';
+import '@testing-library/jest-dom';
+
+import { ConnectGoogleButton } from './ConnectGoogleButton';
+
+/**
+ * jsdom does not navigate and `window.location` cannot be replaced, so the
+ * write to `location.href` is caught on the object jsdom keeps behind it.
+ */
+const spyOnNavigation = () => {
+  const location = window.location as unknown as Record<symbol, { href: string }>;
+  const impl = Object.getOwnPropertySymbols(location).find((s) => s.description === 'impl');
+  if (!impl) throw new Error('jsdom location has no implementation object');
+  return jest.spyOn(location[impl], 'href', 'set').mockImplementation(() => undefined);
+};
 
 describe('ConnectGoogleButton', () => {
-  it('should render correctly', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('sends the browser to the Google sign-in route when clicked, not before', () => {
+    const navigate = spyOnNavigation();
     render(<ConnectGoogleButton />);
-    expect(screen.getByText('Connect Google Calendar')).toBeInTheDocument();
-  });
+    expect(navigate).not.toHaveBeenCalled();
 
-  it('should have click handler that attempts to redirect', () => {
-    // Note: Cannot directly test window.location.href changes in JSDOM
-    // This test verifies the button is clickable and doesn't throw
-    render(<ConnectGoogleButton />);
-    const button = screen.getByText('Connect Google Calendar');
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google Calendar' }));
 
-    // Verify button is clickable (will throw if handler errors)
-    expect(() => fireEvent.click(button)).not.toThrow();
-
-    // Verify button has correct role
-    expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeInTheDocument();
+    expect(navigate.mock.calls).toEqual([['/api/auth/google']]);
   });
 });

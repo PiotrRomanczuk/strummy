@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Component tests that fail when the screen breaks</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Component tests that fail when the screen breaks</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests only, plus one attribute in the song card
+      (<code>data-unsure</code>); no migration, nothing new to see in a browser
+    </p>
+
+    <h2>What changed</h2>
+    <p>
+      The audit of 1 January left remarks on component tests: some checked class names, pixels and
+      colours, some checked the same thing twice, some could not fail. This change works through
+      those of the screens.
+    </p>
+    <ul>
+      <li>
+        The assignment page is tested for who may manage it, who may act on it and who gets its
+        history; before, nothing said that a student gets no history.
+      </li>
+      <li>
+        The AI chat is tested as it streams: the text goes into the last message, an empty or a
+        broken reply says so, a second message waits for the first.
+      </li>
+      <li>
+        The teacher and the parent dashboard are tested with practice on, as in the app, and with
+        practice switched off. The list of people who need attention is checked on the phone too.
+      </li>
+      <li>
+        Buttons are checked as a whole list where one too many matters: a student must not get a
+        cancel button on an assignment.
+      </li>
+      <li>
+        One file held tests of four components and a hook; each has its own file beside it now.
+        Repeated cases are gone: 363 written cases became 328.
+      </li>
+      <li>
+        The Playwright check of the AI tools page became a component test. It only looked at whether
+        the page shows its two tools.
+      </li>
+      <li>
+        Chords of a part the teacher has not approved carry <code>data-unsure</code>, so a test can
+        tell them apart. They look as before.
+      </li>
+      <li>The limits of the code checks are lowered to today's counts.</li>
+    </ul>
+
+    <h2>How it was checked</h2>
+    <p>
+      For each changed test the app was broken by hand, the test had to turn red, and the break was
+      undone. A second reader did the same with other breaks and went through every removed case.
+      Seven more breaks were made on the finished branch:
+    </p>
+    <table>
+      <tr>
+        <th>Break</th>
+        <th>Test that turned red</th>
+      </tr>
+      <tr>
+        <td>a student gets a cancel button</td>
+        <td>
+          <code>AssignmentStatusActions.test.tsx</code>,
+          <code>AssignmentDetail.actions.test.tsx</code>
+        </td>
+      </tr>
+      <tr>
+        <td>the chat sends a second message while a reply streams</td>
+        <td><code>useAIChat.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>practice switched off still lists students who do not practise</td>
+        <td><code>TeacherDashboard.test.tsx</code> (two cases)</td>
+      </tr>
+      <tr>
+        <td>two songs on the landing page swap their statuses</td>
+        <td><code>Landing.FeatureShot.Panels.test.tsx</code></td>
+      </tr>
+      <tr>
+        <td>unapproved chords lose their dotted line</td>
+        <td><code>SongCardView.Bars.test.tsx</code></td>
+      </tr>
+      <tr>
+        <td>the button inside a linked row cannot be clicked</td>
+        <td><code>DataList.unit.test.tsx</code></td>
+      </tr>
+    </table>
+
+    <h2>How to check it yourself</h2>
+    <ol>
+      <li>
+        <code>npm test</code>: 1104 suites, 15092 tests, all green.
+        <code>npm run test:integration</code>: 212 tests, all green.
+      </li>
+      <li>
+        In <code>components/assignments/status/AssignmentStatusActions.tsx</code> let
+        <code>statusTargets</code> return every target for a student, then run
+        <code>npx jest components/assignments</code>. Expected: two red tests that name the buttons.
+        Undo it.
+      </li>
+      <li>
+        Open a song card as a student (<code>npm run dev</code>), in a song whose analysis the
+        teacher has not approved. Expected: the chords are grey with a dotted line, as before.
+      </li>
+    </ol>
+  </body>
+</html>

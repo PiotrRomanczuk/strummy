@@ -31,6 +31,17 @@ describe('SongDetailContentTabs', () => {
   it('opens on chords by default', () => {
     renderTabs();
     expect(screen.getByText('chords body')).toBeInTheDocument();
+    expect(screen.queryByText('lyrics body')).not.toBeInTheDocument();
+  });
+
+  it('switches to Lyrics on click and back to the chords', () => {
+    renderTabs();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lyrics' }));
+    expect(screen.getByText('lyrics body')).toBeInTheDocument();
+    expect(screen.queryByText('chords body')).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Chords & structure' }));
+    expect(screen.getByText('chords body')).toBeInTheDocument();
+    expect(screen.queryByText('lyrics body')).not.toBeInTheDocument();
   });
 
   it('opens the tab named in ?tab=', () => {

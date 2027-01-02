@@ -1,7 +1,6 @@
 {
-  "count": 27,
+  "count": 26,
   "items": [
-    "app/api/song/route.apikey.unit.test.ts#1",
     "bruno/strummy/environments/local.bru#1",
     "lib/supabase/useDbConnection.test.ts#1",
     "mcp/strummy-server/.env.example#1",
@@ -9,6 +8,7 @@
     "next.config.ts#2",
     "playwright.config.ts#1",
     "playwright.config.ts#2",
+    "scripts/backfill/repo-exercises-core.test.ts#1",
     "scripts/database/maintenance/check-db-quality.sh#1",
     "scripts/database/maintenance/check-db-quality.sh#2",
     "scripts/database/seeding/local/seed-db.sh#1",

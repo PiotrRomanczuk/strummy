@@ -25,7 +25,6 @@ describe('EmptyState', () => {
     expect(screen.getByTestId('icon')).toBeInTheDocument();
 
     expect(container.querySelector('[data-slot="card"]')).not.toBeInTheDocument();
-    expect(container.firstChild as HTMLElement).toHaveClass('py-11');
   });
 
   it('shows the default musical mark when no icon is given', () => {
@@ -45,20 +44,17 @@ describe('EmptyState', () => {
       <EmptyState variant="card" title="No lessons scheduled" description="Schedule one" />
     );
 
-    expect(container.querySelector('[data-slot="card"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="card-content"]')).toHaveClass('py-11');
-    expect(screen.getByText('No lessons scheduled')).toBeInTheDocument();
+    const card = container.querySelector<HTMLElement>('[data-slot="card"]');
+    expect(card).toHaveTextContent('No lessons scheduled');
   });
 
-  it('renders a compact padded div (no Card) for the table-cell variant', () => {
+  it('renders no Card for the table-cell variant', () => {
     const { container } = render(
       <EmptyState variant="table-cell" icon={Music} title="No students found" />
     );
 
+    expect(screen.getByRole('heading', { name: 'No students found' })).toBeInTheDocument();
     expect(container.querySelector('[data-slot="card"]')).not.toBeInTheDocument();
-    const wrapper = container.firstChild as HTMLElement;
-    expect(wrapper).toHaveClass('py-7');
-    expect(wrapper).not.toHaveClass('py-11');
   });
 
   it('renders an action link when action.href is provided', () => {

@@ -12,43 +12,40 @@ import { SongCardBars } from './SongCardView.Bars';
 const card = songCardFromRows(CARD_ANALYSIS_ROW, CARD_SEGMENTS_ROW) as SongCard;
 const position = cardPosition(card, 0.7);
 
-const renderBars = (props: { isUnsure?: boolean; onCorrect?: ((bar: number) => void) | null }) =>
+const renderBars = (props: { isUnsure?: boolean; onCorrect?: ((bar: number) => void) | null }) => {
+  const onSeek = jest.fn();
   renderWithIntl(
-    <SongCardBars
-      card={card}
-      position={position}
-      showDegrees={false}
-      onSeek={jest.fn()}
-      {...props}
-    />
+    <SongCardBars card={card} position={position} showDegrees={false} onSeek={onSeek} {...props} />
   );
+  return { onSeek };
+};
 const bar = (n: number) => screen.getByRole('button', { name: new RegExp(`^Bar ${n}:`) });
 const chordOfBar = (n: number) => within(bar(n)).getAllByText(/^[A-G]/)[0];
 
 describe('SongCardBars', () => {
-  it('draws the chords in full ink and marks the bar that plays now', () => {
+  it('marks the bar that plays now and no chord as unapproved', () => {
     renderBars({});
-    expect(chordOfBar(1)).toHaveClass('text-[var(--ink)]');
-    expect(chordOfBar(1)).not.toHaveClass('decoration-dotted');
     expect(bar(1)).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('greys the chords of a part the teacher has not approved for a student', () => {
-    renderBars({ isUnsure: true });
+    expect(bar(2)).not.toHaveAttribute('aria-current');
     for (const n of [1, 2, 3]) {
-      expect(chordOfBar(n)).toHaveClass('text-[var(--ink-4)]', 'decoration-dotted');
+      expect(chordOfBar(n)).not.toHaveAttribute('data-unsure');
+      expect(chordOfBar(n)).not.toHaveClass('decoration-dotted');
     }
   });
 
-  it('lays the bars out in two columns on a phone and four from a tablet up', () => {
-    renderBars({});
-    expect(screen.getByRole('list')).toHaveClass('grid-cols-2', 'sm:grid-cols-4');
+  it('underlines with dots the chords a student sees in a part the teacher has not approved', () => {
+    renderBars({ isUnsure: true });
+    for (const n of [1, 2, 3]) {
+      expect(chordOfBar(n)).toHaveAttribute('data-unsure', 'true');
+      expect(chordOfBar(n)).toHaveClass('underline', 'decoration-dotted');
+    }
   });
 
   it('hands a click on a bar to the correction while the teacher corrects', () => {
     const onCorrect = jest.fn();
-    renderBars({ onCorrect });
+    const { onSeek } = renderBars({ onCorrect });
     fireEvent.click(bar(2));
     expect(onCorrect).toHaveBeenCalledWith(1);
+    expect(onSeek).not.toHaveBeenCalled();
   });
 });

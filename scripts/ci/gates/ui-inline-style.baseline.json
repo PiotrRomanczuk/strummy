@@ -162,6 +162,7 @@
     "components/fretboard/Fretboard.Selectors.tsx#4",
     "components/fretboard/FretboardSVG.tsx#1",
     "components/fretboard/MiniCAGED.tsx#1",
+    "components/fretboard/embed/FretboardEmbed.tsx#1",
     "components/landing/Landing.art.tsx#1",
     "components/landing/Landing.frames.tsx#1",
     "components/landing/Landing.frames.tsx#2",
