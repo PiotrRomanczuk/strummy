@@ -16,6 +16,7 @@ import {
   FlaskConical,
   Repeat,
   Inbox,
+  Clapperboard,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -59,7 +60,13 @@ export const NOTIFICATION_ITEM: NotificationItem = {
 
 // Admin-flavoured; not part of the teaching loop, so hidden from teachers —
 // but an admin with nowhere to read the logs is an admin with no logs.
-const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'repertoire-stats', 'teacher-leads'];
+const ADMIN_ONLY_ITEMS = [
+  'logs',
+  'import-logs',
+  'recording-path',
+  'repertoire-stats',
+  'teacher-leads',
+];
 
 // AI surfaces are gated on the master switch, not a static list, so the
 // sidebar items and the in-form generators toggle in lockstep.
@@ -100,6 +107,13 @@ function getTeacherGroups(): MenuGroup[] {
       items: [
         { id: 'lessons', label: 'Lessons', icon: BookOpen, path: '/dashboard/lessons' },
         { id: 'songs', label: 'Songs', icon: Music, path: '/dashboard/songs' },
+        // The owner's own plan of what to record, easiest first (SNG-19).
+        {
+          id: 'recording-path',
+          label: 'Recording Path',
+          icon: Clapperboard,
+          path: '/dashboard/admin/recording-path',
+        },
         { id: 'exercises', label: 'Exercises', icon: Repeat, path: '/dashboard/exercises' },
         {
           id: 'assignments',

@@ -32,6 +32,7 @@ import SystemLogsPage from '../logs/page';
 import AdminDebugPage from './debug/page';
 import ImportLogsPage from './import-logs/page';
 import PromptsPage from './prompts/page';
+import RecordingPathPage from './recording-path/page';
 import RepertoireStatsPage from './repertoire-stats/page';
 import SpotifyConnectPage from './spotify-connect/page';
 import TeacherLeadsPage from './teacher-leads/page';
@@ -65,6 +66,7 @@ const PAGES: Record<string, () => Promise<unknown>> = {
   '/dashboard/admin/debug': () => AdminDebugPage(),
   '/dashboard/admin/import-logs': () => ImportLogsPage(),
   '/dashboard/admin/prompts': () => PromptsPage(),
+  '/dashboard/admin/recording-path': () => RecordingPathPage(),
   '/dashboard/admin/repertoire-stats': () => RepertoireStatsPage(noQuery),
   '/dashboard/admin/spotify-connect': () => SpotifyConnectPage(),
   '/dashboard/admin/teacher-leads': () => TeacherLeadsPage(noQuery),
