@@ -5619,7 +5619,7 @@
     },
     "errors": {
       "invalid_link": "To nie jest link do jednego filmu na YouTube albo TikToku.",
-      "duplicate": "To nagranie jest już na liście.",
+      "duplicate": "Ten link jest już dodany do tego utworu.",
       "forbidden": "To konto nie może dodawać nagrań.",
       "failed": "Nie udało się zapisać. Spróbuj ponownie."
     }
@@ -5637,6 +5637,7 @@
     "nothingReady": "Wszystko, co da się teraz nagrać, jest nagrane.",
     "complete": "Cały poziom nagrany.",
     "exercise": "Ćwiczenie",
+    "otherCopy": "na innej kopii utworu",
     "states": {
       "recorded": "Nagrane",
       "ready": "Do nagrania",

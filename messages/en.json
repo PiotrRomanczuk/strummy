@@ -5619,7 +5619,7 @@
     },
     "errors": {
       "invalid_link": "This is not a link to one video on YouTube or TikTok.",
-      "duplicate": "This recording is already on the list.",
+      "duplicate": "This link has already been added to this song.",
       "forbidden": "This account cannot add recordings.",
       "failed": "Could not save. Try again."
     }
@@ -5637,6 +5637,7 @@
     "nothingReady": "Everything that can be recorded now is recorded.",
     "complete": "The whole level is recorded.",
     "exercise": "Exercise",
+    "otherCopy": "on another copy of the song",
     "states": {
       "recorded": "Recorded",
       "ready": "To record",

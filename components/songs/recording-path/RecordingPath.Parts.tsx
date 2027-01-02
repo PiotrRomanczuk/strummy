@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
-import type { PathRecording } from '@/lib/songs/recording-path/recording-path.types';
+import type { NumberedRecording } from '@/lib/songs/recording-path/recording-path.types';
 import { recordingEmbed } from '@/schemas/SongRecordingSchema';
 
 export const PATH_LIST =
@@ -30,9 +30,9 @@ export const SongName = ({ title, note, songId }: SongNameProps) => {
   );
 };
 
-type RecordingLinkProps = { recording: PathRecording; songTitle: string };
+type RecordingLinkProps = { recording: NumberedRecording; songTitle: string };
 
-/** "Whole song · Jan 5": opens the video on its own site. */
+/** "Whole song · Jan 5", or "Hard part 2 · Jan 5" when the song has several: opens the video on its own site. */
 export const RecordingLink = async ({ recording, songTitle }: RecordingLinkProps) => {
   const [t, format] = await Promise.all([getTranslations('SongRecordings'), getFormatter()]);
   const date = format.dateTime(new Date(recording.createdAt), {
@@ -40,7 +40,8 @@ export const RecordingLink = async ({ recording, songTitle }: RecordingLinkProps
     month: 'short',
     timeZone: 'Europe/Warsaw',
   });
-  const label = `${t(`kinds.${recording.kind}`)} · ${date}`;
+  const kind = [t(`kinds.${recording.kind}`), recording.number].filter(Boolean).join(' ');
+  const label = `${kind} · ${date}`;
   const site = recordingEmbed(recording.url) ? 'YouTube' : 'TikTok';
   return (
     <Button asChild variant="ghost" size="sm">

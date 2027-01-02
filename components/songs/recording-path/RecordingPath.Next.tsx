@@ -16,7 +16,8 @@ export const RecordingPathNext = async ({ path }: { path: RecordingPathView }) =
       aria-labelledby="recording-path-next"
       className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
     >
-      <div className="min-w-0 flex-1 basis-56 space-y-1.5">
+      {/* Live: after a recording is added the card moves on, and the button that was pressed may be gone. */}
+      <div aria-live="polite" className="min-w-0 flex-1 basis-56 space-y-1.5">
         <h2
           id="recording-path-next"
           className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"

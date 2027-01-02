@@ -34,7 +34,7 @@ set of training recordings, and the owner's own plan of what to record next.
 
 ## What exists today
 
-- `song_recordings` (migration `20261228210000`): a link, its kind (`full`, `slow`, `fragment`, `short`), the song, who added it, when. Staff read all; the author adds and removes.
+- `song_recordings` (migration `20261228210000`): a link, its kind (`full`, `slow`, `fragment`, `short`), the song, who added it, when. Staff read all and add; the author or an admin removes.
 - The card "Nagrania nauczyciela" on the song page with the "+ Dodaj" dialog (`components/songs/recordings/`), which refreshes whatever page it is on.
 - Songs and exercises are rows of one table, `songs`. An exercise has a unique `exercise_key`. `lib/exercises` generates 37 exercises; none is loaded into a database yet.
 - The only order of skills in the app is `skills.level` + `skills.lesson_group`: 11 beginner stages, 16 intermediate ones, none for advanced ([11-skills-assessment.md](../app-blueprint/11-skills-assessment.md)). The stages below follow the beginner ones.
@@ -92,13 +92,13 @@ Poza ścieżką: 3 nagrania
 
 - **Step states.** Recorded; ready (there is a song to hang the link on); waiting, with the reason in words: the exercise is not written, it is written but not in this database, or the song is not in the catalogue.
 - **Next** is the first ready step. A step that waits is skipped, so the card never points at something that cannot be recorded. When nothing is ready, the card says so.
-- **Every ready or recorded row** keeps "+ Dodaj" and lists all the owner's recordings with kind, date and a link to the site. The title opens the song page, where a link can be removed.
+- **Every ready or recorded row** keeps "+ Dodaj" and lists all the owner's recordings with kind, date and a link to the site, numbered when there are several of one kind. The title opens the song page, where a link can be removed; a recording that hangs on another copy of the song has its own link to that copy.
 - **Off the path** lists the owner's recordings of other songs, newest first, so nothing he recorded is lost from view.
 - **A failed read is an error page with a retry**, never "0 z 18".
 
 ## Rules behind it
 
-- A song on the path is named by title and author, compared through `normaliseSongText` (case, accents and punctuation ignored), because the ids differ between the databases. An exercise is named by `exercise_key`.
+- A song on the path is named by title and author, compared through `normaliseSongText` and without spaces, because the ids differ between the databases. Case, accents, punctuation, a note in brackets and a "- Remastered" tail do not matter. An exercise is named by `exercise_key`.
 - The catalogue can hold a song twice. A recording on any copy passes the step. "+ Dodaj" goes to the copy that has a recording, otherwise to the oldest one.
 - Only the viewer's own recordings count (`created_by`), and only those of songs that are not deleted.
 - The names of stages and exercises are content, in Polish, like `lib/exercises`. Everything around them is in `messages/{pl,en}.json`.
@@ -118,5 +118,5 @@ item shows to admins only. No new table, policy or grant.
 ## Calls made in this document (for the owner to check)
 
 - The address is under `/dashboard/admin` and the menu item sits under "Utwory".
-- The card shows the exercise's reason for waiting in words instead of hiding the step.
+- The step's row shows in words why an exercise waits, instead of hiding the step.
 - An exercise and a song of one stage are two steps, so one evening can move the bar by two.

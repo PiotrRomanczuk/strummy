@@ -37,6 +37,7 @@ const EXERCISE: CatalogueSong = {
 };
 const LADY_PANK = song('lady-pank', 'Zawsze tam gdzie Ty', 'Lady Pank');
 const DYLAN = song('dylan', "Knockin' on Heaven's Door", 'Bob Dylan');
+const HALLELUJAH = song('hallelujah', 'Hallelujah', 'Leonard Cohen');
 const CATALOGUE = [EXERCISE, LADY_PANK, DYLAN];
 
 const recording = (
@@ -107,15 +108,13 @@ describe('why a step waits', () => {
 });
 
 describe('finding the song', () => {
-  it('reads past capitals, accents and a missing apostrophe', () => {
-    const catalogue = [
-      song('a', 'Zawsze Tam Gdzie Ty', 'LADY PANK'),
-      song('b', "Knockin on Heaven's Door", 'Bob Dylan'),
-    ];
-    expect(statesOf(catalogue)).toMatchObject({
-      'Zawsze tam gdzie Ty': 'ready',
-      "Knockin' on Heaven's Door": 'ready',
-    });
+  it.each([
+    'KNOCKIN’ ON HEAVEN’S DOOR',
+    "Knockin on Heaven's Door",
+    "Knockin' on Heavens Door",
+    "Knóckin' on Heaven's Door",
+  ])('reads past capitals, accents and apostrophes: %s', (title) => {
+    expect(statesOf([song('a', title, 'BOB DYLAN')])["Knockin' on Heaven's Door"]).toBe('ready');
   });
 
   it('does not take the same title by someone else', () => {
@@ -149,6 +148,23 @@ describe('the whole level', () => {
     expect(path).toMatchObject({ levelId: 'beginner', done: 1, total: 4, percent: 25 });
   });
 
+  it('rounds the percentage', () => {
+    const steps = [LADY_PANK, DYLAN, HALLELUJAH].map(({ title, author }) => ({
+      type: 'song' as const,
+      title,
+      author: author ?? '',
+    }));
+    const level: RecordingPathLevel = { id: 'beginner', stages: [{ title: 'Three', steps }] };
+    const percentOf = (...songIds: string[]) =>
+      buildRecordingPath(
+        level,
+        [LADY_PANK, DYLAN, HALLELUJAH],
+        songIds.map((id) => recording(id, 'full'))
+      ).percent;
+    expect(percentOf('dylan')).toBe(33);
+    expect(percentOf('dylan', 'hallelujah')).toBe(67);
+  });
+
   it('points at the first step that can be recorded, with its stage', () => {
     const next = (recordings: PathRecording[], catalogue = CATALOGUE) =>
       buildRecordingPath(LEVEL, catalogue, recordings).next;
@@ -173,9 +189,43 @@ describe('the whole level', () => {
   });
 });
 
-describe('recordings off the path', () => {
-  const HALLELUJAH = song('hallelujah', 'Hallelujah', 'Leonard Cohen');
+describe('several recordings of one kind', () => {
+  /** [kind, day, number] of each recording. */
+  const read = (recordings: { kind: string; createdAt: string; number: number | null }[]) =>
+    recordings.map(({ kind, createdAt, number }) => [kind, createdAt.slice(8, 10), number]);
 
+  it('are numbered on a step, oldest first; one of its kind has no number', () => {
+    const step = stepOf("Knockin' on Heaven's Door", CATALOGUE, [
+      recording('dylan', 'fragment', '2027-01-04T10:00:00Z'),
+      recording('dylan', 'full', '2027-01-03T10:00:00Z'),
+      recording('dylan', 'fragment', '2027-01-02T10:00:00Z'),
+    ]);
+    expect(read(step.recordings)).toEqual([
+      ['full', '03', null],
+      ['fragment', '02', 1],
+      ['fragment', '04', 2],
+    ]);
+  });
+
+  it('are numbered per song off the path, where the newest comes first', () => {
+    const path = buildRecordingPath(
+      LEVEL,
+      [...CATALOGUE, HALLELUJAH, song('zombie', 'Zombie', 'The Cranberries')],
+      [
+        recording('hallelujah', 'short', '2027-01-04T10:00:00Z'),
+        recording('zombie', 'short', '2027-01-03T10:00:00Z'),
+        recording('hallelujah', 'short', '2027-01-02T10:00:00Z'),
+      ]
+    );
+    expect(read(path.offPath.map((item) => item.recording))).toEqual([
+      ['short', '04', 2],
+      ['short', '03', null],
+      ['short', '02', 1],
+    ]);
+  });
+});
+
+describe('recordings off the path', () => {
   it('are listed with their song, newest first, and pass nothing', () => {
     const path = buildRecordingPath(
       LEVEL,

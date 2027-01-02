@@ -2,6 +2,7 @@
  * The recording path read under real sessions: whose recordings pass a step, and what a deleted song or a failed read
  * does to it. The steps are this run's own songs; what passes a step is unit-tested in lib/songs/recording-path.
  */
+import RecordingPathPage from '@/app/dashboard/admin/recording-path/page';
 import type { RecordingPathLevel } from '@/lib/songs/recording-path/recording-path.types';
 import {
   actAs,
@@ -58,6 +59,8 @@ describeIfRls('the recording path on the real database', () => {
     for (const who of [fx.teacherA, fx.teacherB]) {
       await updateRow(fx.service, 'profiles', who.id, { is_development: false });
     }
+    // The page is for an admin, and only an admin's session is given the deleted songs as well.
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
     for (const song of SONGS) {
       id[song] = await fx.seedSong(song);
       await updateRow(fx.service, 'songs', id[song], { author: AUTHOR });
@@ -115,6 +118,33 @@ describeIfRls('the recording path on the real database', () => {
     } finally {
       await updateRow(fx.service, 'songs', id['path-first'], { deleted_at: null });
     }
+  });
+
+  it('sends a new recording to the oldest copy of a song', async () => {
+    const copy = await fx.seedSong('path-second');
+    // The ids are random. The older copy is the one that comes last by id, so the id cannot decide.
+    const [newer, older] = [id['path-second'], copy].sort();
+    try {
+      await updateRow(fx.service, 'songs', copy, { author: AUTHOR });
+      await updateRow(fx.service, 'songs', newer, { created_at: '2026-02-01T00:00:00Z' });
+      await updateRow(fx.service, 'songs', older, { created_at: '2026-01-01T00:00:00Z' });
+      expect((await pathOf(fx.teacherA)).stages[0].steps[1]).toMatchObject({
+        state: 'ready',
+        songId: older,
+      });
+    } finally {
+      await fx.service.from('songs').delete().eq('id', copy);
+    }
+  });
+
+  it('the page asks for the recordings of the profile, not of the sign-in account', async () => {
+    expect(fx.teacherA.id).not.toBe(fx.teacherA.userId);
+    await record('path-off', fx.teacherA, 'eeeeeeeeeee');
+    await actAs(fx.teacherA);
+    const page = await RecordingPathPage();
+    expect(page.props.children.props.path.offPath).toEqual([
+      expect.objectContaining({ title: rlsSongTitle('path-off') }),
+    ]);
   });
 
   it.each(['songs', 'song_recordings'])(

@@ -114,26 +114,33 @@ type AddButtonProps = {
 export const SongRecordingAddButton = ({ songId, songTitle, isMain = false }: AddButtonProps) => {
   const t = useTranslations('SongRecordings');
   const [isOpen, setIsOpen] = useState(false);
-  const named = songTitle ? t('addNamed', { name: songTitle }) : undefined;
+  // What the dialog adds to stays the song it was opened for: on the recording path the button moves on to the
+  // next song when the page refreshes, and the dialog may be open again by then.
+  const [target, setTarget] = useState({ songId, songTitle });
+  const nameOf = (title?: string) => (title ? t('addNamed', { name: title }) : undefined);
+  const openOrClose = (open: boolean) => {
+    if (open) setTarget({ songId, songTitle });
+    setIsOpen(open);
+  };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={openOrClose}>
       <DialogTrigger asChild>
         <Button
           type="button"
           variant={isMain ? 'default' : 'secondary'}
           size={isMain ? 'default' : 'sm'}
-          aria-label={named}
+          aria-label={nameOf(songTitle)}
         >
           + {t('add')}
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{named ?? t('addTitle')}</DialogTitle>
+        <DialogHeader className="px-4 sm:px-0">
+          <DialogTitle>{nameOf(target.songTitle) ?? t('addTitle')}</DialogTitle>
           <DialogDescription>{t('addHint')}</DialogDescription>
         </DialogHeader>
-        <AddRecordingForm songId={songId} onClose={() => setIsOpen(false)} />
+        <AddRecordingForm songId={target.songId} onClose={() => setIsOpen(false)} />
       </DialogContent>
     </Dialog>
   );

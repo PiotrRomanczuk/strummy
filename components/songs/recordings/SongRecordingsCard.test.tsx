@@ -138,7 +138,7 @@ describe('adding a recording', () => {
 
   it.each([
     ['invalid_link', /not a link to one video/],
-    ['duplicate', /already on the list/],
+    ['duplicate', /already been added to this song/],
   ] as const)('stays open and explains %s', async (error, message) => {
     jest.mocked(addSongRecording).mockResolvedValue({ error });
     await open();
@@ -151,5 +151,24 @@ describe('adding a recording', () => {
     renderWithIntl(<SongRecordingAddButton songId={SONG} songTitle="Zombie" />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a recording: Zombie' }));
     expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+  });
+
+  it('adds to the song it was opened for, also when the page moves on to another one meanwhile', async () => {
+    jest.mocked(addSongRecording).mockResolvedValue({ recordingId: 'new' });
+    const { rerender } = renderWithIntl(
+      <SongRecordingAddButton songId={SONG} songTitle="Zombie" />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add a recording: Zombie' }));
+    fireEvent.change(screen.getByLabelText('Link to YouTube or TikTok'), {
+      target: { value: 'https://youtu.be/aaaaaaaaaaa' },
+    });
+    rerender(<SongRecordingAddButton songId="next-song" songTitle="Wonderwall" />);
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+    save();
+
+    const next = await screen.findByRole('button', { name: 'Add a recording: Wonderwall' });
+    expect(addSongRecording).toHaveBeenCalledWith(expect.objectContaining({ songId: SONG }));
+    fireEvent.click(next);
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Wonderwall' })).toBeInTheDocument();
   });
 });

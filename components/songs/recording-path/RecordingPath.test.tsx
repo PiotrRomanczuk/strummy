@@ -57,7 +57,16 @@ describe('the card on top', () => {
     expect(card().getByText('Wonderwall')).toBeInTheDocument();
     expect(card().getByText('Stage 2: Capo')).toBeInTheDocument();
     expect(card().getByText('1 of 4 · 25%')).toBeInTheDocument();
-    expect(card().getByRole('progressbar')).toHaveAccessibleName('Recorded steps: 1 of 4');
+    const bar = card().getByRole('progressbar', { name: 'Recorded steps: 1 of 4' });
+    expect(bar).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByRole('heading', { name: '2. Capo' })).toBeInTheDocument();
+  });
+
+  it('tells a screen reader when it moves on', async () => {
+    await show([]);
+    expect(card().getByText('Zombie').closest('[aria-live="polite"]')).toHaveTextContent(
+      'Stage 1: First chords'
+    );
   });
 
   it('adds the recording to that song', async () => {
@@ -107,6 +116,7 @@ describe('a step', () => {
       '/dashboard/songs/zombie'
     );
     expect(zombie.getByRole('button', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+    expect(zombie.getAllByRole('link')).toHaveLength(2);
   });
 
   it('with a short only: shows it and is still to record', async () => {
@@ -116,6 +126,34 @@ describe('a step', () => {
     expect(
       zombie.getByRole('link', { name: 'Open on TikTok: Zombie, Short · Jan 5' })
     ).toBeInTheDocument();
+    expect(zombie.getByRole('button', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+  });
+
+  it('tells two hard parts of one evening apart', async () => {
+    await show([
+      recording('zombie', { id: 'a', kind: 'fragment', createdAt: '2027-01-05T18:00:00Z' }),
+      recording('zombie', { id: 'b', kind: 'fragment', createdAt: '2027-01-05T19:00:00Z' }),
+    ]);
+    expect(
+      row('Zombie')
+        .getAllByRole('link', { name: /Hard part/ })
+        .map((link) => link.textContent)
+    ).toEqual(['Hard part 1 · Jan 5', 'Hard part 2 · Jan 5']);
+  });
+
+  it('recorded on two copies of the song: leads to both, where each recording is removed', async () => {
+    await show(
+      [recording('wonderwall'), recording('wonderwall-2', { kind: 'short' })],
+      [WONDERWALL, { ...WONDERWALL, id: 'wonderwall-2' }]
+    );
+    const wonderwall = row('Wonderwall');
+    expect(wonderwall.getByRole('link', { name: /Oasis/ })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/wonderwall'
+    );
+    expect(
+      wonderwall.getByRole('link', { name: /^on another copy of the song.*Wonderwall$/ })
+    ).toHaveAttribute('href', '/dashboard/songs/wonderwall-2');
   });
 
   it.each([

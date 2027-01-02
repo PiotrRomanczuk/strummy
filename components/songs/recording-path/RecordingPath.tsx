@@ -13,7 +13,7 @@ export const RecordingPath = async ({ path }: { path: RecordingPathView }) => {
   const t = await getTranslations('RecordingPath');
 
   return (
-    <div className="max-w-4xl">
+    <>
       <ListPageHeader className="mb-6" title={t('title')} subtitle={t('subtitle')} />
       <RecordingPathNext path={path} />
       <ol className="mt-8 flex flex-col gap-6">
@@ -31,6 +31,6 @@ export const RecordingPath = async ({ path }: { path: RecordingPathView }) => {
         ))}
       </ol>
       <RecordingPathOffPath items={path.offPath} />
-    </div>
+    </>
   );
 };

@@ -3,6 +3,7 @@ import { RECORDING_KINDS, type RecordingKind } from '@/schemas/SongRecordingSche
 
 import type {
   CatalogueSong,
+  NumberedRecording,
   PathRecording,
   PathStep,
   PathStepView,
@@ -14,8 +15,9 @@ import type {
 /** What counts as a training recording of the whole thing; a hard part or a short does not. */
 const PASSING_KINDS: readonly RecordingKind[] = ['full', 'slow'];
 
+/** Without the spaces: an apostrophe becomes one, and "Heaven's" has to meet "Heavens". */
 const songKey = (title: string, author: string | null) =>
-  `song:${normaliseSongText(title)}|${normaliseSongText(author)}`;
+  `song:${normaliseSongText(title)}|${normaliseSongText(author)}`.replaceAll(' ', '');
 
 const keyOfStep = (step: PathStep) =>
   step.type === 'song'
@@ -34,9 +36,15 @@ const indexCatalogue = (catalogue: CatalogueSong[]) => {
   return index;
 };
 
+const byAge = (a: PathRecording, b: PathRecording) => a.createdAt.localeCompare(b.createdAt);
 const byKindThenAge = (a: PathRecording, b: PathRecording) =>
-  RECORDING_KINDS.indexOf(a.kind) - RECORDING_KINDS.indexOf(b.kind) ||
-  a.createdAt.localeCompare(b.createdAt);
+  RECORDING_KINDS.indexOf(a.kind) - RECORDING_KINDS.indexOf(b.kind) || byAge(a, b);
+
+/** The recording with its number among those of one kind, as the song page counts them. */
+const numbered = (recording: PathRecording, ofSong: PathRecording[]): NumberedRecording => {
+  const same = ofSong.filter(({ kind }) => kind === recording.kind).sort(byAge);
+  return { ...recording, number: same.length > 1 ? same.indexOf(recording) + 1 : null };
+};
 
 const stateOf = (
   step: PathStep,
@@ -64,7 +72,7 @@ const viewOfStep = (
     author: step.type === 'song' ? step.author : null,
     state: stateOf(step, copies, recordings),
     songId: recordings[0]?.songId ?? copies[0]?.id ?? null,
-    recordings,
+    recordings: recordings.map((recording) => numbered(recording, recordings)),
   };
 };
 
@@ -107,8 +115,10 @@ export function buildRecordingPath(
       .filter(({ id }) => !onPath.has(id))
       .flatMap((recording) => {
         const song = songs.get(recording.songId);
-        return song ? [{ recording, title: song.title, author: song.author }] : [];
+        if (!song) return [];
+        const ofSong = recordings.filter(({ songId }) => songId === song.id);
+        return [{ recording: numbered(recording, ofSong), title: song.title, author: song.author }];
       })
-      .sort((a, b) => b.recording.createdAt.localeCompare(a.recording.createdAt)),
+      .sort((a, b) => byAge(b.recording, a.recording)),
   };
 }

@@ -28,6 +28,11 @@ export interface PathRecording {
   createdAt: string;
 }
 
+/** `number` tells several recordings of one kind apart, oldest first; null for the only one of its kind. */
+export interface NumberedRecording extends PathRecording {
+  number: number | null;
+}
+
 /** The last three wait for something: the exercise, its loading into this database, the song. */
 export type StepState = 'recorded' | 'ready' | 'not_written' | 'not_loaded' | 'not_in_catalogue';
 
@@ -39,7 +44,7 @@ export interface PathStepView {
   state: StepState;
   /** Where a new recording goes; null while the step waits. */
   songId: string | null;
-  recordings: PathRecording[];
+  recordings: NumberedRecording[];
 }
 
 export interface RecordingPathView {
@@ -51,5 +56,5 @@ export interface RecordingPathView {
   /** The first step that can be recorded now. */
   next: { step: PathStepView; stageNumber: number; stageTitle: string } | null;
   /** Recordings of songs that are not on the path, newest first. */
-  offPath: { recording: PathRecording; title: string; author: string | null }[];
+  offPath: { recording: NumberedRecording; title: string; author: string | null }[];
 }
