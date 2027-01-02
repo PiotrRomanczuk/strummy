@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { mayChangeAuthored } from '@/lib/access/song-content-author';
 import { listRecordingsOfSong } from '@/lib/services/song-recordings';
+import { numberWithinKind } from '@/lib/songs/recording-number';
 import type { SongRecording } from '@/schemas/SongRecordingSchema';
 
 import { Card, CardHeader } from '../SongPrimitives';
@@ -18,11 +19,9 @@ type Props = {
 
 /** "Fragment", or "Fragment 1", "Fragment 2" when the song has several of one kind. */
 const labelsOf = (recordings: SongRecording[], kindName: (kind: SongRecording['kind']) => string) =>
-  recordings.map(({ id, kind }) => {
-    const same = recordings.filter((recording) => recording.kind === kind);
-    const n = same.findIndex((recording) => recording.id === id) + 1;
-    return same.length > 1 ? `${kindName(kind)} ${n}` : kindName(kind);
-  });
+  recordings.map((recording) =>
+    [kindName(recording.kind), numberWithinKind(recording, recordings)].filter(Boolean).join(' ')
+  );
 
 /**
  * The teacher's own recordings of the song (#4206): links to YouTube, played here, and to TikTok, opened there.

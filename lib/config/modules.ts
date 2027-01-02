@@ -45,6 +45,7 @@ export const MODULES = {
     routes: [
       '/dashboard/songs',
       '/dashboard/admin/drive-videos',
+      '/dashboard/admin/recording-path',
       '/dashboard/admin/spotify-connect',
       '/api/song',
       '/api/spotify',
