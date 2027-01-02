@@ -1,7 +1,8 @@
 /**
- * createLessonHandler: how a failed `student_email` resolution is answered.
- * A failure on our side (lookup, new profile, its link) is a 500 with fixed
- * text; a refusal caused by the input keeps its own status.
+ * createLessonHandler: refusals before the lesson is written. A body without a
+ * student, a teacher or a time is a 400. When `student_email` cannot be resolved,
+ * a failure on our side (lookup, new profile, its link) is a 500 with fixed text;
+ * a refusal caused by the input keeps its own status.
  */
 jest.mock('@/app/actions/lesson-edit.helpers', () => ({ resolveStudent: jest.fn() }));
 jest.mock('../utils', () => ({ addSongsToLesson: jest.fn(), insertLessonRecord: jest.fn() }));
@@ -28,9 +29,30 @@ const createWith = (resolved: object) => {
   return createLessonHandler(supabase, TEACHER_ID, teacher, { ...body });
 };
 
-describe('createLessonHandler — student by e-mail', () => {
-  beforeEach(() => jest.clearAllMocks());
+beforeEach(() => jest.clearAllMocks());
 
+describe('createLessonHandler — what a lesson needs', () => {
+  const complete = {
+    teacher_id: TEACHER_ID,
+    student_id: '00000000-0000-4000-a000-000000000002',
+    scheduled_at: '2030-06-01T10:00:00.000Z',
+  };
+
+  it.each([
+    ['student_id', /student/i],
+    ['teacher_id', /teacher/i],
+    ['scheduled_at', /scheduled/i],
+  ])('answers 400 when %s is empty (and names it) or left out', async (field, named) => {
+    const create = (body: object) => createLessonHandler(supabase, TEACHER_ID, teacher, body);
+    const empty = await create({ ...complete, [field]: '' });
+    expect(empty).toEqual({ status: 400, error: expect.stringMatching(named) });
+    const leftOut = await create({ ...complete, [field]: undefined });
+    expect(leftOut).toEqual({ status: 400, error: expect.stringMatching(/^Validation error/) });
+    expect(insertLessonRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe('createLessonHandler — student by e-mail', () => {
   it('answers 500 with fixed text when the new student could not be created or linked', async () => {
     const result = await createWith({
       ok: false,

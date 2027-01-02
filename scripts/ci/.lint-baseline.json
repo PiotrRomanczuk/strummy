@@ -1,8 +1,8 @@
 {
-  "total": 635,
+  "total": 631,
   "rules": {
     "@next/next/no-location-assign-relative-destination": 3,
-    "@typescript-eslint/no-unused-vars": 10,
+    "@typescript-eslint/no-unused-vars": 6,
     "max-lines": 93,
     "max-lines-per-function": 506,
     "no-console": 2,

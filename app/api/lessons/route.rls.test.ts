@@ -33,6 +33,7 @@ import {
   seedApiKey,
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { GET, POST } from './route';
 import { GET as GET_ONE, PUT } from './[id]/route';
@@ -48,6 +49,9 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
   const createdLessonIds: string[] = [];
   let untaught: { id: string; userId: string; email: string } | undefined;
   let former: { id: string; userId: string } | undefined;
+  let admin: Awaited<ReturnType<typeof createRlsUser>> | undefined;
+  let adminKey: SeededApiKey;
+  const newcomerEmail = `rls-newcomer-${token}@example.test`;
   let formerLessonId = '';
 
   const pairCount = async (teacherId: string, studentId: string) => {
@@ -68,11 +72,13 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     fx = await seedTwoTeachers();
     // Fixture accounts are demo accounts, which the mutation guard stops before
     // any access check; real accounts are not, so the check below is the one tested.
-    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
+    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
     keyA = await seedApiKey(fx.service, fx.teacherA.userId, `lessons-a-${token}`);
     keyB = await seedApiKey(fx.service, fx.teacherB.userId, `lessons-b-${token}`);
+    admin = await createRlsUser(fx.service, 'admin', `lessons-${token}`, { is_development: false });
+    adminKey = await seedApiKey(fx.service, admin.userId, `lessons-admin-${token}`);
     untaught = await createRlsUser(fx.service, 'student', `untaught-${token}`);
     // A's collaboration with `former` ended: the first lesson (service role)
     // started it, "End collaboration" closed the link.
@@ -98,10 +104,14 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     if (createdLessonIds.length > 0) {
       await fx.service.from('lessons').delete().in('id', createdLessonIds);
     }
-    await deleteApiKeys(fx.service, [keyA?.id, keyB?.id].filter(Boolean) as string[]);
-    if (untaught) await fx.service.auth.admin.deleteUser(untaught.userId);
-    if (former) await fx.service.auth.admin.deleteUser(former.userId);
-    await fx.cleanup();
+    const keys = [keyA?.id, keyB?.id, adminKey?.id].filter(Boolean) as string[];
+    await cleanUpAll(fx, [untaught, former, admin], async () => {
+      // A student without an account: deleting accounts does not reach the row, as it
+      // does the keys. So it goes first.
+      const { error } = await fx.service.from('profiles').delete().eq('email', newcomerEmail);
+      if (error) throw new Error(`new student: ${error.message}`);
+      await deleteApiKeys(fx.service, keys);
+    });
   });
 
   describe('GET', () => {
@@ -157,6 +167,22 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       expect((await get(fx.lessonB.id)).status).toBe(200);
       expect((await get(fx.lessonA.id)).status).toBe(404);
     });
+
+    it.each(['a session', 'an API key'])(
+      "an admin with %s lists both teachers' lessons",
+      async (how) => {
+        if (how === 'a session') await actAs(admin!);
+        else actAsAnonymous();
+        const bearer = how === 'an API key' ? adminKey.key : undefined;
+        // By person: the whole list holds every lesson on the shared database.
+        const ofStudent = async (id: string) => {
+          const request = apiRequest(`/api/lessons?studentId=${id}`, { bearer });
+          return (await readResponse<LessonList>(await GET(request))).json.lessons.map((l) => l.id);
+        };
+        expect(await ofStudent(fx.studentA1.id)).toEqual([fx.lessonA.id]);
+        expect(await ofStudent(fx.studentB1.id)).toEqual([fx.lessonB.id]);
+      }
+    );
 
     it("student A1 lists only their own lesson, never student B1's", async () => {
       await actAs(fx.studentA1);
@@ -255,7 +281,11 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       const before = await pairCount(fx.teacherA.id, fx.studentA1.id);
       await actAs(fx.studentA1);
       const response = await postLesson(undefined, lessonFor(fx.teacherA.id, fx.studentA1.id));
-      expect(response.status).toBe(403);
+      // The exact text: a later check also answers 403, about somebody else's name.
+      expect(await readResponse(response)).toEqual({
+        status: 403,
+        json: { error: 'Only admins and teachers can create lessons' },
+      });
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(before);
     });
 
@@ -279,6 +309,49 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
         .eq('id', json.id as string)
         .single();
       expect(row).toEqual(lesson);
+    });
+
+    it("an admin's API key books a teacher's student for that teacher, without teaching them (201)", async () => {
+      actAsAnonymous();
+      const { status, json } = await readResponse(
+        await postLesson(adminKey.key, lessonFor(fx.teacherB.id, fx.studentB1.id))
+      );
+      expect(status).toBe(201);
+      createdLessonIds.push(json.id as string);
+      expect(await pairCount(fx.teacherB.id, fx.studentB1.id)).toBe(2);
+    });
+
+    it("takes a new student's e-mail: makes the student, links them to the teacher, books the lesson (201)", async () => {
+      actAsAnonymous();
+      const { student_id: _, ...lesson } = lessonFor(fx.teacherA.id, '');
+      const { status, json } = await readResponse(
+        await postLesson(keyA.key, { ...lesson, student_email: newcomerEmail })
+      );
+      expect(status).toBe(201);
+      createdLessonIds.push(json.id as string);
+      const { data: student } = await fx.service
+        .from('profiles')
+        .select('id, is_student, is_shadow')
+        .eq('email', newcomerEmail)
+        .single();
+      expect(student).toMatchObject({ is_student: true, is_shadow: true });
+      expect(await pairCount(fx.teacherA.id, student?.id)).toBe(1);
+      const { data: links } = await fx.service
+        .from('teacher_student_links')
+        .select('teacher_id, ended_at')
+        .eq('student_id', student?.id);
+      expect(links).toEqual([{ teacher_id: fx.teacherA.id, ended_at: null }]);
+    });
+
+    it('refuses an e-mail that belongs to a teacher (409), and that account gets no lesson', async () => {
+      actAsAnonymous();
+      const { student_id: _, ...lesson } = lessonFor(fx.teacherA.id, '');
+      const { status, json } = await readResponse(
+        await postLesson(keyA.key, { ...lesson, student_email: fx.teacherB.email })
+      );
+      expect(status).toBe(409);
+      expect(json.error).toMatch(/not a student/);
+      expect(await pairCount(fx.teacherA.id, fx.teacherB.id)).toBe(0);
     });
 
     it('answers a failed insert with fixed text, never the database message (500)', async () => {

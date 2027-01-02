@@ -1,5 +1,5 @@
 {
-  "count": 59,
+  "count": 57,
   "items": [
     "action:app/actions/admin/ai-check.ts#checkOpenRouterStatus",
     "action:app/actions/admin/prompts.ts#createPromptTemplate",
@@ -49,8 +49,6 @@
     "route:app/api/database/status/route.ts#POST",
     "route:app/api/drive/files/upload-url/route.ts#POST",
     "route:app/api/lessons/schedule/route.ts#POST",
-    "route:app/api/lessons/songs/[id]/route.ts#DELETE",
-    "route:app/api/lessons/songs/[id]/route.ts#PUT",
     "route:app/api/lessons/songs/route.ts#POST",
     "route:app/api/lessons/templates/route.ts#POST",
     "route:app/api/song/[id]/videos/route.ts#POST",

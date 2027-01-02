@@ -10,6 +10,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  createRlsUser,
   describeIfRls,
   rlsSongTitle,
   seedRow,
@@ -30,6 +31,7 @@ const titleOf = (label: string) => rlsSongTitle(`${token} ${label}`);
 
 describeIfRls('/api/song — the route checks what RLS cannot', () => {
   let fx: TwoTeacherFixture;
+  let admin: Awaited<ReturnType<typeof createRlsUser>> | undefined;
   const song = { alpha: '', beta: '', draft: '', deleted: '' };
 
   const list = async (query = '') =>
@@ -76,10 +78,14 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
     for (const user of [fx.teacherA, fx.studentA1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
+    admin = await createRlsUser(fx.service, 'admin', token, { is_development: false });
+    // Added in an order that is neither the alphabet nor the order of these inserts. Minutes ago, not a fixed day:
+    // every run first sweeps test songs older than two hours, also those of a run still going.
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
     const seeded: [keyof typeof song, Record<string, unknown>][] = [
-      ['alpha', { level: 'beginner', key: 'C' }],
-      ['beta', { level: 'advanced', key: 'Am' }],
-      ['draft', { is_draft: true }],
+      ['alpha', { level: 'beginner', key: 'C', created_at: minutesAgo(3) }],
+      ['beta', { level: 'advanced', key: 'Am', created_at: minutesAgo(1) }],
+      ['draft', { is_draft: true, created_at: minutesAgo(2) }],
       ['deleted', { deleted_at: new Date().toISOString() }],
     ];
     for (const [label, values] of seeded) {
@@ -90,9 +96,11 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
 
   afterAll(async () => {
     if (!fx) return;
-    const { error } = await fx.service.from('songs').delete().like('title', `%${token}%`);
-    if (error) throw new Error(`songs cleanup failed: ${error.message}`);
+    const songs = await fx.service.from('songs').delete().like('title', `%${token}%`);
+    const account = admin && (await fx.service.auth.admin.deleteUser(admin.userId));
     await fx.cleanup();
+    if (songs.error) throw new Error(`songs cleanup failed: ${songs.error.message}`);
+    if (account?.error) throw new Error(`admin cleanup failed: ${account.error.message}`);
   });
 
   describe('GET', () => {
@@ -127,6 +135,14 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       const second = await list('&sortBy=title&sortOrder=asc&limit=1&page=2');
       expect(titles(second)).toEqual([titleOf('beta')]);
       expect(second.json.pagination).toEqual({ page: 2, limit: 1, total: 3, totalPages: 3 });
+    });
+
+    it('sorts by a column it does not offer as if none was asked for: newest first', async () => {
+      await actAs(fx.teacherA);
+      const answer = await list('&sortBy=no_such_column');
+
+      expect(answer.status).toBe(200);
+      expect(titles(answer)).toEqual([titleOf('beta'), titleOf('draft'), titleOf('alpha')]);
     });
   });
 
@@ -194,6 +210,22 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       expect(await rowOf(song.alpha)).toEqual(before);
     });
 
+    // Only the role stands in the way here: the author rule would let this account through.
+    it('refuses a student even the song they are the author of', async () => {
+      const id = await seedRow(fx.service, 'songs', {
+        ...input('by a student'),
+        created_by: fx.studentA1.id,
+      });
+      const before = await rowOf(id);
+      await actAs(fx.studentA1);
+
+      expect(await put(id, input('taken over'))).toEqual({
+        status: 403,
+        json: { error: 'Forbidden: Only teachers and admins can update songs' },
+      });
+      expect(await rowOf(id)).toEqual(before);
+    });
+
     it('a teacher changes the song; what was not sent stays', async () => {
       const id = await seedRow(fx.service, 'songs', {
         ...mine('to edit'),
@@ -215,6 +247,43 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       });
       expect(Date.parse(String(updated_at))).toBeGreaterThan(Date.parse(String(before.updated_at)));
       expect(search_vector).not.toEqual(before.search_vector);
+    });
+
+    const draftOf = (label: string) =>
+      seedRow(fx.service, 'songs', {
+        title: titleOf(label),
+        is_draft: true,
+        created_by: fx.teacherA.id,
+      });
+
+    it('a draft is changed with a title only; a song that is no draft needs every field', async () => {
+      const id = await draftOf('idea');
+      await actAs(fx.teacherA);
+
+      const title = titleOf('better idea');
+      expect((await put(id, { title, is_draft: true })).status).toBe(200);
+      expect((await put(id, { title: titleOf('too early'), is_draft: false })).status).toBe(422);
+      expect(await rowOf(id)).toMatchObject({ title, is_draft: true, level: null });
+    });
+
+    // Known fault: the other fields are saved, `is_draft: false` is dropped, and the answer is 200.
+    it.failing('a draft sent with every field and `is_draft: false` is published', async () => {
+      const id = await draftOf('ready');
+      await actAs(fx.teacherA);
+
+      expect((await put(id, input('published', { is_draft: false }))).status).toBe(200);
+      expect((await rowOf(id)).is_draft).toBe(false);
+    });
+
+    it('an admin changes and deletes a song that nobody is the author of', async () => {
+      const id = await seedRow(fx.service, 'songs', input('old song'));
+      await actAs(admin!);
+
+      const body = input('old song, corrected');
+      expect((await put(id, body)).status).toBe(200);
+      expect(await rowOf(id)).toMatchObject({ ...body, created_by: null, deleted_at: null });
+      expect((await remove(id)).status).toBe(200);
+      expect((await rowOf(id)).deleted_at).not.toBeNull();
     });
 
     // `alpha` has no author: only an admin changes it.
@@ -250,14 +319,17 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
 
     it('a teacher moves a song to the bin and is told what went with it', async () => {
       const id = await seedRow(fx.service, 'songs', mine('to delete'));
-      const lesson = await seedRow(fx.service, 'lessons', {
-        teacher_id: fx.teacherA.id,
-        student_id: fx.studentA1.id,
-        title: 'RLS finished lesson',
-        scheduled_at: '2026-01-15T10:00:00Z',
-        status: 'COMPLETED',
-      });
-      await seedRow(fx.service, 'lesson_songs', { lesson_id: lesson, song_id: id });
+      // Two lessons of one student: two lesson songs, one song in the repertoire.
+      for (const day of ['15', '22']) {
+        const lesson = await seedRow(fx.service, 'lessons', {
+          teacher_id: fx.teacherA.id,
+          student_id: fx.studentA1.id,
+          title: 'RLS finished lesson',
+          scheduled_at: `2026-01-${day}T10:00:00Z`,
+          status: 'COMPLETED',
+        });
+        await seedRow(fx.service, 'lesson_songs', { lesson_id: lesson, song_id: id });
+      }
       await actAs(fx.teacherA);
 
       const { status, json } = await remove(id);
@@ -265,7 +337,7 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       expect(status).toBe(200);
       expect(json).toEqual({
         success: true,
-        cascadeInfo: { lessonSongsDeleted: 1, userFavoritesDeleted: 1 },
+        cascadeInfo: { lessonSongsDeleted: 2, userFavoritesDeleted: 1 },
       });
       expect((await rowOf(id)).deleted_at).not.toBeNull();
     });
@@ -301,6 +373,24 @@ describeIfRls('/api/song — the route checks what RLS cannot', () => {
       expect(await withFailingRequest({ method, table: 'songs' }, call)).toEqual({
         status: 500,
         json: { error: expect.any(String) },
+      });
+    });
+
+    it('a deleted song: the answer is 500 with a fixed text, and the song stays', async () => {
+      const request = { method: 'POST', table: 'rpc/soft_delete_song_with_cascade' };
+      expect(await withFailingRequest(request, () => remove(own))).toEqual({
+        status: 500,
+        json: { error: 'An unexpected error occurred' },
+      });
+      expect((await rowOf(own)).deleted_at).toBeNull();
+    });
+
+    // No unique index on songs says this today; the answer is ready for the day one does.
+    it('a new song the database calls a duplicate: the answer is 409', async () => {
+      const request = { method: 'POST', table: 'songs', code: '23505' };
+      expect(await withFailingRequest(request, () => post(input('not saved')))).toEqual({
+        status: 409,
+        json: { error: 'A song with this title and author already exists' },
       });
     });
 

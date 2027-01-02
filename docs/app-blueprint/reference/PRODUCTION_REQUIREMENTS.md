@@ -561,14 +561,14 @@ This table shows the implementation status and test coverage for each major feat
 | Song Create/Edit | ✅ | ✅ `SongForm.test.tsx` | ✅ `admin-song-crud.cy.ts` | Full coverage |
 | Song Search/Filter | ✅ | ⚠️ | ✅ `song-search-filter.cy.ts` | Search integration tested |
 | Song Schema Validation | ✅ | ✅ `SongSchema.test.ts` | ❌ | Zod validation |
-| Song API Handlers | ✅ | ✅ `song/handlers.test.ts`, `song/integration.test.ts` | ✅ | API coverage |
+| Song API Handlers | ✅ | ✅ `song/route.rls.test.ts`, `song/route.apikey.rls.test.ts` | ✅ | API coverage |
 | Song Status History | ✅ | ✅ `SongStatusHistory.unit.test.tsx`, `song-status-history.unit.test.ts` | ❌ | Progress tracking |
 | Song Stats | ✅ | ✅ `SongStatsCharts.test.tsx`, `SongStatsTable.test.tsx` | ❌ | Dashboard charts |
 | **Lesson Management** |
 | Lesson List | ✅ | ✅ `LessonList.test.tsx` | ✅ `admin-lessons-workflow.cy.ts` | Full CRUD |
 | Lesson Create/Edit | ✅ | ✅ `LessonForm.test.tsx` | ✅ `admin-lessons-workflow.cy.ts` | Full coverage |
 | Lesson Search/Filter | ✅ | ✅ `search/route.rls.test.ts` | ✅ `lesson-search-filter.cy.ts` | Full coverage |
-| Lesson API | ✅ | ✅ `route.rls.test.ts`, `route.list.rls.test.ts`, `[id]/route.rls.test.ts`, `[id]/route.test.ts`, `route.integration.test.ts` | ✅ | API coverage |
+| Lesson API | ✅ | ✅ `route.rls.test.ts`, `route.list.rls.test.ts`, `[id]/route.rls.test.ts`, `[id]/route.test.ts`, `handlers/*.test.ts` | ✅ | API coverage |
 | Lesson Bulk Operations | ✅ | ✅ `bulk/route.rls.test.ts` | ❌ | Bulk create |
 | Lesson History | ✅ | ✅ `lesson-history.unit.test.ts` | ❌ | Change tracking |
 | Lesson Stats | ✅ | ✅ `LessonStatsCharts.test.tsx` | ❌ | Dashboard charts |

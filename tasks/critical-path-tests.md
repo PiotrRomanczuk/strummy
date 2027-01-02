@@ -1,7 +1,7 @@
 # Critical-Path Integration Tests — Phase 1.5
 
 > Tracking the ~20 highest-risk endpoints that must have Jest integration tests before Phase 2 closes.
-> Pattern reference: `__tests__/api/song/handlers.integration.test.ts` + `__tests__/api/lessons/handlers.integration.test.ts` (this PR).
+> Pattern reference, on the real database: `app/api/song/route.rls.test.ts`, `app/api/lessons/route.rls.test.ts`.
 > Test infra: `lib/testing/integration-helpers.ts` (`createMockQueryBuilder`, `createMockAuthContext`).
 
 ## Status legend
@@ -14,11 +14,11 @@
 
 | #   | Endpoint                                   | Test file                                                           | Status | Notes                                                          |
 | --- | ------------------------------------------ | ------------------------------------------------------------------- | ------ | -------------------------------------------------------------- |
-| 1   | `GET /api/lessons`                         | `__tests__/api/lessons/handlers.integration.test.ts`                | ✅     | 12 cases, covers all 4 lesson handlers                         |
-| 2   | `POST /api/lessons`                        | (same file)                                                         | ✅     | createLessonHandler                                            |
-| 3   | `PATCH /api/lessons/[id]`                  | (same file)                                                         | ✅     | updateLessonHandler                                            |
-| 4   | `DELETE /api/lessons/[id]`                 | (same file)                                                         | ✅     | deleteLessonHandler                                            |
-| 5   | `POST /api/song`                           | `__tests__/api/song/handlers.integration.test.ts`                   | ✅     | Pre-existing                                                   |
+| 1   | `GET /api/lessons`                         | `app/api/lessons/route.rls.test.ts`, `route.list.rls.test.ts`       | ✅     | Real database; guards in `handlers/index.test.ts`              |
+| 2   | `POST /api/lessons`                        | `app/api/lessons/route.rls.test.ts`                                 | ✅     | createLessonHandler                                            |
+| 3   | `PATCH /api/lessons/[id]`                  | `app/api/lessons/[id]/route.rls.test.ts`                            | ✅     | updateLessonHandler                                            |
+| 4   | `DELETE /api/lessons/[id]`                 | `app/api/lessons/[id]/route.rls.test.ts`                            | ✅     | deleteLessonHandler                                            |
+| 5   | `POST /api/song`                           | `app/api/song/route.rls.test.ts`                                    | ✅     | Pre-existing                                                   |
 | 6   | `PATCH /api/song/[id]`                     | (same file)                                                         | ✅     | Pre-existing                                                   |
 | 7   | `GET /api/assignments` + `POST`            | `__tests__/api/assignments/handlers.integration.test.ts`            | 🟡     | `app/api/assignments/handlers.ts` exists                       |
 | 8   | `PATCH /api/assignments/[id]/complete`     | `__tests__/api/assignments/[id]/handlers.integration.test.ts`       | 🟡     | Per-id handler split required                                  |
@@ -48,7 +48,7 @@ This refactor work is in-scope for Phase 2 (cleanup as audits surface issues) �
 ## How to run
 
 ```bash
-npm run test:integration -- __tests__/api/lessons/handlers.integration.test.ts
+npm run test:rls -- app/api/song/route
 npm run test:integration    # all *.integration.test.ts files
 ```
 

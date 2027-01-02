@@ -9,6 +9,7 @@ import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  seedRow,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
@@ -31,7 +32,7 @@ describeIfRls('/api/lessons/[id] on the real database', () => {
   const lessonRow = async () => {
     const { data, error } = await fx.service
       .from('lessons')
-      .select('title, notes, status, deleted_at')
+      .select('title, notes, status, duration_minutes, deleted_at')
       .eq('id', fx.lessonA.id)
       .single();
     expect(error).toBeNull();
@@ -98,16 +99,44 @@ describeIfRls('/api/lessons/[id] on the real database', () => {
   });
 
   it('its teacher changes the fields sent and keeps the rest', async () => {
-    await updateRow(fx.service, 'lessons', fx.lessonA.id, { notes: 'kept' });
+    await updateRow(fx.service, 'lessons', fx.lessonA.id, { duration_minutes: 45 });
     await actAs(fx.teacherA);
-    const { status, json } = await readResponse(await call('PUT', { title: 'New title' }));
-    expect({ status, title: json.title }).toEqual({ status: 200, title: 'New title' });
-    expect(await lessonRow()).toEqual({
-      title: 'New title',
-      notes: 'kept',
-      status: 'SCHEDULED',
-      deleted_at: null,
+    const sent = { title: 'New title', notes: 'New notes', status: 'IN_PROGRESS' };
+    const { status, json } = await readResponse(await call('PUT', sent));
+    expect(status).toBe(200);
+    expect(json).toMatchObject(sent);
+    expect(await lessonRow()).toEqual({ ...sent, duration_minutes: 45, deleted_at: null });
+  });
+
+  it('its teacher changes the songs: one stays at its stage, one goes, the new one is to learn', async () => {
+    const [stays, goes, comes] = [
+      await fx.seedSong('put-stays'),
+      await fx.seedSong('put-goes'),
+      await fx.seedSong('put-comes'),
+    ];
+    const onLesson = (song_id: string) => ({
+      lesson_id: fx.lessonA.id,
+      song_id,
+      status: 'started',
     });
+    await seedRow(fx.service, 'lesson_songs', onLesson(stays));
+    await seedRow(fx.service, 'lesson_songs', onLesson(goes));
+
+    await actAs(fx.teacherA);
+    expect((await call('PUT', { song_ids: [stays, comes] })).status).toBe(200);
+
+    const { data, error } = await fx.service
+      .from('lesson_songs')
+      .select('song_id, status')
+      .eq('lesson_id', fx.lessonA.id);
+    expect(error).toBeNull();
+    expect(data).toHaveLength(2);
+    expect(data).toEqual(
+      expect.arrayContaining([
+        { song_id: stays, status: 'started' },
+        { song_id: comes, status: 'to_learn' },
+      ])
+    );
   });
 
   // Last: it takes the lesson away.

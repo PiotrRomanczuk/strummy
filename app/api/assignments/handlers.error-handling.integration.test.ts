@@ -16,10 +16,7 @@ jest.mock('@/lib/services/notification-service', () => ({
 
 /* ---------- Handlers under test ---------- */
 import { getAssignmentsHandler, createAssignmentHandler } from '@/app/api/assignments/handlers';
-import {
-  getAssignmentHandler,
-  deleteAssignmentHandler,
-} from '@/app/api/assignments/[id]/handlers';
+import { getAssignmentHandler, deleteAssignmentHandler } from '@/app/api/assignments/[id]/handlers';
 
 /* ---------- Helpers ---------- */
 const adminCtx = createMockAuthContext('admin');
@@ -80,52 +77,6 @@ describe('API error-handling integration', () => {
 
     expect(result.status).toBe(400);
     expect(result.error).toBe('Student not found');
-  });
-
-  /* -------------------------------------------------------- */
-  it('createAssignmentHandler returns 400 when lesson does not match teacher/student', async () => {
-    // profiles query succeeds (student found with is_student: true)
-    const studentProfile = { id: MOCK_DATA_IDS.student, is_student: true };
-    const profileBuilder = createMockQueryBuilder(studentProfile);
-
-    // lessons query returns a lesson with mismatched teacher_id
-    const mismatchedLesson = {
-      id: MOCK_DATA_IDS.lesson,
-      teacher_id: '00000000-0000-0000-0000-999999999999', // different teacher
-      student_id: MOCK_DATA_IDS.student,
-    };
-
-    // Route 'profiles' to profileBuilder, 'lessons' to lessonBuilder, else assignmentBuilder
-    const lessonBuilder = createMockQueryBuilder(mismatchedLesson);
-    const assignmentBuilder = createMockQueryBuilder([]);
-
-    const supabase = {
-      from: jest.fn((table: string) => {
-        if (table === 'profiles') return profileBuilder;
-        if (table === 'lessons') return lessonBuilder;
-        return assignmentBuilder;
-      }),
-      auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: adminCtx.user }, error: null }),
-      },
-    };
-
-    const input = {
-      title: 'Practice scales',
-      teacher_id: adminCtx.userId,
-      student_id: MOCK_DATA_IDS.student,
-      lesson_id: MOCK_DATA_IDS.lesson,
-    };
-
-    const result = await createAssignmentHandler(
-      supabase as never,
-      adminCtx.userId,
-      adminCtx.profileMapped,
-      input
-    );
-
-    expect(result.status).toBe(400);
-    expect(result.error).toBe('Lesson does not match specified teacher and student');
   });
 
   /* -------------------------------------------------------- */
