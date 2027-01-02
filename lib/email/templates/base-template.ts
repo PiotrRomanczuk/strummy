@@ -16,6 +16,7 @@
  * ./email-template-blocks and are re-exported here for existing imports.
  */
 
+import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { SERIF, TONES, type EmailTone, createCtaButton } from './email-template-blocks';
 import { emailChrome } from './i18n';
@@ -46,18 +47,7 @@ export function getBaseUrl(): string {
   return getConfiguredBaseUrl() ?? 'http://localhost:3000';
 }
 
-/**
- * The app URL from the environment, or null when none is set. For a call to
- * action that must never point at a placeholder: no URL, no button.
- */
-export function getConfiguredBaseUrl(): string | null {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-    ''
-  ).trim();
-  return baseUrl ? baseUrl.replace(/\/+$/, '') : null;
-}
+export { getConfiguredBaseUrl };
 
 /** Where the unsubscribe line goes. A mail that is no notification keeps the comment. */
 const UNSUBSCRIBE_SLOT = '<!-- unsubscribe -->';
@@ -137,7 +127,7 @@ function renderFooter(
     <p style="margin: 0 0 14px 0; font-size: 12px; font-family: ${SERIF}; letter-spacing: 0.14em; text-transform: uppercase;">
     <a href="${baseUrl}/dashboard" class="footer-link" style="color: #8a5f24; text-decoration: none;">${chrome.viewDashboard}</a>
     <span class="text-muted" style="color: #c5c0b6; letter-spacing: 0; margin: 0 10px;">&middot;</span>
-    <a href="${baseUrl}/dashboard/settings" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
+    <a href="${baseUrl}/dashboard/settings/notifications" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
     </p>
     <p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">${chrome.receivingBecause}</p>
     ${UNSUBSCRIBE_SLOT}

@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 
 import { submitTeacherLead } from '@/app/actions/teacher-leads';
@@ -49,7 +50,10 @@ export function useTeacherLeadForm() {
     event.preventDefault();
     const form = event.currentTarget;
     const found = validateLead(values);
-    setErrors(found);
+    // Rendered at once: a field in the closed section must be open before it can take focus.
+    // Cleared first, so a message still standing appears again and reopens its section.
+    flushSync(() => setErrors({}));
+    flushSync(() => setErrors(found));
     setServerError(null);
     const first = VALIDATED_FIELDS.find((field) => found[field]);
     if (first) {

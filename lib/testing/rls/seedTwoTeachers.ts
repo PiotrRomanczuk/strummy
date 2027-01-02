@@ -20,8 +20,11 @@ export type TwoTeacherFixture = {
   studentB1: SeededUser;
   lessonA: SeededLesson;
   lessonB: SeededLesson;
-  /** Insert a fixture song that `cleanup()` deletes (songs have no owner to cascade from). */
-  seedSong: (label: string) => Promise<string>;
+  /**
+   * Insert a fixture song that `cleanup()` deletes (an author's songs outlive the account).
+   * Added by teacher A unless another author is named; null = an old song without one.
+   */
+  seedSong: (label: string, authorId?: string | null) => Promise<string>;
   /** Deletes every row this fixture made; throws if any delete fails. */
   cleanup: () => Promise<void>;
 };
@@ -95,10 +98,10 @@ export async function seedTwoTeachers(): Promise<TwoTeacherFixture> {
   ]);
 
   const songIds: string[] = [];
-  const seedSong = async (label: string): Promise<string> => {
+  const seedSong = async (label: string, authorId: string | null = tA.id): Promise<string> => {
     const { data, error } = await service
       .from('songs')
-      .insert({ title: rlsSongTitle(label) })
+      .insert({ title: rlsSongTitle(label), created_by: authorId })
       .select('id')
       .single();
     if (error || !data) throw new Error(`seed song failed: ${error?.message ?? 'no row'}`);

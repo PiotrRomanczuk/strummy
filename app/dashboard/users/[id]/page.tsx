@@ -3,9 +3,9 @@ import '@/app/design-tokens.css';
 import { notFound, redirect } from 'next/navigation';
 
 import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
-import { isModuleEnabled } from '@/lib/config/modules';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentFeatures } from '@/lib/services/student-feature-access';
+import { canManageBilling } from '@/lib/access/billing-access';
 import { getStudentBilling } from '@/lib/services/billing/student-billing-queries';
 import { getStudentParent } from '@/lib/services/student-parent-queries';
 import { canEditStudent } from '@/lib/services/teacher-student-edit';
@@ -21,7 +21,7 @@ import {
   getStudentPracticeHistory,
   getStudentPracticeSessions,
 } from '@/lib/services/student-health-queries';
-import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
+import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
 import { createClient } from '@/lib/supabase/server';
 import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
 import { getStudentCollaborations } from '@/lib/services/teacher-student-assign';
@@ -78,7 +78,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     getSkills(),
     getStudentCompletedLessonCount(id),
     getStudentFeatures(id),
-    (isAdmin || isTeacher) && isModuleEnabled('billing') ? getStudentBilling(id, profileId) : null,
+    canManageBilling({ isAdmin }) ? getStudentBilling(id, profileId) : null,
     isAdmin || isTeacher ? getStudentParent(id) : null,
     canEditStudent({ profileId, isAdmin, isTeacher }, id),
     // An admin assigns and ends in the admin card below; the teacher's own "End…" is for non-admins.

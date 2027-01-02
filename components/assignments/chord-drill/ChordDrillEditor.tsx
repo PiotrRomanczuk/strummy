@@ -17,7 +17,7 @@ export const ChordDrillEditor = ({ selected, onChange, disabled }: Props) => {
   const t = useTranslations('Assignments');
   return (
     <div className="mt-4 flex flex-col gap-1.5">
-      <Label variant="field">{t('chordDrillLabel')}</Label>
+      <Label>{t('chordDrillLabel')}</Label>
       <FieldMessage className="mt-0">{t('chordDrillHint')}</FieldMessage>
       <ToggleGroup
         type="multiple"

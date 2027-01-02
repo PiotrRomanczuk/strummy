@@ -10,6 +10,8 @@ import { pickSongLevel } from '../../helpers/song-form';
 
 const timestamp = Date.now();
 const SONG_TITLE = `E2E Quick Assign Song ${timestamp}`;
+const DUE_DATE = new Date(timestamp + 30 * 86_400_000).toISOString().slice(0, 10);
+const GOAL = 'Memorise intro';
 
 test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, () => {
   let songId: string | null = null;
@@ -59,11 +61,19 @@ test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, (
       .eq('id', studentId)
       .single();
     await page.getByRole('option', { name: student?.full_name ?? student?.email ?? '' }).click();
-    await page.getByTestId('quick-assign-due-date').fill('2026-12-01');
-    await page.getByTestId('quick-assign-goal').fill('Memorise intro');
+    await page.getByTestId('quick-assign-due-date').fill(DUE_DATE);
+    await page.getByTestId('quick-assign-goal').fill(GOAL);
     await page.getByTestId('quick-assign-submit').click();
 
     await expect(page.getByText(/assigned to 1 student/i)).toBeVisible({ timeout: 10_000 });
+    const { data: entry, error } = await studentDb
+      .from('student_repertoire')
+      .select('due_date, goal_text')
+      .eq('song_id', songId!)
+      .eq('student_id', studentId)
+      .single();
+    expect(error).toBeNull();
+    expect(entry).toEqual({ due_date: DUE_DATE, goal_text: GOAL });
 
     await loginAs('student');
     await page.goto('/dashboard/repertoire');
@@ -84,8 +94,11 @@ test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, (
 
     await loginAs('student');
     await page.goto(`/dashboard/songs/${songId}`);
-    await page.waitForLoadState('networkidle');
 
+    // The song itself first: a "not found" page has no widget either.
+    await expect(page.getByRole('heading', { name: SONG_TITLE }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.locator('#quick-assign')).toHaveCount(0);
   });
 });

@@ -19,6 +19,16 @@ const CalcomUidSchema = z.string().trim().min(1).max(255);
 
 const CalcomDateTimeSchema = z.iso.datetime({ offset: true });
 
+/**
+ * BOOKING_CREATED: without `uid` a repeated delivery could not find its lesson
+ * and would create another. `endTime` stays unchecked: an unreadable one means
+ * the default length (`calcomDurationMinutes`), not a lost booking.
+ */
+export const CalcomCreatePayloadSchema = z.object({
+  uid: CalcomUidSchema,
+  startTime: CalcomDateTimeSchema,
+});
+
 /** BOOKING_CANCELLED: `uid` is the cancelled booking. */
 export const CalcomCancelPayloadSchema = z.object({ uid: CalcomUidSchema });
 

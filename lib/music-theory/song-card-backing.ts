@@ -29,7 +29,16 @@ const NOTE_INDEX: Record<string, number> = {
   Bb: 10,
   B: 11,
 };
-const CHORD_NAME = /^([A-G][#b]?)(m(?!aj))?/;
+const CHORD_NAME = /^([A-G][#b]?)(dim|°|o(?=7?(?:$|\/))|aug|\+(?!\d)|m(?!aj))?/;
+/** Semitones of the third and fifth above the root; no quality means a major triad. */
+const TRIADS: Record<string, [number, number]> = {
+  m: [3, 7],
+  dim: [3, 6],
+  '°': [3, 6],
+  o: [3, 6],
+  aug: [4, 8],
+  '+': [4, 8],
+};
 
 /** The strings of the card's chord shape, low to high; a plain triad near the guitar's range when there is none. */
 export function chordNotes(chord: string): number[] {
@@ -43,7 +52,8 @@ export function chordNotes(chord: string): number[] {
   const match = chord.match(CHORD_NAME);
   if (!match) return [];
   const root = 48 + NOTE_INDEX[match[1]];
-  return [root, root + (match[2] ? 3 : 4), root + 7, root + 12];
+  const [third, fifth] = TRIADS[match[2] ?? ''] ?? [4, 7];
+  return [root, root + third, root + fifth, root + 12];
 }
 
 export interface BackingStep {

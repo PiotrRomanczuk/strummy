@@ -14,6 +14,8 @@ it.each([
   'payment_requested',
   'payment_reminder',
   'package_expiring',
+  'lesson_cancelled',
+  'lesson_rescheduled',
 ])(
   '%s: throws when the database does not answer, so nothing is sent on a guess',
   async (notification_type) => {

@@ -1,3 +1,4 @@
+import { SHOW_TOOL_PAGES } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { openNav } from '../../helpers/dashboard';
 
@@ -35,6 +36,7 @@ test.describe('Practice tools hub', { tag: ['@cross-role', '@skills'] }, () => {
     'the hub is reachable from the sidebar, not only by URL',
     { tag: '@prod-safe' },
     async ({ page, loginAs }) => {
+      test.skip(!SHOW_TOOL_PAGES, 'Out of the menu with the tool pages');
       await loginAs('student');
       await page.goto('/dashboard');
       await page.waitForLoadState('networkidle');

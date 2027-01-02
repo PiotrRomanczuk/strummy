@@ -69,15 +69,15 @@ describe('MobileNav', () => {
     expect(active[0]).toHaveAttribute('data-nav-item', 'Songs');
   });
 
-  it('"More" opens a sheet with the rest of the menu, no Theory, plus sign-out', async () => {
+  it('"More" opens a sheet with the rest of the menu, plus sign-out', async () => {
     renderNav(TEACHER);
     await userEvent.click(screen.getByTestId('mobile-nav-more'));
     const sheet = await screen.findByTestId('mobile-nav-more-sheet');
     const items = Array.from(sheet.querySelectorAll('[data-nav-item]')).map((el) =>
       el.getAttribute('data-nav-item')
     );
-    expect(items).toEqual(expect.arrayContaining(['Calendar', 'Assignments', 'Fretboard']));
-    expect(items).not.toContain('Theory');
+    expect(items).toEqual(expect.arrayContaining(['Calendar', 'Assignments', 'Theory']));
+    expect(items).not.toContain('Fretboard');
     expect(items).not.toContain('Lessons');
     expect(within(sheet).getByTestId('sidebar-signout')).toBeInTheDocument();
   });

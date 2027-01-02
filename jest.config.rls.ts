@@ -60,6 +60,9 @@ const config: Config = {
   // database error that carries no message, and a failed write the database
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
+    'app/actions/account.ts',
+    'app/actions/ai-conversations.ts',
+    'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
     'app/actions/billing-corrections.ts',
     'app/actions/billing-invoices.ts',
@@ -69,36 +72,52 @@ const config: Config = {
     'app/actions/billing-purchases.ts',
     'app/actions/billing-validity.ts',
     'app/actions/chord-srs.ts',
+    'app/actions/lesson-attendance.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
+    'app/actions/song-recordings.ts',
+    'app/actions/student-skills.ts',
+    'lib/access/song-author.ts',
+    'lib/ai/registry/context-fetcher.ts',
+    'lib/auth/invite-scope.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
+    'lib/services/student-export/student-export-queries.ts',
     'lib/services/student-private-note-queries.ts',
+    'lib/services/student-skills-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
     'lib/services/chord-quiz-days-queries.ts',
     'lib/services/chord-quiz-history-queries.ts',
     'lib/services/chord-quiz-stats-queries.ts',
+    'lib/services/assignment-lesson.ts',
+    'lib/services/calendar-teacher-connection.ts',
+    'lib/services/next-lesson-days.ts',
+    'lib/services/theory-course-students.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
     'lib/services/student-health-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/student-home-repertoire-queries.ts',
+    'lib/services/teacher-dashboard-any-lesson.ts',
     'lib/services/teacher-dashboard-studio-queries.ts',
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
+    'app/actions/teacher-leads.ts',
     'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/billing-start.ts',
     'lib/services/billing/first-lesson-held.ts',
     'lib/services/billing/first-lesson-offer.ts',
     'lib/services/billing/infakt-webhook-event.ts',
+    'lib/services/billing/invoice-claim.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-payer.ts',
     'lib/services/billing/invoice-payment.ts',
+    'lib/services/billing/invoice-purchase.ts',
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
@@ -111,7 +130,11 @@ const config: Config = {
     'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
+    'lib/cron/due-deletion-requests.ts',
+    'lib/services/song-recordings.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/song-request-notify.ts',
+    'lib/services/in-app-notice.ts',
     'lib/services/lesson-transcript-draft-access.ts',
     'lib/notifications/billing-notices.ts',
     'lib/services/billing/first-lesson-invite.ts',
@@ -119,16 +142,101 @@ const config: Config = {
     'lib/notifications/payment-notices.ts',
     'lib/notifications/lessons-low-notices.ts',
     'lib/notifications/package-expiring-notices.ts',
+    'lib/access/possible-duplicate-student.ts',
+    'lib/notifications/lesson-change-mail.ts',
+    'lib/notifications/outdated-lesson-change.ts',
+    'lib/services/admin-widget-queries.ts',
+    'lib/services/calcom-duplicate-notice.ts',
+    'lib/google.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    './lib/google.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 99,
+      statements: 99,
+    },
+    './lib/access/possible-duplicate-student.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/notifications/lesson-change-mail.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/notifications/outdated-lesson-change.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/admin-widget-queries.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/calcom-duplicate-notice.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 96,
+      statements: 96,
+    },
+    './lib/services/teacher-dashboard-any-lesson.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered branch: a caller without a profile.
+    './lib/services/theory-course-students.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered: the log line of a failed read.
+    './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
+    // Uncovered: requireInviter, which nothing calls.
+    './lib/auth/invite-scope.ts': { branches: 70, functions: 66, lines: 86, statements: 86 },
+    // Uncovered: the e-mail change and the failed writes, both unit-tested.
+    './app/actions/account.ts': { branches: 65, functions: 75, lines: 77, statements: 77 },
     // Uncovered: the log line for a failed notice.
     './lib/services/assignment-completion-notifier.ts': {
       branches: 60,
       functions: 100,
       lines: 90,
+    },
+    // Uncovered: a call that throws instead of answering.
+    './app/actions/ai-conversations.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    // Uncovered: a query that throws instead of answering, and a failed star write.
+    './app/actions/ai-history.ts': { branches: 75, functions: 100, lines: 81, statements: 81 },
+    // Uncovered: the log line of a failed second assessment.
+    './app/actions/student-skills.ts': { branches: 85, functions: 100, lines: 95, statements: 95 },
+    // Uncovered: the school-wide numbers, and the song and the lesson no caller asks for.
+    './lib/ai/registry/context-fetcher.ts': {
+      branches: 75,
+      functions: 65,
+      lines: 80,
+      statements: 80,
+    },
+    './app/actions/lesson-attendance.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 90,
+      statements: 90,
     },
     './app/actions/assignment-status.ts': {
       branches: 90,
@@ -175,6 +283,26 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    // The lesson behind `?lessonId=` of the homework form: own, foreign, malformed id.
+    './lib/services/assignment-lesson.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Next lesson days for the homework form; the failed-read branch needs a broken database.
+    './lib/services/calendar-teacher-connection.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/next-lesson-days.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 80,
+      statements: 80,
+    },
     // Theory chapter progress readers: both the reads and their failed-read branches run.
     './lib/services/theory-progress.ts': {
       branches: 80,
@@ -196,12 +324,24 @@ const config: Config = {
       lines: 95,
       statements: 95,
     },
+    './lib/services/student-export/student-export-queries.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     // #3744: what stays uncovered is the log line for a failed read.
     './lib/services/student-private-note-queries.ts': {
       branches: 80,
       functions: 100,
       lines: 85,
       statements: 85,
+    },
+    './lib/services/student-skills-queries.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     // The rest is the failed-read log line, which a real database does not produce on demand.
     './lib/services/checklist-exercises.ts': {
@@ -327,8 +467,20 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    './lib/cron/due-deletion-requests.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './app/actions/song-recordings.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './lib/services/lesson-transcript-draft-access.ts': {
       branches: 90,
       functions: 100,
@@ -340,6 +492,15 @@ const config: Config = {
       lines: 98,
       statements: 98,
     },
+    './lib/services/song-recordings.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 80,
+      statements: 80,
+    },
+    // The uncovered rest is the log line of a failed notice or lookup.
+    './lib/services/song-request-notify.ts': { functions: 100, lines: 80, statements: 80 },
+    './lib/services/in-app-notice.ts': { functions: 100, lines: 90, statements: 90 },
     './lib/services/song-request-review.ts': {
       branches: 75,
       functions: 80,
@@ -347,6 +508,8 @@ const config: Config = {
       statements: 95,
     },
     './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
+    // Uncovered: the lines that send the owner's mail when SMTP is not configured.
+    './app/actions/teacher-leads.ts': { branches: 75, functions: 100, lines: 95, statements: 95 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,
@@ -448,6 +611,13 @@ const config: Config = {
       lines: 85,
       statements: 85,
     },
+    // Uncovered: the log lines of a write the database refuses.
+    './lib/services/billing/invoice-claim.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
     './lib/services/billing/invoice-issue.ts': {
       branches: 85,
       functions: 100,
@@ -459,6 +629,13 @@ const config: Config = {
       functions: 100,
       lines: 91,
       statements: 91,
+    },
+    // Uncovered: a sale that is gone by the time it is read.
+    './lib/services/billing/invoice-purchase.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/billing/invoice-reconcile.ts': {
       branches: 70,

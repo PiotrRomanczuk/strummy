@@ -14,6 +14,8 @@ type Props = {
   canManage: boolean; // teacher/admin
   canAct: boolean; // owning student or manager — may change status
   effectiveStatus: AssignmentStatus;
+  /** See AssignmentHandIn. */
+  pinHref?: string;
 };
 
 /**
@@ -27,13 +29,14 @@ export const AssignmentSubmitPanel = async ({
   canManage,
   canAct,
   effectiveStatus,
+  pinHref,
 }: Props) => {
   const [t, exercises] = await Promise.all([
     getTranslations('Assignments'),
     getChecklistExercises(assignment.checklist),
   ]);
   const isStudentSubmitter = canAct && !canManage;
-  const isTerminal = effectiveStatus === 'completed' || effectiveStatus === 'cancelled';
+  const isClosed = effectiveStatus === 'completed' || effectiveStatus === 'cancelled';
   const hasWorkItems = Boolean(assignment.chordDrill) || assignment.checklist.length > 0;
 
   return (
@@ -47,7 +50,7 @@ export const AssignmentSubmitPanel = async ({
           drill={assignment.chordDrill}
           result={assignment.chordDrillResult}
           canAct={isStudentSubmitter}
-          isCancelled={effectiveStatus === 'cancelled'}
+          status={effectiveStatus}
         />
       )}
       {/* Keyed by homework: beside the student's list the panel stays mounted when
@@ -68,7 +71,7 @@ export const AssignmentSubmitPanel = async ({
             {isStudentSubmitter ? t('detailHandItInLabel') : t('detailUpdateStatusLabel')}
           </h3>
           {/* Drop the hand-in instruction once the work is handed in. */}
-          {isStudentSubmitter && !isTerminal && (
+          {isStudentSubmitter && !isClosed && (
             <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
               {t('detailHandItInHint')}
             </p>
@@ -79,6 +82,7 @@ export const AssignmentSubmitPanel = async ({
               assignmentId={assignment.id}
               currentStatus={assignment.status as AssignmentStatus}
               canManage={canManage}
+              pinHref={pinHref}
             />
           </div>
         </div>

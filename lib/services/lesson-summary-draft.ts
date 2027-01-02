@@ -71,6 +71,28 @@ export async function saveLessonDraft(
   if (error) throw new Error(`lesson-summary: save failed (${error.message})`);
 }
 
+/**
+ * After a send: the draft that was sent goes. One saved while the mail was going
+ * out is the teacher's next text: it stays, stamped after the send so that
+ * `messageOf` shows it.
+ */
+async function settleDraft(supabase: SupabaseClient, lessonId: string, sentText: string) {
+  const { data: draft, error } = await supabase
+    .from('lesson_summary_drafts')
+    .select('body, updated_at')
+    .eq('lesson_id', lessonId)
+    .maybeSingle();
+  if (error) throw new Error(`lesson-summary: draft read failed (${error.message})`);
+  if (!draft) return;
+  const drafts = supabase.from('lesson_summary_drafts');
+  // `updated_at` is set by the database on every update.
+  const change = draft.body === sentText ? drafts.delete() : drafts.update({ body: draft.body });
+  // Only the version just read: a newer one is already stamped after the send.
+  const settled = await change.eq('lesson_id', lessonId).eq('updated_at', draft.updated_at);
+  if (settled.error)
+    throw new Error(`lesson-summary: draft removal failed (${settled.error.message})`);
+}
+
 /** The draft becomes what the student was sent. */
 export async function publishLessonMessage(
   supabase: SupabaseClient,
@@ -85,7 +107,5 @@ export async function publishLessonMessage(
   if (published.error)
     throw new Error(`lesson-summary: publish failed (${published.error.message})`);
   // Last: if this fails, the older draft loses to the text above.
-  const removed = await supabase.from('lesson_summary_drafts').delete().eq('lesson_id', lessonId);
-  if (removed.error)
-    throw new Error(`lesson-summary: draft removal failed (${removed.error.message})`);
+  await settleDraft(supabase, lessonId, text);
 }

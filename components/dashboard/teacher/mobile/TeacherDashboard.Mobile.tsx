@@ -5,6 +5,7 @@ import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 import { cn } from '@/lib/utils';
 
 import { AwaitingConfirmationCard } from '../TeacherDashboard.AwaitingConfirmation';
+import { TeacherMobileActions } from './TeacherDashboard.Mobile.Actions';
 import { NextLessonCard } from './TeacherDashboard.Mobile.Next';
 import { attentionReasonText, type AttentionFlag } from '../teacher-attention.helpers';
 import {
@@ -118,6 +119,8 @@ export const TeacherMobileTop = async ({
           )}
         </div>
       </section>
+
+      <TeacherMobileActions />
 
       {flags.length > 0 && (
         <section>

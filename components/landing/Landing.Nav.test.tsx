@@ -31,6 +31,16 @@ describe('LandingNav', () => {
     );
   });
 
+  it('keeps a sign-in link in the bar at every width, outside the phone menu', async () => {
+    await render(<LandingNav />);
+    const link = within(screen.getByTestId('landing-nav')).getByRole('link', { name: 'Sign in' });
+
+    // Nothing between the link and the bar hides it below a width.
+    for (let node: HTMLElement | null = link; node; node = node.parentElement) {
+      expect(node.className).not.toMatch(/(^|\s)(max-\S+:)?hidden(\s|$)/);
+    }
+  });
+
   it('opens a menu with anchors, the free fretboard, demo and sign-in, then closes', async () => {
     await render(<LandingNav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));

@@ -61,6 +61,7 @@ const baseProps = {
   avatarUrl: 'https://cdn.example.com/avatars/sarah.png',
   roles: ['teacher', 'admin'] as SettingsRole[],
   deletionScheduledFor: null,
+  exportStudentId: null,
 };
 
 // The language field is the shadcn (Radix) Select: open it, then pick the option.
@@ -273,6 +274,24 @@ describe('Settings', () => {
     expect(screen.getByText('No role')).toBeInTheDocument();
   });
 
+  it('gives a student their own data as a PDF and as an Excel file', () => {
+    renderWithIntl(<Settings {...baseProps} roles={['student']} exportStudentId="profile-7" />);
+    const href = '/api/exports/student/profile-7?format=';
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'href',
+      `${href}pdf`
+    );
+    expect(screen.getByRole('link', { name: 'Download Excel' })).toHaveAttribute(
+      'href',
+      `${href}xlsx`
+    );
+  });
+
+  it('shows no data export to an account that is not a student', () => {
+    renderWithIntl(<Settings {...baseProps} />);
+    expect(screen.queryByText('Download your data')).not.toBeInTheDocument();
+  });
+
   describe('Danger zone', () => {
     const openDialog = async () => {
       const user = userEvent.setup();
@@ -351,7 +370,12 @@ describe('Settings', () => {
 describe('SettingsShell', () => {
   it('renders the Account · Settings rail and the active tab as the page heading', async () => {
     await renderServerTree(
-      <SettingsShell active="profile" showOperatorTabs={false} sub="Your profile.">
+      <SettingsShell
+        active="profile"
+        showOperatorTabs={false}
+        showBillingTab={false}
+        sub="Your profile."
+      >
         <div data-testid="tab-body" />
       </SettingsShell>
     );
@@ -366,7 +390,7 @@ describe('SettingsShell', () => {
 
   it('links each tab to its route and marks the active one', async () => {
     await renderServerTree(
-      <SettingsShell active="notifications" showOperatorTabs={false}>
+      <SettingsShell active="notifications" showOperatorTabs={false} showBillingTab={false}>
         <div />
       </SettingsShell>
     );
@@ -381,7 +405,7 @@ describe('SettingsShell', () => {
 
   it('hides the operator tabs (Integrations, API keys) from students', async () => {
     await renderServerTree(
-      <SettingsShell active="profile" showOperatorTabs={false}>
+      <SettingsShell active="profile" showOperatorTabs={false} showBillingTab={false}>
         <div />
       </SettingsShell>
     );
@@ -391,7 +415,7 @@ describe('SettingsShell', () => {
 
   it('shows the operator tabs to teachers/admins', async () => {
     await renderServerTree(
-      <SettingsShell active="integrations" showOperatorTabs>
+      <SettingsShell active="integrations" showOperatorTabs showBillingTab={false}>
         <div />
       </SettingsShell>
     );
@@ -404,5 +428,15 @@ describe('SettingsShell', () => {
       '/dashboard/settings?tab=apiKeys'
     );
     expect(screen.getByRole('heading', { name: 'Integrations', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Payments/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the payments tab to who runs billing', async () => {
+    await renderServerTree(
+      <SettingsShell active="billing" showOperatorTabs showBillingTab>
+        <div />
+      </SettingsShell>
+    );
+    expect(screen.getByRole('link', { name: /^Payments/ })).toHaveAttribute('aria-current', 'page');
   });
 });

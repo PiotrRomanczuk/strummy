@@ -79,7 +79,8 @@ async function addBillingNotices(supabase: AdminClient): Promise<void> {
 
 /**
  * Send due queue rows, then retry failed ones — only if no other drain is
- * running. Every caller of the queue processor goes through here.
+ * running. Every caller of the queue processor goes through here. A queue that
+ * cannot be read does not stop the retries; the drain throws after them.
  */
 export async function drainNotificationQueue(
   batchSize: number = 100,
@@ -95,8 +96,13 @@ export async function drainNotificationQueue(
 
   try {
     await addBillingNotices(supabase);
-    const queue = await processQueuedNotifications(batchSize);
+    let queueError: unknown;
+    const queue = await processQueuedNotifications(batchSize).catch((error: unknown) => {
+      queueError = error;
+      return null;
+    });
     const retry = await retryFailedNotifications();
+    if (!queue) throw queueError;
     return { skipped: false, queue, retry };
   } finally {
     await releaseLease(supabase, holder);

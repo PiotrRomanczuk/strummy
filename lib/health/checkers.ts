@@ -5,6 +5,7 @@
  * All checkers return 'unconfigured' when env vars are missing — treated as neutral.
  */
 
+import { AI_DISABLED_MESSAGE, isAiEnabled } from '@/lib/config/ai';
 import transporter, { isSmtpConfigured } from '@/lib/email/smtp-client';
 import type { ServiceCheck, ServiceStatus } from '@/types/health';
 import { getSpotifyCircuitState } from '@/lib/spotify';
@@ -202,11 +203,11 @@ export async function checkEmailSmtp(): Promise<ServiceCheck> {
 export async function checkOpenRouter(): Promise<ServiceCheck> {
   const apiKey = process.env.OPENROUTER_API_KEY;
 
-  if (!apiKey) {
+  if (!isAiEnabled() || !apiKey) {
     return {
       name: 'OpenRouter',
       status: 'unconfigured',
-      message: 'Not configured',
+      message: isAiEnabled() ? 'Not configured' : AI_DISABLED_MESSAGE,
       checkedAt: now(),
     };
   }
@@ -227,6 +228,14 @@ export async function checkOpenRouter(): Promise<ServiceCheck> {
 }
 
 export async function checkOllama(): Promise<ServiceCheck> {
+  if (!isAiEnabled()) {
+    return {
+      name: 'Ollama',
+      status: 'unconfigured',
+      message: AI_DISABLED_MESSAGE,
+      checkedAt: now(),
+    };
+  }
   const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434';
 
   try {

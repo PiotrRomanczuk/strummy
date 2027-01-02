@@ -146,9 +146,11 @@ export async function fetchAndSyncRecentEvents(userId: string) {
     const cancelledIds = googleEvents.filter((e) => e.status === 'cancelled').map((e) => e.id);
     const cancelled = await cancelLessonsForEvents(admin, teacherProfile.id, cancelledIds);
 
-    const guitarLessons = googleEvents.filter(
+    const lessonEvents = googleEvents.filter(
       (e) => e.status !== 'cancelled' && isGuitarLesson(e) && (e.attendees?.length ?? 0) > 0
     );
+    // An all-day event has `start.date` only: no hour, so it is not a lesson.
+    const guitarLessons = lessonEvents.filter((e) => Boolean(e.start?.dateTime));
     const importEvents: ImportEvent[] = guitarLessons.map((e) => ({
       googleEventId: e.id,
       title: e.summary,
@@ -171,6 +173,7 @@ export async function fetchAndSyncRecentEvents(userId: string) {
       userId,
       events: googleEvents.length,
       lessons: guitarLessons.length,
+      allDaySkipped: lessonEvents.length - guitarLessons.length,
       imported,
       updated,
       cancelled,

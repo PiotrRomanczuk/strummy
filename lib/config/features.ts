@@ -1,3 +1,5 @@
+import { isAiEnabled } from './ai';
+
 /**
  * Frontend feature flags — progressive reveal of surfaces in the UI.
  *
@@ -12,13 +14,16 @@
  * When `false`, hides:
  *  - the "AI Assistant" and "AI Chat" sidebar items (see `menuConfig.ts`)
  *  - the in-form AI generators: lesson notes, song notes, assignment
- *    suggestions, and the post-lesson summary
+ *    suggestions, and the draft from a lesson recording
  *
- * AI was briefly hidden 2026-07-20 to slim the app to the core teaching loop,
- * but verified live 2026-07-19 and kept visible as main moved on. Set to
- * `false` to hide the AI UI everywhere at once if it needs to come down again.
+ * The post-lesson summary stays: the teacher writes it by hand or fills it in
+ * from the lesson's own data.
+ *
+ * It follows the server switch in `lib/config/ai.ts` (NEXT_PUBLIC_AI_ENABLED,
+ * off by default since 2026-12-29): a visible button always has a model behind
+ * it, and a hidden one is also refused on the server.
  */
-export const SHOW_AI_FEATURES = true;
+export const SHOW_AI_FEATURES = isAiEnabled();
 
 /**
  * Master switch for every practice-tracking surface.
@@ -47,3 +52,72 @@ export const SHOW_AI_FEATURES = true;
  * restores or hides every surface above with no other change.
  */
 export const SHOW_PRACTICE_FEATURES = true;
+
+/**
+ * The parts of the lesson screens beyond the core (date, student, held or not,
+ * songs, notes, homework, summary).
+ *
+ * When `false`, hides:
+ *  - on a lesson: the recording's transcript and the draft made from it, the
+ *    change history, the earlier lessons with the student, and each song's
+ *    history from earlier lessons (the page does not even query them)
+ *  - in the lesson form: the live preview beside the fields
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: the components, the
+ * queries and the stored rows stay, and `true` brings everything back.
+ */
+export const SHOW_LESSON_EXTRAS: boolean = false;
+
+/**
+ * The parts of the song page beyond the core (title, key, capo, tempo, chords
+ * and sections, lyrics, tablature, notes, recordings, links, learners and the
+ * student's stage).
+ *
+ * When `false`, hides:
+ *  - the harmony, techniques, chord sources, transcription and song map cards
+ *  - the Production tab
+ *  - the usage, exercises and related songs cards
+ *  - the "Song card" button and the level suggested from the recording
+ *  - the per-student "Theory on the song page" switch (see `student-features.ts`)
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: a hidden part is not
+ * queried, `/dashboard/songs/[id]/card` still opens by its address, and `true`
+ * brings everything back.
+ */
+export const SHOW_SONG_EXTRAS: boolean = false;
+
+/**
+ * The menu entries beyond the core: Exercises, Fretboard, Skills (a student's
+ * Practice Tools) and My Skills.
+ *
+ * When `false`, they are left out of the sidebar and the phone's "More" sheet.
+ * The pages still open by their address, and links to them from elsewhere (a
+ * chord drill in an assignment, for example) still work. An environment that
+ * runs a chosen set of modules (`NEXT_PUBLIC_ENABLED_MODULES`) keeps them: the
+ * menu is the only way into a module picked on its own.
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback.
+ */
+export const SHOW_TOOL_PAGES: boolean = false;
+
+/**
+ * The parts of an assignment beyond the core (student, song, text, due date,
+ * title, steps, chord drill).
+ *
+ * When `false`, hides:
+ *  - templates: the link on the list, "start from template" and "also save as
+ *    template" in the form, "Save as template" on an assignment
+ *  - the submission type, in both forms, the preview and on the assignment
+ *  - the daily target, in both forms, the preview, on the assignment and in the
+ *    student's practice log; "Today's practice" on the student's home counts
+ *    each piece as the default length
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: editing an assignment
+ * keeps its stored target and submission type, the template pages still open by
+ * their address, and `true` brings everything back.
+ */
+export const SHOW_ASSIGNMENT_EXTRAS: boolean = false;

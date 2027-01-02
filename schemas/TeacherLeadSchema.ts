@@ -25,6 +25,7 @@ export const TeacherLeadFormSchema = z.object({
   fullName: z.string().trim().min(2, 'validation.nameRequired').max(120, 'validation.nameTooLong'),
   email: z.string().trim().email('validation.emailInvalid').max(200, 'validation.emailTooLong'),
   phone: optionalText(40, 'validation.phoneTooLong'),
+  preferredTime: optionalText(200, 'validation.timeTooLong'),
   teachingContext: TeachingContextEnum.optional(),
   studentCount: StudentCountEnum.optional(),
   biggestPain: optionalText(1000, 'validation.painTooLong'),
@@ -62,6 +63,7 @@ export type TeacherLeadRow = {
   wants_contact: boolean;
   source: string | null;
   locale: string | null;
+  preferred_time: string | null;
   status: TeacherLeadStatus;
   admin_notes: string | null;
   created_at: string;

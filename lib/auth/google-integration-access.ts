@@ -1,5 +1,5 @@
 import 'server-only';
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { hasRole, loadAuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
 /**
@@ -9,7 +9,7 @@ import { hasRole, loadAuthedProfile } from '@/lib/auth/loadAuthedProfile';
  * apply the same rule, so a student account cannot store Google tokens by
  * opening those URLs directly.
  */
-export async function canConnectGoogle(user: User): Promise<boolean> {
+export async function canConnectGoogle(user: SessionUser): Promise<boolean> {
   const profile = await loadAuthedProfile(user);
   if (!profile?.isActive) return false;
   return hasRole(profile.roles, 'admin') || hasRole(profile.roles, 'teacher');

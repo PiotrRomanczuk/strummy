@@ -33,8 +33,18 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/components/assignments/student/StudentAssignments.Pane', () => ({
-  StudentAssignmentPane: ({ assignmentId }: { assignmentId: string }) => (
-    <div data-testid="student-assignment-pane" data-assignment-id={assignmentId} />
+  StudentAssignmentPane: ({
+    assignmentId,
+    pinHref,
+  }: {
+    assignmentId: string;
+    pinHref?: string;
+  }) => (
+    <div
+      data-testid="student-assignment-pane"
+      data-assignment-id={assignmentId}
+      data-pin={pinHref ?? 'none'}
+    />
   ),
 }));
 
@@ -273,6 +283,11 @@ describe('AssignmentsList', () => {
         'data-assignment-id',
         'open'
       );
+      // Handing it in must not swap it for the next open one.
+      expect(screen.getByTestId('student-assignment-pane')).toHaveAttribute(
+        'data-pin',
+        '/dashboard/assignments?selected=open'
+      );
       const [openCard] = screen.getAllByRole('link', { name: 'Wonderwall' });
       expect(openCard).toHaveAttribute('aria-current', 'true');
       expect(openCard).toHaveAttribute('href', '/dashboard/assignments?selected=open');
@@ -293,6 +308,7 @@ describe('AssignmentsList', () => {
         'data-assignment-id',
         'done'
       );
+      expect(screen.getByTestId('student-assignment-pane')).toHaveAttribute('data-pin', 'none');
       expect(screen.getAllByRole('link', { name: 'Old drill' })[0]).toHaveAttribute(
         'aria-current',
         'true'

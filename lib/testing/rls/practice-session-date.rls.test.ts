@@ -4,7 +4,7 @@
  * practised" go by `created_at`, and the database writes it:
  *   - a signed-in user's new session is dated when it was logged, also when the
  *     request names another date;
- *   - the date of a session does not change; the rest of the session may.
+ *   - a logged session does not change, its date included (20261231231010).
  * The service role gives its own dates (seeds, imports), as the suites that
  * need an older session do.
  *
@@ -99,31 +99,23 @@ describeIfRls('practice sessions — the database sets the date', () => {
     ['a later day', 10],
   ])('the date of a session does not change to %s', async (_when, days) => {
     const row = await seedOlder();
-    const { error } = await sessions()
+    const { data, error } = await sessions()
       .update({ created_at: inDays(days) })
-      .eq('id', row.id);
-    expect(error?.code).toBe('42501');
+      .eq('id', row.id)
+      .select('id');
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
     expect(await stored(row.id)).toEqual(row);
   });
 
-  it('the date of a session does not change when the whole session is sent again', async () => {
+  it.each([
+    ['another date', { created_at: inDays(0) }],
+    ['other minutes', { duration_minutes: 25 }],
+  ])('a session sent again whole, with %s, does not change', async (_what, changes) => {
     const row = await seedOlder();
-    const { error } = await sessions().upsert({ ...row, created_at: inDays(0) });
+    const { error } = await sessions().upsert({ ...row, ...changes });
     expect(error?.code).toBe('42501');
     expect(await stored(row.id)).toEqual(row);
-  });
-
-  it('the rest of the session changes, with the date left out or sent back as it was', async () => {
-    const row = await seedOlder();
-    for (const changes of [
-      { duration_minutes: 25 },
-      { duration_minutes: 30, created_at: row.created_at },
-    ]) {
-      const { error } = await sessions().update(changes).eq('id', row.id);
-      expect(error).toBeNull();
-      const after = { ...row, ...changes, updated_at: expect.any(String) };
-      expect(await stored(row.id)).toEqual(after);
-    }
   });
 
   it('the service role gives a session its own date', async () => {

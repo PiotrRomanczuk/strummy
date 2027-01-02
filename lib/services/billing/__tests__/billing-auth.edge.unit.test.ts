@@ -37,6 +37,7 @@ describe('requireBillingTeacher — who is refused', () => {
     ['no signed-in user', { user: null, profileId: '' }],
     ['a sign-in without a profile row', { profileId: '' }],
     ['a student who is also a parent', { isStudent: true, isParent: true }],
+    ['a teacher who is not an admin', { isTeacher: true }],
     ['a profile with no role at all', {}],
     [
       'role flags that are null instead of false',
@@ -73,13 +74,13 @@ describe('requireBillingTeacher — who passes, pinned to their own profile', ()
     });
   });
 
-  it('pins a teacher to the profile id, never the sign-in id', async () => {
-    signIn({ isTeacher: true });
+  it('pins the admin to the profile id, never the sign-in id', async () => {
+    signIn({ isAdmin: true, isTeacher: true });
 
     const result = await requireBillingTeacher();
 
     expect(AUTH_ID).not.toBe(PROFILE_ID);
-    expect(result).toEqual({ teacherId: PROFILE_ID, isAdmin: false });
+    expect(result).toEqual({ teacherId: PROFILE_ID, isAdmin: true });
   });
 });
 
@@ -98,13 +99,13 @@ describe('requireBillingTeacher — demo and test accounts', () => {
     await expect(requireBillingTeacher()).resolves.toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
   });
 
-  it('lets a test-account teacher through only when DEMO_WRITES_ENABLED is exactly "true"', async () => {
+  it('lets a test-account admin through only when DEMO_WRITES_ENABLED is exactly "true"', async () => {
     process.env.DEMO_WRITES_ENABLED = 'true';
-    signIn({ isTeacher: true, isDevelopment: true });
+    signIn({ isAdmin: true, isDevelopment: true });
 
     await expect(requireBillingTeacher()).resolves.toEqual({
       teacherId: PROFILE_ID,
-      isAdmin: false,
+      isAdmin: true,
     });
   });
 });

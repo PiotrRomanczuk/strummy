@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-27
+updated: 2026-12-30
 domain: Lessons & Calendar
 tables:
   [lessons, lesson_history, lesson_songs, user_integrations, webhook_subscriptions, sync_conflicts]
@@ -28,7 +28,7 @@ unhardened) have since been built — verified against code 2026-07-18.
 | Table                   | Role                                                                                                                                                                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lessons`               | Teacher↔student lesson: `scheduled_at`, `status` (`SCHEDULED\|IN_PROGRESS\|COMPLETED\|CANCELLED\|RESCHEDULED`), `title`, `notes`, `lesson_teacher_number` (auto), `google_event_id`, soft `deleted_at`. CHECK `teacher_id <> student_id`. |
-| `lesson_history`        | Trigger-written audit (`change_type`, jsonb before/after) of every lesson insert/update/delete.                                                                                                                                           |
+| `lesson_history`        | Trigger-written audit (`change_type`, jsonb before/after) of every lesson insert/update; goes with the lesson.                                                                                                                            |
 | `lesson_songs`          | Junction lesson↔song with learning `status` (`to_learn → started → remembered → slow_tempo → with_author → mastered`), `notes`, back-pointer `repertoire_id`.                                                                             |
 | `user_integrations`     | OAuth tokens per (`user_id`, `provider`) — Google today. `expires_at` in epoch-ms.                                                                                                                                                        |
 | `webhook_subscriptions` | Google push channels: `channel_id`, `resource_id`, `expiration` (ms). One per connected user.                                                                                                                                             |
@@ -40,8 +40,8 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 ### Triggers & functions (behavioral one-liners)
 
 - `set_lesson_numbers` — BEFORE INSERT assigns the sequential `lesson_teacher_number` per teacher–student pair.
-- `track_lesson_changes` → `lesson_history`; `tr_audit_lessons` → legacy `audit_log`.
-- `tr_notify_lesson_cancelled` / `_completed` / `_rescheduled` — status transitions enqueue notifications (07 owns delivery); the DB, not the handler, owns these sends.
+- `track_lesson_changes` → `lesson_history` (notes typed in one sitting are one row: a notes-only change extends the same person's notes-only row younger than 30 minutes); `tr_audit_lessons` → legacy `audit_log`, which is also where a deleted lesson stays.
+- `tr_notify_lesson_cancelled` / `_completed` / `_rescheduled` — status transitions write the in-app notices (07 owns delivery). The e-mail about a cancelled or moved lesson is queued by the two single-lesson saves (`lib/notifications/lesson-change-mail.ts`).
 - `fn_sync_lesson_song_to_repertoire` — on `lesson_songs` insert/status-change, creates or advances the matching `student_repertoire` row (the lesson→repertoire bridge, see 03).
 - `tr_notify_song_mastery` + `track_song_status_changes` — mastery notification + song-status history.
 - `update_sync_conflicts_updated_at` — housekeeping.
@@ -79,7 +79,9 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 - **Outbound is best-effort and never blocks the write**: `syncLessonCreation`/`syncLessonUpdate`
   (`lib/services/calendar-lesson-sync.ts`) silently return when the teacher has no
   integration; Google failures log and the lesson persists; success stores
-  `google_event_id`. A shadow student with no deliverable email is skipped (warn-logged),
+  `google_event_id`. The answer carries `warnings` (`calendar_not_updated`, `songs_not_saved`)
+  when something did not follow the saved lesson, also for a weekly series. The event is
+  written to the calendar of the lesson's teacher, also when an admin saves the lesson. A shadow student with no deliverable email is skipped (warn-logged),
   reconciled after claim (01).
 - **Inbound** arrives two ways: the push webhook (`POST /api/webhooks/google-calendar`) and
   the polling cron (`app/api/cron/calendar-sync/route.ts` plus a dispatcher step) calling
@@ -99,6 +101,12 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
   renews subscriptions expiring <24h (sequentially, 1s apart, exponential backoff — avoids
   Google rate limits) and purges expired `webhook_subscriptions` rows. Webhook URLs must be
   HTTPS (`NEXT_PUBLIC_APP_URL`; ngrok in dev).
+- **Attendance**: nothing closes a past lesson on its own; the teacher answers "took place",
+  "did not take place" or (for the admin, who runs billing) "did not take place, count it" in the calendar's month
+  review or, since 2026-12-30, on the lesson page, where the answer can also be corrected
+  (`confirmLessonAttendance`, `components/lessons/attendance/`). The update is conditional on
+  what the page showed, so a stale tab overwrites nothing. A lesson still to come is changed in
+  the edit form.
 - **Conflicts**: when a lesson and its Google event diverge, a `sync_conflicts` row is
   written for manual resolution (`use_local`/`use_remote`) rather than last-write-wins.
   Edits landing < 60s apart (`simultaneousThresholdMs`,
@@ -151,7 +159,7 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 | Lesson detail (repertoire card, notes, status)                                        | `/dashboard/lessons/[id]` → `LessonDetail`                                                          | mounted                                                   |
 | Lesson create (student picker + new-email shadow, songs, schedule)                    | `/dashboard/lessons/new` → `LessonForm`                                                             | mounted                                                   |
 | Lesson edit                                                                           | `/dashboard/lessons/[id]/edit` → `LessonForm` (edit mode)                                           | mounted                                                   |
-| Calendar controls (connect/disconnect, historical bulk import w/ SSE, webhook enable) | `/dashboard/calendar` → `IntegrationsSection` + `HistoricalCalendarSync` + `CalendarWebhookControl` | nav-hidden (`calendar` in `CORE_LOOP_HIDDEN_ITEMS`)       |
+| Calendar controls (connect/disconnect, historical bulk import w/ SSE, webhook enable) | `/dashboard/calendar` → `IntegrationsSection` + `HistoricalCalendarSync` + `CalendarWebhookControl` | mounted (staff menu)                                      |
 | Conflict resolution (side-by-side diff, use-local/use-remote)                         | `/dashboard/calendar/conflicts` → `ConflictList` over `fetchPendingConflicts`/`resolveConflict`     | nav-hidden (reachable via calendar page)                  |
 | Google connect on settings                                                            | `IntegrationsSection` also mounted on `/dashboard/settings`                                         | mounted                                                   |
 | Live lesson mode                                                                      | `/dashboard/lessons/[id]/live`                                                                      | dormant stub ("Coming soon")                              |
@@ -175,7 +183,7 @@ excellent". Revisit only if a second teacher (who may not use Google) ever onboa
 - **E2E (existing)**: `tests/e2e/teacher/lessons-crud.spec.ts` (A4.1),
   `tests/e2e/teacher/lesson-song-status.spec.ts` (A4.3 partial),
   `tests/e2e/student/lessons-read.spec.ts` (B4.1–B4.3),
-  `tests/e2e/cross-role/rls-data-isolation.spec.ts` (lesson isolation). Journey catalog:
+  `lib/testing/rls/__tests__/lessons.rls.test.ts` (lesson isolation). Journey catalog:
   `reference/E2E_JOURNEYS.md` §A4, §A8, §B4.
 - **E2E (missing per journeys)**: A4.2 inline shadow-create via UI (integration exists),
   A4.5 bulk endpoints, A4.6 calendar import UI, all of A8 (→ CAL-2).

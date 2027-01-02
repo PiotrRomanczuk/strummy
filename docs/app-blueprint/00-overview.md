@@ -24,7 +24,7 @@ placeholder features — and the working core loop must be reliable. New student
 Three roles enforced via Supabase RLS: **Admin**, **Teacher**, **Student**, plus a **Parent**
 flag whose family portal shipped 2026-07-23 (read-only view of one linked child). The owner is currently the only teacher, and admin
 and teacher views coincide in practice. Students never see each other's data — proven by the RLS
-cross-read E2E (`tests/e2e/cross-role/rls-data-isolation.spec.ts`). **Shadow students** are
+suite (`lib/testing/rls/__tests__/core-tables.rls.test.ts`, `lib/testing/rls/classmate-isolation.rls.test.ts`). **Shadow students** are
 teacher-created profiles without auth accounts, linkable later via invite
 (`claim_shadow_profile` / `transfer_shadow_profile_references`).
 
@@ -47,12 +47,13 @@ Student practices ◀── sees repertoire + assignments ◀── gets notifie
         └── logs practice sessions ──▶ progress visible to teacher
 ```
 
-Navigation is intentionally scoped to this loop (`CORE_LOOP_HIDDEN_ITEMS` in
-`components/navigation/menuConfig.ts`): teachers see Lessons / Songs / Assignments / Students;
-students see My Lessons / My Songs / My Assignments. Everything else remains URL-reachable but
+Navigation is intentionally scoped to this loop (`hideNonCore` in
+`components/navigation/menu.constants.ts`): teachers see Lessons / Songs / Assignments / Theory /
+Students / Calendar; students see My Lessons / Song Library / My Assignments / My Repertoire /
+Theory / Practice Log. Everything else remains URL-reachable but
 nav-hidden until individually proven.
 
-`menuConfig.ts` is a per-feature **"reveal when proven"** ledger — each hidden item carries its own
+`menu.constants.ts` is a per-feature **"reveal when proven"** ledger — each hidden item carries its own
 reason, so surfacing is a per-feature readiness call, never a blanket flip. The graduation rule
 (grill 2026-07-22): a student-facing feature leaves `nav-hidden` by **attaching to the
 teacher-driven loop** — assignable, with its outcome visible to the teacher — not by floating as
@@ -127,14 +128,14 @@ Cutover procedure: [92-launch-runbook.md](92-launch-runbook.md).
 
 ## Maturity legend (used in every domain doc)
 
-| Status              | Meaning                                                              |
-| ------------------- | -------------------------------------------------------------------- |
-| **mounted**         | Route live and reachable in nav                                      |
-| **nav-hidden**      | Built and routed, hidden via `CORE_LOOP_HIDDEN_ITEMS`, URL-reachable |
-| **built-unmounted** | Component exists, no route imports it                                |
-| **unbuilt**         | Schema/back-end exists, no UI                                        |
-| **dormant**         | Table exists, superseded or unused by design                         |
-| **aspirational**    | No schema — concept only (v1.1)                                      |
+| Status              | Meaning                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| **mounted**         | Route live and reachable in nav                                   |
+| **nav-hidden**      | Built and routed, left out by `hideNonCore` (menu), URL-reachable |
+| **built-unmounted** | Component exists, no route imports it                             |
+| **unbuilt**         | Schema/back-end exists, no UI                                     |
+| **dormant**         | Table exists, superseded or unused by design                      |
+| **aspirational**    | No schema — concept only (v1.1)                                   |
 
 ## Domain map (62 tables → 10 docs, + 2 tables → doc 11)
 

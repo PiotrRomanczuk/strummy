@@ -66,7 +66,13 @@ describeIfRls('notification_log / notification_queue / notification_preferences 
         recipient_email: fx.studentA1.email,
         subject: 'forged',
       });
-      expect(error).not.toBeNull();
+      expect(error?.code).toBe('42501');
+
+      const { data: stored } = await fx.service
+        .from('notification_log')
+        .select('id')
+        .eq('recipient_profile_id', fx.studentA1.id);
+      expect(stored).toEqual([{ id: logId }]);
     });
   });
 
@@ -131,43 +137,47 @@ describeIfRls('notification_log / notification_queue / notification_preferences 
   });
 
   describe('notification_preferences', () => {
-    it("a student can read and update their own preferences, not another student's", async () => {
-      const { data: ownRows, error: ownError } = await fx.studentA1.client
+    // A new profile gets its rows from `initialize_notification_preferences()`.
+    const rowsOf = async (client: TwoTeacherFixture['service'], profileId: string) => {
+      const { data, error } = await client
         .from('notification_preferences')
-        .select('id, profile_id')
-        .eq('profile_id', fx.studentA1.id);
-      expect(ownError).toBeNull();
-      expect((ownRows?.length ?? 0) >= 0).toBe(true); // may be empty if never seeded; scoping is what matters
+        .select('id, notification_type, enabled')
+        .eq('profile_id', profileId)
+        .order('id');
+      expect(error).toBeNull();
+      return data ?? [];
+    };
 
-      const { data: otherRows, error: otherError } = await fx.studentA1.client
-        .from('notification_preferences')
-        .select('id')
-        .eq('profile_id', fx.studentB1.id);
-      expect(otherError).toBeNull();
-      expect(otherRows ?? []).toHaveLength(0);
+    it("a student reads their own preferences, not another student's", async () => {
+      const own = await rowsOf(fx.service, fx.studentA1.id);
+      expect(own).not.toEqual([]);
+      expect(await rowsOf(fx.studentA1.client, fx.studentA1.id)).toEqual(own);
+
+      expect(await rowsOf(fx.service, fx.studentB1.id)).not.toEqual([]);
+      expect(await rowsOf(fx.studentA1.client, fx.studentB1.id)).toEqual([]);
     });
 
-    it("a student cannot update another student's preference row", async () => {
-      const { data: seeded, error: seedError } = await fx.service
-        .from('notification_preferences')
-        .upsert(
-          { profile_id: fx.studentB1.id, notification_type: 'lesson_reminder_24h', enabled: true },
-          { onConflict: 'profile_id,notification_type' }
-        )
-        .select('id')
-        .single();
-      expect(seedError).toBeNull();
-      const rowId = (seeded as { id: string }).id;
+    it("a student switches their own preference, not another student's", async () => {
+      const switchOff = (id: string) =>
+        fx.studentA1.client
+          .from('notification_preferences')
+          .update({ enabled: false })
+          .eq('id', id)
+          .select('id');
+      // One named type: two of the others start switched off.
+      const recapRow = async (profileId: string) =>
+        (await rowsOf(fx.service, profileId)).find(
+          (row) => row.notification_type === 'lesson_recap'
+        )!;
+      const own = await recapRow(fx.studentA1.id);
+      const other = await recapRow(fx.studentB1.id);
+      expect([own.enabled, other.enabled]).toEqual([true, true]);
 
-      const { data: updated, error: updateError } = await fx.studentA1.client
-        .from('notification_preferences')
-        .update({ enabled: false })
-        .eq('id', rowId)
-        .select('id');
-      expect(updateError).toBeNull();
-      expect(updated ?? []).toHaveLength(0); // 0 rows: RLS predicate excludes another user's row
+      expect(await switchOff(own.id)).toMatchObject({ error: null, data: [{ id: own.id }] });
+      expect(await switchOff(other.id)).toMatchObject({ error: null, data: [] });
 
-      await fx.service.from('notification_preferences').delete().eq('id', rowId);
+      expect(await recapRow(fx.studentA1.id)).toEqual({ ...own, enabled: false });
+      expect(await recapRow(fx.studentB1.id)).toEqual(other);
     });
   });
 });

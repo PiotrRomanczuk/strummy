@@ -25,7 +25,7 @@
   --data '{}' -w '\nHTTP %{http_code}\n'</pre>
 Oczekiwane: <code>200</code>, <code>summary</code> po polsku, zaczyna się „Cześć &lt;imię&gt;,”, kończy „Piotr”, bez BPM/minut, praca domowa tylko gdy była przy lekcji.</li>
 <li>Poprawić tekst: <code>--data '{"text":"Cześć ... Piotr"}'</code> → zapisany tekst wraca bez generowania.</li>
-<li>Wysłać: <code>--data '{"send":true}'</code> → <code>sent: true</code>; mail „Podsumowanie lekcji z 20 października” u ucznia (test: Quentin ma adres-alias właściciela), powiadomienie w aplikacji prowadzi do lekcji, <code>summary_sent_at</code> ustawione.</li>
+<li>Wysłać: <code>--data '{"send":true}'</code> → <code>sent: true</code>; mail „Podsumowanie lekcji z 20 października” u ucznia (test: profil z adresem-aliasem właściciela), powiadomienie w aplikacji prowadzi do lekcji, <code>summary_sent_at</code> ustawione.</li>
 <li>Przypadki brzegowe: lekcja bez piosenek i notatek → <code>409 empty</code>; cudza lekcja → <code>404</code>; <code>{"regenerate":true}</code> nadpisuje zapisany tekst.</li>
 </ol>
 

@@ -8,6 +8,8 @@
  * that client is built (seed-ids.adminClient, cleanup.getSupabaseClient).
  */
 
+import { execFileSync } from 'node:child_process';
+
 /** Hostnames that only ever serve the live production database. */
 export const PRODUCTION_DB_HOSTS = ['db.strummy.online', 'strummy-db.marszal-arts.online'];
 
@@ -20,7 +22,38 @@ const PRODUCTION_HOST_PORTS = [
   { host: '192.168.1.75', port: '54321' }, // prod Kong / API
   { host: '192.168.1.75', port: '54322' }, // prod Postgres
   { host: 'supabase_db_studentproduction', port: '' },
+  // The server's own names (ssh aliases).
+  ...['uwh', 'uwo', 'elite'].flatMap((host) => [
+    { host, port: '54321' },
+    { host, port: '54322' },
+  ]),
 ];
+
+/** "This machine": a laptop's own stack, or production when asked on the server. */
+const LOOPBACK_HOST = /^(localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
+
+function listContainers(): string {
+  return execFileSync('docker', ['ps', '--format', '{{.Names}}'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 10_000,
+  });
+}
+
+/**
+ * Same check as scripts/database/prod-guard.sh. Fails closed: when docker cannot
+ * be asked, this may be the server. No docker at all: it cannot be.
+ */
+export function runsProductionStack(list: () => string = listContainers): boolean {
+  try {
+    return list().split('\n').includes('supabase_db_StudentProduction');
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ENOENT';
+  }
+}
+
+let onServer: boolean | undefined;
+const hostRunsProduction = () => (onServer ??= runsProductionStack());
 
 /** Marker so globalTeardown can re-throw this instead of swallowing it. */
 export class ProductionCleanupRefused extends Error {
@@ -28,7 +61,10 @@ export class ProductionCleanupRefused extends Error {
 }
 
 /** True when `url` addresses a production database. */
-export function isProductionUrl(url: string): boolean {
+export function isProductionUrl(
+  url: string,
+  runsProduction: () => boolean = hostRunsProduction
+): boolean {
   if (!url) return false;
   let parsed: URL;
   try {
@@ -38,6 +74,9 @@ export function isProductionUrl(url: string): boolean {
   }
   const host = parsed.hostname.toLowerCase();
   if (PRODUCTION_DB_HOSTS.includes(host)) return true;
+  if (LOOPBACK_HOST.test(host) && ['54321', '54322'].includes(parsed.port)) {
+    return runsProduction();
+  }
   return PRODUCTION_HOST_PORTS.some(
     (p) => p.host === host && (p.port === '' || p.port === parsed.port)
   );

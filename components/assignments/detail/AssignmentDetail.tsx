@@ -7,6 +7,7 @@ import type {
   AssignmentHistoryEntry,
 } from '@/lib/services/assignment-detail-queries';
 import { deriveEffectiveStatus } from '@/lib/services/assignment-list-params';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { Card } from '@/components/ui/card';
 import { VALID_STATUS_TRANSITIONS, type AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { EYEBROW_CLASS } from './assignment-detail.helpers';
@@ -34,7 +35,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
     []) as AssignmentStatus[];
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 py-6 pb-28 md:pb-16text-foreground md:px-8">
+    <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 py-6 pb-28 text-foreground md:px-8 md:pb-16">
       <AssignmentDetailToolbar
         assignmentId={assignment.id}
         canManage={canManage}
@@ -48,7 +49,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
         studentId={assignment.studentId}
         studentDisplay={studentDisplay}
         isStudentView={isStudentView}
-        dailyTargetMinutes={assignment.dailyTargetMinutes}
+        dailyTargetMinutes={SHOW_ASSIGNMENT_EXTRAS ? assignment.dailyTargetMinutes : null}
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <AssignmentDetailDescription assignment={assignment} />

@@ -28,7 +28,7 @@ describe('isStudentEmailEnabled', () => {
 
   it('e-mails only the recap that carries the teacher summary, not the generic queued one', () => {
     process.env.STUDENT_EMAIL_TYPES = 'lesson_recap';
-    expect(isStudentEmailEnabled('lesson_recap', { summary: 'Cześć Ola…' })).toBe(true);
+    expect(isStudentEmailEnabled('lesson_recap', { summary: 'Cześć Nina…' })).toBe(true);
     expect(isStudentEmailEnabled('lesson_recap', { notes: 'raw notes' })).toBe(false);
   });
 });

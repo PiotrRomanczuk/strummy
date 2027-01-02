@@ -72,7 +72,7 @@ export async function getLessonsHandler(
     .from('lessons')
     .select(
       `*, profile:profiles!lessons_student_id_fkey(id, full_name, email),
-      teacher_profile:profiles!lessons_teacher_id_fkey(id, full_name, email),
+      teacher_profile:teacher_cards!lessons_teacher_id_fkey(id, full_name, email),
       lesson_songs(song:songs(title)), assignments(title)`,
       { count: 'exact' }
     )

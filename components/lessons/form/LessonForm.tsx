@@ -19,7 +19,8 @@ import { nextSlotLocal, splitLocal, toLocalInput } from './lesson-form.helpers';
 import { LessonFormPreview } from './LessonForm.Preview';
 import { LessonFormRecurring } from './LessonForm.Recurring';
 import { LessonNotesAI } from '@/components/lessons/form/LessonNotesAI';
-import { SHOW_AI_FEATURES } from '@/lib/config/features';
+import { SHOW_AI_FEATURES, SHOW_LESSON_EXTRAS } from '@/lib/config/features';
+import { cn } from '@/lib/utils';
 import { useLessonFormSubmit } from './useLessonFormSubmit';
 
 const NEW_STUDENT = '__new__';
@@ -123,7 +124,13 @@ export const LessonForm = ({
         : t('scheduleLesson');
 
   return (
-    <div className="min-h-full bg-[var(--ivory)] px-4 pt-4 pb-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-10 md:pt-7 md:pb-[120px]">
+    <div
+      className={cn(
+        'min-h-full bg-[var(--ivory)] px-4 pt-4 pb-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-10 md:pt-7 md:pb-[120px]',
+        // One column without the preview: the submit button stays beside the fields.
+        !SHOW_LESSON_EXTRAS && 'max-w-[960px]'
+      )}
+    >
       <FormPageHeader
         crumbLabel={t('title')}
         crumbHref="/dashboard/lessons"
@@ -152,7 +159,11 @@ export const LessonForm = ({
         </div>
       )}
 
-      <form id={FORM_ID} onSubmit={handleSubmit} className="ui-grid-form">
+      <form
+        id={FORM_ID}
+        onSubmit={handleSubmit}
+        className={SHOW_LESSON_EXTRAS ? 'ui-grid-form' : undefined}
+      >
         <div>
           <FormSection
             numeral={t('numeralWhoWhen')}
@@ -236,20 +247,22 @@ export const LessonForm = ({
           </FormSection>
         </div>
 
-        <div className="max-[860px]:hidden">
-          <FormPreviewPanel label={t('previewLabel')}>
-            <LessonFormPreview
-              student={selectedStudent}
-              studentEmail={studentEmail}
-              scheduledLocal={scheduledLocal}
-              durationMinutes={durationMinutes}
-              format={format}
-              repeatWeeks={mode === 'edit' ? undefined : isSeries ? repeatWeeks : null}
-              songs={songs}
-              songIds={songIds}
-            />
-          </FormPreviewPanel>
-        </div>
+        {SHOW_LESSON_EXTRAS && (
+          <div className="max-[860px]:hidden">
+            <FormPreviewPanel label={t('previewLabel')}>
+              <LessonFormPreview
+                student={selectedStudent}
+                studentEmail={studentEmail}
+                scheduledLocal={scheduledLocal}
+                durationMinutes={durationMinutes}
+                format={format}
+                repeatWeeks={mode === 'edit' ? undefined : isSeries ? repeatWeeks : null}
+                songs={songs}
+                songIds={songIds}
+              />
+            </FormPreviewPanel>
+          </div>
+        )}
       </form>
 
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 mt-2 border-t border-[var(--rule)] bg-[var(--ivory)] py-3 md:hidden">

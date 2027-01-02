@@ -11,6 +11,8 @@ interface CourseDetailChaptersProps {
   courseId: string;
   chapters: TheoryChapterRow[];
   isStaff: boolean;
+  /** The author or an admin: may add the first chapter. */
+  canEdit: boolean;
   /** Student only: the state of each chapter by id. A locked chapter is not a link. */
   states?: Record<string, ChapterState>;
 }
@@ -22,11 +24,12 @@ export function CourseDetailChapters({
   courseId,
   chapters,
   isStaff,
+  canEdit,
   states,
 }: CourseDetailChaptersProps) {
   const t = useTranslations('Theory');
 
-  if (chapters.length === 0) return <NoChapters courseId={courseId} isStaff={isStaff} />;
+  if (chapters.length === 0) return <NoChapters courseId={courseId} canEdit={canEdit} />;
 
   return (
     <ol
@@ -112,12 +115,12 @@ function ChapterStateMark({ state }: { state: ChapterState | undefined }) {
   );
 }
 
-function NoChapters({ courseId, isStaff }: { courseId: string; isStaff: boolean }) {
+function NoChapters({ courseId, canEdit }: { courseId: string; canEdit: boolean }) {
   const t = useTranslations('Theory');
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-10 text-center">
       <p className="text-sm text-muted-foreground">{t('courseDetailNoChapters')}</p>
-      {isStaff && (
+      {canEdit && (
         <Button size="sm" variant="outline" asChild>
           <Link href={`/dashboard/theory/${courseId}/new`}>{t('courseDetailAddFirstChapter')}</Link>
         </Button>

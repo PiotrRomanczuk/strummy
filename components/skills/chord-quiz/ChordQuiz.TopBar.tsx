@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { MouseEvent } from 'react';
 import { Flame, Heart, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -7,6 +8,7 @@ import { ROUND_FOCUS } from './chord-quiz.styles';
 type Props = {
   closeHref: string;
   closeLabel: string;
+  onClose?: (event: MouseEvent) => void;
   progress: number;
   /** Hearts left; omit in a teacher's drill (no hearts there). */
   hearts?: number;
@@ -22,6 +24,7 @@ const COUNTER =
 export const ChordQuizTopBar = ({
   closeHref,
   closeLabel,
+  onClose,
   progress,
   hearts,
   heartsLabel,
@@ -31,6 +34,7 @@ export const ChordQuizTopBar = ({
   <header className="flex items-center gap-3 border-b border-[var(--rule)] px-4 py-3 md:px-10 md:pt-6 md:pb-5">
     <Link
       href={closeHref}
+      onClick={onClose}
       aria-label={closeLabel}
       className={cn(
         '-ml-2 grid size-11 place-items-center rounded-lg text-[var(--ink-3)] hover:bg-[var(--rule-2)] md:size-9',

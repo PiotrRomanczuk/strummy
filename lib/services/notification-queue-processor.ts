@@ -23,11 +23,13 @@ import {
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
 import { isAlreadyDelivered } from '@/lib/notifications/queue-dedup';
+import { unpackTemplateData } from '@/lib/notifications/queue-notification';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
 import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
 import { checkUserPreference, sendNotification } from './notification-service';
+import { isQueuedParentCopy } from './notification-guardian';
 import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
 import { logger } from '@/lib/logger';
 
@@ -56,7 +58,8 @@ async function getNotificationHtml(
 // ============================================================================
 
 /**
- * Process pending notifications from the queue
+ * Process pending notifications from the queue. Throws when the queue cannot be
+ * read: "nothing to send" and "could not look" must not end the same way.
  */
 export async function processQueuedNotifications(
   batchSize: number = 100
@@ -71,13 +74,7 @@ export async function processQueuedNotifications(
     );
     const queuedNotifications = rpcData as QueuedNotification[] | null;
 
-    if (fetchError) {
-      logError(
-        'Failed to fetch queued notifications',
-        fetchError instanceof Error ? fetchError : new Error('Failed to fetch queued notifications')
-      );
-      return { processed: 0, failed: 0 };
-    }
+    if (fetchError) throw new Error('Failed to fetch queued notifications');
 
     if (!queuedNotifications || queuedNotifications.length === 0) {
       logInfo('No queued notifications to process');
@@ -118,11 +115,19 @@ export async function processQueuedNotifications(
         const result = await sendNotification({
           type: notification.notification_type as NotificationType,
           recipientUserId: notification.recipient_profile_id,
-          templateData: notification.template_data as Record<string, unknown>,
+          ...unpackTemplateData(notification.template_data),
           entityType: notification.entity_type || undefined,
           entityId: notification.entity_id || undefined,
           priority: notification.priority,
+          isGuardianCopy: isQueuedParentCopy(notification),
         });
+
+        // Nobody was told. The row stays pending, and a later drain takes it
+        // again once its claim has expired (claim_pending_notifications).
+        if (result.errorCode === 'preference_unreadable') {
+          failed++;
+          continue;
+        }
 
         // Update queue status
         await supabase
@@ -169,7 +174,7 @@ export async function processQueuedNotifications(
       'processQueuedNotifications error',
       error instanceof Error ? error : new Error('Unknown error')
     );
-    return { processed: 0, failed: 0 };
+    throw error;
   }
 }
 
@@ -184,8 +189,12 @@ export async function retryFailedNotifications(): Promise<{
   try {
     const supabase = createAdminClient();
 
-    // Get notifications ready for retry (using retry handler)
-    const failedNotifications = await getRetryableNotifications(50);
+    // Get notifications ready for retry (using retry handler). The dead-letter
+    // step does not depend on that read, so it still runs before the failure.
+    const failedNotifications = await getRetryableNotifications(50).catch(async (error) => {
+      await processDeadLetterQueue();
+      throw error;
+    });
 
     if (!failedNotifications || failedNotifications.length === 0) {
       // Process dead letter queue if no retries
@@ -360,6 +369,6 @@ export async function retryFailedNotifications(): Promise<{
       'retryFailedNotifications error',
       error instanceof Error ? error : new Error('Unknown error')
     );
-    return { retried: 0, failed: 0, deadLettered: 0 };
+    throw error;
   }
 }

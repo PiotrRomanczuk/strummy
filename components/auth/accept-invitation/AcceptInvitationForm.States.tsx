@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { AuthWait } from '@/components/auth/AuthWait';
 
@@ -15,7 +16,8 @@ type DeadLinkProps = { reason: 'expired' | 'invalid' };
 
 /**
  * Design v2 1c: the single message about a bad link (the global hash banner is
- * off on this route). "Ask for a new invitation" waits for the backend task.
+ * off on this route). The new link is a password link: it works for an account
+ * that has never been opened, so nobody has to ask for another invitation.
  */
 export const DeadLinkState = ({ reason }: DeadLinkProps) => {
   const t = useTranslations('Auth');
@@ -37,6 +39,9 @@ export const DeadLinkState = ({ reason }: DeadLinkProps) => {
           subtitle={t('inviteAskTeacher')}
         />
       </div>
+      <Button asChild size="lg" className="w-full">
+        <Link href="/forgot-password">{t('inviteNewLink')}</Link>
+      </Button>
       <p className="m-0 border-t border-[var(--rule)] pt-4 text-center text-[13px] text-[var(--ink-3)]">
         {t('inviteSignInPrompt')}{' '}
         <Link

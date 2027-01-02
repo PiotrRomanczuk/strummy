@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import FormAlert from '@/components/shared/FormAlert';
+import { FOCUS } from './sections/for-teachers-page.styles';
 import { TeacherLeadFields } from './TeacherLeadForm.Fields';
 import { TeacherLeadSuccess } from './TeacherLeadForm.Success';
 import { useTeacherLeadForm } from './useTeacherLeadForm';
@@ -50,7 +51,10 @@ export const TeacherLeadForm = () => {
       <p className="text-[13px] leading-relaxed text-[var(--ink-3)]">
         {t.rich('form.privacy', {
           beta: (chunks) => (
-            <Link href="/beta" className="text-[var(--gold-2)] underline underline-offset-2">
+            <Link
+              href="/beta"
+              className={`rounded-sm text-[var(--gold-ink)] underline underline-offset-2 ${FOCUS}`}
+            >
               {chunks}
             </Link>
           ),

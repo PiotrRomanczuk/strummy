@@ -25,6 +25,8 @@ export type PublicHeaderProps = {
   tone?: 'primary' | 'secondary';
   /** Documents offer only the sign-in. */
   showDemo?: boolean;
+  /** `false` where the page has its own single action above everything else. */
+  showSignIn?: boolean;
   /** For a page that exists in one language: a disabled switch with this hint. */
   fixedLanguage?: { code: string; hint: string };
 };
@@ -40,10 +42,12 @@ export const PublicHeader = ({
   showLanguage = true,
   tone = 'secondary',
   showDemo = true,
+  showSignIn = true,
   fixedLanguage,
 }: PublicHeaderProps) => {
   const t = useTranslations('PublicHeader');
   const button = `${BUTTON} ${BUTTON_TONES[tone]}`;
+  const isCrowded = !isSignedIn && showSignIn && showDemo;
 
   return (
     <header
@@ -58,7 +62,8 @@ export const PublicHeader = ({
         <span className="flex size-6 items-center justify-center rounded-[7px] bg-[var(--gold)]">
           <PickMark size={18} stroke="var(--on-accent)" />
         </span>
-        Strummy
+        {/* With two ways in there is no room for the name on a narrow phone. */}
+        <span className={isCrowded ? 'max-[399px]:sr-only' : undefined}>Strummy</span>
       </Link>
 
       <nav className="ml-auto flex items-center gap-1.5 md:gap-4">
@@ -82,9 +87,11 @@ export const PublicHeader = ({
           </Link>
         ) : (
           <>
-            <Link href="/sign-in" data-testid={`${testIdPrefix}-signin`} className={LINK}>
-              {labels?.signIn ?? t('signIn')}
-            </Link>
+            {showSignIn && (
+              <Link href="/sign-in" data-testid={`${testIdPrefix}-signin`} className={LINK}>
+                {labels?.signIn ?? t('signIn')}
+              </Link>
+            )}
             {showDemo && (
               <Link
                 href="/sign-in?demo=true"

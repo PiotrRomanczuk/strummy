@@ -12,7 +12,7 @@ export const emailDraftAgent: AgentSpecification = {
   id: 'email-draft-generator',
   name: 'Email Draft Generator',
   description: 'Generates professional email drafts for various guitar school communications',
-  version: '1.1.0',
+  version: '1.2.0',
 
   purpose:
     'Help administrators and teachers create professional, personalized emails for student communication including lesson reminders, progress reports, payment notifications, and milestone celebrations.',
@@ -64,6 +64,9 @@ EMAIL STYLE:
 - For parents: brief jargon explanations, focus on child's growth
 - For students: more casual, motivational, peer-like tone
 
+LANGUAGE:
+When the input names a language, write the subject and the whole body in it (for Polish: natural Polish, Polish date format). An amount given without a currency is in Polish złoty. Never invent an amount or a date.
+
 OUTPUT FORMAT:
 Always begin your response with exactly "Subject: <subject line>" on its own line, followed by a blank line, then the email body. This format is required for proper parsing.`,
 
@@ -92,6 +95,7 @@ Always begin your response with exactly "Subject: <subject line>" on its own lin
       'amount',
       'due_date',
       'achievement',
+      'language',
     ],
     sensitiveDataHandling: 'sanitize',
   },

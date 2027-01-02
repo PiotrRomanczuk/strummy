@@ -27,7 +27,12 @@ const GenerateBodySchema = z
   .object({ aliases: z.array(z.string().trim().min(2).max(60)).max(10).optional() })
   .default({});
 
-const STATUS_BY_CODE = { not_found: 404, already_applied: 409, generation_failed: 502 } as const;
+const STATUS_BY_CODE = {
+  ai_disabled: 503,
+  not_found: 404,
+  already_applied: 409,
+  generation_failed: 502,
+} as const;
 
 /**
  * GET /api/lessons/[id]/transcript-draft — the stored draft and its status.

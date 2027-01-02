@@ -64,8 +64,9 @@ export default async function UserEditPage({ params }: PageProps) {
     lessonDayOfWeek: data.lesson_day_of_week ?? null,
     lessonTimeLocal: data.lesson_time_local ?? null,
     lessonDurationMinutes: data.lesson_duration_minutes ?? null,
-    lessonRate: data.lesson_rate ?? null,
-    billingCycle: data.billing_cycle ?? null,
+    // Only the admin sets the rate, so nobody else is sent it.
+    lessonRate: isAdmin ? (data.lesson_rate ?? null) : null,
+    billingCycle: isAdmin ? (data.billing_cycle ?? null) : null,
     goals: privateNote?.notes ?? null,
   };
 

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import './jest.setup-env';
 
 import { createLogger } from '../../logger';
@@ -13,7 +15,8 @@ const log = createLogger('rls');
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 
 export default async function rlsGlobalSetup(): Promise<void> {
-  process.env.RLS_RUN_ID = `run-${Date.now().toString(36)}`;
+  // Random too: two runs started in the same millisecond swept each other's accounts.
+  process.env.RLS_RUN_ID = `run-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
   if (!isRlsTestEnvAvailable()) {
     // Without credentials every suite turns into describe.skip and Jest exits 0:
     // "99 tests green, nothing executed". Fine on a laptop, a lie in CI.

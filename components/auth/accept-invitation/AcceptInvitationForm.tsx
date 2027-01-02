@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export default function AcceptInvitationForm() {
 
   return (
     <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-5">
-      <AcceptSteps />
+      {form.invitee.isStudent && <AcceptSteps />}
       <AuthHeader title={t('acceptTitle')} subtitle={t('acceptSubtitle')} />
 
       {form.submitError && <FormAlert type="error" message={form.submitError} />}
@@ -90,6 +91,20 @@ export default function AcceptInvitationForm() {
           </>
         )}
       </Button>
+
+      <p className="m-0 text-center text-[12.5px] text-[var(--ink-3)]">
+        {t.rich('acceptPrivacy', {
+          link: (chunks) => (
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-medium text-[var(--gold-ink)] underline underline-offset-2"
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
     </form>
   );
 }

@@ -149,7 +149,7 @@ The app picks its database in `lib/supabase/config.ts`: `NEXT_PUBLIC_SUPABASE_LO
 `docs/runbooks/supabase-stack-restart.md` first.** The CLI rebuilds containers
 from `config.toml` and drops every repair made outside it, so a restart
 breaks auth e-mail links (they point at `127.0.0.1`), the mail templates,
-Google sign-in, realtime and the account policy — and **the restart itself
+realtime and the account policy — and **the restart itself
 reports no error**. A dead link gives no error later either; a failed template
 fetch fails the send itself: the mail does not go out, GoTrue returns an
 error such as _"Error sending confirmation email"_ and logs a `templatemailer`
@@ -242,7 +242,11 @@ branch uses, the `test` → `main` gate, releases and hotfixes:
   **"DB ready for production"** (`deploy-db.yml`) is required in Vercel
   (Settings → Build and Deployment → Deployment Checks). A production build is
   then aliased to `strummy.online` only after its migrations are applied.
-  _Verified 2026-11-13: production deployments are built from `main`._
+  _Verified 2026-11-13: production deployments are built from `main`.
+  2027-01-01: the check is **not** required there yet. That release went live as
+  soon as it was built, before its migrations were approved, and pages that need
+  them failed meanwhile. Until it is: approve the `production-db` run while
+  Vercel is still building (about 5 minutes)._
 - Vercel crons run on production deployments only (`vercel.json`: the daily
   dispatcher, which also drains the notification queue). A server timer is
   meant to drain it every 10 minutes (`scripts/ops/notification-queue/`); it
@@ -295,7 +299,6 @@ Semantics that matter to agents:
 - The role accounts are `is_development: false`, so they are **not** blocked by
   `guardTestAccountMutation` — create/edit/delete flows work normally. (Accounts
   with `is_development: true` are blocked unless `DEMO_WRITES_ENABLED=true`.)
-- Google SSO does not work against a LAN dev stack — use email/password.
 - Sample data on the dev stack comes from `scripts/database/seeding/dev/` (its
   README has the commands) and expects the role accounts to exist.
   `npm run seed` is **not** that: it wipes the Mac-local stack.

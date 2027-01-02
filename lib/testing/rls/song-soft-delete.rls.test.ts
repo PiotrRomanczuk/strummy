@@ -13,6 +13,7 @@ import { deleteSong } from '@/app/actions/songs';
 
 import {
   actAs,
+  createSignedInRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -23,9 +24,12 @@ import {
 
 const HELD_BACK = 'Cannot delete song with active lesson assignments';
 const GONE = 'Song not found or already deleted';
+const NOT_YOURS = 'Only the teacher who added the song or an admin can delete it';
+const USED_BY_OTHERS = 'Another teacher uses this song';
 
 describeIfRls('deleting a song — what holds it back, what goes, what stays', () => {
   let fx: TwoTeacherFixture;
+  let admin: SeededUser;
 
   const lesson = (values: Record<string, unknown> = {}) =>
     seedRow(fx.service, 'lessons', {
@@ -56,6 +60,9 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
+    admin = await createSignedInRlsUser(fx.service, 'admin', `song-delete-${Date.now()}`, {
+      is_development: false,
+    });
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
@@ -63,6 +70,7 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
 
   afterAll(async () => {
     // Lessons, homework, repertoire and history go with the accounts and the songs.
+    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
     await fx?.cleanup();
   });
 
@@ -81,13 +89,65 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
     expect(await rows('student_repertoire', song, 'is_active')).toEqual([{ is_active: true }]);
   });
 
-  it("another teacher's scheduled lesson holds it back too", async () => {
-    const song = await fx.seedSong('delete-held-other-teacher');
-    const pair = { teacher_id: fx.teacherB.id, student_id: fx.studentB1.id };
-    await putInLesson(await lesson({ ...pair, status: 'SCHEDULED' }), song);
+  it.each(['SCHEDULED', 'COMPLETED'])(
+    "another teacher's lesson (%s) keeps the author from deleting it",
+    async (status) => {
+      const song = await fx.seedSong(`delete-other-lesson-${status}`);
+      const pair = { teacher_id: fx.teacherB.id, student_id: fx.studentB1.id };
+      await putInLesson(await lesson({ ...pair, status }), song);
+      await actAs(fx.teacherA);
+
+      expect(await deleteSong(song)).toEqual({ success: false, error: USED_BY_OTHERS });
+      expect(await isDeleted(song)).toBe(false);
+      expect(await rows('lesson_songs', song, 'status')).toHaveLength(1);
+    }
+  );
+
+  it("so does another teacher's homework, until it is deleted", async () => {
+    const song = await fx.seedSong('delete-other-homework');
+    const homework = await seedRow(fx.service, 'assignments', {
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      title: 'RLS homework of another teacher',
+      song_id: song,
+    });
+    await actAs(fx.teacherA);
+    expect(await deleteSong(song)).toEqual({ success: false, error: USED_BY_OTHERS });
+
+    const deleted = { deleted_at: new Date().toISOString() };
+    await fx.service.from('assignments').update(deleted).eq('id', homework);
+    expect(await deleteSong(song)).toEqual({ success: true });
+  });
+
+  it("so does the repertoire of another teacher's student; an admin still can", async () => {
+    const song = await fx.seedSong('delete-other-repertoire');
+    await seedRow(fx.service, 'student_repertoire', {
+      student_id: fx.studentB1.id,
+      song_id: song,
+    });
+    await actAs(fx.teacherA);
+    expect(await deleteSong(song)).toEqual({ success: false, error: USED_BY_OTHERS });
+    expect(await rows('student_repertoire', song, 'is_active')).toEqual([{ is_active: true }]);
+
+    await actAs(admin);
+    expect(await deleteSong(song)).toEqual({ success: true });
+    expect(await rows('student_repertoire', song, 'is_active')).toEqual([{ is_active: false }]);
+  });
+
+  it.each([
+    ['another teacher added', () => fx.teacherB.id],
+    ['nobody is named as the author of', () => null],
+  ])('a teacher cannot delete a song %s', async (_whose, authorId) => {
+    const song = await fx.seedSong('delete-not-yours', authorId());
     await actAs(fx.teacherA);
 
-    expect(await deleteSong(song)).toEqual({ success: false, error: HELD_BACK });
+    expect(await deleteSong(song)).toEqual({ success: false, error: NOT_YOURS });
+    // Naming the author in the call changes nothing: the signed-in account counts.
+    const spoofed = await fx.teacherA.client.rpc('soft_delete_song_with_cascade', {
+      song_uuid: song,
+      user_uuid: fx.teacherB.userId,
+    });
+    expect(spoofed.data).toEqual({ success: false, error: NOT_YOURS });
     expect(await isDeleted(song)).toBe(false);
   });
 
@@ -116,7 +176,7 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
     expect(await rows('student_repertoire', other, 'is_active')).toEqual([{ is_active: true }]);
   });
 
-  it("switches off every student's repertoire entry but keeps the work in it", async () => {
+  it("an admin's delete switches off every student's repertoire entry but keeps the work in it", async () => {
     const song = await fx.seedSong('delete-repertoire');
     for (const [student, current_status] of [
       [fx.studentA1, 'remembered'],
@@ -134,7 +194,7 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
     });
     const columns = 'student_id, current_status, total_practice_minutes, is_active';
     const before = await rows('student_repertoire', song, columns);
-    await actAs(fx.teacherA);
+    await actAs(admin);
 
     expect(await deleteSong(song)).toEqual({ success: true });
 

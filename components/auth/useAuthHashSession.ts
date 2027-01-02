@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/client';
+import { adoptLinkSession, getBrowserUser } from '@/lib/auth/browser-session';
+import type { SessionUser } from '@/lib/auth/session-user';
 
 /** supabase-js can hang on navigator.locks contention; stop waiting after this (ms). */
 export const HASH_SESSION_TIMEOUT_MS = 5000;
-const TIMED_OUT = Symbol('timed-out');
+export const TIMED_OUT = Symbol('timed-out');
 
 /** Resolves to TIMED_OUT instead of waiting forever for `promise`. */
-function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
+export function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   return Promise.race([
     promise,
     new Promise<typeof TIMED_OUT>((resolve) =>
@@ -38,7 +38,7 @@ type Options = {
    * it a dead link is always an error, because on a shared computer the person
    * signed in need not be the one the link was for.
    */
-  canResumeSession?: (user: User) => boolean;
+  canResumeSession?: (user: SessionUser) => boolean | Promise<boolean>;
 };
 
 type Result = { phase: AuthHashPhase; error: string | null };
@@ -48,8 +48,8 @@ type Result = { phase: AuthHashPhase; error: string | null };
  *
  * GoTrue hands the session over in the URL **fragment**
  * (`/page#access_token=…&refresh_token=…&type=recovery`) for links that were not
- * initiated with a PKCE challenge — admin-generated links, and anything sent via
- * the Auth admin API. Fragments never reach the server, so `/auth/callback` and
+ * initiated with a PKCE challenge — admin-generated links, password resets, and
+ * anything sent via the Auth admin API. Fragments never reach the server, so `/auth/callback` and
  * its `exchangeCodeForSession` cannot see them: the consuming page has to read
  * the hash client-side. Without this, the page renders with no session at all
  * and the first `updateUser()` fails with "Auth session missing!".
@@ -78,7 +78,6 @@ export function useAuthHashSession({
 
   useEffect(() => {
     let cancelled = false;
-    const supabase = createClient();
 
     const fail = (message: string) => {
       if (cancelled) return;
@@ -104,9 +103,7 @@ export function useAuthHashSession({
     const hashType = params.get('type');
 
     if (accessToken && refreshToken && hashType && expectedTypes.includes(hashType)) {
-      withTimeout(
-        supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
-      )
+      withTimeout(adoptLinkSession({ accessToken, refreshToken, type: hashType }))
         .then((result) => {
           // On a timeout show the form: updateUser reports a missing session itself.
           if (result === TIMED_OUT) {
@@ -135,11 +132,12 @@ export function useAuthHashSession({
       stripHash();
       // Deferred either way, so the message cannot be swallowed by the same
       // commit that replaced the URL.
-      const signedIn = canResumeSession ? withTimeout(supabase.auth.getUser()) : null;
+      const signedIn = canResumeSession ? withTimeout(getBrowserUser()) : null;
       Promise.resolve(signedIn)
-        .then((result) => {
-          const user = result && result !== TIMED_OUT ? result.data.user : null;
-          if (user && canResumeSession?.(user)) succeed();
+        .then(async (result) => {
+          const user = result === TIMED_OUT ? null : result;
+          const canResume = user && (await withTimeout(Promise.resolve(canResumeSession?.(user))));
+          if (canResume === true) succeed();
           else fail(message);
         })
         .catch(() => fail(message));
@@ -150,9 +148,9 @@ export function useAuthHashSession({
 
     // No usable hash. Either the PKCE flow already set a cookie session
     // (the normal in-app path), or the link is spent.
-    withTimeout(supabase.auth.getUser())
+    withTimeout(getBrowserUser())
       .then((result) => {
-        if (result === TIMED_OUT || result.data.user) succeed();
+        if (result === TIMED_OUT || result) succeed();
         else fail(invalidMessage);
       })
       .catch(() => fail(invalidMessage));

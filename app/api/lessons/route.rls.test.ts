@@ -32,6 +32,7 @@ import {
   seedApiKey,
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { GET, POST } from './route';
 import { GET as GET_ONE, PUT } from './[id]/route';
 
@@ -87,12 +88,19 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     expect(oldError).toBeNull();
     formerLessonId = old?.id ?? '';
     createdLessonIds.push(formerLessonId);
-    const { error: endError } = await fx.service
+    const { data: link } = await fx.service
       .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
+      .select('id, created_at')
       .eq('teacher_id', fx.teacherA.id)
       .eq('student_id', former.id)
-      .is('ended_at', null);
+      .is('ended_at', null)
+      .single();
+    // The database's own time: this machine's clock can be behind it, and a link cannot
+    // end before it was created.
+    const { error: endError } = await fx.service
+      .from('teacher_student_links')
+      .update({ ended_at: link?.created_at })
+      .eq('id', link?.id ?? '');
     expect(endError).toBeNull();
   }, 60_000);
 
@@ -266,10 +274,27 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       createdLessonIds.push(json.id as string);
       const { data: row } = await fx.service
         .from('lessons')
-        .select('teacher_id, student_id, title')
+        .select('teacher_id, student_id, title, status')
         .eq('id', json.id as string)
         .single();
-      expect(row).toEqual({ teacher_id: fx.teacherA.id, student_id: fx.studentA1.id, title });
+      expect(row).toEqual({
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title,
+        status: 'SCHEDULED',
+      });
+    });
+
+    it('answers a failed insert with fixed text, never the database message (500)', async () => {
+      actAsAnonymous();
+      const body = lessonFor(fx.teacherA.id, fx.studentA1.id);
+      const response = await withFailingRequest({ method: 'POST', table: 'lessons' }, () =>
+        postLesson(keyA.key, body)
+      );
+      expect(await readResponse(response)).toEqual({
+        status: 500,
+        json: { error: 'Failed to create lesson' },
+      });
     });
   });
 

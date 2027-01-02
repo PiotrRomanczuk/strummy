@@ -121,11 +121,17 @@ describeIfRls("the student's home — songs and recent activity", () => {
     expect(feed.map(({ kind }) => kind)).toEqual(['assignment', 'mastered']);
   });
 
-  it('is empty for somebody else, and when the read fails', async () => {
+  it('is empty for somebody else', async () => {
     await actAs(fx.studentB1);
-    for (const id of [fx.studentA1.id, 'not an id']) {
-      expect(await getStudentHomeRepertoire(id)).toEqual([]);
-      expect(await getStudentHomeActivity(id)).toEqual([]);
-    }
+    expect(await getStudentHomeRepertoire(fx.studentA1.id)).toEqual([]);
+    expect(await getStudentHomeActivity(fx.studentA1.id)).toEqual([]);
+  });
+
+  it('a failed read throws for the songs and leaves the activity feed empty', async () => {
+    await actAs(fx.studentB1);
+    await expect(getStudentHomeRepertoire('not an id')).rejects.toThrow(
+      'Could not load the repertoire'
+    );
+    expect(await getStudentHomeActivity('not an id')).toEqual([]);
   });
 });

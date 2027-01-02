@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { SongUpdateSchema } from '@/schemas/SongSchema';
 import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { songChangeRefusal } from '@/lib/access/song-author';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function PUT(request: NextRequest) {
-  return withApiAuth(request, { allowApiKey: true }, async ({ roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, flags, profileId }) => {
     try {
       const supabase = await createClient();
 
@@ -35,26 +36,23 @@ export async function PUT(request: NextRequest) {
 
       const { id, ...updateFields } = parsed.data;
 
-      const { data: existingData } = await supabase
-        .from('songs')
-        .select('id')
-        .eq('id', id)
-        .single();
-
-      if (!existingData) {
-        return NextResponse.json({ error: 'No song found with the specified ID' }, { status: 404 });
-      }
+      const refusal = await songChangeRefusal(supabase, id, { profileId, isAdmin: roles.isAdmin });
+      if (refusal) return NextResponse.json({ error: refusal.error }, { status: refusal.status });
 
       const { data: updatedSong, error } = await supabase
         .from('songs')
         .update({ ...updateFields, updated_at: new Date().toISOString() })
         .eq('id', id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) {
         logger.error('Error updating song', error);
         return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+
+      if (!updatedSong) {
+        return NextResponse.json({ error: 'No song found with the specified ID' }, { status: 404 });
       }
 
       return NextResponse.json({ song: updatedSong }, { status: 200 });

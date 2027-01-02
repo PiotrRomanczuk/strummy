@@ -2,24 +2,30 @@
  * @jest-environment node
  *
  * lib/services/student-auth-account.ts — the student sign-in account helpers
- * moved out of the dashboard server actions. They take the admin client as an
- * argument; here it is a hand-made stand-in that records the calls, so no
- * module is mocked.
+ * moved out of the dashboard server actions. The auth server is an external
+ * service, faked behind `accounts.ts`; the database client is a hand-made
+ * stand-in that records the calls.
  */
 import { findOrCreateAuthUser, upsertStudentProfile } from './student-auth-account';
+
+jest.mock('@/lib/auth/accounts', () => ({
+  confirmAccountEmail: jest.fn(),
+  createAccount: jest.fn(),
+  createSignInLink: jest.fn(),
+  findAccountIdByEmail: jest.fn(),
+}));
+
+const accounts = jest.mocked(
+  jest.requireMock<typeof import('@/lib/auth/accounts')>('@/lib/auth/accounts')
+);
 
 type Call = [string, ...unknown[]];
 
 function fakeAdmin(answers: {
-  users?: { id: string; email: string }[];
-  linkError?: { message: string } | null;
-  linkUser?: { id: string; email_confirmed_at: string | null } | null;
   upsertError?: { code: string; message: string } | null;
   /** Answers to the second and later upserts (after the orphan cleanup). */
   retryError?: { message: string } | null;
   orphan?: { id: string } | null;
-  createError?: { message: string } | null;
-  pages?: number;
 }) {
   let upserts = 0;
   const calls: Call[] = [];
@@ -48,82 +54,53 @@ function fakeAdmin(answers: {
       },
     }),
   });
-  const client = {
-    from: (table: string) => chain(table),
-    auth: {
-      admin: {
-        listUsers: ({ page }: { page: number }) =>
-          done({
-            data: {
-              users:
-                page === 1
-                  ? (answers.users ?? [])
-                  : page <= (answers.pages ?? 1)
-                    ? [{ id: `other-${page}`, email: `other-${page}@example.com` }]
-                    : [],
-            },
-            error: null,
-          }),
-        generateLink: (options: unknown) => {
-          calls.push(['generateLink', options]);
-          return done({
-            data: { user: answers.linkUser ?? null },
-            error: answers.linkError ?? null,
-          });
-        },
-        createUser: (options: unknown) => {
-          calls.push(['createUser', options]);
-          return done(
-            answers.createError
-              ? { data: { user: null }, error: answers.createError }
-              : { data: { user: { id: 'created-auth-id' } }, error: null }
-          );
-        },
-        updateUserById: (id: string, data: unknown) => {
-          calls.push(['updateUserById', id, data]);
-          return done({ error: null });
-        },
-      },
-    },
-  };
-  return { client: client as unknown as Parameters<typeof findOrCreateAuthUser>[0], calls };
+  const client = { from: (table: string) => chain(table) };
+  return { client: client as unknown as Parameters<typeof upsertStudentProfile>[0], calls };
 }
 
+const LINKED = { accountId: 'linked', emailVerified: true, error: null };
+const NO_ACCOUNT = { accountId: null, error: null };
+const refused = (message: string) => ({ accountId: null, error: { message } });
+
 describe('findOrCreateAuthUser', () => {
-  it('returns an existing account, matching the address without case', async () => {
-    const { client, calls } = fakeAdmin({ users: [{ id: 'existing', email: 'Ann@Example.com' }] });
-    await expect(findOrCreateAuthUser(client, 'ann@example.com')).resolves.toBe('existing');
-    expect(calls).toEqual([]);
+  beforeEach(() => {
+    jest.resetAllMocks();
+    accounts.findAccountIdByEmail.mockResolvedValue(null);
   });
 
-  it('confirms the address of a new account made through a magic link', async () => {
-    const { client, calls } = fakeAdmin({ linkUser: { id: 'linked', email_confirmed_at: null } });
-    await expect(findOrCreateAuthUser(client, 'new@example.com')).resolves.toBe('linked');
-    expect(calls).toContainEqual(['updateUserById', 'linked', { email_confirm: true }]);
+  it('returns an existing account and makes nothing', async () => {
+    accounts.findAccountIdByEmail.mockResolvedValue('existing');
+    await expect(findOrCreateAuthUser('ann@example.com')).resolves.toBe('existing');
+    expect(accounts.createSignInLink).not.toHaveBeenCalled();
   });
 
-  it('falls back to createUser when the link cannot be made', async () => {
-    const { client, calls } = fakeAdmin({ linkError: { message: 'nope' } });
-    await expect(findOrCreateAuthUser(client, 'new@example.com')).resolves.toBe('created-auth-id');
-    expect(calls.map(([name]) => name)).toEqual(['generateLink', 'createUser']);
+  it('confirms the address of a new account made through a sign-in link', async () => {
+    accounts.createSignInLink.mockResolvedValue({ ...LINKED, emailVerified: false });
+    await expect(findOrCreateAuthUser('new@example.com')).resolves.toBe('linked');
+    expect(accounts.confirmAccountEmail).toHaveBeenCalledWith('linked');
   });
 
-  it('pages through accounts and gives up after the fifth page', async () => {
-    const { client } = fakeAdmin({
-      users: [{ id: 'other-1', email: 'other-1@example.com' }],
-      pages: 9,
-      linkUser: { id: 'linked', email_confirmed_at: '2026-01-01' },
-    });
-    await expect(findOrCreateAuthUser(client, 'new@example.com')).resolves.toBe('linked');
+  it('leaves a confirmed address alone', async () => {
+    accounts.createSignInLink.mockResolvedValue(LINKED);
+    await expect(findOrCreateAuthUser('new@example.com')).resolves.toBe('linked');
+    expect(accounts.confirmAccountEmail).not.toHaveBeenCalled();
   });
 
-  it('throws when neither the link nor createUser gives an account', async () => {
-    const failed = fakeAdmin({ linkError: { message: 'nope' }, createError: { message: 'taken' } });
-    await expect(findOrCreateAuthUser(failed.client, 'x@example.com')).rejects.toThrow(
+  it('falls back to createAccount when the link cannot be made', async () => {
+    accounts.createSignInLink.mockResolvedValue({ ...refused('nope'), emailVerified: false });
+    accounts.createAccount.mockResolvedValue({ accountId: 'created', error: null });
+    await expect(findOrCreateAuthUser('new@example.com')).resolves.toBe('created');
+    expect(accounts.createAccount).toHaveBeenCalledWith('new@example.com', { is_student: true });
+  });
+
+  it('throws when neither the link nor createAccount gives an account', async () => {
+    accounts.createSignInLink.mockResolvedValue({ ...refused('nope'), emailVerified: false });
+    accounts.createAccount.mockResolvedValue(refused('taken'));
+    await expect(findOrCreateAuthUser('x@example.com')).rejects.toThrow(
       'Failed to create/find user: taken'
     );
-    const empty = fakeAdmin({});
-    await expect(findOrCreateAuthUser(empty.client, 'x@example.com')).rejects.toThrow(
+    accounts.createSignInLink.mockResolvedValue({ ...NO_ACCOUNT, emailVerified: false });
+    await expect(findOrCreateAuthUser('x@example.com')).rejects.toThrow(
       'Could not obtain user ID for shadow user'
     );
   });

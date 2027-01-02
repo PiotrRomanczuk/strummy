@@ -132,7 +132,9 @@ describe('GET /api/cron/process-notification-queue', () => {
     const res = await GET(request(`Bearer ${SECRET}`));
     expect(res.status).toBe(200);
     expect((await res.json()).success).toBe(false);
-    expect(retryFailedNotifications).not.toHaveBeenCalled();
+    // The retries and the clean-up do not depend on that read.
+    expect(retryFailedNotifications).toHaveBeenCalled();
+    expect(cleanupExpiredAuthEntries).toHaveBeenCalled();
     expect(readQueueBacklog).not.toHaveBeenCalled();
   });
 

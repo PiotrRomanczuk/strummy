@@ -11,6 +11,7 @@
 import { NextResponse } from 'next/server';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('cron:update-student-status');
@@ -29,11 +30,11 @@ export async function GET(request: Request) {
       deactivatedCount: result.deactivatedCount,
     });
 
-    return NextResponse.json({
-      success: true,
-      ...result,
-      timestamp: new Date().toISOString(),
-    });
+    const outcome = batchOutcome(result.failed, result.processed, 'status updates failed');
+    return NextResponse.json(
+      { ...outcome, ...result, timestamp: new Date().toISOString() },
+      { status: outcome.success ? 200 : 500 }
+    );
   } catch (error) {
     log.error('Student status update failed', error);
     // 500 so the scheduler and monitoring see the failure; the body keeps

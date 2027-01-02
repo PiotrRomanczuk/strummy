@@ -15,6 +15,9 @@ import {
 } from './account-ban';
 
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
+jest.mock('./accounts', () => ({
+  setAccountBan: (...args: unknown[]) => setAccountBan(...args),
+}));
 
 const PROFILE_ID = 'profile-id';
 const AUTH_ID = 'auth-id';
@@ -22,22 +25,19 @@ const failure = { message: 'internal detail' };
 const profile = (is_active: boolean) => ({ data: { user_id: AUTH_ID, is_active }, error: null });
 
 const readProfile = jest.fn();
-const updateUserById = jest.fn();
+const setAccountBan = jest.fn();
 const updateProfile = jest.fn();
 const connect = jest.fn();
 const save = (isActive: boolean | undefined) =>
   saveWithAccountBan(PROFILE_ID, isActive, updateProfile, connect);
-const bans = () => updateUserById.mock.calls.map(([id, { ban_duration }]) => [id, ban_duration]);
+const bans = () => setAccountBan.mock.calls;
 
 beforeEach(() => {
   jest.resetAllMocks();
   const builder = { select: () => builder, eq: () => builder, maybeSingle: readProfile };
-  connect.mockReturnValue({
-    from: () => builder,
-    auth: { admin: { updateUserById } },
-  });
+  connect.mockReturnValue({ from: () => builder });
   readProfile.mockResolvedValue(profile(true));
-  updateUserById.mockResolvedValue({ error: null });
+  setAccountBan.mockResolvedValue({ error: null });
   updateProfile.mockResolvedValue({ data: { id: PROFILE_ID }, error: null });
 });
 
@@ -55,12 +55,12 @@ describe('saveWithAccountBan', () => {
   ])('changes nothing when reading the account ends in %s', async (_n, arrange, expected) => {
     arrange();
     expect(await save(false)).toEqual(expected);
-    expect(updateUserById).not.toHaveBeenCalled();
+    expect(setAccountBan).not.toHaveBeenCalled();
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
   it('does not touch the profile when the ban throws', async () => {
-    updateUserById.mockRejectedValue(new Error('network'));
+    setAccountBan.mockRejectedValue(new Error('network'));
     expect(await save(false)).toEqual(BAN_FAILED);
     expect(updateProfile).not.toHaveBeenCalled();
   });
@@ -68,7 +68,7 @@ describe('saveWithAccountBan', () => {
   it('keeps the ban when the update of a reactivation fails', async () => {
     updateProfile.mockResolvedValue({ data: null, error: failure });
     expect(await save(true)).toEqual(SAVE_FAILED);
-    expect(updateUserById).not.toHaveBeenCalled();
+    expect(setAccountBan).not.toHaveBeenCalled();
   });
 
   it('answers 409 with fixed text when the database keeps an anonymised profile closed', async () => {
@@ -77,18 +77,18 @@ describe('saveWithAccountBan', () => {
     expect(result).toEqual(ANONYMIZED);
     expect(result).toMatchObject({ status: 409 });
     expect(JSON.stringify(result)).not.toContain('db text');
-    expect(updateUserById).not.toHaveBeenCalled();
+    expect(setAccountBan).not.toHaveBeenCalled();
   });
 
   it('reports a ban that could not be lifted', async () => {
-    updateUserById.mockResolvedValue({ error: failure });
+    setAccountBan.mockResolvedValue({ error: failure });
     expect(await save(true)).toEqual(UNBAN_FAILED);
   });
 });
 
 describe('saveWithAccountBan — the profile update of a deactivation fails', () => {
-  const BAN = [AUTH_ID, '876000h'];
-  const UNBAN = [AUTH_ID, 'none'];
+  const BAN = [AUTH_ID, true];
+  const UNBAN = [AUTH_ID, false];
 
   beforeEach(() => updateProfile.mockRejectedValue(new Error('response lost')));
 
@@ -117,7 +117,7 @@ describe('saveWithAccountBan — the profile update of a deactivation fails', ()
   });
 
   it('logs the profile id when the ban cannot be lifted', async () => {
-    updateUserById.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: failure });
+    setAccountBan.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: failure });
     expect(await save(false)).toEqual(SAVE_FAILED);
     expect(bans()).toEqual([BAN, UNBAN]);
     expect(logger.error).toHaveBeenCalledWith(

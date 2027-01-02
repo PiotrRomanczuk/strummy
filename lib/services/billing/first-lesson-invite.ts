@@ -52,7 +52,7 @@ export async function inviteAfterFirstLesson(
     if (!invitee) return;
     const { studentId, address, inviterId } = invitee;
     const metadata = await inviteMetadataFor(admin, inviterId);
-    const failure = await dispatchInvite(admin, address, 'invite', appBaseUrl(), metadata);
+    const failure = await dispatchInvite(address, 'invite', appBaseUrl(), metadata);
     if (failure) {
       log.error('Invitation after the first payment not sent', { studentId, ...failure });
       await logInviteFailed(address, inviterId, failure.message);

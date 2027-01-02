@@ -1,13 +1,8 @@
 /**
- * User API Schema Tests
- *
- * Tests for API validation schemas with focus on:
- * - XSS prevention (HTML tag stripping)
- * - Injection prevention (length limits, character sanitization)
- * - Input validation (email, phone, required fields)
- * - Edge cases (empty strings, special characters, null values)
- *
- * Validates fix for STRUMMY-281
+ * The schemas of `schemas/UserApiSchema.ts`, which no route uses yet: these
+ * cases say nothing about what /api/users accepts. The bodies the routes take
+ * are tested in `app/api/users/route.unit.test.ts` (POST) and
+ * `app/api/users/[id]/route.unit.test.ts` (PUT).
  */
 
 import {
@@ -118,14 +113,13 @@ describe('CreateUserRequestSchema', () => {
     });
 
     it('should reject email exceeding 255 characters', () => {
-      const longEmail = 'a'.repeat(240) + '@example.com'; // 252 chars total
-      const input = {
-        email: longEmail,
-        full_name: 'Test User',
-      };
+      const domain = '@example.com';
+      const longest = 'a'.repeat(255 - domain.length) + domain;
 
-      const result = CreateUserRequestSchema.parse(input);
-      expect(result.email.length).toBeLessThanOrEqual(255);
+      expect(CreateUserRequestSchema.parse({ email: longest }).email).toBe(longest);
+      expect(() => CreateUserRequestSchema.parse({ email: `a${longest}` })).toThrow(
+        'cannot exceed 255'
+      );
     });
   });
 

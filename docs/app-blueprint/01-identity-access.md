@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-16
+updated: 2026-12-31
 domain: Identity & Access
 tables:
   [
@@ -39,7 +39,7 @@ shipped — this doc records the verified current state.
 | `user_preferences`      | Onboarding answers: `goals[]`, `skill_level`, `learning_style[]`, `instrument_preference[]`.                                                                                                    |
 | `user_settings`         | Per-user app settings: `theme`, `language` (en/pl/es/de/fr), `timezone`, `profile_visibility`, `show_email`, `show_last_seen`, `font_scheme`.                                                   |
 | `auth_events`           | Auth audit stream — 20-value `auth_event_type` enum covering signup/signin/invite/shadow lifecycle, with `email_status`, `ip_address`, `metadata`.                                              |
-| `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
+| `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) behind the rate limits and the lockout.                                                                                                 |
 | `api_keys`              | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
 | `user_history`          | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
 | `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Read by an admin and the student's teachers; written only through `profiles.notes`, see below.                  |
@@ -47,10 +47,14 @@ shipped — this doc records the verified current state.
 Key `profiles` columns beyond the basics: role flags (`is_admin`/`is_teacher`/`is_student`,
 synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_active`
 ("false disables login") + `deleted_at` (soft delete), `student_status` (default `archived`),
-`failed_login_attempts` + `locked_until` (lockout), `first_name`/`last_name` (+
+`failed_login_attempts` + `locked_until` (unused since 2027-01-01, see Lockout), `first_name`/`last_name` (+
 `trg_sync_full_name` keeping `full_name` coherent), `parent_id` + `is_parent` (parent
 concept — see Behavior), `deletion_requested_at`/`deletion_scheduled_for` (GDPR-style
 deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
+
+Data export: `/api/exports/student/[id]` (`?format=pdf|xlsx|json`) gives the name, e-mail,
+lessons with notes and active repertoire of one student. The student gets it in Settings (an
+account that is also a teacher too), their teacher and an admin in the card's "More" menu.
 
 `profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
 moves any text written to it into `student_private_notes` (a blank value clears the
@@ -60,6 +64,11 @@ student (or one adding a new student) and the service role; others get 42501.
 Row-level security hands the whole profile row to the student, their parent
 (`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
 notes cannot live on it (#1096). Readers query `student_private_notes` directly.
+
+Screens a student can open read a teacher through the view `teacher_cards` (id, name, e-mail,
+colour, `is_teaching`; own teachers only, every card for an admin), never through `profiles`.
+A parent gets id and name from `child_teacher_names()`; teachers do not see one another. The
+policy `profiles_select_own_teacher` stays for one release and then goes.
 
 Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive),
 `no_self_parent`, partial indexes on `invite_email`, `locked_until`,
@@ -82,12 +91,15 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 - **Multi-role is real**: a profile may hold several roles (the owner is Admin+Teacher). View selection is highest-role-wins with Teacher > Student > Admin precedence (`resolveActiveView`, `app/dashboard/page.tsx`), overridable via `?view=` gated on held roles. `is_development` is a flag, never a view. `is_parent` is a flag that adds a view: a parent who also holds a role gets "Parent" in the role switcher (`?view=parent`, the family dashboard); a parent-only account has no switcher and gets the family portal bar.
 - **Shadow lifecycle**: teacher creates a shadow (`is_shadow=true`, `user_id=null`) via `/dashboard/users/new` or inline from the lesson form (see 02); the invite goes out by itself when the student's first lesson is paid (`lib/services/billing/first-lesson-invite.ts`, owner decision 2026-12-06; adding a student no longer sends it), or the teacher sets+sends it (`invite_email`, dedup 409 on collision, `shadow_invite_email_set`/`shadow_invite_sent` events); student signs up → `handle_new_user` claims the shadow and transfers references; `shadow_link_completed`/`shadow_link_failed` logged. Every student-bound email passes the deliverable-email chokepoint (`getDeliverableEmail`) — an un-invited shadow returns `null`, the send is skipped and logged, never mailed to a `shadow_*@placeholder.com` placeholder.
 - **Soft delete, never hard**: `DELETE /api/users/[id]` sets `is_active=false` + `deleted_at` + auth ban; reactivation lifts both. The only remaining `profiles.delete()` paths are shadow-only cleanups in `app/dashboard/actions.ts` (orphan sweep + explicit shadow delete), which is intentional — shadows have no auth account to strand.
-- **Lockout**: 5 failed attempts → 30-min `locked_until` (`lib/auth/account-lockout.ts`, consulted by `signIn`). Unlock clears both `failed_login_attempts` and `locked_until` (`app/actions/admin/lockout.ts`).
+- **Lockout**: 5 wrong passwords within 30 minutes lock an address **for the IP they came from** (owner decision 2027-01-01); the same person signs in from anywhere else as usual. 20 within the same time from all IPs together lock the address everywhere (not the public demo accounts); the mailed reset link still works. Each one is an `auth_rate_limits` row (`operation = 'loginFailure'`, `lib/auth/account-lockout.ts`, consulted by `signIn`); the right password clears that place. The admin card lists accounts locked anywhere, and Unlock opens every place and writes an `audit_log` row naming the admin (`app/actions/admin/lockout.ts`).
+- **Forgotten password**: `resetPassword` (`app/auth/actions.ts`) mails a link that carries the session in its fragment and opens `/reset-password` in any browser (since 2027-01-01). `<origin>/reset-password` belongs on the auth server's redirect allow-list; where it is missing the link lands on the site URL and `RecoveryLinkForwarder` takes it to the form. The browser remembers the id of that session (`lib/auth/recovery-link.ts`), so the mail opened again there goes back to the form; for anybody else a used link is an error.
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
-- **Google sign-in** is first-class login via `/auth/callback` — deliberately distinct from the calendar-integrations OAuth callback `/api/oauth2/callback` (see 02). A Google email matching a shadow claims it rather than duplicating.
+- **No Google sign-in** (owner decision 2026-12-30, [ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): people sign in with e-mail and password only; the code has nothing that starts a Google sign-in and none will be added. The auth server's Google provider is still switched on in the stack configuration until it is switched off separately. The Google Calendar connection is a separate OAuth flow with its own callback `/api/oauth2/callback` (see 02) and stays.
+- **Accounts and sessions are moving from GoTrue to better-auth** ([ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): account ids, RLS and every policy stay as they are; until the switch, everything in this document describes GoTrue.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
-- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address, no first Google sign-in without an invite), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
-- **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
+- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **The teacher page**: `/for-teachers` (public) is where a teacher who has no account leaves contact details and asks for a 20-minute showing (`teacher_leads`, `app/actions/teacher-leads.ts`); `/sign-up` redirects there. `/pokaz` is the short address for phone calls: a 307 to `/for-teachers?source=telefon&lang=pl` (`app/pokaz/route.ts`), not in the sitemap.
+- **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `readAccountRecord` in `lib/auth/accounts.ts` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
 - **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.
 - **Self-edit**: `PUT /api/users/profile` (self-only) accepts `first_name/last_name/full_name/phone/avatar_url/locale`; any other field is a 400, as is an empty body. `full_name` is kept as sent, or derived from first/last (the stored row supplies a missing half) — the settings form action stores it the same way (`lib/services/profile-self-name.ts`). The picture address rule follows the upload switch (`NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED`): own storage while uploading is on, any https address while it is off. Admin edit is the separate `PUT /api/users/[id]` (partial payload; flags never clobbered).
@@ -97,7 +109,7 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 
 | Surface                                                                           | Route / component                                                                                                              | Maturity                 |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| Sign-in / sign-up / auth callback                                                 | `app/(auth)/*`, `components/auth/*` (incl. Google button)                                                                      | mounted                  |
+| Sign-in / sign-up / auth callback                                                 | `app/(auth)/*`, `components/auth/*`                                                                                            | mounted                  |
 | Onboarding                                                                        | `/onboarding` (writes `user_preferences` via `app/actions/onboarding.ts`)                                                      | mounted                  |
 | Users list (search/role/status/active filters, shadow badge, inline invite)       | `/dashboard/users` → `UsersList`                                                                                               | mounted (nav "Students") |
 | Student detail (stats, repertoire, lessons, shadow badge, invite + delete-shadow) | `/dashboard/users/[id]` → `StudentDetail`                                                                                      | mounted                  |
@@ -120,7 +132,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 
 ## Test plan
 
-- **RLS isolation (cross-role)**: `tests/e2e/cross-role/rls-data-isolation.spec.ts` and
+- **RLS isolation (cross-role)**: `lib/testing/rls/__tests__/core-tables.rls.test.ts` and
   `tests/e2e/cross-role/access-control.spec.ts` — journeys C.\* in `reference/E2E_JOURNEYS.md`.
 - **Auth/session**: `tests/e2e/auth/{role-login,sign-out,sign-up-complete}.spec.ts` (A1.1,
   A1.5, B1.\*). Uncovered per E2E_JOURNEYS: A1.3 password reset, A1.4 lockout.
@@ -140,7 +152,8 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 
 1. ~~`user_settings` honor-or-drop~~ — **resolved 2026-07-18: retire** (see IDA-1).
 2. **Account-deletion request flow**: `deletion_requested_at`/`deletion_scheduled_for` and
-   `app/actions/account.ts` exist, but there is no cron that executes scheduled deletions and
+   `app/actions/account.ts` exist, but there is no cron that executes scheduled deletions (the
+   daily `deletion-request-reminder` mail tells the admins which are due; an admin settles them) and
    no settings UI to request one. Is self-service deletion a launch requirement (GDPR posture
    for 5 invited students) or owner-mediated?
 3. **`user_history`/`auth_events` read surface**: both are written faithfully and read almost

@@ -168,12 +168,12 @@ describeIfRls('chord quiz review schedule — the real actions', () => {
   it('saves nothing for a demo account and nothing without a session', async () => {
     const demo = await student('demo', true);
     await actAs(demo);
-    expect(await submitChordQuizSession([answer('C-open')])).toEqual({ error: expect.any(String) });
+    expect(await submitChordQuizSession([answer('C-open')])).toEqual({ error: 'demo_account' });
     expect(await cardsOf(demo)).toEqual({});
 
     actAsAnonymous();
     const refused = { error: 'Unauthorized' };
-    expect(await submitChordQuizSession([answer('C-open')])).toEqual(refused);
+    expect(await submitChordQuizSession([answer('C-open')])).toEqual({ error: 'signed_out' });
     expect(await getDueChordIds()).toEqual(refused);
     expect(await getChordsDueCount()).toEqual(refused);
   });

@@ -1,5 +1,6 @@
-import { createClient } from '@/lib/supabase/server';
+import { participantFilter } from '@/lib/supabase/filter-pattern';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { createLogger } from '@/lib/logger';
 
@@ -10,13 +11,16 @@ const log = createLogger('SongLessonsAPI');
  * Get all lessons that use this song
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, { allowApiKey: true }, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     try {
       const { id: songId } = await params;
-      const supabase = await createClient();
+      // API key: service client limited to the lessons its owner takes part in.
+      const { supabase, ownerScope } = await apiReadClient(authed, request);
+      const own = ownerScope ? participantFilter(ownerScope) : null;
+      if (ownerScope && !own) return NextResponse.json({ lessons: [] });
 
       // Fetch lesson_songs with lesson and profile details
-      const { data: lessonSongs, error } = await supabase
+      let query = supabase
         .from('lesson_songs')
         .select(
           `
@@ -30,12 +34,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           student_id,
           teacher_id,
           student:profiles!lessons_student_id_fkey(id, full_name, email),
-          teacher:profiles!lessons_teacher_id_fkey(id, full_name, email)
+          teacher:teacher_cards!lessons_teacher_id_fkey(id, full_name, email)
         )
       `
         )
         .eq('song_id', songId)
+        .is('lessons.deleted_at', null)
         .order('created_at', { ascending: false });
+      // A lesson left out here comes back as null and is dropped below.
+      if (own) query = query.or(own, { referencedTable: 'lessons' });
+      const { data: lessonSongs, error } = await query;
 
       if (error) {
         log.error('Error fetching song lessons', { error });

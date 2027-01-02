@@ -39,7 +39,7 @@ describe('InviteTeacherButton, a deactivated person', () => {
     // Nothing typed is lost: once the account is active, the same invite goes out.
     expect(screen.getByTestId('invite-teacher-email')).toHaveValue('anna@example.com');
 
-    mockInviteUser.mockResolvedValue({ success: true, userId: 'u1' });
+    mockInviteUser.mockResolvedValue({ success: true, userId: 'u1', isMailSent: true });
     await send();
     await waitFor(() => expect(screen.getByTestId('invite-teacher-sent')).toBeInTheDocument());
     expect(screen.queryByRole('alert')).toBeNull();

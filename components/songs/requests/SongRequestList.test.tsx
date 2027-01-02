@@ -10,7 +10,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import plMessages from '@/messages/pl.json';
 import type { SongRequestWithStudent } from '@/schemas/SongRequestSchema';
 
-import { addSongHref } from './SongRequestDecided';
 import { SongRequestList } from './SongRequestList';
 
 jest.mock('@/app/actions/song-requests', () => ({
@@ -47,7 +46,11 @@ const setup = (requests = [request()]) => {
 };
 
 beforeEach(() => {
-  review.mockReset().mockResolvedValue({ ok: true, code: 'approved', request: { id: 'r1' } });
+  review.mockReset().mockResolvedValue({
+    ok: true,
+    code: 'approved',
+    request: { id: 'r1', status: 'approved', songId: 'song-1' },
+  });
   undo.mockReset().mockResolvedValue({ ok: true, code: 'undone', request: { id: 'r1' } });
 });
 
@@ -72,26 +75,26 @@ describe('SongRequestList', () => {
     expect(screen.getByText(/„Na urodziny siostry”/)).toBeInTheDocument();
   });
 
-  it('keeps an approved card in place with its verdict and the way to add the song', async () => {
+  it('keeps an approved card in place with its verdict and the song it added', async () => {
     const user = setup();
     await user.click(screen.getByRole('button', { name: 'Zatwierdź' }));
 
     expect(await screen.findByText('Zatwierdzona')).toBeInTheDocument();
-    expect(screen.getByText('Zatwierdzenie nie dodaje utworu do biblioteki.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Dodaj ten utwór →' })).toHaveAttribute(
+    expect(screen.getByText(/Utwór jest w repertuarze ucznia/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Otwórz utwór →' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/dashboard/songs/new?title=Zombie')
+      '/dashboard/songs/song-1'
     );
     expect(screen.queryByRole('button', { name: 'Zatwierdź' })).not.toBeInTheDocument();
   });
 
-  it('marks a rejected card without the add-song reminder', async () => {
+  it('marks a rejected card without a song', async () => {
     review.mockResolvedValue({ ok: true, code: 'rejected', request: { id: 'r1' } });
     const user = setup();
     await user.click(screen.getByRole('button', { name: 'Odrzuć' }));
 
     expect(await screen.findByText('Odrzucona')).toBeInTheDocument();
-    expect(screen.queryByText(/nie dodaje utworu/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/w repertuarze/)).not.toBeInTheDocument();
   });
 
   it('disables both buttons and says "Zapisuję…" while the decision is saved', async () => {
@@ -131,16 +134,5 @@ describe('SongRequestList', () => {
     await user.click(screen.getByRole('button', { name: 'Odrzuć' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się zapisać decyzji');
-  });
-});
-
-describe('addSongHref', () => {
-  it('carries title, artist and link, leaving out what is missing', () => {
-    expect(addSongHref(request())).toBe(
-      '/dashboard/songs/new?title=Zombie&author=The+Cranberries&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D6Ejga4kJUts'
-    );
-    expect(addSongHref(request({ artist: null, url: null }))).toBe(
-      '/dashboard/songs/new?title=Zombie'
-    );
   });
 });

@@ -25,6 +25,7 @@ type Props = {
   loopPart: number | null;
   onSeek: (seconds: number) => void;
   isTeacher: boolean;
+  canReview: boolean;
   reviewState: CardReviewState;
 };
 
@@ -36,6 +37,7 @@ export const SongCardStudy = ({
   loopPart,
   onSeek,
   isTeacher,
+  canReview,
   reviewState,
 }: Props) => {
   const t = useTranslations('SongCard');
@@ -56,7 +58,7 @@ export const SongCardStudy = ({
     </>
   );
   const panel =
-    isTeacher && controls.part ? (
+    canReview && controls.part ? (
       <SongCardReview
         part={controls.part}
         groupNames={controls.group.map(partName)}
@@ -88,7 +90,7 @@ export const SongCardStudy = ({
           onSeek={onSeek}
           edits={review.chordEdits}
           panel={panel}
-          onCorrect={isTeacher ? controls.correctBar : null}
+          onCorrect={canReview ? controls.correctBar : null}
           isUnsure={!isTeacher && !controls.isApproved}
         />
         <SongCardRhythm
@@ -97,7 +99,7 @@ export const SongCardStudy = ({
           isTeacher={isTeacher}
           edits={review.chordEdits}
           marks={controls.marks}
-          strumEditing={isTeacher ? controls.strumEditing : null}
+          strumEditing={canReview ? controls.strumEditing : null}
           isStrumCorrected={controls.isStrumCorrected}
         />
       </div>

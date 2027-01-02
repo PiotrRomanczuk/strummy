@@ -52,35 +52,44 @@ const CLEARABLE = [
 
 describe('studentIntakePayload', () => {
   it('edit: a field that was filled and is now empty is sent as null', () => {
-    const payload = studentIntakePayload(empty, filled);
+    const payload = studentIntakePayload(empty, true, filled);
     for (const key of CLEARABLE) expect(payload[key]).toBeNull();
+  });
+
+  it('leaves the rate and its cycle out for who may not set them', () => {
+    const payload = studentIntakePayload(filled, false, filled);
+    expect(payload).not.toHaveProperty('lessonRate');
+    expect(payload).not.toHaveProperty('billingCycle');
+    expect(payload.goals).toBe(filled.goals);
   });
 
   it('edit: whitespace only counts as cleared', () => {
     const blank = { ...filled, parentName: '   ', goals: '\n ', lessonRate: ' ' };
-    const payload = studentIntakePayload(blank, filled);
+    const payload = studentIntakePayload(blank, true, filled);
     expect(payload.parentName).toBeNull();
     expect(payload.goals).toBeNull();
     expect(payload.lessonRate).toBeNull();
   });
 
   it('edit: an untouched field is sent as its value, an untouched empty one stays absent', () => {
-    expect(studentIntakePayload(filled, filled)).toMatchObject({
+    expect(studentIntakePayload(filled, true, filled)).toMatchObject({
       parentName: 'Guardian',
       lessonTimeLocal: '16:00',
       lessonRate: 120,
       goals: 'Play a song',
     });
-    const payload = studentIntakePayload(empty, empty);
+    const payload = studentIntakePayload(empty, true, empty);
     for (const key of CLEARABLE) expect(payload[key]).toBeUndefined();
   });
 
   it('edit: a changed value is sent trimmed', () => {
-    expect(studentIntakePayload({ ...filled, parentName: ' New ' }, filled).parentName).toBe('New');
+    expect(studentIntakePayload({ ...filled, parentName: ' New ' }, true, filled).parentName).toBe(
+      'New'
+    );
   });
 
   it('create (no initial values): an empty field is left out, never null', () => {
-    const payload = studentIntakePayload(empty);
+    const payload = studentIntakePayload(empty, true);
     for (const key of CLEARABLE) expect(payload[key]).toBeUndefined();
   });
 });

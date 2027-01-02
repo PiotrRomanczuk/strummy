@@ -47,7 +47,7 @@ describe('/unsubscribe', () => {
       await renderPage({ token });
 
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wyłączyć te e-maile?');
-      expect(screen.getByText('Przypomnienia o lekcji (24 h wcześniej)')).toBeInTheDocument();
+      expect(screen.getByText('Przypomnienia o lekcji (dzień wcześniej)')).toBeInTheDocument();
       const form = screen.getByRole('button', { name: 'Wyłącz ten rodzaj' }).closest('form');
       expect(form).toHaveAttribute('method', 'post');
       expect(form).toHaveAttribute(
@@ -107,7 +107,7 @@ describe('/unsubscribe', () => {
     await renderPage({ success: 'true', type: 'lesson_reminder_24h' });
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wypisano z powiadomień');
-    expect(screen.getByText('Przypomnienia o lekcji (24 h wcześniej)')).toBeInTheDocument();
+    expect(screen.getByText('Przypomnienia o lekcji (dzień wcześniej)')).toBeInTheDocument();
     expect(screen.getByText(/Zmiana zdania\?/)).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Zaloguj się, żeby zmienić ustawienia' })

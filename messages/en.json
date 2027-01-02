@@ -282,6 +282,8 @@
     "songNotesHide": "Hide notes & history",
     "songNotesShow": "Notes & history",
     "songNotesAdd": "Add note",
+    "songNoteShow": "Show note",
+    "songNoteHide": "Hide note",
     "songNotesPlaceholder": "Per-lesson note on this song…",
     "songHistoryLabel": "History",
     "assignAsHomework": "Assign as homework",
@@ -333,6 +335,8 @@
     "draftApplying": "Saving…",
     "draftDismiss": "Dismiss draft",
     "draftApplyFailed": "Could not save: {error}",
+    "draftErrorNotSaved": "nothing was changed. Please try again.",
+    "draftErrorNotReady": "the draft is no longer waiting. Refresh the page.",
     "draftStatus": {
       "to_learn": "To learn",
       "started": "Started",
@@ -353,10 +357,11 @@
     "quickAssignFailed": "Could not assign {count, plural, one {# song} other {# songs}}.",
     "notesSavedAt": "✓ Saved {time}",
     "notesSaving": "Saving…",
-    "notesAutosaveHint": "Saves when you leave the field.",
+    "notesAutosaveHint": "Saves as you type and when you leave the field.",
     "songKey": "key {key}",
     "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
+    "notesRetry": "Try again",
     "previousLabel": "Previous",
     "mobileLessonNumber": "Lesson #{number}",
     "mobileSongs": "Songs",
@@ -369,8 +374,6 @@
     "stageNext": "Stage →",
     "stagePreviousAria": "Previous stage of {title}",
     "stageNextAria": "Next stage of {title}",
-    "mobileFinishLesson": "Finish lesson",
-    "mobileFinishFailed": "Could not finish the lesson.",
     "notFoundTitle": "No such lesson",
     "notFoundBody": "It was deleted or you do not have access to it.",
     "notFoundBack": "← Lessons",
@@ -378,6 +381,8 @@
     "summaryTitle": "Lesson summary",
     "summaryGenerate": "✦ Generate with AI",
     "summaryRegenerate": "✦ Generate again",
+    "summaryFill": "Fill in from the lesson",
+    "summaryManualPlaceholder": "Write a few words to the student, or fill this in from the lesson's songs, notes and homework.",
     "summaryWorking": "Writing…",
     "summaryEmpty": "No summary yet. Generate it from this lesson's songs, notes and homework, then edit and send it to the student.",
     "summarySave": "Save",
@@ -405,7 +410,13 @@
     "errorTeacherOnly": "Only a teacher can schedule lessons.",
     "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
     "errorSaveFailed": "Couldn't save the lesson. Try again.",
+    "errorSongsNotSaved": "The lesson was saved, but not all changes to its songs. Save again.",
+    "warningSongsNotSaved": "The lesson was saved, but its songs were not. Add them in the lesson.",
+    "warningCalendarNotUpdated": "The lesson was saved, but Google Calendar was not updated.",
+    "warningSeriesSongsNotSaved": "The lessons were saved, but their songs were not. Add them in each lesson.",
+    "warningSeriesCalendarNotUpdated": "The lessons were saved, but not all of them reached Google Calendar.",
     "errorLessonNotFound": "Lesson not found.",
+    "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
     "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
     "errorTestAccount": "This action is not available on test accounts.",
@@ -427,6 +438,7 @@
     "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
     "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
     "summaryErrorNothingToSend": "There is no summary to send.",
+    "summaryErrorAlreadySent": "This summary is being sent or was just sent. To send the same text again, wait a minute.",
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
@@ -463,8 +475,8 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "undo": "Undo",
-      "notInLibrary": "Approving does not add the song to the library.",
-      "addSong": "Add this song →",
+      "inRepertoire": "The song is in the student's repertoire. It stays there if you undo the decision.",
+      "openSong": "Open song →",
       "error": {
         "notAuthenticated": "Your session has expired. Sign in again.",
         "notAllowed": "You cannot change this request.",
@@ -480,8 +492,10 @@
     "missingLinks": "Missing links",
     "linksTitle": "Songs without a recording",
     "linksIntro": "These songs have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
+    "linksIntroOwn": "These songs you added have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
     "linksCount": "{count, plural, =0 {Nothing to link} one {# song to link} other {# songs to link}}",
     "linksEmpty": "Every song has its recording.",
+    "linksEmptyOwn": "Every song you added has its recording.",
     "linksLoadFailed": "Could not load the songs.",
     "linksBack": "Back to songs",
     "linksNoAuthor": "No author",
@@ -1095,6 +1109,11 @@
       "deleteTitle": "Delete “{title}”?",
       "deleteBody": "The song disappears from the library and from every lesson; homework for it stays, without the song. This cannot be undone.",
       "deleteBodyStudents": "The song disappears from the library, from every lesson and from the repertoire of {count, plural, one {# student} other {# students}}; homework for it stays, without the song. This cannot be undone.",
+      "makeCopy": "Make my own copy",
+      "sharedHint": "This song is shared. Only the teacher who added it or an admin can change it; you can edit your own copy.",
+      "deleteInLesson": "A scheduled lesson uses this song. Take it out of the lesson first.",
+      "deleteUsedByOthers": "Another teacher's lesson, homework or student uses this song, so it cannot be deleted.",
+      "deleteFailed": "The song could not be deleted. Try again.",
       "duplicated": "Duplicated.",
       "openCopy": "Open the copy",
       "sotwError": "Could not set the song of the week. Try again.",
@@ -1366,7 +1385,7 @@
     "inviteTeacherEmailLabel": "Email",
     "createFormBackLink": "← Students",
     "createFormTitle": "Add a student",
-    "createFormDescription": "Contact info, billing, and lesson schedule. Only name and level are required to get started.",
+    "createFormDescription": "Only name and level are required to get started.",
     "createFormSubmitPending": "Adding…",
     "createFormSubmitButton": "Add student",
     "previewNameFallback": "New student",
@@ -1428,7 +1447,10 @@
     "inviteTeacherNamePlaceholder": "Full name",
     "inviteTeacherEmailPlaceholder": "teacher@email.com",
     "inviteTeacherSendButton": "Send invite",
-    "inviteTeacherSentLabel": "Teacher invited",
+    "inviteTeacherSentLabel": "Invitation sent",
+    "inviteTeacherRoleOnlyLabel": "This person has an account and the teacher role. No email was needed.",
+    "inviteTeacherErrorRole": "The invitation is out. Check in the person’s profile that they have the teacher role.",
+    "inviteTeacherErrorMailOnly": "This person has the teacher role, but the email was not sent. Send it again.",
     "inviteTeacherErrorFallback": "Could not send the invite",
     "inviteErrorDeactivated": "This account is deactivated. Activate it first.",
     "inviteShadowOpenButton": "Invite to Strummy",
@@ -1488,6 +1510,7 @@
     "detailSkillsTitleStudent": "Skills & Progression",
     "detailSkillsIntroStudent": "The skills your teacher is tracking with you.",
     "skillsEmptyLevel": "No skills catalogued at this level yet.",
+    "skillSaveError": "Could not save the skill. Try again.",
     "skillNoteAdd": "Add note",
     "skillNoteEdit": "Edit note",
     "skillNoteLabel": "Note",
@@ -1501,6 +1524,18 @@
     "skillLevelBeginner": "Beginner",
     "skillLevelIntermediate": "Intermediate",
     "skillLevelAdvanced": "Advanced",
+    "skillCategories": {
+      "Chords": "Chords",
+      "Ear Training": "Ear Training",
+      "Gear & Setup": "Gear & Setup",
+      "Improvisation": "Improvisation",
+      "Performance": "Performance",
+      "Reading": "Reading",
+      "Repertoire": "Repertoire",
+      "Rhythm": "Rhythm",
+      "Technique": "Technique",
+      "Theory": "Theory"
+    },
     "skillStatusNotStarted": "Not started",
     "skillStatusDeveloping": "Developing",
     "skillStatusProgressing": "Progressing",
@@ -1511,7 +1546,20 @@
     "skillsLessonEmpty": "No skills in this lesson yet.",
     "skillsLessonUngrouped": "Additional skills",
     "detailRepertoireEyebrow": "Repertoire",
+    "repertoireError_demo_account": "Demo accounts cannot make changes.",
+    "repertoireError_unauthorized": "Sign in again to save.",
+    "repertoireError_student_fields": "You can only change your notes and difficulty.",
+    "repertoireError_invalid": "This value cannot be saved.",
+    "repertoireError_not_found": "This song is no longer in the repertoire.",
+    "repertoireError_forbidden": "You cannot change this repertoire entry.",
+    "repertoireError_save_failed": "Could not save the repertoire entry.",
     "repertoireStudentPicked": "Student picked",
+    "repertoireRemoveLabel": "Remove {title} from the repertoire",
+    "repertoireRemoveTitle": "Remove {title} from the repertoire?",
+    "repertoireRemoveDescription": "The stage, notes, difficulty rating and practice total of this song are deleted for good. The practice log and lesson history stay. The song comes back when you add it to a lesson or change its stage on one, or when the student adds or practises it.",
+    "repertoireRemoveKeep": "Keep",
+    "repertoireRemoveConfirm": "Remove",
+    "repertoireRemoveFailed": "The song could not be removed. Please try again.",
     "detailRepertoireTitle": "Songs the student is learning",
     "detailHealthNeverPracticed": "No practice logged yet",
     "detailHealthDaySingular": "day",
@@ -1522,6 +1570,8 @@
     "detailMessageLabel": "Message",
     "detailScheduleLessonLink": "Schedule lesson",
     "detailImportSongsLink": "Import songs",
+    "detailExportPdfLink": "Download report (PDF)",
+    "detailExportXlsxLink": "Download data (Excel)",
     "detailChordMapLink": "Chord map",
     "detailJoinedLabel": "Student · joined {date}",
     "detailStatSongsInProgress": "Songs in progress",
@@ -1577,6 +1627,7 @@
     "fieldsScheduleDurationMinSuffix": "{minutes} min",
     "fieldsBillingNumeral": "IV · BILLING",
     "fieldsBillingTitle": "Rate & notes",
+    "fieldsNotesTitle": "Notes",
     "fieldsBillingRateLabel": "Rate per lesson",
     "fieldsBillingCycleLabel": "Billing cycle",
     "fieldsBillingGoalsLabel": "Goals / notes",
@@ -1589,6 +1640,7 @@
     "formCardCount": "{populated} of {total}",
     "fieldsContactGuardianShow": "+ Guardian (optional) — name and email",
     "fieldsContactGuardianHide": "− Hide guardian fields",
+    "fieldsContactStudentEmailHintManual": "Send the invite from the student’s profile when you are ready.",
     "fieldsContactStudentEmailPlaceholder": "e.g. emilia@example.com",
     "fieldsContactStudentPhonePlaceholder": "e.g. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "e.g. anna@example.com",
@@ -1601,6 +1653,8 @@
     "createFormErrorLevelRequired": "Choose a level.",
     "createFormErrorEmailInvalid": "That does not look like an email address.",
     "createFormErrorEmailTaken": "This address already has a Strummy profile. Check your student list; an admin can assign you another teacher's student. Or leave the field empty.",
+    "createFormSameName": "The student has been added. You already have a student with the same name: {name}. Check that it is not the same person.",
+    "createFormSamePhone": "The student has been added. You already have a student with the same phone number: {name}. Check that it is not the same person.",
     "createFormErrorFix": "Fix the highlighted fields.",
     "createFormErrorSaveFailed": "Could not add the student. Try again.",
     "detailTileStreak": "Practice streak",
@@ -1812,7 +1866,7 @@
       "step2Body": "Mark what each student played and how it's landing. Their repertoire and progress status advance forward on their own, never sliding back by accident.",
       "step3Title": "Walk in ready",
       "step3Body": "Before the lesson starts, last session's notes, their song list, and what to work on next are already on the screen.",
-      "step3Chip": "AI-drafted lesson notes & recap"
+      "step3Chip": "Lesson notes & recap"
     },
     "dayInTheLife": {
       "kicker": "A Thursday",
@@ -1856,7 +1910,7 @@
       "feature1Body": "Google Calendar sync means no double-booked 4 o'clocks. Assignments and notes live on every session — when you close it, the record is already written.",
       "feature1Bullet0": "Two-way Google Calendar sync",
       "feature1Bullet1": "Assignments with practice tracking",
-      "feature1Bullet2": "AI-drafted lesson summaries",
+      "feature1Bullet2": "Lesson summaries for the student",
       "feature1Alt": "Lessons grouped by date with status filters and per-lesson song counts",
       "feature2Kicker": "Library",
       "feature2Title": "Hundreds of songs, tabs already found.",
@@ -1938,8 +1992,8 @@
       "subheadline": "I set up teacher accounts myself, so every new studio starts with a working setup.",
       "step1Title": "Leave your details",
       "step1Body": "A short form: name and email are required, the rest helps me understand how you teach. No mailing list.",
-      "step2Title": "You get a teacher account",
-      "step2Body": "I read every message and reply personally, then set up your studio.",
+      "step2Title": "We book a 20-minute showing",
+      "step2Body": "I read every message and reply personally. I show you Strummy on my screen, and if you think it's worth it, I set up your studio.",
       "step3Title": "Add students and a first lesson",
       "step3Body": "Enter your students and book lessons in Strummy, or sync them with Google Calendar. Each student gets an email invitation from you.",
       "note": "Free during the beta — no card."
@@ -2077,7 +2131,7 @@
     },
     "types": {
       "lesson_reminder_24h": {
-        "label": "24h lesson reminders",
+        "label": "Lesson reminders (the day before)",
         "description": "A reminder the day before your scheduled lesson."
       },
       "lesson_recap": {
@@ -2128,6 +2182,10 @@
         "label": "Student joined",
         "description": "An email when an invited student sets a password and can sign in."
       },
+      "possible_duplicate_student": {
+        "label": "Possible duplicate student",
+        "description": "In the app, when a Cal.com booking adds a student who looks like one you already have."
+      },
       "theory_question_asked": {
         "label": "Theory question",
         "description": "In the app, when a student asks a question under a theory chapter."
@@ -2135,6 +2193,10 @@
       "theory_question_answered": {
         "label": "Theory answer",
         "description": "In the app, when your teacher answers your question under a theory chapter."
+      },
+      "song_request_submitted": {
+        "label": "Song request",
+        "description": "In the app, when your student asks for a song."
       },
       "payment_requested": {
         "label": "Payments due",
@@ -2284,6 +2346,11 @@
     "attendanceNotHeld": "Did not take place",
     "attendanceNotHeldBillable": "Did not take place, count it",
     "attendanceFailed": "Could not save. Refresh the page and try again.",
+    "attendanceEnded": "The collaboration with this student has ended, so the lesson can no longer be changed.",
+    "attendanceQuestion": "Did the lesson take place?",
+    "attendanceNotHeldCounted": "Did not take place, counted",
+    "attendanceChange": "Change",
+    "attendanceKeep": "Leave as is",
     "attendanceStudentColumn": "Student",
     "attendanceHeldColumn": "Held",
     "attendanceNotHeldColumn": "Not held",
@@ -2302,6 +2369,7 @@
       "invalid": "Check the form fields.",
       "not_found": "This assignment was not found.",
       "not_your_student": "You can only assign work to your own students.",
+      "lesson_unavailable": "This lesson is gone or belongs to another student. Close the form and start again from the lesson.",
       "invalid_transition": "This status change isn't possible.",
       "failed": "Saving failed. Please try again."
     },
@@ -2329,7 +2397,6 @@
     "createFormEyebrowNew": "New assignment",
     "createFormHeadingEdit": "Edit assignment",
     "createFormHeadingNew": "Set an assignment",
-    "createFormNumeralWho": "I · WHO",
     "createFormSectionStudentTitle": "Student",
     "createFormStudentLabel": "Student",
     "createFormSelectStudentPlaceholder": "Select a student…",
@@ -2346,7 +2413,6 @@
     "createFormNoSongOption": "No song",
     "createFormBriefLabel": "Brief",
     "createFormBriefPlaceholder": "What should the student do before next lesson…",
-    "createFormNumeralProof": "IV · PROOF",
     "createFormSectionProofTitle": "Submission & checklist",
     "createFormSaveTemplateCheckbox": "Also save this as a reusable template",
     "createFormSavingButton": "Saving…",
@@ -2455,6 +2521,13 @@
     "statusActionsStartWorking": "Start working",
     "statusActionsMarkComplete": "Mark complete",
     "statusActionsCancelAssignment": "Cancel assignment",
+    "statusActionsReopen": "Mark as not done",
+    "statusActionsReopened": "Assignment is open again",
+    "handInTitle": "Hand in this assignment?",
+    "handInDescription": "Your teacher will see it as done. Only the teacher can take it back.",
+    "handInNotYet": "Not yet",
+    "handInConfirm": "Hand in",
+    "handInDone": "Assignment handed in",
     "statusActionsNoFurtherActions": "No further actions",
     "statusActionsCancelDialogTitle": "Cancel this assignment?",
     "statusActionsCancelDialogDescription": "Are you sure you want to cancel this assignment? This can't be undone.",
@@ -2466,31 +2539,21 @@
     "panelEyebrow": "Assignment",
     "openFullPage": "Open full page",
     "closePanel": "Close",
-    "createFormSectionStudentsTitle": "Students",
     "createFormFindStudent": "Find a student…",
-    "createFormNumeralWhat": "II · WHAT",
-    "createFormNumeralWhen": "III · WHEN",
-    "createFormSectionSongTitle": "Song or drill",
     "createFormSongDrillLabel": "Song / drill",
     "createFormTaskLabel": "Task description",
-    "createFormSectionDueTitle": "Due date & target",
-    "createFormSectionSubmissionTitle": "Submission type",
-    "createFormNumeralExtras": "V · EXTRAS",
     "createFormSectionExtrasTitle": "Title, checklist & drills",
     "createFormCrumb": "Assignments",
-    "createFormTitleNewLead": "New",
-    "createFormTitleEditLead": "Edit",
-    "createFormTitleNoun": "assignment",
-    "createFormSubtitle": "One assignment is created for each selected student.",
     "createFormSendButton": "Send assignment",
-    "createFormCollapse": "Collapse ▴",
-    "createFormExpand": "Expand ▾",
+    "createFormWhatLabel": "What to do",
+    "createFormMoreStudents": "+ More students",
+    "createFormDueNextLesson": "{count, plural, one {The day of the student’s next lesson.} other {The day of the earliest of their next lessons.}}",
     "createFormSelectedCount": "{count, plural, =0 {No students selected.} one {# student selected.} other {# students selected.}}",
-    "createFormSongOrTaskHint": "A song or a description is required.",
     "validationStudent": "Choose at least one student.",
     "validationSongOrTask": "Pick a song or describe the task.",
     "previewTitle": "Preview",
     "previewSummary": "{steps, plural, one {# step} other {# steps}} · {chords, plural, one {# chord} other {# chords}} · {form}",
+    "previewSummaryCore": "{steps, plural, one {# step} other {# steps}} · {chords, plural, one {# chord} other {# chords}}",
     "checklistEditorLimitHint": "Max 20 items.",
     "checklistEditorEmptyStepError": "Enter the step text or remove the item.",
     "aiWriting": "Writing a suggested description…",
@@ -2502,7 +2565,6 @@
     "aiDismiss": "Dismiss",
     "aiNoOverwriteHint": "The suggestion does not overwrite the description until you click \"Insert into description\".",
     "createFormSubtitleEdit": "For: {student}",
-    "createFormEditNotice": "Editing does not change the student or the template. The \"Extras\" section opens when it has content.",
     "createFormSaveErrorTitle": "Could not save the assignment.",
     "createFormSaveErrorKept": "Your changes are still in the form. Try again.",
     "createFormPartlySent": "{count, plural, one {# student already has it and is no longer selected.} other {# students already have it and are no longer selected.}}",
@@ -2607,6 +2669,7 @@
   },
   "Repertoire": {
     "pageTitle": "Repertoire",
+    "chordMapOff": "Your teacher turns the chord map on. Ask for it in a lesson.",
     "chordMapLink": "Chord map →",
     "practicedMinutes": "{minutes}m practiced",
     "lastPracticed": "last {date}",
@@ -2617,6 +2680,8 @@
     "saveButton": "Save",
     "savedToast": "Saved",
     "colStage": "Stage",
+    "goal": "Goal: {goal}",
+    "due": "Due {date}",
     "colLastPracticed": "Last practised",
     "hasNoteLabel": "Note",
     "toggleDetailsAriaLabel": "Notes and difficulty for {title}",
@@ -2802,9 +2867,14 @@
     "courseDeletedToast": "Course deleted",
     "courseListDraftCount": "{count, plural, one {# draft} other {# drafts}}",
     "courseCardDraftHidden": "hidden from students",
+    "courseCardStudentCount": "{count, plural, one {# student} other {# students}}",
+    "courseMissingTitle": "There is no such course",
+    "courseNotGivenTitle": "This course is not available to you",
+    "courseNotGivenDescription": "Ask your teacher if you would like to have it.",
+    "courseUnavailableBack": "Back to theory",
     "courseDetailStartFirst": "Start with chapter 1",
     "courseDetailChaptersLabel": "Chapters",
-    "accessManagerHint": "Only the students on this list can see the course.",
+    "accessManagerHint": "A student sees the course once you give them access.",
     "accessManagerRevokeButton": "Revoke",
     "accessManagerRevokeLabel": "Revoke access: {name}",
     "accessManagerRevokeConfirm": "Revoke?",
@@ -2814,6 +2884,10 @@
     "accessManagerSelectPlaceholder": "Choose a student",
     "accessManagerGrantAction": "Grant",
     "accessManagerNoStudents": "Every student already has access.",
+    "courseStarter": "Starter",
+    "courseReadOnlyStarter": "A ready course to give to your students. Its text cannot be changed.",
+    "courseReadOnly": "Another teacher's course: you can read it, not change it.",
+    "accessManagerNoOwnStudents": "You have no students yet.",
     "accessManagerGranted": "Access granted: {name}.",
     "accessManagerRevoked": "Access revoked: {name}.",
     "accessManagerError": "Could not change access.",
@@ -2896,10 +2970,21 @@
     "resultsKeepAt": "Keep at it. Repetition is the trick.",
     "resultsSaving": "Saving your results…",
     "resultsSaved": "Results saved.",
-    "resultsSaveErrorGeneric": "Could not save results.",
-    "resultsSaveErrorWithDetail": "Could not save results: {error}",
     "resultsChordsToReview": "Chords to review",
     "resultsYouPickedLabel": "You picked",
+    "resultsSaveError_save_failed": "Could not save results.",
+    "resultsSaveError_drill_closed": "This homework no longer takes results.",
+    "resultsSaveError_drill_not_yours": "This homework is not yours, so the result was not recorded on it.",
+    "resultsSaveError_drill_missing": "This homework no longer exists.",
+    "resultsSaveError_signed_out": "Your session has ended. Sign in in another tab, then save again.",
+    "resultsSaveError_demo_account": "This is a demo account, so results are not saved.",
+    "resultsSaveError_invalid": "This round could not be read, so it was not saved.",
+    "resultsSaveRetry": "Save again",
+    "leaveTitle": "Leave without saving?",
+    "leaveRound": "Your answers in this round will not be saved.",
+    "leaveUnsavedResult": "This result is not saved yet. Leaving loses it.",
+    "leaveStay": "Stay",
+    "leaveConfirm": "Leave without saving",
     "resultsPlayAgainButton": "Play again",
     "resultsBackToAssignmentButton": "Back to assignment",
     "diagramAriaLabel": "{name} chord diagram",
@@ -3091,6 +3176,14 @@
         "title": "Student joined",
         "body": "{name} set a password and can now sign in"
       },
+      "possible_duplicate_student": {
+        "title": "Possible Duplicate Student",
+        "body": "{student} booked a lesson. You already have a student with the same name: {similar}"
+      },
+      "possible_duplicate_student_phone": {
+        "title": "Possible Duplicate Student",
+        "body": "{student} booked a lesson. You already have a student with the same phone number: {similar}"
+      },
       "theory_question_asked": {
         "title": "New Question",
         "body": "{student} asked about \"{chapter}\""
@@ -3098,6 +3191,10 @@
       "theory_question_answered": {
         "title": "Question Answered",
         "body": "Your question about \"{chapter}\" has an answer"
+      },
+      "song_request_submitted": {
+        "title": "New Song Request",
+        "body": "{student} asked for \"{song}\""
       },
       "payment_requested": {
         "title": "Payment Due",
@@ -3168,6 +3265,7 @@
         "renewNow": "Renew Now",
         "viewLogs": "View Logs",
         "viewStudent": "View student",
+        "viewRequests": "View Requests",
         "answerQuestion": "Answer",
         "readAnswer": "Read Answer",
         "viewPayment": "View Payment",
@@ -3311,8 +3409,8 @@
     "notifPrefsCategoryDigestsDescription": "Daily and weekly summary emails",
     "notifPrefsCategorySystemName": "System",
     "notifPrefsCategorySystemDescription": "Important system alerts and warnings",
-    "notifPrefsTypeLessonReminder24hLabel": "24h Lesson Reminders",
-    "notifPrefsTypeLessonReminder24hDescription": "Get reminded 24 hours before your scheduled lesson",
+    "notifPrefsTypeLessonReminder24hLabel": "Lesson Reminders",
+    "notifPrefsTypeLessonReminder24hDescription": "Get reminded the day before your scheduled lesson",
     "notifPrefsTypeLessonRecapLabel": "Lesson Recaps",
     "notifPrefsTypeLessonRecapDescription": "Receive a summary after each completed lesson",
     "notifPrefsTypeLessonCancelledLabel": "Lesson Cancellations",
@@ -3335,10 +3433,14 @@
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
     "notifPrefsTypeStudentJoinedLabel": "Student joined",
     "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
+    "notifPrefsTypePossibleDuplicateStudentLabel": "Possible duplicate student",
+    "notifPrefsTypePossibleDuplicateStudentDescription": "In the app, when a Cal.com booking adds a student who looks like one you already have",
     "notifPrefsTypeTheoryQuestionAskedLabel": "Theory question",
     "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
+    "notifPrefsTypeSongRequestSubmittedLabel": "Song request",
+    "notifPrefsTypeSongRequestSubmittedDescription": "In the app, when your student asks for a song",
     "notifPrefsTypePaymentRequestedLabel": "Payments due",
     "notifPrefsTypePaymentRequestedDescription": "After a package is sold: how much to pay, by when and how.",
     "notifPrefsTypePaymentReminderLabel": "Payment reminders",
@@ -3361,6 +3463,11 @@
     "notifPrefsTypeWebhookExpirationNoticeDescription": "Alert when calendar integration needs renewal",
     "notifPrefsTypeAdminErrorAlertLabel": "System Errors",
     "notifPrefsTypeAdminErrorAlertDescription": "Critical system error notifications (admin only)",
+    "exportCardEyebrow": "Your data",
+    "exportCardTitle": "Download your data",
+    "exportCardDescription": "Your name and email, your lessons with their notes and the songs in your repertoire. The Excel file has all of it; the PDF is a short report with your last ten lessons.",
+    "exportPdfButton": "Download PDF",
+    "exportXlsxButton": "Download Excel",
     "dangerZoneCardEyebrow": "Account",
     "dangerZoneCardTitle": "Danger zone",
     "dangerZoneDescription": "You can ask for your account to be deleted. An administrator carries out the request by hand, no sooner than 30 days after you make it. Until then you can withdraw it here.",
@@ -3495,7 +3602,7 @@
     "emailLessonTime": "Lesson Time",
     "emailSongsToPractice": "Songs to Practice",
     "emailAmountDue": "Amount Due",
-    "emailAmountPlaceholder": "$100",
+    "emailAmountPlaceholder": "100 PLN",
     "emailAchievement": "Achievement",
     "emailAchievementPlaceholder": "Completed first song",
     "emailGenerate": "Generate Email Draft",
@@ -3504,6 +3611,9 @@
     "emailCopied": "Copied!",
     "emailSend": "Send",
     "emailSubject": "Subject:",
+    "emailNoSubject": "The draft has no subject. Add one before sending.",
+    "emailAmountRequired": "Enter the amount to generate a payment reminder.",
+    "emailAchievementRequired": "Enter the achievement to generate a message about it.",
     "emailBody": "Body:",
     "chatBubbleAssistantLabel": "Strummy AI",
     "chatBubbleFeedbackThanks": "Thanks for the feedback",
@@ -3518,6 +3628,8 @@
     "historyTableColType": "Type",
     "historyTableColContent": "Content",
     "historyTableColDate": "Date",
+    "historyTableAuthor": "Author: {name}",
+    "historyTableAuthorDemo": "demo account",
     "historyTableColActions": "Actions",
     "historyTableGenerationFailed": "Generation failed",
     "historyTableTimeJustNow": "Just now",
@@ -3585,18 +3697,85 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy for guitar teachers",
-      "description": "Try the demo studio, then tell us what your own teaching week looks like."
+      "description": "I teach guitar and built this for myself. I will show it to you in 20 minutes, online."
     },
     "hero": {
-      "eyebrow": "For teachers",
-      "headline": "Built by a guitar teacher, for guitar teachers",
-      "lede": "Strummy keeps lessons, assignments, repertoire and practice in one place, so the week does not live in a notebook and four chat threads. It is free during the beta.",
-      "demoCta": "Open the demo studio",
-      "demoNote": "A full studio with four students, a term of lesson notes and live assignments. Nothing you do in there touches anyone's real data."
+      "eyebrow": "For guitar teachers",
+      "headline": "I teach guitar and built this <em>for myself</em>. I will show it to you in 20 minutes, online.",
+      "lede": "Strummy remembers what each student played and what they should practise. You walk into the lesson knowing where you left off.",
+      "cta": "Book 20 minutes",
+      "photoAlt": "Piotr Romańczuk with a guitar",
+      "caption": "<name>Piotr Romańczuk.</name> I have taught guitar in Warsaw for 13 years and had more than 200 students in that time."
+    },
+    "does": {
+      "eyebrow": "What it does",
+      "heading": "Three things you do <em>after every lesson</em>",
+      "afterLesson": {
+        "title": "After the lesson",
+        "body": "You write down what you played and what the student should practise. It takes a minute.",
+        "alt": "Phone screen: two songs from a lesson, each with its stage and a note on what to practise"
+      },
+      "songs": {
+        "title": "The student's songs",
+        "body": "Each student has their own list of songs. You see how far along each one is.",
+        "alt": "Phone screen: a student's repertoire, four songs with their stage and practice time"
+      },
+      "homework": {
+        "title": "Homework",
+        "body": "You set it with a date and see when it is done.",
+        "alt": "Phone screen: one homework assignment with its due date, description and completed status"
+      }
+    },
+    "student": {
+      "eyebrow": "The other side",
+      "heading": "What the student sees",
+      "lede": "The student opens the app and sees what to practise before the next lesson.",
+      "assignment": "This week's homework, with its date.",
+      "songs": "Their songs and the stage of each one.",
+      "nextLesson": "The time of the next lesson.",
+      "photoAlt": "A student with a guitar and a teacher looking at a tablet together",
+      "screenAlt": "Three parts of the student's screens: the time of the next lesson, homework with its due date and songs with their stages"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Honestly: this is a <em>beta</em>",
+      "photoAlt": "Hands on the neck of an acoustic guitar",
+      "who": {
+        "label": "Who already uses it",
+        "body": "I use it every day with about ten of my own students. Now I am looking for five teachers who will try it with theirs."
+      },
+      "start": {
+        "label": "How we start",
+        "body": "First I show you everything on my screen, on a video call. If you think it is worth it, I set up your account."
+      },
+      "price": {
+        "label": "What it costs",
+        "body": "Free while testing."
+      },
+      "ask": {
+        "label": "What I ask",
+        "body": "In return I ask for a 15-minute conversation after two weeks: what works, what gets in the way."
+      },
+      "limits": {
+        "label": "Limits",
+        "body": "What is not there yet: invoices, an app in the stores, and Google Calendar sync is switched off for new accounts for now."
+      }
+    },
+    "demo": {
+      "heading": "I will show it to you in 20 minutes",
+      "line": "On my screen, on a video call.",
+      "cta": "Book 20 minutes",
+      "link": "See the sample studio",
+      "note": "Nothing you do there touches anyone's real data."
+    },
+    "contact": {
+      "call": "Would you rather call?",
+      "beta": "About the beta",
+      "privacy": "Privacy"
     },
     "form": {
-      "heading": "Would this help in your studio?",
-      "lede": "Leave your details and I will get back to you personally. Two fields are required, the rest just help me understand who I am building for.",
+      "heading": "Book 20 minutes",
+      "lede": "Leave your contact details and write when it suits you. I will confirm the time and send a video call link.",
       "name": "Name",
       "namePlaceholder": "Anna Kowalska",
       "email": "Email",
@@ -3604,14 +3783,9 @@
       "phone": "Phone",
       "optional": "optional",
       "phonePlaceholder": "+48 600 100 200",
-      "context": {
-        "label": "Where do you teach?",
-        "placeholder": "Choose one",
-        "private": "Privately, my own students",
-        "school": "At a music school",
-        "online": "Online only",
-        "mixed": "A mix"
-      },
+      "time": "When suits you?",
+      "timePlaceholder": "e.g. Tue after 6 pm or Sat morning",
+      "more": "Tell me more",
       "students": {
         "label": "How many students?",
         "placeholder": "Choose one",
@@ -3624,17 +3798,15 @@
         "label": "What eats the most time right now?",
         "placeholder": "Chasing who practised what, rewriting the same assignment, finding last month's notes…"
       },
-      "consent": "You can email me about Strummy",
       "retry": "Send again",
       "honeypot": "Website",
-      "submit": "Send",
+      "submit": "Book a showing",
       "submitting": "Sending…",
-      "privacy": "Only used to reply to you. No list, no sharing — see <beta>the beta notice</beta>."
+      "privacy": "I will only use these details to arrange a time with you. No mailing list. See <beta>the beta notice</beta>."
     },
     "success": {
-      "heading": "Thank you — it arrived",
-      "body": "I read every one of these myself and will reply to the address you gave. In the meantime the demo studio stays open.",
-      "backToDemo": "Back to the demo"
+      "heading": "Thank you.",
+      "body": "I will get in touch to confirm the time."
     },
     "banner": {
       "text": "Looking around the demo? Tell me if you would want this for your own students.",
@@ -3647,6 +3819,7 @@
       "emailInvalid": "Please enter a valid email address",
       "emailTooLong": "That email address is too long",
       "phoneTooLong": "That phone number is too long",
+      "timeTooLong": "Please keep this within 200 characters",
       "painTooLong": "Please keep this under 1000 characters",
       "sourceTooLong": "Invalid source",
       "generic": "Please check the form and try again"
@@ -4096,7 +4269,8 @@
     "noLessonsEmptyTitle": "No lessons today",
     "emptyScheduleHint": "Schedule the first lesson and the day plan will appear here.",
     "emptyStudioTitle": "The studio is still empty",
-    "emptyStudioHint": "Add a student or import a list.",
+    "emptyStudioHint": "Add your first student, a name is enough.",
+    "firstLessonTitle": "Your first lesson",
     "addStudent": "Add student",
     "emptyLibraryTitle": "The library is empty",
     "emptyLibraryHint": "Add the first song so you can assign it to students.",
@@ -4163,7 +4337,7 @@
     "errorInvalidCredentials": "Invalid email or password. If you haven't set a password yet, please use \"Forgot password?\" to create one.",
     "errorEmailNotConfirmed": "Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.",
     "errorRateLimited": "Too many attempts. Please try again in {minutes, plural, one {# minute} other {# minutes}}.",
-    "errorLocked": "Account temporarily locked due to too many failed attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "errorLocked": "Account temporarily locked due to too many failed attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}, or use “Forgot password?”: the link we send signs you in right away.",
     "errorTryAgain": "Something went wrong. Try again in a moment.",
     "errorUnexpected": "An unexpected error occurred",
     "forgotEyebrow": "Reset password",
@@ -4186,9 +4360,10 @@
     "acceptTitle": "Accept Your Invitation",
     "acceptSubtitle": "Set up your password to get started with Strummy.",
     "verifyingInvite": "Verifying your invite…",
-    "inviteExpired": "This invitation link has expired. Please ask your teacher to send a new invite.",
+    "inviteExpired": "This invitation link has expired.",
     "inviteInvalid": "This invitation link appears to be invalid or expired.",
-    "inviteAskTeacher": "Ask your teacher to send you a new invitation.",
+    "inviteAskTeacher": "We will send a new link to the address the invitation came to. If it does not arrive, ask the person who invited you.",
+    "inviteNewLink": "Send me a new link",
     "inviteSignInPrompt": "Already set a password?",
     "inviteSignInLink": "Sign in",
     "createPassword": "Create Password",
@@ -4208,8 +4383,8 @@
     "resetting": "Resetting...",
     "resetPasswordButton": "Reset Password",
     "requestNewLink": "Request a new reset link",
-    "hashExpired": "Your invitation link has expired. Please ask your teacher to send a new invite.",
-    "hashDenied": "Access denied. Please request a new invitation link.",
+    "hashExpired": "This link has expired or was already used. For a password, use \"Forgot password?\" on the sign-in page. For an invitation, ask the person who invited you for a new one.",
+    "hashDenied": "Access denied. Please ask for a new link.",
     "hashProblem": "There was a problem with your link. Please try again.",
     "acceptSignedInAs": "You are signed in as {email}.",
     "acceptSignedInBody": "Sign out on this device to accept the invitation. Your own account stays as it is.",
@@ -4229,6 +4404,7 @@
     "acceptRule_number": "number",
     "acceptMismatch": "The passwords differ. Enter them again.",
     "acceptMatch": "Passwords match",
+    "acceptPrivacy": "How we look after your data: <link>privacy policy</link>.",
     "acceptSaving": "Saving your password…",
     "acceptHaveAccount": "Already have a password?",
     "acceptNotYou": "Not you?",
@@ -4245,7 +4421,7 @@
     "reqRule_letter": "1 letter",
     "reqRule_number": "1 digit",
     "reqSpecialOptional": "special character (optional)",
-    "accountDeactivated": "This account is disabled. Write to your teacher if that is a mistake.",
+    "accountDeactivated": "This account is disabled. If that is a mistake, write to the person who invited you.",
     "profileUnavailable": "We could not load your profile. Try signing in again.",
     "emailPlaceholder": "name@example.com",
     "demoOpening": "Opening the demo studio…",
@@ -4262,7 +4438,7 @@
     "resetSaveFailed": "Could not save the password. Try again.",
     "passwordSameAsOld": "That is your current password. Sign in with it, or choose a different one.",
     "passwordTooLong": "The password is too long. Use at most 72 characters (letters with accents count double).",
-    "goToDashboardNow": "Go to the dashboard now",
+    "goToDashboardNow": "Continue now",
     "acceptStepsLabel": "Account setup steps",
     "acceptStep1": "Password",
     "acceptStep2": "About you",
@@ -4331,13 +4507,11 @@
       "unhandled": "Unhandled"
     },
     "column": {
-      "date": "Date",
       "name": "Name",
       "email": "Email",
-      "language": "Language",
-      "source": "Source",
-      "status": "Status",
-      "action": "Action"
+      "phone": "Phone",
+      "preferredTime": "Preferred time",
+      "status": "Status"
     },
     "status": {
       "new": "New",
@@ -4875,7 +5049,7 @@
         },
         "chords-verified": {
           "label": "Chords disagree with the recording",
-          "hint": "Logic's Chord ID hears other chords than the ones written here. Open the song: the \"Chord sources\" card shows where."
+          "hint": "Logic's Chord ID hears other chords than the ones written here. Check them against the recording."
         }
       }
     }
@@ -5413,6 +5587,39 @@
     "loadError": {
       "message": "Could not load the exercises.",
       "retry": "Retry"
+    }
+  },
+  "SongRecordings": {
+    "eyebrow": "Video",
+    "title": "Teacher's recordings",
+    "empty": "No recordings yet. Add a link to your video on YouTube or TikTok.",
+    "loadError": "Could not load the recordings. Refresh the page.",
+    "playerTitle": "Recording: {name}",
+    "watch": "Watch",
+    "watchNamed": "Watch: {name}",
+    "openNamed": "Open on {site}: {name}",
+    "add": "Add",
+    "addTitle": "Add a recording",
+    "addHint": "Paste a link to one video. Students who have this song in their repertoire or lessons will see it. An unlisted YouTube video works; a private one does not.",
+    "urlLabel": "Link to YouTube or TikTok",
+    "kindLabel": "What it shows",
+    "save": "Add",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteNamed": "Delete recording: {name}",
+    "confirmPrompt": "Delete this link? The video stays on its site.",
+    "deleteFailed": "Could not delete.",
+    "kinds": {
+      "full": "Whole song",
+      "slow": "Slow",
+      "fragment": "Hard part",
+      "short": "Short"
+    },
+    "errors": {
+      "invalid_link": "This is not a link to one video on YouTube or TikTok.",
+      "duplicate": "This recording is already on the list.",
+      "forbidden": "This account cannot add recordings.",
+      "failed": "Could not save. Try again."
     }
   },
   "SongProgress": {
@@ -6016,7 +6223,7 @@
   },
   "AdminDebug": {
     "title": "System status",
-    "subtitle": "External services, scheduled jobs and AI infrastructure.",
+    "subtitle": "External services and scheduled jobs.",
     "checkedAt": "Checked at {time}.",
     "refresh": "Refresh",
     "refreshing": "Refreshing…",

@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-17
+updated: 2026-12-30
 domain: Songs & Repertoire
 tables:
   [
@@ -29,28 +29,35 @@ The song catalog is the teacher-curated spine of the core loop: the teacher main
 songs (metadata, chords, media links), attaches them to lessons, and each attachment materializes
 into the student's **repertoire** — the per-student, per-song record of what they are learning and
 how far along they are. Around the catalog sit enrichment (Spotify matching), engagement features
-(song of the week, student song requests — both currently surface-less), and analytics
+(student song requests; song of the week, currently surface-less), and analytics
 infrastructure (matviews — currently reader-less).
 
 ## Data model
 
 All DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`. Behavioral summaries only.
 
-| Table                            | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                       | State                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `songs`                          | Catalog. Scalars (level/key/capo/tempo/time-signature/duration/year/category), `chords` text, `lyrics_with_chords`, media links (YouTube/UG/Spotify/TikTok/cover/gallery/`audio_files` jsonb), generated `search_vector` (title weight A, author B), soft delete via `deleted_at`, `is_draft`. Content-pipeline columns (`recording_queued_at`, `recorded_at`, `priority_bucket`) belong to doc 09.                                                        | **mounted**                                               |
-| `song_sections`                  | Structured per-section chords/lyrics/tab (`section_type` check: intro…outro, ordered). Full RLS exists; **no write path or UI anywhere** — the song edit form persists scalars only.                                                                                                                                                                                                                                                                       | **dormant**                                               |
+| Table                            | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                       | State                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `songs`                          | Catalog. Scalars (level/key/capo/tempo/time-signature/duration/year/category), `chords` text, `lyrics_with_chords`, media links (YouTube/UG/Spotify/TikTok/cover/gallery/`audio_files` jsonb), generated `search_vector` (title weight A, author B), soft delete via `deleted_at`, `is_draft`. Content-pipeline columns (`recording_queued_at`, `recorded_at`, `priority_bucket`) belong to doc 09.                                                        | **mounted**                           |
+| `song_sections`                  | Structured per-section chords/lyrics/tab (`section_type` check: intro…outro, ordered). Full RLS exists; **no write path or UI anywhere** — the song edit form persists scalars only.                                                                                                                                                                                                                                                                       | **dormant**                           |
 | `song_analyses`                  | Machine analysis of the recording (song2logic): tempo, metre, key, main chords, tuning and the full JSON; one row per song, staff-read, service-role-write. `scripts/backfill/2026-11-song-analyses.ts` copies a value into `songs` only where the column is empty and lists it in `filled_fields`. **No UI reads it yet.**                                                                                                                                |
 | `song_analysis_sources`          | What each machine source said about the recording, kept whole: `chord-id` (Logic's Chord ID changes), `chord-compare` (song2logic `chord-review` of `songs.chords` against the recording, shape `schemas/SongChordReviewSchema.ts`), later `study`. One row per song and source; staff-read, service-role-write; loaded by `scripts/backfill/2026-11-song-analysis-sources.ts`, which never touches `songs`.                                               |
 | `song_transcriptions`            | Machine transcription of the recording (song2logic `study`, SNG-12): every note of vocals, guitar, bass, piano, other and the drum parts (`tracks`, kept whole), the bar grid with real downbeats (`grid`) and per-track `stats`; one row per song, repertoire only, staff-read, service-role-write (`scripts/backfill/2026-11-song-transcriptions.ts`). Read by the staff-only transcription card on the song page.                                       |
 | `song_segments`                  | The recording part by part (song2logic `segments`, SNG-16): per part its name, repeat, bars, chords with degrees and their loop, bass riff, drum groove and stem levels (`parts`), the bass of every bar apart (`bass_bars`), and the song's key, tempo, feel and metre; one row per song, repertoire only, staff-read, service-role-write (`scripts/backfill/2026-11-song-segments.ts`). Read by the staff-only song map card on the song page.           |
-| `student_repertoire`             | **SSOT for per-student song progress.** Unique (student_id, song_id). `current_status` (`song_progress_status`), per-student overrides (preferred_key, capo, custom strumming), student+teacher notes, denormalized practice metrics (`total_practice_minutes`, `practice_session_count`, `last_practiced_at`), `difficulty_rating` (1–5), `self_rating` (1–5 confidence), `priority` (high/normal/low/archived), `is_active`, `started_at`/`mastered_at`. | **nav-hidden** (`repertoire` in `CORE_LOOP_HIDDEN_ITEMS`) |
-| `student_song_progress`          | **DEPRECATED** — superseded by `student_repertoire` (data migrated `20260222000000`, triggers dropped `20260322000001`). Uses the older `lesson_song_status` enum. Zero app readers (only generated types reference it). One live liability: the baseline's practice-undo trigger still targets it with a wrong column name — see 04-practice-progress PRA-1.                                                                                              | **dormant**                                               |
-| `song_status_history`            | Append-only audit of every status transition, written by two triggers (below). Read by `app/api/student/song-status-history/route.ts`.                                                                                                                                                                                                                                                                                                                     | supporting                                                |
-| `song_requests`                  | Student asks for a song: title/artist/notes/url, `status` pending/approved/rejected, reviewer + `song_id` link once created. RLS: student inserts/reads own; teacher reads/updates all. Actions in `app/actions/song-requests.ts`; **no UI imports them**.                                                                                                                                                                                                 | **built-unmounted** (actions only)                        |
-| `song_of_the_week`               | Single active teacher pick with `teacher_message` and active_from/until window. RLS: any authenticated reads; admin mutates. Actions in `app/actions/song-of-the-week.ts` (setting a SOTW also adds it to repertoires via `addSongToRepertoireAction`); **no UI imports them**.                                                                                                                                                                            | **built-unmounted** (actions only)                        |
-| `apple_shortcut_song_import_log` | Audit trail for the iOS-Shortcut Spotify→Strummy import (status success/duplicate/error, source shortcut/api/debug-page). The current endpoint `app/api/spotify/send-to-strummy/route.ts` inserts into `songs` but **no code writes this log table anymore**.                                                                                                                                                                                              | **dormant**                                               |
-| `spotify_matches`                | AI-scored candidate matches (track metadata, `confidence_score` 0–100, `ai_reasoning`, status pending/approved/rejected/auto_applied, reviewer fields). Written by `app/api/spotify/sync/*`; reviewed via `app/api/spotify/matches/*` routes; **no UI consumes the review routes**.                                                                                                                                                                        | **unbuilt UI** (API-only)                                 |
+| `student_repertoire`             | **SSOT for per-student song progress.** Unique (student_id, song_id). `current_status` (`song_progress_status`), per-student overrides (preferred_key, capo, custom strumming), student+teacher notes, denormalized practice metrics (`total_practice_minutes`, `practice_session_count`, `last_practiced_at`), `difficulty_rating` (1–5), `self_rating` (1–5 confidence), `priority` (high/normal/low/archived), `is_active`, `started_at`/`mastered_at`. | mounted (student menu)                |
+| `student_song_progress`          | **DEPRECATED** — superseded by `student_repertoire` (data migrated `20260222000000`, triggers dropped `20260322000001`). Uses the older `lesson_song_status` enum. Zero app readers (only generated types reference it). One live liability: the baseline's practice-undo trigger still targets it with a wrong column name — see 04-practice-progress PRA-1.                                                                                              | **dormant**                           |
+| `song_status_history`            | Append-only audit of every status transition, written by two triggers (below). Read by `app/api/student/song-status-history/route.ts`.                                                                                                                                                                                                                                                                                                                     | supporting                            |
+| `song_requests`                  | Student asks for a song: title/artist/notes/url, `status` pending/approved/rejected, reviewer + `song_id` (the song an approval put in the repertoire; kept after an undo). RLS: a student inserts and reads their own; a teacher reads and reviews the requests of their own students. Actions in `app/actions/song-requests.ts`, approval in the RPC `approve_song_request`.                                                                             | mounted (`/dashboard/songs/requests`) |
+| `song_of_the_week`               | Single active teacher pick with `teacher_message` and active_from/until window. RLS: any authenticated reads; admin mutates. Actions in `app/actions/song-of-the-week.ts` (setting a SOTW also adds it to repertoires via `addSongToRepertoireAction`); **no UI imports them**.                                                                                                                                                                            | **built-unmounted** (actions only)    |
+| `apple_shortcut_song_import_log` | Audit trail for the iOS-Shortcut Spotify→Strummy import (status success/duplicate/error, source shortcut/api/debug-page). The current endpoint `app/api/spotify/send-to-strummy/route.ts` inserts into `songs` but **no code writes this log table anymore**.                                                                                                                                                                                              | **dormant**                           |
+| `spotify_matches`                | AI-scored candidate matches (track metadata, `confidence_score` 0–100, `ai_reasoning`, status pending/approved/rejected/auto_applied, reviewer fields). Written by `app/api/spotify/sync/*`; reviewed via `app/api/spotify/matches/*` routes; **no UI consumes the review routes**.                                                                                                                                                                        | **unbuilt UI** (API-only)             |
+
+**Who changes a song** (2026-12-30): every teacher reads the whole library. A song and its sections,
+techniques and card reviews are changed by the teacher who added it (`songs.created_by`; `songs.author`
+is the artist) or an admin; a song without `created_by` is the admin's. The author cannot delete a song
+that another teacher's lesson, homework or student uses (a student
+they both teach does not count). Other teachers get "Make my own copy" on the song page.
+Policies: `20261230160000_songs_author.sql` with `owns_content()`; in the app `lib/access/song-author.ts`.
 
 **Matviews** (no app readers found — dormant analytics infra): `mv_song_engagement` (per-song
 learner counts, mastery, avg practice minutes/difficulty, lesson appearances) and
@@ -109,7 +116,7 @@ learner counts, mastery, avg practice minutes/difficulty, lesson appearances) an
   spec 01 was fixed).
 - `student_repertoire`: `sr_select_own` / `sr_select_admin_teacher`; student updates own
   notes/difficulty; staff update all. Parents: select via `is_child_of_parent` (parent UX unbuilt).
-- `spotify_matches`: staff-only, all verbs. `song_requests`: student own, teacher all.
+- `spotify_matches`: staff-only, all verbs. `song_requests`: a student their own, a teacher those of their own students.
 
 ### Spotify enrichment flow
 
@@ -195,16 +202,17 @@ would navigate on every click, which is what rules the simpler markup out. The
 consequence for anyone selecting rows: `a:has-text("Title")` matches nothing —
 use the accessible name.
 
-| Surface                                                                                                                             | Route                                                                                | State                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Songs list (filters, search, sort)                                                                                                  | `/dashboard/songs` → `components/songs/SongsList`                                    | **mounted** (teacher nav "Songs" under Teaching; student nav "Song Library" under Resources — shared catalog, no per-student RLS scoping) |
-| Song detail (hero, chords, usage/learners/related sidebar), harmony (staff + `song-harmony` students), chord sources (staff, SNG-8) | `/dashboard/songs/[id]` → `SongDetail`                                               | **mounted** — but left column includes static `ComingSoonCard` (see Open questions)                                                       |
-| Song create / edit (scalar fields)                                                                                                  | `/dashboard/songs/new`, `/dashboard/songs/[id]/edit`                                 | **mounted**, staff-gated                                                                                                                  |
-| Student repertoire (read + own notes/difficulty/self-rating edit)                                                                   | `/dashboard/repertoire` → `components/repertoire/`                                   | **mounted** (student nav "My Repertoire" under Learning, revealed 2026-07-19)                                                             |
-| Teacher per-student repertoire management                                                                                           | student profile surface (add/remove/status override)                                 | **mounted** via student detail                                                                                                            |
-| Songs analytics / chord analysis                                                                                                    | `/dashboard/songs/analytics` (stub "Coming soon"), `/dashboard/songs/chord-analysis` | stub / URL-only (admin stats: doc 10)                                                                                                     |
-| Spotify admin (connect, import debug)                                                                                               | `/dashboard/admin/spotify-*`                                                         | URL-only                                                                                                                                  |
-| Song requests, Song of the Week                                                                                                     | —                                                                                    | **unbuilt** (actions exist, nothing mounts them)                                                                                          |
+| Surface                                                                                                                             | Route                                                                                | State                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Songs list (filters, search, sort)                                                                                                  | `/dashboard/songs` → `components/songs/SongsList`                                    | **mounted** (teacher nav "Songs" under Teaching; student nav "Song Library" under Resources — shared catalog, no per-student RLS scoping)                                                                                                                                           |
+| Song detail (hero, chords, usage/learners/related sidebar), harmony (staff + `song-harmony` students), chord sources (staff, SNG-8) | `/dashboard/songs/[id]` → `SongDetail`                                               | **mounted** — but left column includes static `ComingSoonCard` (see Open questions); extras hidden since 2026-12-29: usage, related, harmony, techniques, chord sources, transcription, song map, exercises, Production tab, song card button, suggested level (`SHOW_SONG_EXTRAS`) |
+| Song create / edit (scalar fields)                                                                                                  | `/dashboard/songs/new`, `/dashboard/songs/[id]/edit`                                 | **mounted**, staff-gated                                                                                                                                                                                                                                                            |
+| Student repertoire (read + own notes/difficulty/self-rating edit)                                                                   | `/dashboard/repertoire` → `components/repertoire/`                                   | **mounted** (student nav "My Repertoire" under Learning, revealed 2026-07-19)                                                                                                                                                                                                       |
+| Teacher per-student repertoire management                                                                                           | student profile surface (add/remove/status override)                                 | **mounted** via student detail                                                                                                                                                                                                                                                      |
+| Songs analytics / chord analysis                                                                                                    | `/dashboard/songs/analytics` (stub "Coming soon"), `/dashboard/songs/chord-analysis` | stub / URL-only (admin stats: doc 10)                                                                                                                                                                                                                                               |
+| Spotify admin (connect, import debug)                                                                                               | `/dashboard/admin/spotify-*`                                                         | URL-only                                                                                                                                                                                                                                                                            |
+| Song requests                                                                                                                       | `/dashboard/songs/requests`; the student's form on the songs list                    | **mounted**                                                                                                                                                                                                                                                                         |
+| Song of the Week                                                                                                                    | —                                                                                    | **unbuilt** (actions exist, nothing mounts them)                                                                                                                                                                                                                                    |
 
 ### Missing-links queue (`/dashboard/songs/links`, staff)
 
@@ -229,11 +237,16 @@ song2logic runs Chord ID on them (~320 songs)._
 
 ### SNG-1 · Song requests surface (v1.1)
 
-Concept: student "request a song" form + teacher review queue (journey B3.4). Schema and action
-layer (`app/actions/song-requests.ts`) are complete and RLS-tested at the policy level; the whole
-gap is UI (entry point on the student songs list, review list for the teacher, approve→create-song
-handoff filling `song_id`). Open design questions: does approval auto-create the song and add it
-to the requester's repertoire, or just acknowledge? Notification on decision (doc 07 type exists?).
+Built: the student's "request a song" form and the teacher's review queue (journey B3.4) at
+`/dashboard/songs/requests`. A new request sends the in-app notice `song_request_submitted` to the
+student's active teachers (`lib/services/song-request-notify.ts`; each can switch it off).
+
+Approving calls `approve_song_request` with the teacher's own rights. In one transaction it saves the
+decision, finds the song and adds it to the student's repertoire (`to_learn`; a hidden entry is shown
+again and keeps its stage). The song is the one the request already points at, else a published or own
+song with the same title and artist, else (a request without an artist) the one published song with that
+title, else a new draft owned by the teacher, with the link the student gave. Approving twice, or again after an undo, gives one song. Undo returns the request to pending and
+leaves the song and the repertoire entry in place.
 
 ### SNG-2 · Song of the Week resurfacing (v1.1)
 
@@ -335,6 +348,8 @@ after the owner has looked around.
 
 ### SNG-16 · Song segments + staff song map card (v1.1)
 
+_Hidden with the other song extras since 2026-12-29 (`SHOW_SONG_EXTRAS`)._
+
 Concept: song2logic `segments` describes a recording part by part; `song2logic strummy-segments` turns a Strummy
 export into a batch the loader writes to `song_segments` (repertoire songs only, as SNG-12). The song page shows
 staff a "song map": the form as a strip (a part's width is its bar count, its stripe its kind), and for the picked
@@ -363,6 +378,17 @@ suggests stays a hint for the teacher. Students get the card without bass, drums
 yet approved are greyed with a note. A link can open the card on a part with its loop and tempo (homework).
 Design: Claude Design project "song2logic — Karta utworu", page "Karta utworu w Strummy" (2026-11-23).
 
+### SNG-18 · Teacher's recordings (v1.1)
+
+Concept: the teacher's own videos of a song as links — the files live on YouTube and TikTok (owner decision
+2026-12-28), Strummy stores the address and the kind: whole song, slow, hard part, short (`song_recordings`). The song
+page plays the YouTube ones in one player (youtube-nocookie, already the only site in `frame-src`) and links to TikTok.
+`songs.youtube_url` stays the ORIGINAL recording, which the song card plays along with — never the teacher's video.
+Staff read all and add; the author or an admin removes; no edit (remove and add). A student reads the recordings of the
+songs in their repertoire or lessons only, because the full videos are unlisted; a demo account
+reads none. Known limits: Strummy does not check
+that the video exists or may be embedded — the row's link to the site is the way out; parents see nothing.
+
 ## Test plan
 
 Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student songs read-only),
@@ -371,7 +397,7 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student
 - **E2E (exist)**: `tests/e2e/teacher/` songs CRUD (A3.1); `tests/e2e/student/songs-read.spec.ts`
   (B3.1–B3.3: no create/edit controls, search + resource links);
   `tests/e2e/student/repertoire.spec.ts` (B7.1 view own, B7.2 self-rating edit, B7.3 no
-  add/remove controls); `tests/e2e/cross-role/rls-data-isolation.spec.ts` (students can't read
+  add/remove controls); `lib/testing/rls/__tests__/core-tables.rls.test.ts` (students can't read
   each other's repertoire).
 - **E2E (missing, tied to gaps)**: B3.4 song request (SNG-1), A3.3 Spotify import (SNG-3),
   A6.4/A6.5 teacher repertoire management journeys.

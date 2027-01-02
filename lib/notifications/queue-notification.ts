@@ -20,11 +20,25 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 const UNIQUE_VIOLATION = '23505';
 
+type TemplateData = Record<string, unknown>;
+
+/** The table has no column for `alwaysInApp`, so the flag travels in `template_data`. */
+const packTemplateData = ({ templateData, alwaysInApp }: QueueNotificationParams): TemplateData =>
+  alwaysInApp ? { ...templateData, alwaysInApp } : templateData;
+
+/** What `queueNotification` stored, as `sendNotification` takes it. */
+export function unpackTemplateData(
+  stored: TemplateData | null
+): Pick<QueueNotificationParams, 'templateData' | 'alwaysInApp'> {
+  const { alwaysInApp, ...templateData } = stored ?? {};
+  return { templateData, alwaysInApp: alwaysInApp === true };
+}
+
 export async function queueNotification(
   params: QueueNotificationParams,
   client?: AdminClient
 ): Promise<NotificationResult> {
-  const { type, recipientUserId, templateData, entityType, entityId } = params;
+  const { type, recipientUserId, entityType, entityId } = params;
   const priority = params.priority ?? 5;
   const scheduledFor = params.scheduledFor ?? new Date();
   const context = {
@@ -41,7 +55,7 @@ export async function queueNotification(
       .insert({
         notification_type: type,
         recipient_profile_id: recipientUserId,
-        template_data: templateData as unknown as Json,
+        template_data: packTemplateData(params) as unknown as Json,
         scheduled_for: scheduledFor.toISOString(),
         priority,
         entity_type: entityType,

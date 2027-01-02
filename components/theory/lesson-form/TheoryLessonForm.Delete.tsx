@@ -47,7 +47,10 @@ export function TheoryLessonDeleteDialog({
   const handleDelete = async () => {
     setIsDeleting(true);
     setHasError(false);
-    const result = await deleteTheoryLesson(lessonId, courseId);
+    // A lost connection rejects the call: the same as a refusal, so the dialog unlocks.
+    const result = await deleteTheoryLesson(lessonId, courseId).catch(() => ({
+      success: false as const,
+    }));
     if (!result.success) {
       setIsDeleting(false);
       setHasError(true);

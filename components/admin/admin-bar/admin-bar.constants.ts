@@ -1,4 +1,6 @@
-export const ADMIN_BAR_ITEMS = [
+import { isRouteEnabled } from '@/lib/config/modules';
+
+const ALL_ITEMS = [
   { key: 'system', href: '/dashboard/admin/debug' },
   { key: 'logs', href: '/dashboard/logs' },
   { key: 'importLogs', href: '/dashboard/admin/import-logs' },
@@ -7,7 +9,10 @@ export const ADMIN_BAR_ITEMS = [
   { key: 'driveVideos', href: '/dashboard/admin/drive-videos' },
 ] as const;
 
-export type AdminBarKey = (typeof ADMIN_BAR_ITEMS)[number]['key'];
+export type AdminBarKey = (typeof ALL_ITEMS)[number]['key'];
+
+/** Without the pages that are switched off (AI prompts while AI is off). */
+export const ADMIN_BAR_ITEMS = ALL_ITEMS.filter((item) => isRouteEnabled(item.href));
 
 /** Pages that have their own navigation and so do not show the bar. */
 export const ADMIN_BAR_HIDDEN_PREFIXES = [

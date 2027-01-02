@@ -39,11 +39,12 @@ export const QuickAssignCard = ({ songId, students }: Props) => {
       student_ids: selectedIds,
       due_date: dueDate || null,
       goal_text: goal || null,
-    });
+      // A lost connection rejects the call: the form unlocks and keeps what was typed.
+    }).catch(() => null);
     setIsSubmitting(false);
 
-    if ('error' in result) {
-      toast.error(result.error);
+    if (!result || 'error' in result) {
+      toast.error(t('quickAssignError'));
       return;
     }
 

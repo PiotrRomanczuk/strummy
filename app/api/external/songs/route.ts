@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   // The admin client below skips RLS, so the rule songs_insert_staff enforces
   // for in-app writes is the gate's role check: staff only.
-  return withApiAuth(request, EXTERNAL_SONG_WRITE, async () => {
+  return withApiAuth(request, EXTERNAL_SONG_WRITE, async ({ profileId }) => {
     try {
       const parsed = ExternalSongCreateSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success) {
@@ -121,6 +121,7 @@ export async function POST(request: NextRequest) {
           short_title: input.short_title || null,
           youtube_url: input.youtube_url ?? null,
           gallery_images: input.gallery_images ?? null,
+          created_by: profileId,
         })
         .select()
         .single();

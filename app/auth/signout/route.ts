@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { createClient } from '@/lib/supabase/server';
+import { signOutServer } from '@/lib/auth/session';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('auth/signout');
@@ -28,8 +28,7 @@ export async function GET(request: Request) {
   const redirectTo = new URL('/sign-in', request.url);
 
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    const { error } = await signOutServer();
     if (error)
       log.warn('signOut failed; redirecting anyway', { status: error.status, code: error.code });
   } catch (error) {

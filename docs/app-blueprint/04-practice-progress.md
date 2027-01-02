@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-24
+updated: 2026-12-31
 domain: Practice & Progress
 tables: [practice_sessions]
 maturity: partial
@@ -57,8 +57,8 @@ first.
 
 `deletePracticeSession(id)` issues a plain delete; RLS `practice_sessions_delete_own_today`
 (own session, `created_at` on today's date in `Europe/Warsaw`) is the sole authority. A next-day
-attempt matches 0 rows and the action returns "Sessions can only be undone the same day" — not a 500. A session logged 23:59 becomes immutable at 00:00 on the studio's clock, whatever the hour in UTC. No update path is exposed in
-the app (but see Open questions: a permissive `update_own` RLS policy exists in the baseline).
+attempt matches 0 rows and the action returns "Sessions can only be undone the same day" — not a 500. A session logged 23:59 becomes immutable at 00:00 on the studio's clock, whatever the hour in UTC. A session is
+never edited: the app has no edit and `practice_sessions` has no UPDATE policy (since 2026-12-31).
 
 ### Aggregate maintenance — broken in the baseline (PRA-1)
 
@@ -84,7 +84,7 @@ chart directly from `practice_sessions` (Mon–Sun) — unaffected by the broken
 | Surface                                                                                              | Route                                                                                                 | State                                                                                                               |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Practice page: history list + log form (duration presets, song picker, BPM, notes) + same-day Remove | `/dashboard/practice` → `components/practice/` (`Practice`, `PracticeHistoryList`, `PracticeLogForm`) | routed, **no nav entry anywhere** (not in `menuConfig.ts` at all, not linked from the student dashboard) — URL-only |
-| Student stats ("My Stats")                                                                           | `/dashboard/stats`                                                                                    | **stub** ("Coming soon"); nav-hidden (`my-stats` in `CORE_LOOP_HIDDEN_ITEMS`)                                       |
+| Student stats ("My Stats")                                                                           | `/dashboard/stats`                                                                                    | **stub** ("Coming soon"); no menu entry                                                                             |
 | Weekly practice chart                                                                                | student dashboard (`components/dashboard/student/`)                                                   | **mounted**                                                                                                         |
 | Teacher view of a student's sessions                                                                 | — (`getPracticeSessions(studentId)` supports it)                                                      | **unbuilt** (journey A7.1)                                                                                          |
 
@@ -129,7 +129,7 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
   spec reuses "B7.x" test IDs, colliding with repertoire's B7 journey numbering — cosmetic,
   worth renaming in passing.)
 - **E2E (missing)**: song-linked undo (added by PRA-1); B6.4-as-catalogued cross-student RLS read
-  (covered today by `tests/e2e/cross-role/rls-data-isolation.spec.ts`).
+  (covered today by `lib/testing/rls/__tests__/core-tables.rls.test.ts`).
 - **Integration**: PRA-1 aggregate/undo suite (above); same-day RLS boundary
   (`practice_sessions_delete_own_today`) under the RLS jest config.
 - **Unit**: `PracticeSessionSchema` validation bounds (duration 1–480, bpm 20–300);
@@ -137,9 +137,6 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
 
 ## Open questions
 
-- **UPDATE policy**: `practice_sessions_update_own` lets a student change their own session, under
-  the same rule as a new one, though D-08 forbids edits and no app path updates sessions. Drop the
-  policy (defense in depth) or leave it dormant?
 - **Practice page discoverability**: the route has no nav entry and no dashboard link — students
   can only reach it by URL. Intentional until PRA-1 makes the loop trustworthy, but the unhide
   decision (nav item vs dashboard card CTA) is unrecorded.

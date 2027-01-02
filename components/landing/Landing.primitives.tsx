@@ -126,10 +126,18 @@ export const PlayGlyph = ({ size = 12 }: { size?: number }) => (
   </svg>
 );
 
-export const Wordmark = ({ fontSize = 22 }: { fontSize?: number }) => (
+export const Wordmark = ({
+  fontSize = 22,
+  textClassName,
+}: {
+  fontSize?: number;
+  /** For a bar that has no room for the name: keep it for screen readers only. */
+  textClassName?: string;
+}) => (
   <span style={{ display: 'inline-flex', alignItems: 'center', gap: fontSize * 0.22 }}>
     <PickMark size={Math.round(fontSize * 0.9)} />
     <span
+      className={textClassName}
       style={{
         fontFamily: 'var(--serif)',
         fontWeight: 500,

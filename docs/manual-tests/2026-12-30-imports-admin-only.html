@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Imports from Drive and Spotify for the admin only</title>
+<style>body{font:16px/1.55 system-ui;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1c1e;background:#fff}td,th{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}code{background:#f2f2f2;padding:1px 4px}</style></head><body>
+<h1>Imports from Drive and Spotify for the admin only</h1><p><b>Date</b>: 2026-12-30 · OpenProject #4281</p>
+<h2>What changed</h2><p>Three API routes work on the owner's own accounts: the import of videos from the Drive folder, creating a song from Spotify together with such a video, and the Shortcut that adds the song now playing. They answer an admin only. The Shortcut route also accepts an admin's API key; the two Drive routes accept no key at all. A teacher gets 403 before Drive or Spotify is read. No screen uses these routes, so nothing changes on a page. Adding a song by its Spotify link stays open to teachers.</p>
+<h2>How to test</h2><p>Dev stack, <code>npm run dev</code>, signed in; run in the browser console:</p>
+<table><tr><th>Step</th><th>Expected</th></tr>
+<tr><td>Teacher: <code>(await fetch('/api/admin/drive-sync')).status</code></td><td>403</td></tr>
+<tr><td>Teacher: <code>(await fetch('/api/spotify/send-to-strummy',{method:'POST'})).status</code></td><td>403</td></tr>
+<tr><td>Teacher: <code>(await fetch('/api/admin/drive-videos/create-from-spotify',{method:'POST',body:'{}'})).status</code></td><td>403</td></tr>
+<tr><td>Admin: the last call</td><td>400 (the body is empty, so the admin got past the gate)</td></tr>
+<tr><td>Owner's Shortcut, music playing on Spotify</td><td>The song is added; the API key must belong to an admin account</td></tr></table>
+<h2>Automated checks</h2><p><code>app/api/admin/drive-sync/route.rls.test.ts</code> on the real dev database (Drive and Spotify faked): a teacher is refused five ways and nothing is written; an admin imports a video, creates a song with a video and uses the Shortcut. The browser suite <code>songs-api-roles.spec.ts</code> lists the routes as admin only. No browser session was used, so there are no screenshots.</p>
+</body></html>

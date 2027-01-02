@@ -23,6 +23,8 @@ const GUARD_TESTS = [
   'lib/testing/rls/env.test.ts',
   '__tests__/architecture/cleanup-production-guard.test.ts',
   'lib/testing/ci/prod-port-literal.gate.unit.test.ts',
+  'scripts/database/script-db-target.test.ts',
+  'scripts/database/seeding/test/seed-test-user.test.ts',
 ];
 
 // Files whose job is to BLOCK these addresses: the literal is the block-list.

@@ -21,7 +21,7 @@ Passwords are **not** in this file (repo is public) — see `CLAUDE.local.md`
 **Rules for agents and humans:**
 
 - These are aliases of the owner's own inbox (`p.romanczuk+alias@gmail.com`),
-  same pattern as other one-off test students (e.g. `+michalwojcik`). Do not
+  same pattern as other one-off test students (e.g. `+<alias>`). Do not
   treat them as real student/teacher data, and do not delete them without
   checking with the owner first — they're reused across sessions.
 - Never create additional ad-hoc test accounts on `StudentProduction` without

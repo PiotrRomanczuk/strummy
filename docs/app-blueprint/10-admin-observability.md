@@ -46,21 +46,24 @@ production stack, not product.
 
 ## Data model — disposition table
 
-| Table                                      | Disposition              | Detail / action                                                                                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `audit_log` (parent, partitioned by month) | **dormant / legacy**     | Restored 2026-06-19 as legacy design. The `tr_audit_{lessons,assignments,profiles,song_progress}` trigger **functions** exist (jsonb old/new diffs via `jsonb_diff`), but **no trigger attaches them** in the baseline — nothing writes here. Keep; do not build on. |
-| `audit_log_2026_01` … `audit_log_2027_12`  | **live** (24 partitions) | Monthly range partitions of the above, months in UTC. Later ones are created at run time by `ensure_audit_partitions(6)` (dispatcher job `ensure-audit-partitions`), so schema checks leave `audit_log_YYYY_MM` out (`scripts/e2e-remote/schema-dump.lib.sh`).       |
-| `audit_log_default`                        | **live**, empty          | Catch-all partition. `create_audit_log_partition()` moves a month's rows out of it when that month's partition is created.                                                                                                                                           |
-| `system_logs`                              | **live**                 | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                      |
+| Table                                      | Disposition              | Detail / action                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit_log` (parent, partitioned by month) | **live**                 | Who changed what, written by triggers only: `tr_audit_{profiles,lessons,assignments,song_progress}` (on `lesson_songs`) and, since 2026-12-30, `tr_audit_songs`. Whole row on insert and delete, changed columns on update. Admin reads all, anyone else only the rows they acted in. |
+| `audit_log_2026_01` … `audit_log_2027_12`  | **live** (24 partitions) | Monthly range partitions of the above, months in UTC. Later ones are created at run time by `ensure_audit_partitions(6)` (dispatcher job `ensure-audit-partitions`), so schema checks leave `audit_log_YYYY_MM` out (`scripts/e2e-remote/schema-dump.lib.sh`).                        |
+| `audit_log_default`                        | **live**, empty          | Catch-all partition. `create_audit_log_partition()` moves a month's rows out of it when that month's partition is created.                                                                                                                                                            |
+| `system_logs`                              | **live**                 | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                                       |
 
 **Superseded-by**: live audit actually flows to the per-domain `*_history` tables —
 `lesson_history`, `assignment_history`, `user_history`, `song_status_history` — documented in
 their own domain docs (02, 06, 01, 03). Reference those; don't duplicate here.
 
-**Audit functions** (retained, currently unwired): `jsonb_diff(left, right)` returns the keys of
-`left` whose values differ from `right` (used to store minimal old/new change sets);
-`tr_audit_*` classify the action (`created/updated/deleted/status_changed/rescheduled/cancelled/
-completed/role_changed`) and insert into `audit_log` with `auth.uid()` as actor.
+**Audit functions**: `jsonb_diff(left, right)` returns the keys of `left` whose values differ
+from `right` (used to store minimal old/new change sets); `tr_audit_*` classify the action
+(`created/updated/deleted/status_changed/rescheduled/cancelled/completed/role_changed`) and insert
+into `audit_log`. The actor comes from `audit_actor_id()`: the session's profile, else, for the
+service role only, the profile named in the `x-strummy-actor` header. `createAdminClient()` sends
+that header by itself inside `withApiAuth` and `runAction`; elsewhere pass `actorProfileId`. A row
+without an actor is a job, a webhook, or a change GoTrue made (deleting a sign-in account).
 
 **Partition upkeep**: `ensure_audit_partitions()` and the 2027 partitions come from migration
 `20261216220000_audit_log_partitions_2027.sql` (2026-12-16). The dev stack also runs it monthly
@@ -95,13 +98,20 @@ error tracking had been inert. If Sentry ever looks quiet again, check this firs
   `server-only`, so `instrumentation.ts` attaches it on the Node.js server
   (`attachPersistStream`); the logger itself never imports it. Scripts (`tsx`) and Jest
   attach nothing and log to stdout only.
+- **What the gates write** (`lib/auth/access-log.ts`, 2026-12-30). Every call through
+  `withApiAuth` or `runAction` leaves one info line in the server log only: method and path or
+  the action's name, result, duration, caller. A refusal (401/403) also leaves a warn line, so it
+  reaches `system_logs`: once per client, path and status in ten minutes, with a count of what
+  was left out (`lib/auth/refusal-throttle.ts`; the memory is per server instance). No body,
+  query string or e-mail address; the IP address only when there is no profile to name.
+- **`system_logs.profile_id`** is the caller's `profiles.id` (`profileId` in the log context).
+  A batch refused over a wrong id is repaired and sent again (`lib/logger/system-log-rows.ts`).
 - **`logger.error` accepts a context wrapper** — `log.error(msg, { error, ...ctx })` is
   unwrapped by `lib/logger/normalize-error.ts` (ADR 0003 amendment 2026-07-29). Before that,
   the 90 call sites using this shape persisted as `message: '[object Object]'`. Passing a real
   `Error` is still preferred — only that shape carries a stack into Sentry as an exception.
-- **Legacy audit read** — `getAuditLogs()` in `app/dashboard/actions.ts` selects the latest
-  `audit_log` rows (admin-only). Since nothing writes the table, it returns `[]`; treat as dead
-  code tied to the legacy design.
+- **Audit read** — the admin dashboard's card reads `audit_log` through
+  `lib/services/admin-audit-queries.ts` (last rows, without those that say nothing).
 - **Cron auth** — every `/api/cron/*` route validates `verifyCronSecret` (`lib/auth/cron-auth`).
 - **Cron graceful degrade** — individual `/api/cron/*` routes return 200 with an error payload
   rather than 500 (no paging on known-degraded states); missing-table conditions are detected via
@@ -163,14 +173,15 @@ All run via the dispatcher at daily 06:00 UTC unless noted.
 | `cleanup-auth-events`        | via dispatcher         | GDPR: delete `auth_events` (emails + IPs) older than 90d (doc 01)         |
 | `prune-system-logs`          | via dispatcher         | Retention for `system_logs`: warn 30d, error 90d                          |
 | `ensure-audit-partitions`    | via dispatcher         | Create the missing `audit_log` partitions up to 6 months ahead            |
+| `deletion-request-reminder`  | via dispatcher         | Mail to admins: deletion requests due in 7 days or past 30 (doc 01)       |
 | `admin-monitoring`           | via dispatcher         | Notification failure/bounce/backlog checks + daily admin summary (doc 07) |
 | `weekly-digest`              | via dispatcher, Sun    | Weekly progress digest emails (opt-in; doc 07)                            |
 | `weekly-insights`            | via dispatcher, Mon    | Weekly insight emails to teachers                                         |
 
 ## UI surfaces
 
-Analytics/logs nav ids (`logs`, `song-stats`, `lesson-stats`, `chord-analysis`, `cohorts`) are in
-`CORE_LOOP_HIDDEN_ITEMS` → nav-hidden. Most admin pages below still render a **"Coming soon"
+`logs` is in the menu for admins only; `song-stats`, `lesson-stats`, `chord-analysis` and `cohorts`
+have no menu entry. Most admin pages below still render a **"Coming soon"
 placeholder** (honest status: unbuilt-behind-a-route), but the first two shipped on 2026-07-19 —
 this table claimed otherwise until 2026-07-30, contradicting the Gaps section right below it.
 

@@ -142,11 +142,32 @@ describe('GET /api/cron/weekly-digest', () => {
 
     // Without this the test would also pass when the job breaks before it queues anything.
     expect(queueNotification).toHaveBeenCalledTimes(1);
-    expect(body).toMatchObject({ success: true, queued: 0, failed: 1 });
+    expect(body).toMatchObject({ success: false, queued: 0, failed: 1 });
   });
 
   it('returns 401 without a valid cron secret', async () => {
     const res = await GET(new NextRequest('http://localhost/api/cron/weekly-digest'));
     expect(res.status).toBe(401);
+  });
+
+  it('does not send a digest built from lessons it could not read', async () => {
+    const answer = (table: string) =>
+      table === 'lessons'
+        ? { data: null, error: { message: 'statement timeout' } }
+        : { data: [{ profile_id: 'student-1', profiles: null }], error: null };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      from: (table: string) => {
+        const query: Record<string, unknown> = {
+          then: (resolve: (value: unknown) => void) => resolve(answer(table)),
+        };
+        for (const step of ['select', 'eq', 'is', 'gte', 'lte', 'order']) query[step] = () => query;
+        return query;
+      },
+    });
+
+    const body = await (await GET(makeRequest())).json();
+
+    expect(queueNotification).not.toHaveBeenCalled();
+    expect(body).toMatchObject({ success: false, failed: 1 });
   });
 });

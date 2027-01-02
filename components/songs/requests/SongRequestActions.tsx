@@ -9,10 +9,13 @@ import { Button } from '@/components/ui/button';
 
 export type SongRequestDecision = 'approved' | 'rejected';
 
+/** A saved decision, with the song an approval put in the student's repertoire. */
+export type SongRequestOutcome = { decision: SongRequestDecision; songId?: string };
+
 type Props = {
   requestId: string;
   /** Called once the decision is saved, so the card can show it. */
-  onDecided: (decision: SongRequestDecision) => void;
+  onDecided: (outcome: SongRequestOutcome) => void;
 };
 
 /** Reject / approve a pending request; the outcome of the save is shown under the buttons. */
@@ -28,7 +31,7 @@ export function SongRequestActions({ requestId, onDecided }: Props) {
     startTransition(async () => {
       try {
         const result = await reviewSongRequest(requestId, { status, reviewNotes: '' });
-        if (result.ok) onDecided(status);
+        if (result.ok) onDecided({ decision: status, songId: result.request.songId });
         else setError(result.code);
       } catch {
         setError('saveFailed');

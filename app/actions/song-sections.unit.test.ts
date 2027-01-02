@@ -35,6 +35,7 @@ beforeEach(() => {
 
 describe('saveSongSection', () => {
   it('inserts a new section for a teacher, defaulting number and empty text', async () => {
+    result = { data: [{ id: SECTION }], error: null };
     await expect(
       saveSongSection({ ...base, section_number: null, lyrics: '  ', chords: ['G', 'C'] })
     ).resolves.toEqual({ success: true });

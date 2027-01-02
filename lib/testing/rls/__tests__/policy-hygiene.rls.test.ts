@@ -28,7 +28,8 @@ type PolicyFinding = Pick<HygieneRow, 'tablename' | 'cmd' | 'bare_policy' | 'sco
 
 type KnownFinding = PolicyFinding & { reason: string };
 
-const TRACKED = 'tracked in the task tracker (3033)';
+/** Owner decision: the song library and its files and videos are shared by all teachers. */
+const SHARED = 'shared by design';
 
 /** Findings present when the suite was added (2026-12-07). Shrink only. */
 const KNOWN_FINDINGS: readonly KnownFinding[] = [
@@ -37,28 +38,14 @@ const KNOWN_FINDINGS: readonly KnownFinding[] = [
     cmd: 'SELECT',
     bare_policy: 'drive_files_select_staff',
     scoped_sibling: 'drive_files_select_student',
-    reason: TRACKED,
+    reason: SHARED,
   },
   {
     tablename: 'song_videos',
     cmd: 'SELECT',
     bare_policy: 'song_videos_select_staff',
     scoped_sibling: 'song_videos_select_student',
-    reason: TRACKED,
-  },
-  {
-    tablename: 'theoretical_courses',
-    cmd: 'SELECT',
-    bare_policy: 'tc_select_teacher',
-    scoped_sibling: 'tc_select_student',
-    reason: TRACKED,
-  },
-  {
-    tablename: 'theoretical_lessons',
-    cmd: 'SELECT',
-    bare_policy: 'tl_select_teacher',
-    scoped_sibling: 'tl_select_student',
-    reason: TRACKED,
+    reason: SHARED,
   },
 ];
 
@@ -87,7 +74,13 @@ function compareFindings(
 }
 
 describe('policy hygiene comparison', () => {
-  const listed = KNOWN_FINDINGS[0];
+  // Made up, so that these cases outlive the last entry of KNOWN_FINDINGS.
+  const listed: PolicyFinding = {
+    tablename: 'some_table',
+    cmd: 'SELECT',
+    bare_policy: 'some_table_select_staff',
+    scoped_sibling: 'some_table_select_own',
+  };
   const other: PolicyFinding = { ...listed, bare_policy: 'some_other_policy' };
 
   it('reports a finding that is not in the list', () => {

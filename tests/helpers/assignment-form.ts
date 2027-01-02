@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /**
- * Drives the Claude Design assignment form (2026-10-10): students are avatar
- * pills (several can be picked), and Title / template / checklist sit in the
- * collapsed "V · Extras" section. Submit is the header's "Send assignment".
+ * Drives the assignment form: students are avatar pills (several can be
+ * picked), and title / checklist / chords sit in the folded part at the end.
+ * "Send assignment" is the last thing in the form.
  */
 
 /** Pick the first student pill. Returns false when no students are seeded. */

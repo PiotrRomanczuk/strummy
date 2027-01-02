@@ -4,6 +4,7 @@
  */
 import '@/tests/helpers/no-log-persist';
 
+import { pieceMinutes } from '@/lib/services/piece-minutes';
 import { actAs, describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
 
 import {
@@ -81,7 +82,12 @@ describeIfRls('getStudentLastLesson', () => {
   it("homework and today's set: open assignments, practice counted per song", async () => {
     const lessonId = await seedLesson('COMPLETED', daysAgo(5));
     const songId = await fx.seedSong('home set');
-    await seedAssignment({ lesson_id: lessonId, song_id: songId, status: 'in_progress' });
+    await seedAssignment({
+      lesson_id: lessonId,
+      song_id: songId,
+      status: 'in_progress',
+      daily_target_minutes: 30,
+    });
     await seedAssignment({
       lesson_id: lessonId,
       title: 'RLS scales',
@@ -107,6 +113,6 @@ describeIfRls('getStudentLastLesson', () => {
 
     const set = await getStudentPracticeSet(fx.studentA1.id, new Date());
     const piece = set.find((item) => item.songId === songId);
-    expect(piece).toMatchObject({ isSong: true, isDoneToday: true, minutes: 10 });
+    expect(piece).toMatchObject({ isSong: true, isDoneToday: true, minutes: pieceMinutes(30) });
   });
 });

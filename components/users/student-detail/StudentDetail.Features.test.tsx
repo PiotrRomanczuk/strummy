@@ -3,6 +3,14 @@ import '@testing-library/jest-dom';
 
 import { StudentFeaturesCard } from './StudentDetail.Features';
 
+const mockFlags = { songExtras: true };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_SONG_EXTRAS() {
+    return mockFlags.songExtras;
+  },
+}));
+
 const mockSet = jest.fn();
 jest.mock('@/app/actions/student-features', () => ({
   setStudentFeature: (...args: unknown[]) => mockSet(...args),
@@ -12,12 +20,24 @@ jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
 
 const toggle = () => screen.getByRole('switch', { name: 'detailFeature.song-harmony.name' });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockFlags.songExtras = true;
+});
 
 describe('StudentFeaturesCard', () => {
   it('starts with features off for a new student', () => {
     render(<StudentFeaturesCard studentId="s1" enabledFeatures={[]} />);
     expect(toggle()).not.toBeChecked();
+  });
+
+  it('offers no harmony switch while the harmony card is hidden for everyone', () => {
+    mockFlags.songExtras = false;
+    render(<StudentFeaturesCard studentId="s1" enabledFeatures={['song-harmony']} />);
+    expect(
+      screen.queryByRole('switch', { name: 'detailFeature.song-harmony.name' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'detailFeature.chord-map.name' })).toBeVisible();
   });
 
   it('turns a feature on', async () => {

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { AVATAR_COLORS } from '@/schemas/StudentIntakeSchema';
 import type {
@@ -35,7 +36,7 @@ const DEFAULT_VALUES: StudentFormValues = {
 };
 
 /** Owns the full "Add student" form state, validation, and submit. */
-export function useCreateStudentForm() {
+export function useCreateStudentForm(canSetRate: boolean) {
   const router = useRouter();
   const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(DEFAULT_VALUES);
@@ -56,9 +57,9 @@ export function useCreateStudentForm() {
       phone: trimmedOrUndefined(v.phone),
       isStudent: true,
       isShadow: true,
-      ...studentIntakePayload(v),
+      ...studentIntakePayload(v, canSetRate),
     }),
-    []
+    [canSetRate]
   );
 
   const handleSubmit = useCallback(
@@ -82,6 +83,7 @@ export function useCreateStudentForm() {
             id?: string;
             error?: string;
             linkError?: string;
+            possibleDuplicate?: { fullName: string; sameBy: 'name' | 'phone' } | null;
           };
           // Someone already has this address: another card for it could not be claimed.
           if (res.status === 409) {
@@ -92,6 +94,11 @@ export function useCreateStudentForm() {
           if (!res.ok) throw new Error(body.error ?? 'create failed');
           // Created but not linked: the teacher could not open the profile.
           if (body.linkError) throw new Error(body.linkError);
+          if (body.possibleDuplicate) {
+            const { fullName, sameBy } = body.possibleDuplicate;
+            const key = sameBy === 'phone' ? 'createFormSamePhone' : 'createFormSameName';
+            toast.warning(t(key, { name: fullName }), { duration: 10_000 });
+          }
           router.push(`/dashboard/users/${body.id}`);
         } catch {
           // The API's own text is English and not for display; show the Polish one.

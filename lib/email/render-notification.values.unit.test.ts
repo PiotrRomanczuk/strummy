@@ -74,6 +74,7 @@ const OTHER_MAILS: Record<string, (text: string) => string> = {
       fullName: text,
       email: 'anna@example.com',
       phone: text,
+      preferredTime: text,
       teachingContext: text,
       studentCount: text,
       biggestPain: text,
@@ -179,7 +180,10 @@ describe('values in mails', () => {
 
   it('knows every template file', () => {
     const directory = join(__dirname, 'templates');
-    const pipeline = readFileSync(join(__dirname, 'render-notification.ts'), 'utf8');
+    // The renderer, and the part of it that writes the mails about a changed lesson.
+    const pipeline = ['render-notification.ts', 'templates/lesson-change.ts']
+      .map((file) => readFileSync(join(__dirname, file), 'utf8'))
+      .join('\n');
     const templates = readdirSync(directory)
       .filter((file) => file.endsWith('.ts') && !file.includes('.test.'))
       .flatMap((file) => Object.keys(jest.requireActual(join(directory, file))))

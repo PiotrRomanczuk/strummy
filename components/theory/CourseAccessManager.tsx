@@ -96,7 +96,9 @@ export function CourseAccessManager({
             </div>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t('accessManagerNoStudents')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(students.length === 0 ? 'accessManagerNoOwnStudents' : 'accessManagerNoStudents')}
+          </p>
         )}
 
         <div role="status" aria-live="polite">

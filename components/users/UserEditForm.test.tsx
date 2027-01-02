@@ -60,8 +60,9 @@ describe('UserEditForm (design v2, 3a)', () => {
     expect(screen.getByTestId('user-edit-card-access')).toBeInTheDocument();
   });
 
-  it('shows a teacher no role checkboxes and no account switch', () => {
+  it('shows a teacher no role checkboxes, no account switch and no rate', () => {
     renderForm({}, false);
+    expect(screen.queryByTestId('lesson-rate-input')).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryByRole('switch')).toBeNull();
   });

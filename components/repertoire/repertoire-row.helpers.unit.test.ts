@@ -2,7 +2,7 @@ import { createTranslator } from 'next-intl';
 
 import plMessages from '@/messages/pl.json';
 
-import { buildMobileMeta, formatRepertoireDate } from './repertoire-row.helpers';
+import { joinMeta, formatRepertoireDate } from './repertoire-row.helpers';
 
 const t = createTranslator({ locale: 'pl', messages: plMessages, namespace: 'Repertoire' });
 
@@ -30,9 +30,9 @@ describe('repertoire row helpers', () => {
     expect(formatRepertoireDate('2026-12-05T12:00:00Z', 'en')).toBe('Dec 5, 2026');
   });
 
-  it('drops missing parts of the mobile meta line', () => {
-    expect(buildMobileMeta('Oasis', '5 gru 2026')).toBe('Oasis · 5 gru 2026');
-    expect(buildMobileMeta(null, '5 gru 2026')).toBe('5 gru 2026');
-    expect(buildMobileMeta(null, null)).toBe('');
+  it('drops missing parts of a meta line', () => {
+    expect(joinMeta('Oasis', '5 gru 2026')).toBe('Oasis · 5 gru 2026');
+    expect(joinMeta(null, '5 gru 2026')).toBe('5 gru 2026');
+    expect(joinMeta(null, null)).toBe('');
   });
 });

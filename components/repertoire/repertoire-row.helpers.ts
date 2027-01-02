@@ -17,6 +17,5 @@ export const formatRepertoireDate = (iso: string, locale: string): string =>
 export const isStageKey = (status: string): status is StageKey =>
   Object.prototype.hasOwnProperty.call(STAGE_LABEL_KEYS, status);
 
-/** "autor · data" line shown under the title on phones; empty parts are dropped. */
-export const buildMobileMeta = (author: string | null, lastPracticed: string | null): string =>
-  [author, lastPracticed].filter(Boolean).join(' · ');
+/** Text of one line from its parts; empty parts are dropped. */
+export const joinMeta = (...parts: (string | null)[]): string => parts.filter(Boolean).join(' · ');

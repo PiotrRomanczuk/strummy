@@ -217,7 +217,7 @@ Covered at integration layer (`repertoire` 35, `song-of-the-week` 30); **no E2E*
 - **J22 Repertoire** (`/dashboard/repertoire`): list (status/priority/self-rating) → self-rate 1–5 stars (persists, `self_rating_updated_at`) → song detail. Students cannot change song **status** (teacher-only via Live Mode).
 - **J23 Song request**: student submits (title/artist/url/notes) → "pending", sees only own; teacher approves (optionally creates song) / rejects with notes; student sees updated status.
 - **J24 SOTW interaction**: dashboard widget → "Add to My Repertoire" (→ `to_learn`, button becomes "Already in Repertoire"); hidden when no active SOTW.
-- **J25 Assignment lifecycle** (`/dashboard/assignments`): own list + status filter; detail has **no** edit/delete, only status controls; not_started → in_progress → completed (terminal); overdue still actionable; linked song navigates to song detail.
+- **J25 Assignment lifecycle** (`/dashboard/assignments`): own list + status filter; detail has **no** edit/delete, only status controls; not_started → in_progress → completed (asked first; final for the student, the teacher or admin can take it back to in_progress); overdue still actionable; linked song navigates to song detail.
 
 ### Cross-Role (P0 lifecycle/RBAC, P1 MFA)
 

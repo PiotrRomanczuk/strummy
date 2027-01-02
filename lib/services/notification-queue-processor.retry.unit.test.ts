@@ -44,6 +44,8 @@ jest.mock('@/lib/supabase/admin', () => ({
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
+      or: () => chain,
+      gte: () => chain,
       order: () => chain,
       limit: async () => ({ data: db.lookupError ? null : db.sentRows, error: db.lookupError }),
       single: async () => ({ data: recipient, error: null }),
@@ -99,7 +101,7 @@ jest.mock('./notification-service', () => ({
 
 const failedMail = (templateData: Record<string, unknown>) => ({
   id: 'log-1',
-  notification_type: 'lesson_cancelled',
+  notification_type: 'assignment_created',
   recipient_profile_id: 'recipient-1',
   subject: 'Subject',
   retry_count: 0,
@@ -170,7 +172,7 @@ describe('retryFailedNotifications', () => {
     await retryFailedNotifications();
 
     expect(renderNotificationHtml).toHaveBeenCalledWith(
-      'lesson_cancelled',
+      'assignment_created',
       {},
       expect.objectContaining({ id: 'recipient-1' }),
       'en'
@@ -180,7 +182,7 @@ describe('retryFailedNotifications', () => {
     const url = new URL(headers['List-Unsubscribe'].replace(/^<|>$/g, ''));
     expect(verifyUnsubscribeToken(url.searchParams.get('token') ?? '')).toEqual({
       userId: 'recipient-1',
-      type: 'lesson_cancelled',
+      type: 'assignment_created',
     });
   });
 
@@ -191,7 +193,7 @@ describe('retryFailedNotifications', () => {
 
     const result = await retryFailedNotifications();
 
-    expect(checkUserPreference).toHaveBeenCalledWith('recipient-1', 'lesson_cancelled');
+    expect(checkUserPreference).toHaveBeenCalledWith('recipient-1', 'assignment_created');
     expect(transporter.sendMail).not.toHaveBeenCalled();
     expect(db.updates).toEqual([
       {
@@ -200,6 +202,15 @@ describe('retryFailedNotifications', () => {
       },
     ]);
     expect(result).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
+  });
+
+  it('tries again later when the preference cannot be read', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (checkUserPreference as jest.Mock).mockRejectedValueOnce(new Error('unreadable'));
+
+    expect(await retryFailedNotifications()).toMatchObject({ retried: 0, failed: 1 });
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+    expect(updateNotificationRetry).toHaveBeenCalledWith('log-1', 'failed', 1, 'unreadable');
   });
 
   it('still retries an ordinary non-student mail while student e-mails are disabled', async () => {
@@ -292,10 +303,18 @@ describe('retryFailedNotifications — skips and failures', () => {
     expect(result.failed).toBe(1);
   });
 
-  it('returns zeros when the run itself fails', async () => {
+  it('rejects when the run itself fails', async () => {
     db.throwOnCreate = true;
 
-    expect(await retryFailedNotifications()).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
+    await expect(retryFailedNotifications()).rejects.toThrow('no client');
+  });
+
+  it('runs the dead-letter step and rejects when the retry list cannot be read', async () => {
+    (getRetryableNotifications as jest.Mock).mockRejectedValueOnce(new Error('unreadable log'));
+    (processDeadLetterQueue as jest.Mock).mockClear();
+
+    await expect(retryFailedNotifications()).rejects.toThrow('unreadable log');
+    expect(processDeadLetterQueue).toHaveBeenCalled();
   });
 });
 
@@ -313,10 +332,16 @@ describe('processQueuedNotifications', () => {
   const queueStatuses = () =>
     db.updates.filter((u) => u.table === 'notification_queue').map((u) => u.values.status);
 
-  it('returns zeros when the claim fails or finds nothing', async () => {
+  it('rejects when the queue cannot be claimed', async () => {
     db.claimed = { data: null, error: { message: 'rpc failed' } };
-    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
 
+    await expect(processQueuedNotifications()).rejects.toThrow(
+      'Failed to fetch queued notifications'
+    );
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('returns zeros when there is nothing to claim', async () => {
     db.claimed = { data: [], error: null };
     expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
     expect(sendNotification).not.toHaveBeenCalled();
@@ -353,6 +378,49 @@ describe('processQueuedNotifications', () => {
     expect(queueStatuses()).toEqual(['sent', 'failed']);
   });
 
+  it('leaves a row pending when the preference could not be read', async () => {
+    db.claimed = { data: [queued(), queued({ id: 'q-2' })], error: null };
+    (sendNotification as jest.Mock)
+      .mockResolvedValueOnce({ success: false, errorCode: 'preference_unreadable' })
+      .mockResolvedValueOnce({ success: true });
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 1, failed: 1 });
+    expect(queueStatuses()).toEqual(['sent']);
+  });
+
+  it("sends a queued parent's copy as one, a payer's notice as an ordinary mail", async () => {
+    const template_data = { guardianFor: 'Emma' };
+    db.claimed = {
+      data: [
+        queued({ template_data }),
+        queued({ template_data, notification_type: 'payment_requested', entity_id: null }),
+        queued(),
+      ],
+      error: null,
+    };
+    (sendNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await processQueuedNotifications();
+
+    const calls = (sendNotification as jest.Mock).mock.calls;
+    expect(calls.map(([params]) => params.isGuardianCopy)).toEqual([true, false, false]);
+  });
+
+  it('hands alwaysInApp back to the send, and keeps it out of the template', async () => {
+    db.claimed = {
+      data: [queued({ template_data: { summary: 'x', alwaysInApp: true } }), queued()],
+      error: null,
+    };
+    (sendNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await processQueuedNotifications();
+
+    expect((sendNotification as jest.Mock).mock.calls.map(([params]) => params)).toEqual([
+      expect.objectContaining({ alwaysInApp: true, templateData: { summary: 'x' } }),
+      expect.objectContaining({ alwaysInApp: false, templateData: {} }),
+    ]);
+  });
+
   it('marks a row failed when sending throws', async () => {
     db.claimed = { data: [queued()], error: null };
     (sendNotification as jest.Mock).mockRejectedValueOnce(new Error('boom'));
@@ -361,9 +429,38 @@ describe('processQueuedNotifications', () => {
     expect(queueStatuses()).toEqual(['failed']);
   });
 
-  it('returns zeros when the run itself fails', async () => {
+  it('rejects when the run itself fails', async () => {
     db.throwOnCreate = true;
 
-    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
+    await expect(processQueuedNotifications()).rejects.toThrow('no client');
+  });
+});
+
+/** The real retry handler on the same stand-in client. */
+describe('retry-handler reads', () => {
+  const handler = jest.requireActual<typeof import('@/lib/email/retry-handler')>(
+    '@/lib/email/retry-handler'
+  );
+
+  afterEach(() => {
+    db.lookupError = null;
+    db.sentRows = [];
+    db.throwOnCreate = false;
+  });
+
+  it.each([
+    'getRetryableNotifications',
+    'getDeadLetterCandidates',
+    'processDeadLetterQueue',
+  ] as const)('%s rejects when the log cannot be read', async (read) => {
+    db.lookupError = { message: 'statement timeout' };
+
+    await expect(handler[read]()).rejects.toThrow('Failed to fetch');
+  });
+
+  it('answers an empty list for an empty log', async () => {
+    db.sentRows = [];
+
+    await expect(handler.getRetryableNotifications()).resolves.toEqual([]);
   });
 });

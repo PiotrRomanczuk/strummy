@@ -23,6 +23,7 @@ describeIfRls('Cal.com webhook — real database', () => {
   const service = createServiceClient();
   const token = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
   const email = `calcom-student-${token}@guitarcrm.local`;
+  const refusedEmail = `calcom-refused-${token}@guitarcrm.local`;
   const uid = (name: string) => `rls-${name}-${token}`;
   const savedEnv = { ...process.env };
 
@@ -63,12 +64,6 @@ describeIfRls('Cal.com webhook — real database', () => {
   beforeAll(async () => {
     process.env.CALCOM_WEBHOOK_SECRET = SECRET;
     teacher = await createRlsUser(service, 'teacher', `calcom-${token}`);
-    // The route looks the teacher up in user_roles, which nothing fills from
-    // profiles.is_teacher (see the report: #1270 changes this lookup).
-    const role = await service
-      .from('user_roles')
-      .insert({ profile_id: teacher.id, role: 'teacher' });
-    if (role.error) throw new Error(`user_roles seed failed: ${role.error.message}`);
     process.env.CALCOM_TEACHER_PROFILE_ID = teacher.id;
     // The route builds its own admin client: aim it at the stack the suite uses.
     const env = readRlsEnv();
@@ -82,11 +77,8 @@ describeIfRls('Cal.com webhook — real database', () => {
   afterAll(async () => {
     // Our lessons first (exact token suffix), then the shadow student they made.
     await service.from('lessons').delete().like('calcom_booking_id', `%-${token}`);
-    await service.from('profiles').delete().eq('invite_email', email);
-    if (teacher) {
-      await service.from('user_roles').delete().eq('profile_id', teacher.id);
-      await service.auth.admin.deleteUser(teacher.userId);
-    }
+    await service.from('profiles').delete().in('invite_email', [email, refusedEmail]);
+    if (teacher) await service.auth.admin.deleteUser(teacher.userId);
     process.env = savedEnv;
   }, 30_000);
 
@@ -111,12 +103,31 @@ describeIfRls('Cal.com webhook — real database', () => {
       teacher_id: teacher.id,
       duration_minutes: 45,
     });
+    expect(new Date(rows[0].scheduled_at).toISOString()).toBe(payload.startTime);
     const { data: student } = await service
       .from('profiles')
-      .select('is_shadow, is_student')
+      .select('full_name, invite_email, is_shadow, is_student, student_status')
       .eq('id', rows[0].student_id)
       .single();
-    expect(student).toMatchObject({ is_shadow: true, is_student: true });
+    expect(student).toEqual({
+      full_name: 'RLS Booker',
+      invite_email: email,
+      is_shadow: true,
+      is_student: true,
+      student_status: 'active',
+    });
+  });
+
+  it('stores a booking of any length within the lesson limits; without a uid it makes none', async () => {
+    const short = booking('short', '2026-12-21T12:00:00.000Z', '2026-12-21T12:10:00.000Z');
+    const long = booking('long', '2026-12-21T13:00:00.000Z', '2026-12-21T17:00:00.000Z');
+    expect((await send('BOOKING_CREATED', short)).status).toBe(200);
+    expect((await send('BOOKING_CREATED', long)).status).toBe(200);
+    expect((await lessonsOf(uid('short')))[0].duration_minutes).toBe(15);
+    expect((await lessonsOf(uid('long')))[0].duration_minutes).toBe(180);
+
+    const noUid = await send('BOOKING_CREATED', { ...short, uid: undefined });
+    expect(noUid.status).toBe(400);
   });
 
   it('BOOKING_CANCELLED cancels once; a repeat and an unknown uid change nothing', async () => {
@@ -170,6 +181,23 @@ describeIfRls('Cal.com webhook — real database', () => {
     expect(await lessonsOf(uid('new'))).toHaveLength(1);
   });
 
+  it('BOOKING_RESCHEDULED after the new booking already arrived keeps it and cancels the old lesson', async () => {
+    const arrived = booking('second', '2027-01-12T12:00:00.000Z', '2027-01-12T13:00:00.000Z');
+    await send(
+      'BOOKING_CREATED',
+      booking('first', '2027-01-11T10:00:00.000Z', '2027-01-11T11:00:00.000Z')
+    );
+    const made = await send('BOOKING_CREATED', arrived);
+    const res = await send('BOOKING_RESCHEDULED', { ...arrived, rescheduleUid: uid('first') });
+
+    expect(res.json.result).toMatchObject({
+      action: 'unchanged',
+      lessonId: made.json.result?.lessonId,
+    });
+    expect(await lessonsOf(uid('first'))).toMatchObject([{ status: 'CANCELLED' }]);
+    expect(await lessonsOf(uid('second'))).toMatchObject([{ status: 'SCHEDULED' }]);
+  });
+
   it('BOOKING_RESCHEDULED for a booking the app never saw creates exactly one lesson', async () => {
     const res = await send(
       'BOOKING_RESCHEDULED',
@@ -182,18 +210,22 @@ describeIfRls('Cal.com webhook — real database', () => {
     expect(await lessonsOf(uid('unseen'))).toHaveLength(0);
   });
 
-  it('refuses a booking when the configured profile is not a teacher; no lesson is made', async () => {
+  it('refuses a booking when the configured profile is not a teacher; no lesson or student is made', async () => {
     const stranger = await createRlsUser(service, 'student', `calcom-notteacher-${token}`);
     const previous = process.env.CALCOM_TEACHER_PROFILE_ID;
     process.env.CALCOM_TEACHER_PROFILE_ID = stranger.id;
     try {
       const res = await send(
         'BOOKING_CREATED',
-        booking('wrongteacher', '2026-12-28T10:00:00.000Z', '2026-12-28T11:00:00.000Z')
+        booking('wrongteacher', '2026-12-28T10:00:00.000Z', '2026-12-28T11:00:00.000Z', {
+          attendees: [{ name: 'RLS Refused', email: refusedEmail }],
+        })
       );
       expect(res.status).toBe(500);
       expect(JSON.stringify(res.json)).not.toContain(stranger.id);
       expect(await lessonsOf(uid('wrongteacher'))).toHaveLength(0);
+      const made = await service.from('profiles').select('id').eq('invite_email', refusedEmail);
+      expect(made).toMatchObject({ error: null, data: [] });
     } finally {
       process.env.CALCOM_TEACHER_PROFILE_ID = previous;
       await service.auth.admin.deleteUser(stranger.userId);

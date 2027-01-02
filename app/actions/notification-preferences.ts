@@ -3,7 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
-import { NotificationPreference, NotificationType } from '@/types/notifications';
+import {
+  NOTIFICATION_TYPE_INFO,
+  type NotificationPreference,
+  type NotificationType,
+} from '@/types/notifications';
 import { logger } from '@/lib/logger';
 
 /**
@@ -18,6 +22,38 @@ interface ActionResult<T = void> {
 /** The settings hook reads `success`, so a refusal at the gate keeps this file's shape. */
 const refused = (error: string) => ({ success: false as const, error });
 
+const ALL_TYPES = Object.keys(NOTIFICATION_TYPE_INFO) as NotificationType[];
+
+/**
+ * The stored rows plus an entry for every type without one. A missing row means
+ * "on" to everything that sends (`checkUserPreference`, `is_notification_enabled`),
+ * so that is what the switch shows; the first change writes the row.
+ */
+function withMissingTypes(
+  profileId: string,
+  stored: NotificationPreference[]
+): NotificationPreference[] {
+  const known = new Set(stored.map((row) => row.notification_type));
+  const missing = ALL_TYPES.filter((type) => !known.has(type)).map((type) => ({
+    id: `unsaved-${type}`,
+    profile_id: profileId,
+    notification_type: type,
+    enabled: true,
+    created_at: '',
+    updated_at: '',
+  }));
+  return [...stored, ...missing];
+}
+
+/** Upsert, not update: updating a type without a row changes nothing and reports success. */
+async function saveSwitches(profileId: string, types: NotificationType[], enabled: boolean) {
+  const supabase = await createClient();
+  return supabase.from('notification_preferences').upsert(
+    types.map((type) => ({ profile_id: profileId, notification_type: type, enabled })),
+    { onConflict: 'profile_id,notification_type' }
+  );
+}
+
 /**
  * Fetch all notification preferences for a user
  *
@@ -30,7 +66,11 @@ const refused = (error: string) => ({ success: false as const, error });
 export async function getUserNotificationPreferences(
   profileId: string
 ): Promise<ActionResult<NotificationPreference[]>> {
-  return runAction({}, (caller) => readPreferences(caller, profileId), refused);
+  return runAction(
+    { name: 'getUserNotificationPreferences' },
+    (caller) => readPreferences(caller, profileId),
+    refused
+  );
 }
 
 async function readPreferences(
@@ -57,7 +97,7 @@ async function readPreferences(
     return { success: false, error: 'Failed to fetch notification preferences' };
   }
 
-  return { success: true, data };
+  return { success: true, data: withMissingTypes(profileId, data) };
 }
 
 /**
@@ -73,7 +113,11 @@ export async function updateNotificationPreference(
   type: NotificationType,
   enabled: boolean
 ): Promise<ActionResult> {
-  return runAction({ write: true }, (caller) => setOne(caller, profileId, type, enabled), refused);
+  return runAction(
+    { name: 'updateNotificationPreference', write: true },
+    (caller) => setOne(caller, profileId, type, enabled),
+    refused
+  );
 }
 
 async function setOne(
@@ -87,14 +131,8 @@ async function setOne(
     return { success: false, error: 'Unauthorized: Cannot modify other users preferences' };
   }
 
-  const supabase = await createClient();
-
-  // Update preference (RLS ensures user can only update their own)
-  const { error } = await supabase
-    .from('notification_preferences')
-    .update({ enabled })
-    .eq('profile_id', profileId)
-    .eq('notification_type', type);
+  // RLS ensures a user can only write their own rows
+  const { error } = await saveSwitches(profileId, [type], enabled);
 
   if (error) {
     logger.error('Error updating notification preference:', error);
@@ -117,7 +155,11 @@ export async function updateAllNotificationPreferences(
   profileId: string,
   enabled: boolean
 ): Promise<ActionResult> {
-  return runAction({ write: true }, (caller) => setAll(caller, profileId, enabled), refused);
+  return runAction(
+    { name: 'updateAllNotificationPreferences', write: true },
+    (caller) => setAll(caller, profileId, enabled),
+    refused
+  );
 }
 
 async function setAll(
@@ -130,13 +172,8 @@ async function setAll(
     return { success: false, error: 'Unauthorized: Cannot modify other users preferences' };
   }
 
-  const supabase = await createClient();
-
-  // Bulk update all preferences (RLS ensures user can only update their own)
-  const { error } = await supabase
-    .from('notification_preferences')
-    .update({ enabled })
-    .eq('profile_id', profileId);
+  // RLS ensures a user can only write their own rows
+  const { error } = await saveSwitches(profileId, ALL_TYPES, enabled);
 
   if (error) {
     logger.error('Error updating all notification preferences:', error);

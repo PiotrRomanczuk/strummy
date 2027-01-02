@@ -76,7 +76,7 @@ describe('base-template (v2 editorial letterpress)', () => {
       });
 
       expect(html).toContain('Notification Settings');
-      expect(html).toContain('/dashboard/settings');
+      expect(html).toContain('/dashboard/settings/notifications"');
     });
 
     it('should include dark mode CSS', () => {

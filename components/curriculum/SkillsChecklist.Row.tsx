@@ -84,7 +84,7 @@ const RowNote = ({
   row: Row;
   canNote: boolean;
   isUpdating: boolean;
-  onSaveNote?: (skillId: string, notes: string) => void;
+  onSaveNote?: (skillId: string, notes: string) => Promise<boolean>;
 }) =>
   canNote ? (
     <SkillNoteEditor
@@ -108,9 +108,12 @@ export const SkillRow = ({
   canEdit: boolean;
   isUpdating: boolean;
   onUpdate: (skillId: string, status: SkillStatus) => void;
-  onSaveNote?: (skillId: string, notes: string) => void;
+  onSaveNote?: (skillId: string, notes: string) => Promise<boolean>;
 }) => {
   const t = useTranslations('Users');
+  // A category added to the catalogue later shows as written until it gets a translation.
+  const categoryKey = `skillCategories.${row.skill.category}`;
+  const categoryLabel = t.has(categoryKey) ? t(categoryKey) : row.skill.category;
   const status = (row.studentSkill?.status as SkillStatus | undefined) ?? null;
   // The note editor needs a status to attach to — `upsertStudentSkill` requires
   // one. An unassessed skill therefore gets no note affordance.
@@ -122,7 +125,7 @@ export const SkillRow = ({
         {row.skill.name}
       </div>
       <div className="font-mono text-[11px] text-[var(--ink-4)] sm:row-start-2">
-        {row.skill.category}
+        {categoryLabel}
       </div>
 
       {canEdit ? (

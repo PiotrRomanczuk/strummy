@@ -1,11 +1,13 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleOAuth2Client, stopCalendarWatch } from '@/lib/google';
 import { google, calendar_v3 } from 'googleapis';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { isGuitarLesson } from '@/lib/calendar/calendar-utils';
+import { eventDurationMinutes, isGuitarLesson } from '@/lib/calendar/calendar-utils';
+import { followImportedLesson } from '@/lib/services/calendar-event-changes';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { logger } from '@/lib/logger';
 import { revalidatePath } from 'next/cache';
@@ -25,9 +27,7 @@ import {
  */
 export async function disconnectGoogle() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { success: false, error: 'Unauthorized' };
 
   // Fetch integration to get the access token for revocation
@@ -137,10 +137,7 @@ async function getAuthenticatedCalendarClient(userId: string) {
 }
 
 export async function getGoogleEvents() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -170,10 +167,7 @@ export async function getGoogleEvents() {
 }
 
 export async function getPotentialCustomerEvents() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -215,7 +209,7 @@ export async function syncLessonsFromCalendar(
   const caller = await getUserWithRolesSSR();
   if (!caller.user) return { success: false, error: SYNC_REFUSED };
 
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
   const student = await resolveSyncStudent(supabaseAdmin, caller, studentEmail, studentId);
   if ('error' in student) return { success: false, error: student.error };
 
@@ -235,7 +229,7 @@ export async function syncLessonsFromCalendar(
       const created = await syncSingleEvent(
         supabaseAdmin,
         event,
-        caller.profileId,
+        caller,
         student.studentId,
         studentEmail
       );
@@ -256,7 +250,7 @@ export async function syncAllLessonsFromCalendar(): Promise<CalendarSyncResult> 
   if (!user || !canSyncCalendar(caller)) return { success: false, error: SYNC_REFUSED };
 
   const calendar = await getAuthenticatedCalendarClient(user.id);
-  const supabaseAdmin = createAdminClient();
+  const supabaseAdmin = createAdminClient({ actorProfileId: caller.profileId });
 
   try {
     const response = await calendar.events.list({
@@ -286,7 +280,7 @@ export async function syncAllLessonsFromCalendar(): Promise<CalendarSyncResult> 
           const created = await syncSingleEvent(
             supabaseAdmin,
             event,
-            caller.profileId,
+            caller,
             student.studentId,
             email
           );
@@ -315,22 +309,6 @@ function isEventRelevant(event: calendar_v3.Schema$Event, studentEmail: string):
   );
 }
 
-async function updateLesson(
-  supabaseAdmin: SupabaseClient,
-  lessonId: string,
-  event: calendar_v3.Schema$Event
-) {
-  const { error } = await supabaseAdmin
-    .from('lessons')
-    .update({
-      title: event.summary || 'Lesson',
-      scheduled_at: event.start!.dateTime!,
-    })
-    .eq('id', lessonId);
-
-  if (error) logger.error('Error updating lesson:', error);
-}
-
 async function createLesson(
   supabaseAdmin: SupabaseClient,
   event: calendar_v3.Schema$Event,
@@ -353,6 +331,7 @@ async function createLesson(
     student_id: studentId,
     title: event.summary || 'Lesson',
     scheduled_at: event.start!.dateTime!,
+    duration_minutes: eventDurationMinutes(event.start!.dateTime!, event.end?.dateTime),
     google_event_id: event.id,
     lesson_teacher_number: nextNumber,
   });
@@ -365,27 +344,36 @@ async function createLesson(
 }
 
 async function syncSingleEvent(
-  supabaseAdmin: SupabaseClient,
+  supabaseAdmin: ReturnType<typeof createAdminClient>,
   event: calendar_v3.Schema$Event,
-  teacherId: string,
+  teacher: { profileId: string; isAdmin: boolean },
   studentId: string,
   studentEmail: string
 ): Promise<boolean> {
   if (!isEventRelevant(event, studentEmail)) return false;
 
-  // Only the caller's own lesson follows the event; google_event_id is unique,
-  // so a lesson of another teacher makes the insert below fail instead.
+  // Only the caller's own lesson follows the event, by the import's rules:
+  // still scheduled, not edited since the event changed. google_event_id is
+  // unique, so a lesson of another teacher makes the insert below fail instead.
   const { data: existing } = await supabaseAdmin
     .from('lessons')
-    .select('id')
+    .select(
+      'id, status, scheduled_at, duration_minutes, updated_at, teacher_id, student_id, deleted_at'
+    )
     .eq('google_event_id', event.id!)
-    .eq('teacher_id', teacherId)
+    .eq('teacher_id', teacher.profileId)
     .single();
 
   if (existing) {
-    await updateLesson(supabaseAdmin, existing.id, event);
+    const startTime = event.start!.dateTime!;
+    const state = {
+      startTime,
+      durationMinutes: eventDurationMinutes(startTime, event.end?.dateTime),
+      updatedAt: event.updated,
+    };
+    await followImportedLesson(supabaseAdmin, existing, state, teacher);
     return false;
   }
 
-  return await createLesson(supabaseAdmin, event, teacherId, studentId);
+  return await createLesson(supabaseAdmin, event, teacher.profileId, studentId);
 }

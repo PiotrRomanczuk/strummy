@@ -561,6 +561,9 @@
         "updated_at"
       ]
     },
+    "song_recordings": {
+      "keep": ["created_at", "created_by", "id", "kind", "song_id", "updated_at", "url"]
+    },
     "song_week_projects": {
       "keep": [
         "completed_at",
@@ -693,6 +696,7 @@
         "chords",
         "cover_image_url",
         "created_at",
+        "created_by",
         "deleted_at",
         "duration_ms",
         "exercise_key",
@@ -840,6 +844,7 @@
         "description",
         "id",
         "is_published",
+        "is_starter",
         "level",
         "published_at",
         "sort_order",

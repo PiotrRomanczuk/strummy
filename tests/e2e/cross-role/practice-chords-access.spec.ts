@@ -89,9 +89,10 @@ test.describe('Practice and chord surfaces — access by role @security @cross-r
     const studentId = await getStudentId(adminClient());
     await loginAs('teacher');
     await page.goto(`/dashboard/users/${studentId}/chord-map`);
+    await expect(page.getByRole('heading', { name: /^Chord map: / })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page).toHaveURL(new RegExp(`/dashboard/users/${studentId}/chord-map`));
-    await expect(NOT_FOUND(page)).toHaveCount(0);
-    await expect(STUDENT_NOT_FOUND(page)).toHaveCount(0);
 
     await page.goto(`/dashboard/users/${UNKNOWN_ID}/chord-map`);
     await expect(STUDENT_NOT_FOUND(page)).toBeVisible();

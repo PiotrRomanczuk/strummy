@@ -12,7 +12,7 @@ import {
 
 type Result = { success: true } | { error: string };
 
-/** Admins and teachers edit the song catalogue; RLS (song_sections_write_staff) enforces the same. */
+/** Staff only; RLS (song_sections_write_staff) also holds a teacher to the songs they added. */
 async function requireStaff(): Promise<{ error: string } | null> {
   const { user, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
@@ -31,14 +31,17 @@ export async function saveSongSection(input: SongSectionInput): Promise<Result> 
   const supabase = await createClient();
   const { id, ...section } = parsed.data;
 
-  const { error } = id
+  const { data: saved, error } = id
     ? await supabase
         .from('song_sections')
         .update(section)
         .eq('id', id)
         .eq('song_id', section.song_id)
-    : await supabase.from('song_sections').insert(section);
+        .select('id')
+    : await supabase.from('song_sections').insert(section).select('id');
   if (error) return { error: error.message };
+  // RLS refusing an update is not an error: it changes no row.
+  if (!saved?.length) return { error: 'Section not found' };
 
   revalidatePath(`/dashboard/songs/${section.song_id}`);
   return { success: true };

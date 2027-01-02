@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DatabaseMiddleware } from '@/lib/database/middleware';
 import { testConnection } from '@/lib/database/connection';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 
 interface DatabaseStatusResponse {
   success: boolean;
@@ -38,9 +39,7 @@ interface DatabaseStatusResponse {
 
 async function verifyAdmin() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
 
   const { data: profile } = await supabase

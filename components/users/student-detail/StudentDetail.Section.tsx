@@ -20,7 +20,11 @@ export const TabCard = ({
   <section className="overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-[var(--shadow-sm)]">
     <header className="flex items-start justify-between gap-3 border-b border-[var(--rule)] px-4 py-3.5 md:px-5 md:py-4">
       <div className="min-w-0">
-        <h2 className="m-0 font-[family-name:var(--serif)] text-lg font-medium leading-snug text-[var(--ink)]">
+        {/* Focusable from code only: where the focus goes when a row removes itself. */}
+        <h2
+          tabIndex={-1}
+          className="m-0 outline-none font-[family-name:var(--serif)] text-lg font-medium leading-snug text-[var(--ink)]"
+        >
           {title}
         </h2>
         {subtitle && <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-4)]">{subtitle}</p>}

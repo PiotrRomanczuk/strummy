@@ -10,6 +10,7 @@ import { rolesOf } from '@/components/settings/settings.helpers';
 import { getTranslations } from 'next-intl/server';
 import { ApiKeyManager } from '@/components/settings/ApiKeyManager';
 import { BillingSettings } from '@/components/settings/billing/BillingSettings';
+import { canManageBilling } from '@/lib/access/billing-access';
 import { getBillingSettings, getLessonPackages } from '@/lib/services/billing/billing-queries';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -55,9 +56,11 @@ export default async function SettingsPage({
   // documented use for a long-lived programmatic credential, and showing the
   // section invites them to mint one.
   const showIntegrations = isAdmin || isTeacher;
+  const showBilling = canManageBilling({ isAdmin });
 
   const active: SettingsTab =
-    showIntegrations && (tab === 'integrations' || tab === 'apiKeys' || tab === 'billing')
+    (showIntegrations && (tab === 'integrations' || tab === 'apiKeys')) ||
+    (showBilling && tab === 'billing')
       ? tab
       : 'profile';
   const billing =
@@ -76,7 +79,12 @@ export default async function SettingsPage({
 
   return (
     <div className={themeFontClass}>
-      <SettingsShell active={active} showOperatorTabs={showIntegrations} sub={sub}>
+      <SettingsShell
+        active={active}
+        showOperatorTabs={showIntegrations}
+        showBillingTab={showBilling}
+        sub={sub}
+      >
         {active === 'profile' && (
           <Settings
             userId={user.id}
@@ -91,6 +99,7 @@ export default async function SettingsPage({
               parent: isParent,
             })}
             deletionScheduledFor={deletionScheduledFor}
+            exportStudentId={isStudent ? profileId : null}
           />
         )}
         {active === 'integrations' && (

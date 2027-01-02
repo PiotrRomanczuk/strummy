@@ -15,7 +15,9 @@ import {
 import { logger } from '@/lib/logger';
 import * as z from 'zod';
 import { runAction } from '@/lib/auth/action-auth';
+import { notifySongRequested } from '@/lib/services/song-request-notify';
 import {
+  approveSongRequest,
   countPendingSongRequests,
   deny,
   moveSongRequest,
@@ -72,6 +74,7 @@ export async function submitSongRequest(
     return { success: false, error: 'Failed to submit request' };
   }
 
+  await notifySongRequested(data);
   revalidatePath('/dashboard/songs');
   return { success: true, request: data as SongRequestRow };
 }
@@ -132,7 +135,8 @@ const STAFF_WRITE = { roles: ['admin', 'teacher'], write: true } as const;
 const RequestIdSchema = z.string().uuid();
 
 /**
- * Teacher approves or rejects a pending request of a student they teach.
+ * Teacher approves or rejects a pending request of a student they teach. An
+ * approval puts the song in the student's repertoire (`request.songId`).
  * Result: `{ ok: true, code: 'approved' | 'rejected', request }` or
  * `{ ok: false, code }` (lib/services/song-request-review.ts lists the codes).
  */
@@ -141,20 +145,18 @@ export async function reviewSongRequest(
   reviewData: SongRequestReviewData
 ): Promise<ReviewSongRequestResult> {
   return runAction(
-    STAFF_WRITE,
+    { ...STAFF_WRITE, name: 'reviewSongRequest' },
     async (caller) => {
       const id = RequestIdSchema.safeParse(requestId);
       const parsed = SongRequestReviewSchema.safeParse(reviewData);
       if (!id.success || !parsed.success) return deny('invalidInput');
+      const { status, reviewNotes } = parsed.data;
+      if (status === 'approved') return approveSongRequest(id.data, reviewNotes || null);
       return moveSongRequest({
         requestId: id.data,
         from: ['pending'],
-        values: {
-          status: parsed.data.status,
-          review_notes: parsed.data.reviewNotes || null,
-          reviewed_by: caller.profileId,
-        },
-        code: parsed.data.status,
+        values: { status, review_notes: reviewNotes || null, reviewed_by: caller.profileId },
+        code: status,
       });
     },
     refusalCode
@@ -164,7 +166,7 @@ export async function reviewSongRequest(
 /** Takes a decision back: an approved or rejected request is pending again (`code: 'undone'`). */
 export async function undoSongRequestReview(requestId: string): Promise<ReviewSongRequestResult> {
   return runAction(
-    STAFF_WRITE,
+    { ...STAFF_WRITE, name: 'undoSongRequestReview' },
     async () => {
       const id = RequestIdSchema.safeParse(requestId);
       if (!id.success) return deny('invalidInput');
@@ -183,5 +185,9 @@ export async function undoSongRequestReview(requestId: string): Promise<ReviewSo
 export async function getPendingSongRequestCount(): Promise<
   { ok: true; count: number } | SongRequestDenied
 > {
-  return runAction({ roles: ['admin', 'teacher'] }, countPendingSongRequests, refusalCode);
+  return runAction(
+    { name: 'getPendingSongRequestCount', roles: ['admin', 'teacher'] },
+    countPendingSongRequests,
+    refusalCode
+  );
 }

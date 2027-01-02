@@ -28,6 +28,8 @@ const SIGNED_IN_RPCS: ReadonlyArray<[string, Record<string, unknown>]> = [
   ['is_parent', {}],
   ['is_student', {}],
   ['is_theory_course_owner', { p_course_id: NO_ID }],
+  ['runs_theory_course_for', { p_course_id: NO_ID, p_profile_id: NO_ID }],
+  ['runs_theory_lesson_for', { p_lesson_id: NO_ID, p_profile_id: NO_ID }],
   ['teacher_teaches_student', { _teacher_id: NO_ID, _student_id: NO_ID }],
   ['current_user_roles', {}],
 ];

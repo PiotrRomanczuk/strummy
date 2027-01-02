@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from './SongPrimitives';
 import { ChordSourcesDifference } from './SongChordSourcesCard.Difference';
 
-type Props = { songId: string };
+type Props = {
+  songId: string;
+  /** The teacher who added the song, or an admin. */
+  canEdit?: boolean;
+};
 
 // A review without a comparison (no recording heard, a tab in the chords field) has nothing to show here.
 const SHOWN_STATUSES = new Set(['agree', 'check', 'conflict', 'no_sheet']);
@@ -17,12 +21,18 @@ const SHOWN_STATUSES = new Set(['agree', 'check', 'conflict', 'no_sheet']);
 const keyLabel = ({ tonic, scale }: NonNullable<SongChordReview['sounding_key']>) =>
   `${tonic}${scale === 'minor' ? 'm' : ''}`;
 
+const EditChordsLink = ({ songId, label }: { songId: string; label: string }) => (
+  <Button asChild variant="ghost" size="sm">
+    <Link href={`/dashboard/songs/${songId}/edit`}>{label}</Link>
+  </Button>
+);
+
 /**
  * Staff-only: Strummy's chords against what the recording sounds like (song2logic chord review, SNG-8) — the
  * reference source, both chord lists, each difference with the moment it is first heard, capo and key hints.
  * Fetches its own review (like ProductionTab); RLS returns nothing to a student.
  */
-export const SongChordSourcesCard = async ({ songId }: Props) => {
+export const SongChordSourcesCard = async ({ songId, canEdit = false }: Props) => {
   const review = await getSongChordReview(songId);
   if (!review?.reference || !SHOWN_STATUSES.has(review.status)) return null;
 
@@ -69,9 +79,7 @@ export const SongChordSourcesCard = async ({ songId }: Props) => {
           <Button asChild variant="secondary" size="sm">
             <Link href={`/dashboard/songs/${songId}/card`}>{d('chordSourcesOpenCard')}</Link>
           </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href={`/dashboard/songs/${songId}/edit`}>{d('chordSourcesEditChords')}</Link>
-          </Button>
+          {canEdit && <EditChordsLink songId={songId} label={d('chordSourcesEditChords')} />}
         </div>
       </div>
     </Card>

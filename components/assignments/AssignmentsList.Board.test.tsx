@@ -9,6 +9,13 @@ import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import type { AssignmentListCounts } from '@/lib/services/assignment-list-params';
 import { AssignmentsList } from './AssignmentsList';
 
+const mockFlags = { extras: false };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ push: jest.fn() })),
 }));
@@ -25,7 +32,20 @@ const counts: AssignmentListCounts = {
 const students = [{ id: 's1', name: 'Emma Stone', email: null }];
 
 describe('AssignmentsList teacher board', () => {
+  afterEach(() => {
+    mockFlags.extras = false;
+  });
+
+  it('has no templates link without the extras', async () => {
+    await renderServerTree(
+      <AssignmentsList rows={[]} counts={counts} asStudent={false} canCreate />
+    );
+    expect(screen.queryByRole('link', { name: 'Templates' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /New assignment/ }).length).toBeGreaterThan(0);
+  });
+
   it('links to the templates page next to "New assignment"', async () => {
+    mockFlags.extras = true;
     await renderServerTree(
       <AssignmentsList rows={[]} counts={counts} asStudent={false} canCreate />
     );

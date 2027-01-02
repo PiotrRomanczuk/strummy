@@ -9,6 +9,8 @@
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { streamText, generateText, generateObject, APICallError } from 'ai';
+
+import { assertAiEnabled } from '@/lib/config/ai';
 import type { z } from 'zod';
 import type {
   AIProvider,
@@ -79,7 +81,7 @@ export function splitInstructions(messages: AICompletionRequest['messages']): {
 }
 
 // Cached provider instance
-let cachedProvider: ReturnType<typeof createOpenAICompatible> | null = null;
+let cachedProvider: ReturnType<typeof createVercelOpenRouterProvider> | null = null;
 
 function getVercelProvider() {
   if (!cachedProvider) {
@@ -208,9 +210,14 @@ export function createVercelAIProvider(): AIProvider {
  * account first; everything else goes to OpenRouter as before.
  */
 export function structuredModel(requested: string) {
+  assertAiEnabled();
   const openAIKey = process.env.OPENAI_API_KEY;
   if (process.env.AI_PROVIDER === 'openai' && openAIKey) {
-    const openai = createOpenAICompatible({ name: 'openai', baseURL: 'https://api.openai.com/v1', apiKey: openAIKey });
+    const openai = createOpenAICompatible({
+      name: 'openai',
+      baseURL: 'https://api.openai.com/v1',
+      apiKey: openAIKey,
+    });
     return openai.chatModel(pinnedOpenAIModel());
   }
   return getVercelProvider().chatModel(resolveOpenRouterModel(requested));
@@ -244,7 +251,9 @@ export async function generateStructuredOutput<T>(params: {
     messages: [{ role: 'user', content: params.userMessage }],
     temperature: params.temperature ?? 0.3,
     maxOutputTokens: params.maxOutputTokens ?? 4000,
-    providerOptions: params.reasoningEffort ? { openrouter: { reasoning: { effort: params.reasoningEffort } } } : undefined,
+    providerOptions: params.reasoningEffort
+      ? { openrouter: { reasoning: { effort: params.reasoningEffort } } }
+      : undefined,
   });
 
   return {

@@ -71,6 +71,7 @@ describe('email templates — smoke coverage', () => {
       fullName: 'Anna Kowalska',
       email: 'anna.kowalska@example.com',
       phone: '600 100 200',
+      preferredTime: null,
       teachingContext: 'private',
       studentCount: '6-15',
       biggestPain: 'Ginę w notatkach w zeszycie.',
@@ -90,16 +91,17 @@ describe('email templates — smoke coverage', () => {
     expect(html).toContain('mailto:anna.kowalska@example.com');
   });
 
-  it('teacher-lead-notification flags a lead who withheld contact consent', () => {
+  it('teacher-lead-notification gives no reply button without contact consent', () => {
     const html = generateTeacherLeadNotificationHtml({
       fullName: 'Jan Nowak',
       email: 'jan@example.com',
+      preferredTime: null,
       wantsContact: false,
       leadId: 'abc',
     });
 
     expectWellFormed(html);
-    expect(html).toContain('Bez zgody na kontakt');
+    expect(html).toContain('Nauczyciel zostawił kontakt na stronie dla nauczycieli.');
     // No reply button: the one thing the form was told not to do.
     expect(html).not.toContain('mailto:jan@example.com');
   });

@@ -74,7 +74,8 @@ export async function saveOnboarding(input: OnboardingSavePayload): Promise<Onbo
   const auth = await resolveOnboardingCaller();
   if ('error' in auth) return { error: auth.error };
 
-  const context = { requestId: generateRequestId(), userId: auth.caller.user.id };
+  const { user, profileId } = auth.caller;
+  const context = { requestId: generateRequestId(), userId: user.id, profileId };
   return runWithRequestContext(context, () => saveForCaller(auth.caller, payload));
 }
 
@@ -113,7 +114,7 @@ async function saveForCaller(
       .from('profiles')
       .update({
         // Invited students have no name metadata: never blank the teacher's name.
-        ...namesFromMetadata(user.user_metadata),
+        ...namesFromMetadata(user.metadata),
         ...roleUpdate(journeyOnly, wantsToTeach),
         // skill_level is single-sourced on profiles; an unchanged answer writes nothing.
         ...(wantsToTeach

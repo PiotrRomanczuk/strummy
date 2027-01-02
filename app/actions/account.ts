@@ -6,7 +6,7 @@ import { runAction } from '@/lib/auth/action-auth';
 import { DELETION_GRACE_PERIOD_DAYS } from '@/lib/auth/account-deletion.constants';
 
 export async function requestEmailChange(newEmail: string) {
-  return runAction({ write: true }, async () => {
+  return runAction({ name: 'requestEmailChange', write: true }, async () => {
     const supabase = await createClient();
     const { error } = await supabase.auth.updateUser({ email: newEmail });
 
@@ -22,7 +22,7 @@ export async function requestEmailChange(newEmail: string) {
 }
 
 export async function requestAccountDeletion() {
-  return runAction({ write: true }, async ({ user }) => {
+  return runAction({ name: 'requestAccountDeletion', write: true }, async ({ user }) => {
     const now = new Date();
     const scheduledFor = new Date(now.getTime() + DELETION_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 
@@ -51,7 +51,7 @@ export async function requestAccountDeletion() {
 }
 
 export async function cancelAccountDeletion() {
-  return runAction({ write: true }, async ({ user }) => {
+  return runAction({ name: 'cancelAccountDeletion', write: true }, async ({ user }) => {
     const adminClient = createAdminClient();
     const { error } = await adminClient
       .from('profiles')

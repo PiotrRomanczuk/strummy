@@ -18,6 +18,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { carryOutDeletionRequest } from '@/app/actions/account-deletion-requests';
 import { PUT } from '@/app/api/users/[id]/route';
+import { isDeactivatedInvitee } from '@/lib/auth/deactivated-invitee';
 import {
   actAs,
   createRlsUser,
@@ -148,6 +149,10 @@ describeIfRls('inviting a deactivated person', () => {
     const before = [await profileOf('id', id), await auditOf(id)];
 
     expect(await inviteUser(address('unclaimed'), 'Typed Name', 'teacher')).toEqual(REFUSED);
+    // `invite_email` is plain text and the check normalises the address itself.
+    const typed = `  ${address('unclaimed').toUpperCase()} `;
+    expect(await isDeactivatedInvitee(service, typed)).toBe(true);
+    expect(await isDeactivatedInvitee(service, address('nobody'))).toBe(false);
 
     expect([await profileOf('id', id), await auditOf(id)]).toEqual(before);
     expect(before[0]).toMatchObject({ user_id: null, is_shadow: true, is_teacher: false });
@@ -165,6 +170,7 @@ describeIfRls('inviting a deactivated person', () => {
     expect(await inviteUser(person.email, 'Typed Name', 'teacher')).toEqual({
       success: true,
       userId: person.userId,
+      isMailSent: true,
     });
     expect(await profileOf('id', id)).toMatchObject({ is_teacher: true, is_student: true });
     const [latest] = await auditOf(id);
@@ -180,7 +186,7 @@ describeIfRls('inviting a deactivated person', () => {
     accountIds.push(profile.user_id);
     await inviteLogged(address('new'));
 
-    expect(result).toEqual({ success: true, userId: profile.user_id });
+    expect(result).toEqual({ success: true, userId: profile.user_id, isMailSent: true });
     expect(profile).toMatchObject({ is_teacher: true, is_active: true, full_name: 'New Teacher' });
     expect((await accountOf(profile.user_id)).invited_at).toBeTruthy();
   }, 60_000);
@@ -198,7 +204,7 @@ describeIfRls('inviting a deactivated person', () => {
     accountIds.push(profile.user_id);
     await inviteLogged(gone.email);
 
-    expect(result).toEqual({ success: true, userId: profile.user_id });
+    expect(result).toEqual({ success: true, userId: profile.user_id, isMailSent: true });
     expect(profile.id).not.toBe(gone.id);
     expect(await profileOf('id', gone.id)).toEqual(before);
     expect(before).toMatchObject({ is_active: false, is_teacher: false, user_id: null });

@@ -27,7 +27,7 @@
 <li>Po wdrożeniu (Vercel: <code>LESSON_DRAFT_MODEL=nvidia/nemotron-3.5-super-vl:free</code>, <code>OPENROUTER_ALLOW_PAID=false</code>) otworzyć lekcję z transkryptem i kliknąć „Szkic z nagrania”, albo:
 <pre>curl -sS -X POST "https://strummy.online/api/lessons/&lt;lessonId&gt;/transcript-draft" \
   -H @"$HOME/.config/strummy/curl-auth-header" -H "Content-Type: application/json" \
-  --data '{"aliases":["Quentin"]}' -w '\nHTTP %{http_code}\n'</pre></li>
+  --data '{"aliases":["&lt;alias ucznia&gt;"]}' -w '\nHTTP %{http_code}\n'</pre></li>
 <li>Oczekiwane: <code>200</code> ze szkicem albo <code>502</code> z czytelnym błędem modelu.</li>
 <li>W bazie: najnowszy wiersz <code>ai_generations</code> z <code>generation_type = 'lesson_transcript_draft'</code> ma <code>input_params.promptVersion = 'v1'</code> i <code>input_params.attempts</code> z co najmniej jedną próbą i jej surową odpowiedzią — także dla nieudanego szkicu.</li>
 <li>Benchmark lokalnie (na Macu w LAN, z tunelem do Ollamy):

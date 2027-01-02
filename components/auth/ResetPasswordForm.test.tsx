@@ -6,28 +6,39 @@ import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 
 // Mock Supabase browser client
 const mockUpdateUser = jest.fn();
+const mockUpdateLocale = jest.fn();
 
-jest.mock('@/lib/supabase-browser', () => ({
-  getSupabaseBrowserClient: jest.fn(() => ({
-    auth: {
-      updateUser: mockUpdateUser,
-    },
-  })),
+jest.mock('@/app/actions/profile-settings', () => ({
+  updateLocaleAction: (...args: unknown[]) => mockUpdateLocale(...args),
 }));
 
-// useAuthHashSession uses the canonical client module. Without this mock the
-// hook would attempt a real network getUser() and never leave 'loading'.
+// The browser session seam runs for real over this client. Without the mock the
+// session check would attempt a real network getUser() and never leave 'loading'.
 const mockSetSession = jest.fn();
 const mockGetUser = jest.fn();
+const mockGetSession = jest.fn();
 
 jest.mock('@/lib/supabase/client', () => ({
   createClient: jest.fn(() => ({
     auth: {
       setSession: mockSetSession,
       getUser: mockGetUser,
+      getSession: mockGetSession,
+      updateUser: mockUpdateUser,
     },
   })),
 }));
+
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+
+/** An access token of one session, as far as the browser reads it. */
+const tokenOf = (sessionId: string) =>
+  `h.${btoa(JSON.stringify({ session_id: sessionId })).replace(/=+$/, '')}.s`;
+const signedInWith = (sessionId: string) =>
+  mockGetSession.mockResolvedValue({ data: { session: { access_token: tokenOf(sessionId) } } });
+const USED_UP =
+  '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid';
 
 const setHash = (hash: string) => {
   window.location.hash = hash;
@@ -42,10 +53,13 @@ const renderForm = async () => {
 describe('ResetPasswordForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     setHash('');
+    signedInWith('an-ordinary-sign-in');
     // Default: an existing (PKCE cookie) session, the normal in-app path.
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mockSetSession.mockResolvedValue({ data: {}, error: null });
+    mockUpdateLocale.mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -77,11 +91,12 @@ describe('ResetPasswordForm', () => {
   });
 
   describe('Form Validation', () => {
-    it('should show error for password shorter than 6 characters', async () => {
+    it('should show error for password shorter than 8 characters', async () => {
       await renderForm();
 
       const passwordInput = screen.getByLabelText(/^new password$/i);
-      fireEvent.change(passwordInput, { target: { value: '12345' } });
+      // One short of the limit, with the letter and the number the rule asks for.
+      fireEvent.change(passwordInput, { target: { value: 'abcde12' } });
       fireEvent.blur(passwordInput);
 
       await waitFor(() => {
@@ -207,7 +222,7 @@ describe('ResetPasswordForm', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
 
-      expect(await screen.findByRole('button', { name: /go to|dashboard/i })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /continue now/i })).toBeInTheDocument();
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
     });
 
@@ -252,12 +267,8 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should disable submit button while submitting', async () => {
-      mockUpdateUser.mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ data: { user: { id: '123' } }, error: null }), 100)
-          )
-      );
+      // Never answers: a late answer would land in another test.
+      mockUpdateUser.mockReturnValueOnce(new Promise(() => {}));
 
       await renderForm();
 
@@ -279,12 +290,8 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should show loading state while submitting', async () => {
-      mockUpdateUser.mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ data: { user: { id: '123' } }, error: null }), 100)
-          )
-      );
+      // Never answers: a late answer would land in another test.
+      mockUpdateUser.mockReturnValueOnce(new Promise(() => {}));
 
       await renderForm();
 
@@ -300,6 +307,58 @@ describe('ResetPasswordForm', () => {
       await waitFor(() => {
         expect(screen.getByText(/resetting/i)).toBeInTheDocument();
       });
+    });
+  });
+
+  // A dead invitation leads here (#2373), so this can be an account's first password.
+  describe('language of the account', () => {
+    const save = async () => {
+      await renderForm();
+      for (const label of [/^new password$/i, /confirm password/i]) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value: 'newpassword123' } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+      await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
+    };
+    const pending = {
+      data: { user: { id: 'user-1', user_metadata: { password_pending: true } } },
+      error: null,
+    };
+
+    it('is the one the page was read in, for a first password', async () => {
+      mockGetUser.mockResolvedValue(pending);
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      await waitFor(() => expect(mockUpdateLocale).toHaveBeenCalledWith('en'));
+      // An invited student has not said their level yet; onboarding asks.
+      fireEvent.click(await screen.findByRole('button', { name: /continue now/i }));
+      expect(mockPush).toHaveBeenCalledWith('/onboarding');
+    });
+
+    it('stays as it was for somebody who had a password', async () => {
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      expect(await screen.findByText(/password (changed|reset|updated)/i)).toBeInTheDocument();
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
+    });
+
+    it('is not saved when the password was refused', async () => {
+      mockGetUser.mockResolvedValue(pending);
+      mockUpdateUser.mockResolvedValue({ error: { message: 'weak' } });
+      await save();
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
+    });
+
+    it('does not stop the password when nobody can tell who is signed in', async () => {
+      // The page finds the session; the question asked on saving fails.
+      mockGetUser
+        .mockResolvedValueOnce({ data: { user: { id: 'user-1' } }, error: null })
+        .mockRejectedValue(new Error('network'));
+      mockUpdateUser.mockResolvedValue({ error: null });
+      await save();
+      expect(mockGetUser).toHaveBeenCalledTimes(2);
+      expect(mockUpdateLocale).not.toHaveBeenCalled();
     });
   });
 
@@ -415,6 +474,31 @@ describe('ResetPasswordForm', () => {
 
       expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    });
+
+    describe('the mail opened again in the browser the link signed in', () => {
+      const openedOnce = async () => {
+        setHash(`#access_token=${tokenOf('from-link')}&refresh_token=ref&type=recovery`);
+        const { unmount } = render(<ResetPasswordForm />);
+        await screen.findByLabelText(/^new password$/i);
+        unmount();
+      };
+
+      it('goes back to the form', async () => {
+        await openedOnce();
+        signedInWith('from-link');
+        setHash(USED_UP);
+        await renderForm();
+        expect(screen.queryByTestId('reset-link-error')).not.toBeInTheDocument();
+      });
+
+      it('stays an error once somebody else signed in there', async () => {
+        await openedOnce();
+        signedInWith('somebody-else');
+        setHash(USED_UP);
+        render(<ResetPasswordForm />);
+        expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
+      });
     });
 
     it('shows an actionable error when there is no session at all', async () => {

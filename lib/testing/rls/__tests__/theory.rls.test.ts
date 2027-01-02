@@ -3,16 +3,24 @@
  * `theoretical_course_access`.
  *
  * Policies (baseline, `20260727130000_legacy_policies_profile_space.sql`,
- * `20260813163000_fix_theoretical_course_access_rls_recursion.sql`):
- *   - a teacher creates courses; every teacher reads every live course, only the author (or an
- *     admin) edits or deletes it and its lessons;
+ * `20260813163000_fix_theoretical_course_access_rls_recursion.sql`,
+ * `20261231100000_theory_author_writes.sql`):
+ *   - a teacher creates courses in their own name; every teacher reads every live course, only
+ *     the author (or an admin) edits or deletes it, adds and changes its lessons and gives
+ *     access to it;
  *   - a student reads a course and its lessons only when published AND granted to them;
  *   - an access row is visible to its student, the course author and admins.
  *
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
  */
 
-import { describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import {
+  createSignedInRlsUser,
+  describeIfRls,
+  rlsRunId,
+  seedTwoTeachers,
+  type TwoTeacherFixture,
+} from '../index';
 
 describeIfRls('theory courses RLS', () => {
   let fx: TwoTeacherFixture;
@@ -140,19 +148,79 @@ describeIfRls('theory courses RLS', () => {
     expect(access.error).not.toBeNull();
   });
 
-  // Pending policy work tracked by the owner: when it lands these tests start passing and
-  // `it.failing` turns them red: drop it then.
-  it.failing('course access write: author scope', async () => {
+  it('another teacher gives nobody access to the course', async () => {
     const { error } = await fx.teacherB.client
       .from('theoretical_course_access')
       .insert({ course_id: courseId, profile_id: fx.studentB1.id, granted_by: fx.teacherB.id });
     expect(error).not.toBeNull();
   });
 
-  it.failing('course lesson write: author scope', async () => {
+  it('another teacher adds no chapter to the course', async () => {
     const { error } = await fx.teacherB.client
       .from('theoretical_lessons')
       .insert({ course_id: courseId, title: 'RLS foreign lesson', sort_order: 99 });
     expect(error).not.toBeNull();
+  });
+
+  it("a teacher signs a course with their own name, not another teacher's", async () => {
+    const { error } = await fx.teacherB.client
+      .from('theoretical_courses')
+      .insert({ title: 'RLS theory signed for A', created_by: fx.teacherA.id });
+    expect(error?.code).toBe('42501');
+  });
+
+  it('an author moves no chapter into a course of another teacher', async () => {
+    const own = await fx.teacherB.client
+      .from('theoretical_courses')
+      .insert({ title: 'RLS theory of B', created_by: fx.teacherB.id })
+      .select('id')
+      .single();
+    expect(own.error).toBeNull();
+    const chapter = await fx.teacherB.client
+      .from('theoretical_lessons')
+      .insert({ course_id: own.data!.id, title: 'RLS chapter of B' })
+      .select('id')
+      .single();
+    expect(chapter.error).toBeNull();
+    const moved = await fx.teacherB.client
+      .from('theoretical_lessons')
+      .update({ course_id: courseId })
+      .eq('id', chapter.data!.id);
+    expect(moved.error?.code).toBe('42501');
+  });
+
+  it("an author does not sign access with another teacher's name", async () => {
+    const { error } = await fx.teacherA.client
+      .from('theoretical_course_access')
+      .insert({ course_id: courseId, profile_id: fx.studentB1.id, granted_by: fx.teacherB.id });
+    expect(error?.code).toBe('42501');
+  });
+
+  it("an admin adds a course, a chapter and access in a teacher's name", async () => {
+    const admin = await createSignedInRlsUser(fx.service, 'admin', `theory-${rlsRunId()}`);
+    const title = `RLS theory by an admin ${rlsRunId()}`;
+    try {
+      const course = await admin.client
+        .from('theoretical_courses')
+        .insert({ title, created_by: fx.teacherA.id })
+        .select('id')
+        .single();
+      expect(course.error).toBeNull();
+      const chapter = await admin.client
+        .from('theoretical_lessons')
+        .insert({ course_id: course.data!.id, title: 'RLS chapter by an admin' });
+      expect(chapter.error).toBeNull();
+      const access = await admin.client.from('theoretical_course_access').insert({
+        course_id: course.data!.id,
+        profile_id: fx.studentB1.id,
+        granted_by: admin.id,
+      });
+      expect(access.error).toBeNull();
+    } finally {
+      // Chapters and access go with the course.
+      const course = await fx.service.from('theoretical_courses').delete().eq('title', title);
+      const user = await fx.service.auth.admin.deleteUser(admin.userId);
+      expect([course.error, user.error]).toEqual([null, null]);
+    }
   });
 });

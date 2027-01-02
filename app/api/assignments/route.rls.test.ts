@@ -1,17 +1,15 @@
 /**
- * /api/assignments and /api/assignments/[id] on the real database: who
- * reaches whose homework.
+ * /api/assignments on the real database: who reaches whose homework.
  *
  * The list and the create run on the service role, so they are scoped by hand
  * (`buildAssignmentQuery`, `canActOnStudent` — #1261) and nothing else stands
- * between one teacher and another teacher's students. The [id] routes use the
- * caller's cookie client, so RLS (#1261's assignments policies) decides there.
+ * between one teacher and another teacher's students. The [id] routes: see
+ * `[id]/route.rls.test.ts`.
  * Real route handlers through `withApiAuth`, real sessions (`actAs`) and real
  * `api_keys` rows; every write is checked by reading the row back.
  *
  * @see app/api/assignments/route.ts
  * @see app/api/assignments/handlers.ts
- * @see app/api/assignments/[id]/route.ts
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
@@ -33,7 +31,6 @@ import {
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
 import { GET, POST } from './route';
-import { DELETE, GET as GET_ONE, PATCH } from './[id]/route';
 
 type AssignmentList = { assignments: { id: string }[] };
 
@@ -60,15 +57,6 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
     const response = await GET(apiRequest(`/api/assignments${query}`, { bearer }));
     const { status, json } = await readResponse<AssignmentList>(response);
     return { status, ids: (json.assignments ?? []).map((a) => a.id) };
-  };
-  const one = (id: string) => ({ params: Promise.resolve({ id }) });
-  const rowOf = async (id: string) => {
-    const { data } = await fx.service
-      .from('assignments')
-      .select('title, student_id, deleted_at')
-      .eq('id', id)
-      .maybeSingle();
-    return data;
   };
 
   beforeAll(async () => {
@@ -160,6 +148,30 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
     });
 
+    it('refuses a deleted lesson, takes a live one of the same pair', async () => {
+      actAsAnonymous();
+      const lesson = (deleted_at: string | null) =>
+        seedRow(fx.service, 'lessons', {
+          teacher_id: fx.teacherA.id,
+          student_id: fx.studentA1.id,
+          scheduled_at: '2026-01-05T10:00:00Z',
+          deleted_at,
+        });
+      const [live, deleted] = [await lesson(null), await lesson('2026-01-06T10:00:00Z')];
+      const own = body(fx.teacherA.id, fx.studentA1.id);
+
+      const refused = await readResponse(await post(keyA.key, { ...own, lesson_id: deleted }));
+      expect(refused).toMatchObject({ status: 400, json: { error: 'Lesson not found' } });
+
+      const taken = await readResponse(await post(keyA.key, { ...own, lesson_id: live }));
+      expect(taken).toMatchObject({ status: 201, json: { lesson_id: live } });
+      createdIds.push(taken.json.id as string);
+      await fx.service
+        .from('assignments')
+        .delete()
+        .eq('id', taken.json.id as string);
+    });
+
     it("teacher A's API key assigns to their own student (201) — the refusals are not blanket", async () => {
       actAsAnonymous();
       const { status, json } = await readResponse(
@@ -168,44 +180,6 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
       expect(status).toBe(201);
       createdIds.push(json.id as string);
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(2);
-    });
-  });
-
-  describe('/api/assignments/[id] (cookie client — RLS decides)', () => {
-    it("teacher B can neither read, edit nor delete teacher A's assignment", async () => {
-      await actAs(fx.teacherB);
-      const path = `/api/assignments/${assignmentA}`;
-      expect((await GET_ONE(apiRequest(path), one(assignmentA))).status).toBe(404);
-      const patch = apiRequest(path, { method: 'PATCH', body: { title: 'RLS hijacked' } });
-      expect((await PATCH(patch, one(assignmentA))).status).toBe(404);
-      const remove = apiRequest(path, { method: 'DELETE' });
-      expect((await DELETE(remove, one(assignmentA))).status).toBe(404);
-      expect(await rowOf(assignmentA)).toMatchObject({ title, deleted_at: null });
-    });
-
-    it("student B1 cannot read student A1's assignment", async () => {
-      await actAs(fx.studentB1);
-      const response = await GET_ONE(
-        apiRequest(`/api/assignments/${assignmentA}`),
-        one(assignmentA)
-      );
-      expect(response.status).toBe(404);
-    });
-
-    it("teacher A cannot move their own assignment to teacher B's student", async () => {
-      await actAs(fx.teacherA);
-      const path = `/api/assignments/${assignmentA}`;
-      const patch = apiRequest(path, { method: 'PATCH', body: { student_id: fx.studentB1.id } });
-      expect((await PATCH(patch, one(assignmentA))).status).not.toBe(200);
-      expect(await rowOf(assignmentA)).toMatchObject({ student_id: fx.studentA1.id });
-    });
-
-    it('student A1 may not edit anything but the status of their own assignment', async () => {
-      await actAs(fx.studentA1);
-      const path = `/api/assignments/${assignmentA}`;
-      const patch = apiRequest(path, { method: 'PATCH', body: { title: 'RLS student edit' } });
-      expect((await PATCH(patch, one(assignmentA))).status).toBe(403);
-      expect(await rowOf(assignmentA)).toMatchObject({ title });
     });
   });
 });

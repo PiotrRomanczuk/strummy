@@ -23,6 +23,9 @@
 # (set by the workflow only after a human approved the `production-db` environment).
 #      MIGRATE_MAX_PENDING (default 10) — refuse a larger batch: that means the
 # bookkeeping is wrong, not that ten migrations are really waiting.
+#      MIGRATE_PUSH_BASE (the commit the branch stood on before this push) — files
+# the push itself brought do not count towards that limit: a release carries
+# weeks of them at once.
 set -euo pipefail
 
 # `classify <file>...` needs no database: it prints why each file would need
@@ -157,6 +160,35 @@ collect_pending() {
   done 3< <(find "$MIGRATIONS_DIR" -maxdepth 1 -name '2*.sql' | sort)
 }
 
+# Names of the migration files added by the push being deployed, one per line.
+# Nothing when no push started the run (schedule, by hand) or its base cannot be
+# read: then every pending file counts.
+arrived_with_push() {
+  local base="${MIGRATE_PUSH_BASE:-}"
+  [[ "$base" =~ ^[0-9a-f]{40}$ ]] || return 0
+  # CI checks out the newest commit alone.
+  git -C "$ROOT" cat-file -e "$base^{commit}" 2>/dev/null ||
+    git -C "$ROOT" fetch -q --no-tags --depth=1 origin "$base" 2>/dev/null || return 0
+  git -C "$ROOT" diff --no-renames --name-only --diff-filter=A "$base" HEAD -- supabase/migrations |
+    sed 's|.*/||'
+}
+
+# Both plan and apply ask: a batch that apply refuses must not wait for an
+# approval first (2027-01-01: 109 files were approved, then refused).
+check_batch_size() {
+  local arrived file unexpected=0
+  [ "${#PENDING[@]}" -gt "$MAX_PENDING" ] || return 0
+  arrived="$(arrived_with_push)"
+  for file in "${PENDING[@]}"; do
+    grep -qxF "$(basename "$file")" <<<"$arrived" || unexpected=$((unexpected + 1))
+  done
+  [ "$unexpected" -gt "$MAX_PENDING" ] || return 0
+  echo "REFUSING: ${#PENDING[@]} pending files on $TARGET, $unexpected of them not from this push (max $MAX_PENDING)." >&2
+  echo "Is the bookkeeping behind the real schema? Then run 'baseline' first." >&2
+  echo "Are they really waiting? gh workflow run deploy-db.yml --ref <branch> -f max_pending=${#PENDING[@]}" >&2
+  exit 1
+}
+
 record() {
   local file="$1"
   psql_c -c "insert into strummy_ops.applied_migrations (version, name, checksum, applied_by)
@@ -175,6 +207,7 @@ plan() {
     fi
   done
   [ "${#PENDING[@]}" -eq 0 ] && echo "Nothing pending on $TARGET."
+  check_batch_size
   [ -n "${GITHUB_OUTPUT:-}" ] && {
     echo "pending=${#PENDING[@]}"
     echo "destructive=$destructive"
@@ -198,11 +231,7 @@ backup() {
 apply() {
   local file
   [ "${#PENDING[@]}" -eq 0 ] && { echo "Nothing pending on $TARGET."; return 0; }
-  if [ "${#PENDING[@]}" -gt "$MAX_PENDING" ]; then
-    echo "REFUSING: ${#PENDING[@]} pending files on $TARGET (max $MAX_PENDING)." >&2
-    echo "The bookkeeping is probably behind the real schema — run 'baseline' first." >&2
-    exit 1
-  fi
+  check_batch_size
   for file in "${PENDING[@]}"; do
     if is_destructive "$file" && [ "${MIGRATE_ALLOW_DESTRUCTIVE:-false}" != "true" ]; then
       echo "REFUSING: $(basename "$file") is destructive and was not approved." >&2

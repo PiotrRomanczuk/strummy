@@ -88,10 +88,7 @@ describe('getSidebarGroups', () => {
     expect(asDemo).toEqual(asTeacher);
 
     const allItems = asDemo.flatMap((g) => g.items.map((i) => i.id));
-    // Tools follows Claude Design: Calendar, Fretboard, AI Assistant.
-    expect(allItems).toEqual(
-      expect.arrayContaining(['home', 'lessons', 'students', 'calendar', 'fretboard'])
-    );
+    expect(allItems).toEqual(expect.arrayContaining(['home', 'lessons', 'students', 'calendar']));
     expect(allItems).not.toContain('health');
     expect(allItems).not.toContain('cohorts');
   });

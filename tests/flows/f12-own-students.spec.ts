@@ -94,6 +94,13 @@ test.describe('F12 own students', { tag: ['@flow'] }, () => {
     // The confirmation is an alert dialog in a portal, outside the card.
     await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, end it' }).click();
     await page.waitForURL(/\/dashboard\/users$/, { timeout: 20_000 });
+    // The rows first: an empty, still loading list has no such student either.
+    await expect(
+      page
+        .locator('a[href*="/dashboard/users/"]:not([href$="/users/new"])')
+        .filter({ visible: true })
+        .first()
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(NAME)).toHaveCount(0);
 
     const db = adminClient();

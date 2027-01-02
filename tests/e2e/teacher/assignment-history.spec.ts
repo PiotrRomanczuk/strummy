@@ -53,7 +53,8 @@ test.describe('Assignment detail — History timeline', { tag: ['@teacher', '@as
     await page.waitForLoadState('networkidle');
 
     // Design v2: "View history" sits in the "More" menu of the detail toolbar.
-    await page.getByRole('button', { name: 'More' }).click();
+    // Inside `main`: the phone's bottom bar has a "More" of its own.
+    await page.getByRole('main').getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: /view history/i }).click();
 
     const timeline = page.getByTestId('revision-history-list');

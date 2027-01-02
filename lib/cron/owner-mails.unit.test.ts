@@ -1,6 +1,7 @@
 import {
   sendDailyAdminSummaryOnce,
   sendDailyReportOnce,
+  sendDeletionRequestReminderOnce,
   sendWeeklyInsightsOnce,
 } from './owner-mails';
 import { runOncePerWindow } from '@/lib/cron/once-per-window';
@@ -9,6 +10,9 @@ jest.mock('server-only', () => ({}));
 jest.mock('@/lib/email/send-admin-report', () => ({ sendAdminSongReport: jest.fn() }));
 jest.mock('@/lib/email/send-weekly-insights', () => ({ sendWeeklyInsights: jest.fn() }));
 jest.mock('@/lib/services/notification-monitoring', () => ({ sendDailyAdminSummary: jest.fn() }));
+jest.mock('@/lib/cron/deletion-request-reminder', () => ({
+  sendDeletionRequestReminder: jest.fn(),
+}));
 jest.mock('@/lib/cron/once-per-window', () => ({
   ...jest.requireActual('@/lib/cron/once-per-window'),
   runOncePerWindow: jest.fn(),
@@ -40,6 +44,13 @@ describe('owner mails', () => {
     const c = lastCall();
     expect([c.name, c.windowKey]).toEqual(['admin-daily-summary', '2026-12-14']);
     expect(c.isSent(undefined as never)).toBe(true);
+  });
+
+  it('deletion request reminder: daily window', () => {
+    sendDeletionRequestReminderOnce(NOW);
+    const c = lastCall();
+    expect([c.name, c.windowKey]).toEqual(['deletion-request-reminder', '2026-12-14']);
+    expect(c.isSent({ success: true } as never)).toBe(true);
   });
 
   it('weekly insights: week window, sent when it succeeded or reached a teacher', () => {

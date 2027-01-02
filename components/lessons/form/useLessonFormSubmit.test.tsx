@@ -10,6 +10,9 @@ import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edit';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 import { LessonForm } from './LessonForm';
+import { toast } from 'sonner';
+
+jest.mock('sonner', () => ({ toast: { warning: jest.fn() } }));
 
 jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: false }));
 const push = jest.fn();
@@ -115,5 +118,55 @@ describe('LessonForm: a second click while saving', () => {
     answer({ lessonId: 'new' });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons/new'));
     expect(createLessonAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('LessonForm: a lesson saved only in part', () => {
+  it('opens the lesson and says what was not saved', async () => {
+    (createLessonAction as jest.Mock).mockResolvedValue({
+      lessonId: 'new',
+      warnings: ['songs_not_saved', 'calendar_not_updated'],
+    });
+    openCreate();
+    fireEvent.click(button('Zaplanuj lekcję'));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons/new'));
+    expect(toast.warning).toHaveBeenCalledTimes(2);
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.',
+      expect.anything()
+    );
+  });
+
+  it('says so for a weekly series, in the plural', async () => {
+    (generateRecurringLessons as jest.Mock).mockResolvedValue({
+      created: 4,
+      lessons: [],
+      warnings: ['songs_not_saved', 'calendar_not_updated'],
+    });
+    openSeries();
+    fireEvent.click(button('Zaplanuj 4 lekcje'));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons'));
+    expect((toast.warning as jest.Mock).mock.calls.map(([text]) => text)).toEqual([
+      'Lekcje zostały zapisane, ale utwory nie. Dodaj je w każdej lekcji.',
+      'Lekcje zostały zapisane, ale nie wszystkie trafiły do Kalendarza Google.',
+    ]);
+  });
+
+  it('shows the calendar warning also when the songs keep the form open', async () => {
+    (updateLessonAction as jest.Mock).mockResolvedValue({
+      error: 'Could not save the songs of the lesson',
+      warnings: ['calendar_not_updated'],
+    });
+    openEdit();
+    fireEvent.click(button('Zapisz zmiany'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('nie wszystkie zmiany utworów');
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.',
+      expect.anything()
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 });

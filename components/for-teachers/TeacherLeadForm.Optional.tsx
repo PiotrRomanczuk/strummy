@@ -2,13 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { StudentCountEnum, TeachingContextEnum } from '@/schemas/TeacherLeadSchema';
-import { TeacherLeadChoice } from './TeacherLeadForm.Choice';
 import { TeacherLeadField } from './TeacherLeadForm.Field';
 import type { LeadFieldsProps } from './TeacherLeadForm.Fields';
-import { TeacherLeadPain } from './TeacherLeadForm.Pain';
+import { TeacherLeadMore } from './TeacherLeadForm.More';
 
 export const TeacherLeadOptional = (props: LeadFieldsProps) => {
   const { values, errors, disabled, onChange, onBlur } = props;
@@ -31,41 +27,17 @@ export const TeacherLeadOptional = (props: LeadFieldsProps) => {
         onChange={(value) => onChange('phone', value)}
         onBlur={() => onBlur('phone')}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TeacherLeadChoice
-          id="lead-context"
-          label={t('context.label')}
-          placeholder={t('context.placeholder')}
-          value={values.teachingContext}
-          options={TeachingContextEnum.options}
-          optionLabel={(option) => t(`context.${option}`)}
-          disabled={disabled}
-          onChange={(value) => onChange('teachingContext', value)}
-        />
-        <TeacherLeadChoice
-          id="lead-students"
-          label={t('students.label')}
-          placeholder={t('students.placeholder')}
-          value={values.studentCount}
-          options={StudentCountEnum.options}
-          optionLabel={(option) => t(`students.${option}`)}
-          disabled={disabled}
-          onChange={(value) => onChange('studentCount', value)}
-        />
-      </div>
-      <TeacherLeadPain {...props} />
-      <div className="flex items-start gap-3">
-        <Checkbox
-          id="lead-consent"
-          data-testid="lead-consent"
-          checked={values.wantsContact}
-          disabled={disabled}
-          onCheckedChange={(checked) => onChange('wantsContact', checked === true)}
-        />
-        <Label htmlFor="lead-consent" className="text-[13px] leading-snug font-normal">
-          {t('consent')}
-        </Label>
-      </div>
+      <TeacherLeadField
+        field="preferredTime"
+        label={t('time')}
+        value={values.preferredTime}
+        error={errors.preferredTime}
+        disabled={disabled}
+        placeholder={t('timePlaceholder')}
+        onChange={(value) => onChange('preferredTime', value)}
+        onBlur={() => onBlur('preferredTime')}
+      />
+      <TeacherLeadMore {...props} />
     </>
   );
 };

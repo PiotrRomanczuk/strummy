@@ -321,4 +321,27 @@ describe('Notification Monitoring Service', () => {
       );
     });
   });
+
+  describe('a read that fails', () => {
+    const failed = { data: null, error: { message: 'statement timeout' } };
+
+    beforeEach(() => {
+      const query: Record<string, unknown> = {
+        then: (resolve: (value: unknown) => unknown) => resolve(failed),
+      };
+      for (const method of ['select', 'gte', 'eq', 'order']) query[method] = () => query;
+      mockSupabase.from.mockReset().mockReturnValue(query);
+      mockSupabase.rpc.mockResolvedValue(failed);
+    });
+
+    it.each([
+      ['checkFailureRate', checkFailureRate],
+      ['checkBounceRate', checkBounceRate],
+      ['checkQueueBacklog', checkQueueBacklog],
+      ['sendDailyAdminSummary', sendDailyAdminSummary],
+    ])('%s rejects and sends nothing', async (_name, check) => {
+      await expect(check()).rejects.toThrow('Failed to');
+      expect(mockSendMail).not.toHaveBeenCalled();
+    });
+  });
 });

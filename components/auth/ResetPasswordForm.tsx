@@ -7,6 +7,7 @@ import { AuthHeader, AuthWait } from '@/components/auth';
 import { ResetFields, ResetSuccess } from '@/components/auth/ResetPasswordForm.Parts';
 import { ResetPasswordLinkError } from '@/components/auth/ResetPasswordForm.LinkError';
 import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
+import { hasRecoveryLinkSession } from '@/lib/auth/browser-session';
 import { useResetPassword } from '@/components/auth/useResetPassword';
 
 const EXPECTED_HASH_TYPES = ['recovery'] as const;
@@ -26,9 +27,11 @@ export default function ResetPasswordForm({ onSuccess }: ResetPasswordFormProps)
     expectedTypes: EXPECTED_HASH_TYPES,
     expiredMessage: t('resetExpired'),
     invalidMessage: t('resetInvalid'),
+    // The mail opened again, after its first click signed the person in here.
+    canResumeSession: hasRecoveryLinkSession,
   });
 
-  if (form.isSuccess) return <ResetSuccess />;
+  if (form.isSuccess) return <ResetSuccess nextPath={form.nextPath} />;
   // The form stays hidden until the link is known to work (design 2b): a form
   // that cannot succeed should not be fillable, and a spinner is cheap.
   if (phase === 'loading') return <AuthWait title={t('checkingLink')} />;

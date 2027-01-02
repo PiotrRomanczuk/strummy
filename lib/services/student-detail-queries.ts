@@ -127,7 +127,8 @@ export async function getStudentRepertoire(
       error: error.message,
       code: error.code,
     });
-    return [];
+    // Thrown, not []: the route's error state offers a retry; [] reads as "nothing yet".
+    throw new Error('Failed to load the repertoire');
   }
 
   return (data ?? []).map((row) => {
@@ -163,7 +164,7 @@ export async function getStudentRecentLessons(
       error: error.message,
       code: error.code,
     });
-    return [];
+    throw new Error('Failed to load recent lessons');
   }
 
   return (data ?? []).map((row) => ({

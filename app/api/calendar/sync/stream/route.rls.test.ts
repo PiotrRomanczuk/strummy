@@ -53,13 +53,22 @@ describeIfRls('POST /api/calendar/sync/stream: only the teacher’s own students
       isTeacher: true,
     });
 
-  const runImport = async (name: string, guestEmail: string): Promise<StreamEvent[]> => {
+  const HOUR = {
+    start: { dateTime: '2031-01-10T16:00:00Z' },
+    end: { dateTime: '2031-01-10T17:00:00Z' },
+  };
+  const ALL_DAY = { start: { date: '2031-01-10' }, end: { date: '2031-01-11' } };
+
+  const runImport = async (
+    name: string,
+    guestEmail: string,
+    slot: typeof HOUR | typeof ALL_DAY = HOUR
+  ): Promise<StreamEvent[]> => {
     mockEvents = [
       {
         id: eid(name),
         summary: `Guitar ${name}`,
-        start: { dateTime: '2031-01-10T16:00:00Z' },
-        end: { dateTime: '2031-01-10T17:00:00Z' },
+        ...slot,
         attendees: [{ email: guestEmail }],
       },
     ];
@@ -129,6 +138,16 @@ describeIfRls('POST /api/calendar/sync/stream: only the teacher’s own students
       type: 'complete',
       results: { imported: 0, skipped: 1, errors: 0 },
     });
+  });
+
+  it('skips an all-day event of an own student: it has no lesson hour', async () => {
+    signIn(fx.teacherB, false);
+    const events = await runImport('allday', fx.studentB1.email, ALL_DAY);
+    expect(events.at(-1)).toMatchObject({
+      type: 'complete',
+      results: { imported: 0, skipped: 1, errors: 0 },
+    });
+    expect(await lessons('allday')).toEqual([]);
   });
 
   it("imports the teacher's own student; an admin also imports one nobody teaches", async () => {

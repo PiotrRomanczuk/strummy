@@ -54,4 +54,17 @@ describe('SongRequestModal', () => {
     expect(await screen.findByText('Could not send the request. Try again.')).toBeVisible();
     expect(screen.queryByText(/PGRST301/)).not.toBeInTheDocument();
   });
+
+  it('offers an empty form again after a sent request is closed', async () => {
+    const user = userEvent.setup();
+    submit.mockResolvedValue({ success: true });
+    open();
+    await user.type(screen.getByLabelText(/song title/i), 'Zombie');
+    await user.click(screen.getByRole('button', { name: /submit request/i }));
+    await screen.findByRole('status');
+    const closers = screen.getAllByRole('button', { name: 'Close' });
+    await user.click(closers.find((button) => button.textContent === 'Close') ?? closers[0]);
+    expect(screen.getByLabelText(/song title/i)).toHaveValue('');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

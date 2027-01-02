@@ -7,13 +7,17 @@ const logger = createLogger('songs');
 
 export const BulkDeleteIdsSchema = z.array(z.guid()).min(1).max(100);
 
-export type SongDeleteRefusal = { id: string; reason: 'not_found' | 'in_active_lesson' | 'failed' };
+export type SongDeleteRefusal = {
+  id: string;
+  reason: 'not_found' | 'in_active_lesson' | 'not_yours' | 'failed';
+};
 
 type RpcResult = { success: boolean; error?: string } | null;
 
 function refusalReason(result: RpcResult): SongDeleteRefusal['reason'] {
   if (result?.error?.includes('active lesson')) return 'in_active_lesson';
   if (result?.error?.includes('not found')) return 'not_found';
+  if (result?.error?.includes('teacher')) return 'not_yours';
   return 'failed';
 }
 

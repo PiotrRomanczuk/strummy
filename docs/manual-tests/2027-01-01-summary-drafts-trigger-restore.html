@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drafts trigger reads the same after a restore</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1917;background:#fff}h2{margin-top:36px}code{background:#f4f1ea;padding:1px 5px;border-radius:4px}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}</style></head><body>
+<h1>Drafts trigger reads the same after a restore</h1>
+<p><b>Date</b>: 2027-01-01 &middot; one migration (recreates one trigger) and one database suite, nothing to see in a browser</p>
+<h2>What changed</h2>
+<p>The trigger that deletes unsent post-lesson messages of an anonymised student compared two <code>citext</code> addresses without a cast. A dump cannot write which operator that is, so a restored database compares them as text. <code>db-parity</code> rebuilds a schema from a dump and therefore reported 4 lines of drift between two equal databases. The migration says <code>::text</code> itself; what the trigger does is unchanged.</p>
+<p>What the trigger does was already tested (<code>lib/testing/rls/lesson-summary-drafts.rls.test.ts</code>). The new suite refuses the same kind of condition in any trigger, so the next one is found before <code>db-parity</code> reports a difference that is not there.</p>
+<h2>How to check</h2>
+<ol>
+<li><code>npx jest --config jest.config.rls.ts --coverage=false lib/testing/rls/lesson-summary-drafts</code> on the dev stack: an ordinary change of address keeps the drafts, an anonymised account loses them.</li>
+<li><code>lib/testing/rls/__tests__/trigger-conditions.rls.test.ts</code> needs <code>RLS_TEST_DB_URL</code>; CI sets it.</li>
+<li>In CI <code>db-parity</code> of this pull request is green.</li>
+<li>Break it on purpose:
+<table><tr><th>Break</th><th>Red</th></tr>
+<tr><td>Recreate the trigger on a scratch database without <code>::text</code></td><td><code>trigger-conditions</code> lists the table and the trigger (checked: of three triggers it named only the old form)</td></tr>
+<tr><td>Drop the trigger on a scratch database</td><td><code>lesson-summary-drafts</code>, &ldquo;takes them with it when it is anonymised&rdquo;</td></tr></table></li>
+</ol>
+</body></html>

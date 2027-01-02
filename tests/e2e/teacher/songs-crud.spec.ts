@@ -29,31 +29,27 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
     await loginAs('teacher');
   });
 
-  test(
-    'songs list loads with heading and New Song button @mobile',
-    { tag: '@prod-safe' },
-    async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('/dashboard/songs');
-      // No `networkidle` here — see `waitForSongsList`. This test's own heading
-      // assertion is the readiness check, so it stands in for the helper.
-      await expect(page.getByRole('heading', { name: /songs/i }).first()).toBeVisible({
-        timeout: 15_000,
-      });
+  test('songs list loads with heading and New Song button @mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/dashboard/songs');
+    // No `networkidle` here — see `waitForSongsList`. This test's own heading
+    // assertion is the readiness check, so it stands in for the helper.
+    await expect(page.getByRole('heading', { name: /songs/i }).first()).toBeVisible({
+      timeout: 15_000,
+    });
 
-      // At least one song row links to its song page (SongsList.Row.tsx).
-      await expect(
-        page.locator('.ui-datalist-linkrow a[href^="/dashboard/songs/"]').first()
-      ).toBeVisible({
-        timeout: 15_000,
-      });
+    // At least one song row links to its song page (SongsList.Row.tsx).
+    await expect(
+      page.locator('.ui-datalist-linkrow a[href^="/dashboard/songs/"]').first()
+    ).toBeVisible({
+      timeout: 15_000,
+    });
 
-      // New Song affordance.
-      await expect(page.locator('a[href="/dashboard/songs/new"]').first()).toBeVisible({
-        timeout: 5_000,
-      });
-    }
-  );
+    // New Song affordance.
+    await expect(page.locator('a[href="/dashboard/songs/new"]').first()).toBeVisible({
+      timeout: 5_000,
+    });
+  });
 
   test('song CRUD lifecycle: create → view → edit → search → delete', async ({ page }) => {
     test.setTimeout(120_000);
@@ -132,29 +128,5 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
     await expect(page.getByRole('link', { name: TEST_SONG_EDITED })).toHaveCount(0, {
       timeout: 10_000,
     });
-  });
-
-  test('create song with required fields @mobile', async ({ page }) => {
-    test.setTimeout(90_000);
-    const fullTitle = `E2E Full Song ${timestamp}`;
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/dashboard/songs/new');
-    await page.waitForLoadState('networkidle');
-
-    await expect(page.locator('input[name="title"]')).toBeVisible({ timeout: 15_000 });
-    await page.locator('input[name="title"]').fill(fullTitle);
-    await page.locator('input[name="author"]').fill('E2E Full Artist');
-    await pickSongLevel(page);
-    await submitSongForm(page);
-
-    await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: fullTitle }).first()).toBeVisible({
-      timeout: 10_000,
-    });
-
-    // Clean up via API.
-    const songId = page.url().split('/').pop();
-    if (songId) await page.request.delete(`/api/song?id=${songId}`);
   });
 });

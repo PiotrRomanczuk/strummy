@@ -93,7 +93,7 @@ describe('NotificationPreferences — types per role', () => {
     hookState({ preferences: MIXED });
     renderWithIntl(<NotificationPreferences profileId="u" roles={['student']} />);
 
-    expect(screen.getByText('24h Lesson Reminders')).toBeInTheDocument();
+    expect(screen.getByText('Lesson Reminders')).toBeInTheDocument();
     expect(screen.queryByText('Calendar Conflicts')).not.toBeInTheDocument();
     expect(screen.queryByText('System Errors')).not.toBeInTheDocument();
     expect(screen.getByText(/1 of 1 on/)).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('NotificationPreferences — states', () => {
     renderWithIntl(<NotificationPreferences profileId="u" />);
 
     expect(screen.getByText(/The previous setting was restored/)).toBeInTheDocument();
-    expect(screen.getByText('24h Lesson Reminders')).toBeInTheDocument();
+    expect(screen.getByText('Lesson Reminders')).toBeInTheDocument();
   });
 
   it('shows a placeholder while loading', () => {

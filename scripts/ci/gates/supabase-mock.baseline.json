@@ -1,5 +1,5 @@
 {
-  "count": 185,
+  "count": 183,
   "items": [
     "__tests__/api/notifications/unsubscribe.test.ts",
     "__tests__/app/actions/assign-song-to-students.test.ts",
@@ -40,7 +40,6 @@
     "app/actions/__tests__/dashboard-actions.test.ts",
     "app/actions/__tests__/get-authors.unit.test.ts",
     "app/actions/__tests__/identity.test.ts",
-    "app/actions/__tests__/lesson-attendance.test.ts",
     "app/actions/__tests__/lesson-edit.helpers.test.ts",
     "app/actions/__tests__/notification-preferences.test.ts",
     "app/actions/__tests__/onboarding.test.ts",
@@ -73,7 +72,6 @@
     "app/api/admin/lessons/route.test.ts",
     "app/api/admin/users/route.test.ts",
     "app/api/auth/google/route.test.ts",
-    "app/api/exports/student/[id]/route.unit.test.ts",
     "app/api/external/songs/route.unit.test.ts",
     "app/api/lessons/[id]/route.test.ts",
     "app/api/lessons/bulk/route.delete-guard.test.ts",
@@ -154,7 +152,7 @@
     "lib/services/__tests__/teacher-dashboard-backfill-queries.test.ts",
     "lib/services/__tests__/teacher-dashboard-queries.test.ts",
     "lib/services/__tests__/teacher-invite-queries.unit.test.ts",
-    "lib/services/__tests__/users-list-queries.test.ts",
+    "lib/services/users-list-queries.test.ts",
     "lib/services/__tests__/webhook-renewal.test.ts",
     "lib/services/calcom-booking-changes.edge.unit.test.ts",
     "lib/services/calcom-booking-changes.unit.test.ts",

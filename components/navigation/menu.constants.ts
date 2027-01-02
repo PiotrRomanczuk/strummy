@@ -19,8 +19,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
-import { isRouteEnabled } from '@/lib/config/modules';
+import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES, SHOW_TOOL_PAGES } from '@/lib/config/features';
+import { hasModuleSelection, isRouteEnabled } from '@/lib/config/modules';
 
 export interface MenuItem {
   id: string;
@@ -53,27 +53,15 @@ export const NOTIFICATION_ITEM: NotificationItem = {
   hasIndicator: true,
 };
 
-// Hide features from the sidebar until each is individually proven. Hiding is
-// nav-only — routes stay reachable by direct URL. Remove an id here once the
-// feature is backed by real data and has been clicked through end to end.
-//
-// Revealed 2026-07-19 after verification: fretboard (self-contained, no data
-// needed), ai + ai-chat (OpenRouter key verified live, gated on
-// SHOW_AI_FEATURES so nav and the in-form generators toggle in lockstep),
-// repertoire and practice (both seeded with real history). Calendar stayed
-// visible throughout. Still hidden below: surfaces that would render empty.
-const CORE_LOOP_HIDDEN_ITEMS = [
-  // Built, but no seeded course content yet
-  'theory',
-  // 'skills' revealed 2026-07-22 (CHT-2): real hub over the chord quiz, which is
-  // now teacher-directable via assignable chord drills (ASG-4).
-];
+// What stays out of the menu, and why, is the lists below. Hiding is nav-only:
+// it does not close a route. Admin pages check the role themselves, and AI
+// routes answer 404 while AI is off (lib/config/modules.ts).
 
 // Admin-flavoured; not part of the teaching loop, so hidden from teachers —
 // but an admin with nowhere to read the logs is an admin with no logs.
 const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'repertoire-stats', 'teacher-leads'];
 
-// AI surfaces are gated on the master switch, not the static list above, so the
+// AI surfaces are gated on the master switch, not a static list, so the
 // sidebar items and the in-form generators toggle in lockstep.
 const AI_ITEMS = ['ai', 'ai-chat'];
 
@@ -82,16 +70,20 @@ const AI_ITEMS = ['ai', 'ai-chat'];
 // toggle together off SHOW_PRACTICE_FEATURES.
 const PRACTICE_ITEMS = ['practice'];
 
+// Beyond the core that other teachers try first (SHOW_TOOL_PAGES). A chosen set
+// of modules keeps them: there the menu is the only way in.
+const TOOL_ITEMS = ['exercises', 'fretboard', 'skills', 'practice-tools', 'my-skills'];
+
 function hideNonCore(
   groups: MenuGroup[],
   { isAdmin = false, hasPrivateData = false } = {}
 ): MenuGroup[] {
   const hidden = [
-    ...CORE_LOOP_HIDDEN_ITEMS,
     ...(isAdmin ? [] : ADMIN_ONLY_ITEMS),
     ...(isAdmin && hasPrivateData ? [] : ['lab']),
     ...(SHOW_AI_FEATURES ? [] : AI_ITEMS),
     ...(SHOW_PRACTICE_FEATURES ? [] : PRACTICE_ITEMS),
+    ...(SHOW_TOOL_PAGES || hasModuleSelection() ? [] : TOOL_ITEMS),
   ];
   return groups
     .map((g) => ({

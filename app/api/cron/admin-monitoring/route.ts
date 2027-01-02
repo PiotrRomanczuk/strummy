@@ -18,6 +18,7 @@ import {
   checkQueueBacklog,
 } from '@/lib/services/notification-monitoring';
 import { sendDailyAdminSummaryOnce } from '@/lib/cron/owner-mails';
+import { jobOutcome } from '@/lib/api/job-outcome';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { logger } from '@/lib/logger';
 
@@ -72,8 +73,10 @@ export async function GET(request: Request) {
       }
     }
 
+    const failed = Object.entries(results).filter(([, state]) => state === 'failed');
+
     return NextResponse.json({
-      success: true,
+      ...jobOutcome(failed.map(([check]) => `${check} failed`)),
       results,
       timestamp: new Date().toISOString(),
     });

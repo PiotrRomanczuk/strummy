@@ -1,7 +1,11 @@
 /**
  * @jest-environment node
+ *
+ * One mail per teacher the job found. Whom it finds, and whose numbers each mail
+ * holds: send-weekly-insights.rls.test.ts.
  */
 import { sendWeeklyInsights } from './send-weekly-insights';
+import { logger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getWeeklyInsightsData } from '@/lib/services/weekly-insights';
 
@@ -32,27 +36,33 @@ jest.mock('@/lib/services/weekly-insights', () => ({
 }));
 
 jest.mock('@/lib/email/templates/weekly-insights', () => ({
-  generateWeeklyInsightsHtml: () => '<p>insights</p>',
+  generateWeeklyInsightsHtml: ({ teacherId }: { teacherId: string }) => `insights of ${teacherId}`,
 }));
 
 jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-type Filter = [string, ...unknown[]];
+type Teacher = { id: string; email: string | null; is_shadow: boolean };
 
-function mockAdminClient(teachers: Array<{ id: string; full_name: string; email: string | null }>) {
-  const filters: Filter[] = [];
-  const query: Record<string, unknown> = {
+/** What the job's one read of teachers answers. */
+function mockRead(answer: { data: Teacher[] | null; error: { message: string } | null }) {
+  const query = {
     select: () => query,
-    or: (...args: unknown[]) => (filters.push(['or', ...args]), query),
-    eq: (...args: unknown[]) => (filters.push(['eq', ...args]), query),
-    then: (resolve: (v: unknown) => void) => resolve({ data: teachers, error: null }),
+    or: () => query,
+    eq: () => query,
+    then: (resolve: (v: unknown) => void) => resolve(answer),
   };
-  const client = { from: jest.fn(() => query) };
-  (createAdminClient as jest.Mock).mockReturnValue(client);
-  return { client, filters };
+  (createAdminClient as jest.Mock).mockReturnValue({ from: () => query });
 }
+
+/** The job finds these teachers. */
+const mockTeachers = (teachers: Teacher[]) => mockRead({ data: teachers, error: null });
+
+const ONE = { id: 't1', email: 't1@x.test', is_shadow: false };
+const TWO = { id: 't2', email: 't2@x.test', is_shadow: false };
+
+const sent = () => mockSendMail.mock.calls.map(([{ to, html }]) => [to, html]);
 
 describe('sendWeeklyInsights', () => {
   beforeEach(() => {
@@ -60,53 +70,69 @@ describe('sendWeeklyInsights', () => {
     mockSendMail.mockResolvedValue({ messageId: 'm1' });
   });
 
-  it('reads teachers with the admin client, without the demo cohort', async () => {
-    const { client, filters } = mockAdminClient([
-      { id: 't1', full_name: 'Teacher', email: 't1@x.test' },
-    ]);
-
-    await sendWeeklyInsights();
-
-    expect(client.from).toHaveBeenCalledWith('profiles');
-    expect(filters).toContainEqual(['or', 'is_teacher.eq.true,is_admin.eq.true']);
-    expect(filters).toContainEqual(['eq', 'is_active', true]);
-    expect(filters).toContainEqual(['eq', 'is_development', false]);
-  });
-
-  it("passes the same client to each teacher's data and sends one email per teacher", async () => {
-    const { client } = mockAdminClient([
-      { id: 't1', full_name: 'One', email: 't1@x.test' },
-      { id: 't2', full_name: 'Two', email: 't2@x.test' },
-    ]);
+  it('sends each teacher one email, with their own data', async () => {
+    mockTeachers([ONE, TWO]);
 
     const result = await sendWeeklyInsights();
 
-    expect(getWeeklyInsightsData).toHaveBeenCalledWith(
-      client,
-      't1',
-      expect.any(Date),
-      expect.any(Date)
-    );
-    expect(getWeeklyInsightsData).toHaveBeenCalledWith(
-      client,
-      't2',
-      expect.any(Date),
-      expect.any(Date)
-    );
-    expect(mockSendMail).toHaveBeenCalledTimes(2);
+    expect(sent()).toEqual([
+      ['t1@x.test', 'insights of t1'],
+      ['t2@x.test', 'insights of t2'],
+    ]);
     expect(result).toEqual({ success: true, emailsSent: 2, errors: undefined });
   });
 
   it('skips a teacher without an email address', async () => {
-    mockAdminClient([
-      { id: 't1', full_name: 'No mail', email: null },
-      { id: 't2', full_name: 'Two', email: 't2@x.test' },
-    ]);
+    mockTeachers([{ ...ONE, email: null }, TWO]);
 
     const result = await sendWeeklyInsights();
 
     expect(getWeeklyInsightsData).toHaveBeenCalledTimes(1);
-    expect(mockSendMail).toHaveBeenCalledWith(expect.objectContaining({ to: 't2@x.test' }));
+    expect(sent()).toEqual([['t2@x.test', 'insights of t2']]);
     expect(result.emailsSent).toBe(1);
+  });
+
+  it('goes on after a failed send, and names the teacher by id, not by address', async () => {
+    mockTeachers([ONE, TWO]);
+    mockSendMail.mockRejectedValueOnce(new Error('mailbox unavailable'));
+
+    const result = await sendWeeklyInsights();
+
+    expect(sent().map(([to]) => to)).toEqual(['t1@x.test', 't2@x.test']);
+    expect(result).toEqual({
+      success: false,
+      emailsSent: 1,
+      errors: ['t1: mailbox unavailable'],
+    });
+    expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('t1@x.test');
+  });
+
+  it('sends nothing and succeeds when there is no teacher', async () => {
+    mockTeachers([]);
+
+    expect(await sendWeeklyInsights()).toEqual({ success: true, emailsSent: 0 });
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
+
+  it('a failed read of the teachers is a failed job, not an empty one', async () => {
+    mockRead({ data: null, error: { message: 'timeout' } });
+
+    expect(await sendWeeklyInsights()).toEqual({
+      success: false,
+      emailsSent: 0,
+      errors: ['timeout'],
+    });
+  });
+
+  it('a crash before the first mail is a failed job', async () => {
+    (createAdminClient as jest.Mock).mockImplementation(() => {
+      throw new Error('no service key');
+    });
+
+    expect(await sendWeeklyInsights()).toEqual({
+      success: false,
+      emailsSent: 0,
+      errors: ['no service key'],
+    });
   });
 });

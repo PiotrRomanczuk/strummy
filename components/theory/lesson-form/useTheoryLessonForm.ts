@@ -54,9 +54,11 @@ export function useTheoryLessonForm({ courseId, lessonId, isEdit, defaultValues 
     setIsSubmitting(true);
 
     const input = { ...values, excerpt: values.excerpt || undefined };
-    const result = isEdit
-      ? await updateTheoryLesson(lessonId!, courseId, input)
-      : await createTheoryLesson(courseId, input);
+    const save = isEdit
+      ? updateTheoryLesson(lessonId!, courseId, input)
+      : createTheoryLesson(courseId, input);
+    // A lost connection rejects the call: the same as a refusal, so the form unlocks.
+    const result = await save.catch(() => ({ success: false as const }));
     if (!result.success) {
       setIsSubmitting(false);
       setHasServerError(true);

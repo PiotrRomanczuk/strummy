@@ -3,7 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateLessonTranscriptDraft } from '@/lib/ai/agents/lesson-transcript-draft';
 import type { DraftAttempt } from '@/lib/ai/agents/lesson-transcript-draft-fallback';
 import { LESSON_DRAFT_PROMPT_VERSION } from '@/lib/ai/agents/lesson-transcript-draft-prompt';
-import type { LessonTranscriptDraft, ResolvedLessonDraft } from '@/lib/ai/schemas/lesson-transcript-draft';
+import type {
+  LessonTranscriptDraft,
+  ResolvedLessonDraft,
+} from '@/lib/ai/schemas/lesson-transcript-draft';
+import { AI_DISABLED_MESSAGE, isAiEnabled } from '@/lib/config/ai';
 import { createLogger } from '@/lib/logger';
 
 import { loadDraftContext, type DraftContext } from './lesson-transcript-draft-context';
@@ -29,7 +33,11 @@ export type GenerateDraftOptions = {
 
 export type GenerateDraftResult =
   | { ok: true; draft: ResolvedLessonDraft; model: string }
-  | { ok: false; code: 'not_found' | 'already_applied' | 'generation_failed'; message: string };
+  | {
+      ok: false;
+      code: 'ai_disabled' | 'not_found' | 'already_applied' | 'generation_failed';
+      message: string;
+    };
 
 async function resolveDraft(
   supabase: SupabaseClient,
@@ -37,7 +45,10 @@ async function resolveDraft(
   draft: LessonTranscriptDraft
 ): Promise<ResolvedLessonDraft> {
   const songs = await Promise.all(
-    draft.songs.map(async (song) => ({ ...song, match: await matchDraftSong(supabase, song, ctx.knownSongs) }))
+    draft.songs.map(async (song) => ({
+      ...song,
+      match: await matchDraftSong(supabase, song, ctx.knownSongs),
+    }))
   );
   const skillIds = new Map(ctx.skills.map((s) => [s.name.toLowerCase(), s.id]));
   const skills = draft.skills.map((skill) => ({
@@ -73,7 +84,8 @@ async function logGeneration(
     context_entity_type: 'lesson',
     context_entity_id: ctx.lesson.id,
   });
-  if (error) log.warn('[lesson-transcript-draft] ai_generations insert failed', { error: error.message });
+  if (error)
+    log.warn('[lesson-transcript-draft] ai_generations insert failed', { error: error.message });
 }
 
 export async function generateLessonDraft(
@@ -81,10 +93,16 @@ export async function generateLessonDraft(
   lessonId: string,
   options: GenerateDraftOptions
 ): Promise<GenerateDraftResult> {
+  // Before anything is read or written: a refused call must not mark the draft as failed.
+  if (!isAiEnabled()) return { ok: false, code: 'ai_disabled', message: AI_DISABLED_MESSAGE };
   const ctx = await loadDraftContext(supabase, lessonId, options.aliases);
   if (!ctx) return { ok: false, code: 'not_found', message: 'Lesson or transcript not found' };
   if (ctx.transcript.draftStatus === 'applied') {
-    return { ok: false, code: 'already_applied', message: 'This draft was already applied to the lesson' };
+    return {
+      ok: false,
+      code: 'already_applied',
+      message: 'This draft was already applied to the lesson',
+    };
   }
 
   const result = await generateLessonTranscriptDraft({
@@ -101,7 +119,12 @@ export async function generateLessonDraft(
   if (!result.success) {
     await supabase
       .from('lesson_transcripts')
-      .update({ draft_status: 'failed', draft_error: result.error.slice(0, 1000), draft_model: result.model, draft_generated_at: now })
+      .update({
+        draft_status: 'failed',
+        draft_error: result.error.slice(0, 1000),
+        draft_model: result.model,
+        draft_generated_at: now,
+      })
       .eq('id', ctx.transcript.id);
     await logGeneration(supabase, ctx, options.actorProfileId, {
       model: result.model,
@@ -115,7 +138,13 @@ export async function generateLessonDraft(
   const draft = await resolveDraft(supabase, ctx, result.data);
   const { error } = await supabase
     .from('lesson_transcripts')
-    .update({ draft, draft_status: 'ready', draft_error: null, draft_model: result.model, draft_generated_at: now })
+    .update({
+      draft,
+      draft_status: 'ready',
+      draft_error: null,
+      draft_model: result.model,
+      draft_generated_at: now,
+    })
     .eq('id', ctx.transcript.id);
   if (error) throw new Error(`lesson-transcript-draft: saving draft failed (${error.message})`);
 

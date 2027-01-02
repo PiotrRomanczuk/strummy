@@ -1,5 +1,7 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { purgeByToken } from '../../helpers/purge';
+import { adminClient } from '../../helpers/seed-ids';
 
 /**
  * The interest form behind the public demo — the conversion step for a teacher
@@ -22,18 +24,13 @@ const uniqueEmail = () => `e2e-lead-${RUN}-${Math.random().toString(36).slice(2,
 test.afterAll(() => purgeByToken('teacher_leads', 'email', RUN));
 
 test.describe('Teacher interest form', { tag: '@smoke' }, () => {
-  test('renders for a signed-out visitor', async ({ page }) => {
+  test('a signed-out visitor gets the form and the way into the demo', async ({ page }) => {
     await page.goto('/for-teachers');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('lead-name')).toBeVisible();
     await expect(page.getByTestId('lead-email')).toBeVisible();
     await expect(page.getByTestId('lead-submit')).toBeVisible();
-  });
-
-  test('links back into the demo studio', async ({ page }) => {
-    await page.goto('/for-teachers');
-
     await expect(page.getByTestId('for-teachers-demo-link')).toHaveAttribute(
       'href',
       '/sign-in?demo=true'
@@ -47,7 +44,7 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
     await page.goto('/?lang=pl');
     await page.goto('/for-teachers');
 
-    await expect(page.getByRole('heading', { level: 1, name: /nauczyciel/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /uczę gitary/i })).toBeVisible();
   });
 
   test('submitting name and email reaches the thank-you state', async ({ page }) => {
@@ -55,6 +52,8 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
 
     await page.getByTestId('lead-name').fill('Anna Kowalska');
     await page.getByTestId('lead-email').fill(uniqueEmail());
+    await page.getByTestId('lead-time').fill('Tuesday after 6 pm');
+    await page.getByTestId('lead-more').click();
     await page.getByTestId('lead-pain').fill('E2E run — safe to delete.');
     await page.getByTestId('lead-submit').click();
 
@@ -68,7 +67,69 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
     await page.getByTestId('lead-email').fill('not-an-email');
     await page.getByTestId('lead-submit').click();
 
+    // The refusal first: right after the click there is no thank-you state yet either way.
+    await expect(page.getByTestId('lead-email')).toHaveAccessibleDescription(
+      'Please enter a valid email address'
+    );
     await expect(page.getByTestId('lead-success')).toHaveCount(0);
+  });
+});
+
+/** `/pokaz` → Polish page → name, e-mail and a time → thank-you. */
+async function bookFromShortAddress(page: Page, email: string, formShown?: () => Promise<void>) {
+  await page.goto('/pokaz');
+  await expect(page.getByTestId('lead-submit')).toBeVisible();
+  await formShown?.();
+  await page.getByTestId('lead-name').fill('Anna Kowalska');
+  await page.getByTestId('lead-email').fill(email);
+  await page.getByTestId('lead-time').fill('wtorek po 18');
+  await page.getByTestId('lead-submit').click();
+
+  await expect(page.getByRole('heading', { name: 'Dziękuję.' })).toBeVisible({ timeout: 15_000 });
+}
+
+/** The address said on the phone, opened on a phone set to English. */
+test.describe('Short address for calls', { tag: '@smoke' }, () => {
+  test.use({ locale: 'en-US' });
+
+  test('"/pokaz" lands on the Polish page', async ({ page, request }) => {
+    // The first paint is what the server sent: one request, nothing to wait for.
+    const response = await request.get('/pokaz', {
+      headers: { 'accept-language': 'en-US,en;q=0.9' },
+    });
+    const html = await response.text();
+    expect(html).toMatch(/<html[^>]* lang="pl"/);
+    expect(html).toMatch(/<h1[^>]*>Uczę gitary/);
+
+    await page.goto('/pokaz');
+
+    await expect(page).toHaveURL(/\/for-teachers\?source=telefon&lang=pl$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Pokażę Ci w 20 minut');
+  });
+
+  test('a called teacher books a showing', async ({ page }) => {
+    const email = uniqueEmail();
+
+    await bookFromShortAddress(page, email);
+
+    const { data, error } = await adminClient()
+      .from('teacher_leads')
+      .select('source, preferred_time')
+      .eq('email', email)
+      .single();
+    expect(error).toBeNull();
+    expect(data).toEqual({ source: 'telefon', preferred_time: 'wtorek po 18' });
+  });
+
+  test('the same booking fits a 390 px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+    await bookFromShortAddress(page, uniqueEmail(), async () => {
+      expect(await pageWidth(), 'with the form on screen').toBeLessThanOrEqual(390);
+    });
+
+    expect(await pageWidth(), 'after sending').toBeLessThanOrEqual(390);
   });
 });
 

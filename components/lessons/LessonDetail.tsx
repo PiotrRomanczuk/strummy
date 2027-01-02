@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import { SHOW_AI_FEATURES } from '@/lib/config/features';
 import type {
   ContinuityLesson,
   LessonAssignment,
@@ -13,6 +12,7 @@ import type {
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { LessonTranscript } from '@/lib/services/lesson-transcript-queries';
 
+import { LessonAttendance } from './attendance/LessonAttendance';
 import { LessonActionBar } from './detail/LessonDetail.ActionBar';
 import { LessonSummaryCard } from './detail/LessonDetail.Summary';
 import { LessonHero } from './detail/LessonDetail.Hero';
@@ -28,6 +28,7 @@ import { LessonTranscriptDraftCard } from './detail/LessonDetail.TranscriptDraft
 export const LessonDetail = async ({
   lesson: lessonRow,
   canEdit = false,
+  canCountAbsence = false,
   assignments = [],
   continuity = [],
   viewerIsStudent = false,
@@ -38,8 +39,11 @@ export const LessonDetail = async ({
 }: {
   lesson: LessonDetailRow;
   canEdit?: boolean;
+  /** The viewer runs billing: a missed lesson can be counted. */
+  canCountAbsence?: boolean;
   assignments?: LessonAssignment[];
-  continuity?: ContinuityLesson[];
+  /** Earlier lessons with the student; `null` leaves the card out. */
+  continuity?: ContinuityLesson[] | null;
   /** The signed-in user is the lesson's student, so "with X" means the teacher. */
   viewerIsStudent?: boolean;
   history?: LessonHistoryEntry[];
@@ -55,15 +59,24 @@ export const LessonDetail = async ({
   const showTranscript = canEdit && transcript !== null;
   // Teacher: once the lesson happened (a summary of a future lesson would be
   // fiction). Student: only a summary the teacher sent.
-  const showSummary = canEdit
-    ? SHOW_AI_FEATURES && lesson.status?.toLowerCase() === 'completed'
-    : Boolean(lesson.summary);
+  const showSummary = canEdit || Boolean(lesson.summary);
   const summaryProps = {
     lessonId: lesson.id,
     summary: lesson.summary,
     sentAt: lesson.summarySentAt,
     canEdit,
+    isHeld: lesson.status?.toLowerCase() === 'completed',
   };
+  const attendance = canEdit && (
+    <LessonAttendance
+      lessonId={lesson.id}
+      status={lesson.status}
+      isAbsenceBillable={lesson.isAbsenceBillable ?? false}
+      scheduledAt={lesson.scheduledAt}
+      canCount={canCountAbsence}
+      renderedAt={new Date().getTime()}
+    />
+  );
   const t = await getTranslations('Lessons');
   const studentDisplay = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
   // "with X" / "With X" name the *other* party in the lesson. Hardcoding the
@@ -96,6 +109,7 @@ export const LessonDetail = async ({
           history={history}
           continuity={continuity}
           counterpartFirstName={counterpartFirstName}
+          attendance={attendance}
         >
           {showSummary && <LessonSummaryCard {...summaryProps} />}
         </LessonDetailMobile>
@@ -107,6 +121,7 @@ export const LessonDetail = async ({
           counterpartDisplay={counterpartDisplay}
           isStudentView={viewerIsStudent}
         />
+        {attendance}
 
         <div className="ui-grid-hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -138,10 +153,12 @@ export const LessonDetail = async ({
               lessonId={lesson.id}
               songs={lesson.songs.map((s) => ({ id: s.songId, title: s.title }))}
             />
-            <LessonContinuityCard
-              lessons={continuity}
-              counterpartFirstName={counterpartFirstName}
-            />
+            {continuity && (
+              <LessonContinuityCard
+                lessons={continuity}
+                counterpartFirstName={counterpartFirstName}
+              />
+            )}
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@ export const ASSIGNMENT_ACTION_ERRORS = [
   'invalid',
   'not_found',
   'not_your_student',
+  'lesson_unavailable',
   'invalid_transition',
   'failed',
 ] as const;

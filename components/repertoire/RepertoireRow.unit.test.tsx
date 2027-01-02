@@ -67,6 +67,18 @@ describe('RepertoireRow stage badge', () => {
   });
 });
 
+describe('RepertoireRow goal and due date', () => {
+  it('shows both under the title and in the phone line', () => {
+    renderRow(makeEntry({ goal_text: 'Refren', due_date: '2026-10-31' }), false);
+    expect(screen.getAllByText(/Cel: Refren · Termin: 31 paź 2026/)).toHaveLength(2);
+  });
+
+  it('adds nothing when neither is set', () => {
+    renderRow(makeEntry());
+    expect(screen.queryByText(/Cel:|Termin:/)).not.toBeInTheDocument();
+  });
+});
+
 describe('RepertoireRow editor', () => {
   it('has no notes toggle for staff', () => {
     renderRow(makeEntry(), false);

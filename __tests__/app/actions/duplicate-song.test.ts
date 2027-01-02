@@ -108,6 +108,7 @@ describe('duplicateSongAction', () => {
       isAdmin: false,
       isTeacher: false,
       isDevelopment: false,
+      user: { id: 'account-1' },
     });
     (createClient as jest.Mock).mockResolvedValue(buildSupabaseMock());
 
@@ -121,6 +122,7 @@ describe('duplicateSongAction', () => {
       isAdmin: false,
       isTeacher: true,
       isDevelopment: false,
+      user: { id: 'account-1' },
     });
     const supabase = buildSupabaseMock();
     (createClient as jest.Mock).mockResolvedValue(supabase);
@@ -151,6 +153,7 @@ describe('duplicateSongAction', () => {
       isAdmin: true,
       isTeacher: false,
       isDevelopment: false,
+      user: { id: 'account-1' },
     });
     const supabase = buildSupabaseMock();
     (createClient as jest.Mock).mockResolvedValue(supabase);
@@ -167,6 +170,7 @@ describe('duplicateSongAction', () => {
       isAdmin: true,
       isTeacher: false,
       isDevelopment: false,
+      user: { id: 'account-1' },
     });
     (createClient as jest.Mock).mockResolvedValue(buildSupabaseMock({ song: null }));
 
@@ -180,6 +184,7 @@ describe('duplicateSongAction', () => {
       isAdmin: true,
       isTeacher: false,
       isDevelopment: false,
+      user: { id: 'account-1' },
     });
     (createClient as jest.Mock).mockResolvedValue(
       buildSupabaseMock({ insertError: { message: 'db exploded' } })

@@ -37,6 +37,20 @@ export async function getCourseOutline(courseId: string): Promise<TheoryOutlineR
   return data ?? [];
 }
 
+/**
+ * The courses with every published chapter counted, locked ones too. A course
+ * whose outline cannot be read keeps the count it came with.
+ */
+export async function withPublishedChapterCounts<T extends { id: string; lesson_count: number }>(
+  courses: T[]
+): Promise<T[]> {
+  const outlines = await Promise.all(courses.map((course) => getCourseOutline(course.id)));
+  return courses.map((course, i) => ({
+    ...course,
+    lesson_count: Math.max(course.lesson_count, outlines[i].length),
+  }));
+}
+
 /** Progress rows of the given chapters, as RLS lets the caller see them (author: their students'). */
 export async function getProgressRows(lessonIds: string[]): Promise<TheoryProgressRow[]> {
   if (lessonIds.length === 0) return [];

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test report: one module for operations on accounts (2026-12-30)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1b19;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin-top: 2rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 0.75rem 0;
+      }
+      th,
+      td {
+        border: 1px solid #d8d4cc;
+        padding: 0.45rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f4f1ea;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 0.1rem 0.3rem;
+        border-radius: 4px;
+      }
+      .ok {
+        color: #1d6b3a;
+        font-weight: 600;
+      }
+      .note {
+        background: #fbf6e6;
+        border-left: 4px solid #c9a227;
+        padding: 0.6rem 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Finding, creating, inviting and blocking accounts goes through one module</h1>
+    <p>
+      <strong>Date:</strong> 2026-12-30 · <strong>Task:</strong> OpenProject #4292 ·
+      <strong>Decision:</strong> ADR-0004
+    </p>
+
+    <h2>What was done</h2>
+    <p>
+      Nothing a user can see changes. The places under <code>app/</code> and <code>lib/</code> that
+      called the auth server's admin API (create, invite, look up, block an account, mail a password
+      link) now call <code>lib/auth/accounts.ts</code>. Removing a sign-in method goes through
+      <code>lib/auth/session.ts</code>. The checks of who may do it stay where they were, in the
+      callers.
+    </p>
+    <p class="note">
+      Left for a later step on purpose: the sign-in, sign-up and forgotten-password forms
+      (<code>app/auth/actions.ts</code>), the change of one's own address
+      (<code>app/actions/account.ts</code>) and <code>app/auth/callback</code>.
+    </p>
+
+    <h2>How to test by hand</h2>
+    <p>
+      Setup: <code>npm run dev</code> against the dev stack, the role accounts from
+      <code>playwright.config.ts</code>, mail in the dev stack's Mailpit.
+    </p>
+    <table>
+      <tr>
+        <th>#</th>
+        <th>Step</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>As admin invite a new address as a teacher.</td>
+        <td>The invitation arrives; its link opens the page that sets a password.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>
+          Open that link, close the tab without setting a password, and invite the person again.
+        </td>
+        <td>A set-your-password mail arrives and leads to the same page.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>As admin deactivate a person, then activate them again.</td>
+        <td>They cannot sign in while inactive, and can afterwards.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>As admin open a person's profile → sign-in account.</td>
+        <td>The page shows the address, dates and sign-in methods.</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Create an API key and call <code>/api/song</code> with it.</td>
+        <td>The call answers as the key's owner; a made-up key gets 401.</td>
+      </tr>
+    </table>
+
+    <h2>What was run</h2>
+    <table>
+      <tr>
+        <th>Check</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>
+          Types, lint ratchet, <code>check:structure:strict</code>, <code>check:gates</code>,
+          changed-files coverage
+        </td>
+        <td class="ok">green (the new module: 100 % of lines)</td>
+      </tr>
+      <tr>
+        <td>Unit and integration tests</td>
+        <td class="ok">14 662 and 205 passed</td>
+      </tr>
+      <tr>
+        <td>Real dev database and auth server</td>
+        <td class="ok">
+          invitations, accounts, users API, billing, sessions: 346 passed, 2 skipped; a blocked
+          account is refused by the auth server and let in again
+        </td>
+      </tr>
+      <tr>
+        <td>Browser (Desktop Chrome, production build)</td>
+        <td>
+          F01, F02, F11, F12, sign-in, parent invite, API keys, onboarding: 43 passed,
+          <strong>1 failed (F12.1), 2 not run after it</strong>; leak check clean
+        </td>
+      </tr>
+    </table>
+    <p>
+      <strong>F12.1</strong> (a teacher adds a student) fails on the shared dev database, which
+      already carries a migration of an open pull request (#1883). It failed the same way before
+      this change. Run F12 again once #1883 is merged.
+    </p>
+    <p>No screenshots: no screen changed.</p>
+  </body>
+</html>

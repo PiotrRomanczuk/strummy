@@ -1,5 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
+import { CONTACT } from '@/app/privacy/privacy.data';
+
 import { isActiveProfile, loadAuthedProfile } from './loadAuthedProfile';
 
 /**
@@ -11,36 +13,38 @@ import { isActiveProfile, loadAuthedProfile } from './loadAuthedProfile';
  * after that migration resolved to null — no roles, and the dashboard role gate
  * bounced them to /onboarding forever.
  *
- * The column the query filters on is therefore the whole point of these tests,
- * which is why they assert on it directly rather than only on the result.
+ * The fake client therefore finds the row by `user_id` only, and like the
+ * database it returns only the selected columns: a flag the loader stops asking
+ * for is missing here too. The same lookup on real rows, with a person
+ * deactivated by an admin: lib/auth/deactivated-access.rls.test.ts.
  */
 
 const AUTH_ID = 'aaaaaaaa-0000-4000-a000-000000000001';
 const PROFILE_ID = 'bbbbbbbb-1111-4000-a000-000000000002';
 
-/** Records which column was filtered, and answers only for `user_id`. */
+/** The part of `row` that a select of `columns` returns. */
+function pick(row: Record<string, unknown>, columns: string) {
+  const selected = columns.split(',').map((column) => column.trim());
+  return Object.fromEntries(Object.entries(row).filter(([column]) => selected.includes(column)));
+}
+
+/** Answers only for `user_id`, and only with the selected columns. */
 function mockClient(row: Record<string, unknown> | null) {
-  const filters: Array<{ column: string; value: unknown }> = [];
-  const selected: string[] = [];
   const client = {
     from: () => ({
       select: (columns: string) => ({
-        eq: (column: string, value: unknown) => {
-          selected.push(columns);
-          filters.push({ column, value });
-          return {
-            // maybeSingle semantics: an unmatched filter is "no row", never
-            // an error. The S2 world: only a user_id match finds the row.
-            maybeSingle: async () =>
-              column === 'user_id' && value === AUTH_ID
-                ? { data: row, error: null }
-                : { data: null, error: null },
-          };
-        },
+        eq: (column: string, value: unknown) => ({
+          // maybeSingle semantics: an unmatched filter is "no row", never
+          // an error. The S2 world: only a user_id match finds the row.
+          maybeSingle: async () =>
+            row && column === 'user_id' && value === AUTH_ID
+              ? { data: pick(row, columns), error: null }
+              : { data: null, error: null },
+        }),
       }),
     }),
   };
-  return { client, filters, selected };
+  return { client };
 }
 
 /** A client whose lookup fails outright (network / PostgREST error). */
@@ -74,30 +78,13 @@ const user = { id: AUTH_ID } as User;
 describe('loadAuthedProfile', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('finds the profile by user_id, not by id', async () => {
-    const { client, filters } = mockClient({
-      id: PROFILE_ID,
-      is_admin: false,
-      is_teacher: true,
-      is_student: false,
-      is_parent: false,
-      is_development: false,
-    });
-    mockCreateAdminClient.mockReturnValue(client);
-
-    const result = await loadAuthedProfile(user);
-
-    expect(filters).toEqual([{ column: 'user_id', value: AUTH_ID }]);
-    expect(result?.roles.isTeacher).toBe(true);
-  });
-
-  it('resolves roles when the profile id differs from the auth id (post-S2 account)', async () => {
+  it('finds the profile by user_id when its id differs from the auth id (post-S2 account)', async () => {
     const { client } = mockClient({
       id: PROFILE_ID, // deliberately NOT equal to AUTH_ID
       is_admin: false,
       is_teacher: false,
       is_student: true,
-      is_parent: false,
+      is_parent: true,
       is_development: true,
     });
     mockCreateAdminClient.mockReturnValue(client);
@@ -106,16 +93,20 @@ describe('loadAuthedProfile', () => {
 
     // Before the fix this returned null — the account had no roles at all and
     // the dashboard bounced it to /onboarding.
-    expect(result).not.toBeNull();
+    expect(result?.profileId).toBe(PROFILE_ID);
     expect(result?.roles).toEqual({ isAdmin: false, isTeacher: false, isStudent: true });
-    expect(result?.flags).toEqual({ isParent: false, isDevelopment: true });
+    expect(result?.flags).toEqual({ isParent: true, isDevelopment: true });
   });
 
-  it('returns null when no profile is linked to the account', async () => {
+  // The owner's address too: a role once came from the address alone.
+  it.each([
+    ['any address', 'person@example.test'],
+    ['the address of the owner', CONTACT],
+  ])('returns null when no profile is linked to the account, with %s', async (_whose, email) => {
     const { client } = mockClient(null);
     mockCreateAdminClient.mockReturnValue(client);
 
-    await expect(loadAuthedProfile(user)).resolves.toBeNull();
+    await expect(loadAuthedProfile({ ...user, email })).resolves.toBeNull();
   });
 
   it('throws when the lookup errors — infra failure must not read as "no profile"', async () => {
@@ -168,18 +159,6 @@ describe('loadAuthedProfile', () => {
       is_active: true,
       deleted_at: null,
       ...overrides,
-    });
-
-    it('reads is_active and deleted_at in the same lookup as the roles', async () => {
-      const { client, selected } = mockClient(row({}));
-      mockCreateAdminClient.mockReturnValue(client);
-
-      await loadAuthedProfile(user);
-
-      expect(selected).toHaveLength(1);
-      expect(selected[0].split(',').map((c) => c.trim())).toEqual(
-        expect.arrayContaining(['is_active', 'deleted_at'])
-      );
     });
 
     it.each([

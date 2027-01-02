@@ -23,7 +23,7 @@ async function readStudent<T>(
 ): Promise<T | Denied> {
   const parsed = UUIDPattern.safeParse(studentId);
   if (!parsed.success) return { error: 'Invalid student id' };
-  return runAction({}, async (caller: ActionCaller) => {
+  return runAction({ name: 'readStudent' }, async (caller: ActionCaller) => {
     const client = await createClient();
     if (!(await canReadStudent(client, caller, parsed.data))) return { error: ACTION_FORBIDDEN };
     return read(client, parsed.data);

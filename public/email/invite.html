@@ -127,7 +127,8 @@
                   Dołącz do<br />Strummy
                 </h1>
 
-                <!-- Body copy -->
+                <!-- Body copy. Prettier would break a line inside a template action. -->
+                <!-- prettier-ignore -->
                 <p
                   style="
                     margin: 0 0 28px;
@@ -137,10 +138,12 @@
                     line-height: 1.65;
                   "
                 >
-                  {{ if .Data.inviter_name }}{{ .Data.inviter_name }} zaprasza Cię{{ else }}Twój nauczyciel gitary zaprasza Cię{{ end }}
-                  do Strummy — aplikacji, w której zobaczysz terminy lekcji, piosenki i zadania do
+                  {{ if .Data.inviter_name }}{{ .Data.inviter_name }} zaprasza Cię{{ else if .Data.invited_as_teacher }}Zapraszamy Cię{{ else }}Twój nauczyciel gitary zaprasza Cię{{ end }}
+                  {{ if .Data.invited_as_teacher }}do Strummy — aplikacji dla nauczycieli gitary, w której
+                  prowadzisz swoich uczniów: planujesz lekcje, zapisujesz piosenki i zadajesz ćwiczenia.
+                  Kliknij przycisk, ustaw hasło i dodaj pierwszego ucznia.{{ else }}do Strummy — aplikacji, w której zobaczysz terminy lekcji, piosenki i zadania do
                   ćwiczenia. Jeśli jesteś rodzicem lub opiekunem ucznia, znajdziesz tu lekcje swojego
-                  dziecka. Kliknij przycisk, ustaw hasło i gotowe.
+                  dziecka. Kliknij przycisk, ustaw hasło i gotowe.{{ end }}
                 </p>
 
                 <!-- CTA button -->
@@ -184,6 +187,7 @@
                      invitee has no locale yet, so the mail is Polish-first with
                      a short English line. No code block: no screen accepts an
                      OTP (there is no verifyOtp in the app), only the link works. -->
+                <!-- prettier-ignore -->
                 <p
                   lang="en"
                   style="
@@ -195,10 +199,11 @@
                   "
                 >
                   <strong>In English:</strong>
-                  {{ if .Data.inviter_name }}{{ .Data.inviter_name }}{{ else }}Your guitar teacher{{ end }}
-                  has invited you to Strummy, where you
+                  {{ if .Data.inviter_name }}{{ .Data.inviter_name }} has invited you{{ else if .Data.invited_as_teacher }}You are invited{{ else }}Your guitar teacher has invited you{{ end }}
+                  {{ if .Data.invited_as_teacher }}to Strummy, an app for guitar teachers, where you
+                  plan lessons, keep songs and set practice work for your students.{{ else }}to Strummy, where you
                   will see your lessons, songs and practice work (or your child's, if you are a
-                  parent). Use the button above to set your password.
+                  parent).{{ end }} Use the button above to set your password.
                 </p>
 
                 <!-- Link fallback -->

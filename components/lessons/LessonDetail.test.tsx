@@ -27,10 +27,17 @@ import type {
 
 jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: true }));
 jest.mock('@/components/lessons/detail/LessonDetail.Summary', () => ({
-  LessonSummaryCard: ({ canEdit, summary }: { canEdit: boolean; summary: string | null }) => (
-    <div data-testid="post-lesson-summary-ai">{canEdit ? 'editor' : `student: ${summary}`}</div>
-  ),
+  LessonSummaryCard: (card: { canEdit: boolean; summary: string | null; isHeld: boolean }) =>
+    card.canEdit && !card.isHeld ? (
+      <div data-testid="summary-not-held" />
+    ) : (
+      <div data-testid="post-lesson-summary-ai">
+        {card.canEdit ? 'editor' : `student: ${card.summary}`}
+      </div>
+    ),
 }));
+
+jest.mock('@/app/actions/lesson-attendance', () => ({ confirmLessonAttendance: jest.fn() }));
 
 const updateLessonSongStatusMock = jest.fn();
 jest.mock('@/app/dashboard/lessons/actions', () => ({
@@ -249,12 +256,12 @@ describe('LessonDetail — assignments card', () => {
   it('exposes the Add affordance to editors', async () => {
     await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={true} assignments={[]} />);
 
-    // Carries the lesson's student so the teacher isn't asked to re-pick them.
+    // Carries the lesson, so the homework stays on it and its student is preselected.
     // Desktop card and phone section each render one.
     const links = screen.getAllByRole('link', { name: /Add/i });
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
-      expect(link).toHaveAttribute('href', '/dashboard/assignments/new?studentId=student-1');
+      expect(link).toHaveAttribute('href', '/dashboard/assignments/new?lessonId=lesson-1');
     }
   });
 });
@@ -277,6 +284,13 @@ describe('LessonDetail — continuity card', () => {
     expect(desktop().getByText('Barre chords')).toBeInTheDocument();
     // The phone page lists them too (design 1e: "Poprzednie lekcje").
     expect(mobile().getByRole('link', { name: /Chord transitions/ })).toBeInTheDocument();
+  });
+
+  it('is left out of both layouts when the page passes null (extras off)', async () => {
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit continuity={null} />);
+    expect(screen.queryByTestId('lesson-continuity-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /History/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lesson-transcript')).not.toBeInTheDocument();
   });
 
   it('shows an empty state when there is no history', async () => {
@@ -307,7 +321,7 @@ describe('LessonDetail — per-song progress stepper', () => {
 
 describe('LessonDetail — lesson summary card', () => {
   // jsdom renders the phone and desktop compositions together, so the card appears twice.
-  it('offers the editor once the lesson is completed and the AI flag is on', async () => {
+  it('offers the editor once the lesson is completed', async () => {
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'completed' })} canEdit={true} />
     );
@@ -315,14 +329,25 @@ describe('LessonDetail — lesson summary card', () => {
     expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('editor');
   });
 
-  it('hides the editor when the feature flag is off', async () => {
+  it('keeps the editor with AI switched off: the teacher writes it by hand', async () => {
     featuresMock.SHOW_AI_FEATURES = false;
 
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'completed' })} canEdit={true} />
     );
 
-    expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('editor');
+  });
+
+  it('asks staff in both layouts whether a past lesson took place, never the student', async () => {
+    const past = makeLesson({ status: 'SCHEDULED' });
+    const { unmount } = await renderServerTree(<LessonDetail lesson={past} canEdit={true} />);
+    expect(mobile().getByTestId('lesson-attendance')).toBeInTheDocument();
+    expect(desktop().getByTestId('lesson-attendance')).toBeInTheDocument();
+    unmount();
+
+    await renderServerTree(<LessonDetail lesson={past} canEdit={false} viewerIsStudent />);
+    expect(screen.queryByTestId('lesson-attendance')).not.toBeInTheDocument();
   });
 
   it('hides the editor when the lesson has not happened yet (not completed)', async () => {
@@ -331,6 +356,8 @@ describe('LessonDetail — lesson summary card', () => {
     );
 
     expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    // Mounted all the same, in both layouts: it may hold text typed before a correction.
+    expect(screen.getAllByTestId('summary-not-held')).toHaveLength(2);
   });
 
   it('shows the student the message the teacher sent', async () => {

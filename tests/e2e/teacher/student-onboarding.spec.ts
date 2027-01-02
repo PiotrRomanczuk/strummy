@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 
+import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { purgeAccountsByToken } from '../../helpers/purge';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
@@ -31,6 +32,10 @@ const TOKENS: number[] = [];
 // below saw an empty page.
 let EXISTING_STUDENT_ID = '';
 
+/** In the page header, or fixed at the bottom of a phone screen. */
+const createSubmit = (page: Page) =>
+  page.locator('button[type="submit"]').filter({ visible: true });
+
 test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () => {
   test.beforeAll(async () => {
     EXISTING_STUDENT_ID = await getStudentId(adminClient());
@@ -54,9 +59,13 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.goto('/dashboard/users');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('link', { name: /\+ New student/i })).toBeVisible({
-      timeout: 10_000,
-    });
+    // A phone shortens it to "+ New".
+    await expect(
+      page
+        .getByRole('link', { name: /^\+ New( student)?$/i })
+        .filter({ visible: true })
+        .first()
+    ).toBeVisible({ timeout: 10_000 });
   });
 
   // ── A7.2 ─────────────────────────────────────────────────────────────────
@@ -75,7 +84,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     // Required fields present
     // Two email inputs on this form (student and parent), so scope to one.
     await expect(page.locator('input[type="email"]').first()).toBeVisible();
-    await expect(page.getByTestId('create-student-submit')).toBeVisible();
+    await expect(createSubmit(page)).toBeVisible();
   });
 
   test('A7.2 create form requires first name, last name, and invite email', async ({ page }) => {
@@ -83,8 +92,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.waitForLoadState('networkidle');
 
     // Try to submit empty form
-    const submitBtn = page.getByTestId('create-student-submit');
-    await submitBtn.click();
+    await createSubmit(page).click();
 
     // Browser native validation prevents submission (required inputs)
     // — page URL should NOT change to /dashboard/users/<uuid>

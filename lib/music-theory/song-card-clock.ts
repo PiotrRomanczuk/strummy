@@ -30,10 +30,8 @@ export function cardPosition(card: SongCard, t: number): CardPosition {
   const bar = lastStartedAt(card.bars, t);
   const { start, end } = card.bars[bar];
   if (t < start) return { bar, slot: -1, half: 0, part };
-  const slot = Math.min(
-    SLOTS_PER_BAR - 1,
-    Math.floor(((t - start) / (end - start)) * SLOTS_PER_BAR)
-  );
+  const share = end > start ? (t - start) / (end - start) : 0;
+  const slot = Math.min(SLOTS_PER_BAR - 1, Math.floor(share * SLOTS_PER_BAR));
   return { bar, slot, half: slot < SLOTS_PER_BAR / 2 ? 0 : 1, part };
 }
 

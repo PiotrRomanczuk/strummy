@@ -25,8 +25,13 @@ const post = (body: unknown = {}) =>
 describe('POST /api/admin/drive-videos/create-from-spotify', () => {
   describeStaffRefusals('POST', () => post());
 
-  it('a teacher gets as far as input validation (400), without the schema in the answer', async () => {
+  it('refuses a teacher', async () => {
     asCaller('teacher');
+    expect((await post()).status).toBe(403);
+  });
+
+  it('an admin gets as far as input validation (400), without the schema in the answer', async () => {
+    asCaller('admin');
     const res = await post({});
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'Invalid request' });

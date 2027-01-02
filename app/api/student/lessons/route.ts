@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { apiReadClient } from '@/lib/auth/api-read-client';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { getLessonsHandler } from '../../lessons/handlers';
 import { logger } from '@/lib/logger';
@@ -26,9 +26,10 @@ function extractQueryParams(searchParams: URLSearchParams) {
 export async function GET(request: NextRequest) {
   return withApiAuth(
     request,
-    async ({ user, roles }) => {
+    async (authed) => {
+      const { user, roles } = authed;
       try {
-        const supabase = await createClient();
+        const { supabase } = await apiReadClient(authed, request);
         const { searchParams } = new URL(request.url);
         const queryParams = extractQueryParams(searchParams);
 

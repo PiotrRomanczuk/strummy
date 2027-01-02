@@ -32,6 +32,7 @@ export function TeacherLeadsReplyButton({ leadId, isHandled, leadName }: Props) 
     <Button
       type="button"
       size="sm"
+      className="h-auto min-h-8 py-1.5 whitespace-normal max-[861px]:min-h-11"
       variant={isHandled ? 'ghost' : 'outline'}
       disabled={isPending}
       onClick={onClick}

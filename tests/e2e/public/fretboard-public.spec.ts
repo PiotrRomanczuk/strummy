@@ -1,6 +1,13 @@
 import { test, expect } from '../../fixtures';
-import { cell, noteChips, openPublicFretboard, HIGH_E, TOTAL_CELLS } from '../../helpers/fretboard';
-import { isStackedLayout } from '../../helpers/viewport';
+import {
+  cell,
+  inFretboardSettings,
+  noteChips,
+  openPublicFretboard,
+  HIGH_E,
+  TOTAL_CELLS,
+} from '../../helpers/fretboard';
+import { isNarrowPhone, isPhoneViewport, isStackedLayout } from '../../helpers/viewport';
 
 /**
  * The free public fretboard at `/fretboard` — the one page of the product a
@@ -42,7 +49,7 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
 
     // Key + scale.
     await page.locator('[data-testid="fb-key-C"]').click();
-    await page.locator('[data-testid="fb-scale-major"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-scale-major').click());
     await expect(noteChips(page)).toHaveCount(7);
     await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
 
@@ -51,7 +58,7 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
     await expect(page.locator('[data-testid="fb-title"]')).toContainText('G');
 
     // CAGED.
-    await page.locator('[data-testid="fb-caged-E"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-caged-E').click());
     await expect(page.locator('[data-testid="fb-caged-zone-E"]')).toBeAttached();
 
     // Identification and playback.
@@ -70,7 +77,7 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
     );
 
     await page.locator('[data-testid="fb-key-C"]').click();
-    await page.locator('[data-testid="fb-caged-G"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-caged-G').click());
 
     const shown = (await page.locator('[data-testid="fb-share-url"]').textContent()) ?? '';
     expect(shown).toContain('/fretboard?');
@@ -81,7 +88,9 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   test('a shared link opens the same view for the next stranger', async ({ page }) => {
     await openPublicFretboard(page, '?key=D&mode=chord&chord=minor7&caged=G&style=mono');
 
-    await expect(page.locator('[data-testid="fb-title"]')).toContainText('Minor 7th · Dm7');
+    await expect(page.locator('[data-testid="fb-title"]')).toContainText(
+      isPhoneViewport(page) ? 'D Minor 7th' : 'Minor 7th · Dm7'
+    );
     await expect(page.locator('[data-testid="fb-caged-zone-G"]')).toBeAttached();
     await expect(page.locator('[data-testid="fb-svg"]')).toHaveAttribute('data-style', 'mono');
     await expect(noteChips(page)).toHaveCount(4);
@@ -108,11 +117,14 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
       '/for-teachers'
     );
     // The in-app quiz would bounce a stranger to sign-in, so here it points at
-    // the demo studio, where the quiz actually runs.
-    await expect(page.locator('[data-testid="fb-quiz-link"]')).toHaveAttribute(
-      'href',
-      '/sign-in?demo=true'
-    );
+    // the demo studio, where the quiz actually runs. It is part of the control
+    // rail, which a phone does not have.
+    if (!isPhoneViewport(page)) {
+      await expect(page.locator('[data-testid="fb-quiz-link"]')).toHaveAttribute(
+        'href',
+        '/sign-in?demo=true'
+      );
+    }
     // And the studio link is only for people who already have one.
     await expect(page.locator('[data-testid="fbp-studio"]')).toHaveCount(0);
   });

@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import type { NotificationType } from '@/types/notifications';
 import { oneLine } from '@/lib/email/templates/mail-text';
+import { lessonCancelled, movedLessonTexts } from '@/lib/email/templates/lesson-change.i18n';
 
 export type DeliveryChannel = 'email' | 'in_app' | 'both';
 
@@ -84,8 +85,8 @@ export function getNotificationSubject(
       locale === 'pl'
         ? `Podsumowanie lekcji: ${data.lessonTitle || 'Twoja ostatnia lekcja'}`
         : `Lesson Recap: ${data.lessonTitle || 'Your Recent Lesson'}`,
-    lesson_cancelled: () => 'Lesson Cancelled',
-    lesson_rescheduled: () => 'Lesson Rescheduled',
+    lesson_cancelled: () => lessonCancelled[locale].subject,
+    lesson_rescheduled: (data) => movedLessonTexts(data)[locale].subject,
     assignment_created: (data) =>
       locale === 'pl'
         ? `Nowe zadanie: ${data.assignmentTitle}`
@@ -108,8 +109,10 @@ export function getNotificationSubject(
         ? `${data.studentName || 'Uczeń'} dołączył do Strummy`
         : `${data.studentName || 'Your student'} joined Strummy`,
     // In-app only: these subjects are never mailed, the map just has to be complete.
+    possible_duplicate_student: () => 'Possible Duplicate Student',
     theory_question_asked: () => 'New Question',
     theory_question_answered: () => 'Question Answered',
+    song_request_submitted: () => 'New Song Request',
     payment_requested: (data) =>
       locale === 'pl' ? `Do zapłaty: ${data.itemName}` : `Payment due: ${data.itemName}`,
     payment_reminder: (data) =>

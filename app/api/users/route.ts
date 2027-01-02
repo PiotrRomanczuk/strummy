@@ -1,6 +1,7 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { createAccount } from '@/lib/auth/accounts';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { randomUUID } from 'crypto';
@@ -13,6 +14,8 @@ import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
+import { findPossibleDuplicate } from '@/lib/access/possible-duplicate-student';
+import { BILLING_KEYS } from '@/lib/services/teacher-student-edit';
 import { Constants, type Database } from '@/types/database.types';
 import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
 import { addressTaken, refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
@@ -261,6 +264,9 @@ async function createUser(
       if (reqIsAdmin || reqIsTeacher) {
         return Response.json({ error: 'Teachers can only create students' }, { status: 403 });
       }
+      if (BILLING_KEYS.some((key) => parsed.data[key] !== undefined)) {
+        return Response.json({ error: 'Only an admin can set the rate' }, { status: 403 });
+      }
       // An account comes from the student accepting the invite, not from the teacher
       if (email) {
         return Response.json(
@@ -344,7 +350,9 @@ async function createUser(
 
       // No invitation here: it goes out when the first lesson is paid (owner decision
       // 2026-12-06), or when the teacher sends it from the student's profile.
-      return Response.json(profileData, { status: 201 });
+      // Only a hint for the form: the student is added either way.
+      const possibleDuplicate = await findPossibleDuplicate(supabase, callerProfileId, newId);
+      return Response.json({ ...profileData, possibleDuplicate }, { status: 201 });
     }
 
     // Real User Creation - create in auth.users (trigger creates profile)
@@ -352,22 +360,17 @@ async function createUser(
     if (takenAddress) return takenAddress;
 
     // Create user in auth.users - this triggers handle_new_user to create profile
-    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-      email: email,
-      email_confirm: true, // Auto-confirm email
-      user_metadata: {
-        firstName: firstName || '',
-        lastName: lastName || '',
-        full_name: finalFullName || '',
-      },
+    const { accountId: userId, error: authError } = await createAccount(email, {
+      firstName: firstName || '',
+      lastName: lastName || '',
+      full_name: finalFullName || '',
     });
 
-    if (authError) {
+    if (authError || !userId) {
       logger.error('Error creating auth user:', authError);
       return Response.json({ error: 'Could not create the account' }, { status: 500 });
     }
 
-    const userId = authData.user.id;
     logAdminUserCreated(email, user.id, userId);
 
     // The handle_new_user trigger mints an independent profiles.id and links

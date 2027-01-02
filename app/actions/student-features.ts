@@ -28,8 +28,9 @@ export async function setStudentFeature(input: unknown): Promise<{ error?: strin
   const parsed = InputSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid input' };
   const data = parsed.data;
-  return runAction({ roles: ['admin', 'teacher'], write: true }, (caller) =>
-    saveFeature(caller, data)
+  return runAction(
+    { name: 'setStudentFeature', roles: ['admin', 'teacher'], write: true },
+    (caller) => saveFeature(caller, data)
   );
 }
 

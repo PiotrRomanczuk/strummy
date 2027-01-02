@@ -18,8 +18,9 @@ export const chapter02: Chapter = {
         {
           title: 'Dom · menu',
           shot: 't-home-more',
-          see: 'Wysunięta nawigacja: <b>Nauczanie</b> (Panel, Lekcje, Utwory, Zadania), <b>Uczniowie</b>, <b>Narzędzia</b> (Kalendarz, Gryf, Umiejętności, Asystent AI). Na dole konto: Anna Kowalska · Nauczyciel i wylogowanie.',
-          why: 'Menu ma dziewięć pozycji, nie dwadzieścia. Wszystko, co nie działa od końca do końca (teoria, statystyki, kohorty), jest ukryte, nie „wkrótce”.',
+          see: 'Wysunięta nawigacja: <b>Nauczanie</b> (Panel, Lekcje, Utwory, Zadania, Teoria), <b>Uczniowie</b>, <b>Narzędzia</b> (Kalendarz). Na dole konto: Anna Kowalska · Nauczyciel i wylogowanie.',
+          why: 'Menu ma siedem pozycji, nie dwadzieścia. Wszystko, co nie działa od końca do końca (statystyki, kohorty), jest ukryte, nie „wkrótce”.',
+          note: 'Zrzut jest sprzed 2026-12-29: pokazuje jeszcze Gryf, Umiejętności i Asystenta AI, a nie pokazuje Teorii.',
           pitch: 'Całą aplikację da się objaśnić jednym zdaniem na pozycję menu.',
         },
       ],

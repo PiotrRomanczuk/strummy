@@ -16,6 +16,8 @@
  * called from a page of a module that is on.
  */
 
+import { isAiEnabled } from './ai';
+
 interface ModuleDefinition {
   /** Modules this one cannot work without. */
   requires: readonly string[];
@@ -50,7 +52,6 @@ export const MODULES = {
       '/api/external/songs',
       '/api/admin/drive-sync',
       '/api/admin/drive-videos',
-      '/api/admin/song-chord-extract',
       '/api/admin/spotify-enrich',
       '/api/admin/youtube-suggest',
     ],
@@ -90,7 +91,16 @@ export const MODULES = {
   fretboard: { requires: [], routes: ['/dashboard/fretboard'] },
   calendar: { requires: ['lessons'], routes: ['/dashboard/calendar', '/api/calendar'] },
   billing: { requires: ['lessons'], routes: ['/dashboard/billing'] },
-  ai: { requires: ['assignments'], routes: ['/dashboard/ai', '/api/ai'] },
+  // Also needs the AI switch (ai.ts), with or without a module selection.
+  ai: {
+    requires: ['assignments'],
+    routes: [
+      '/dashboard/ai',
+      '/dashboard/admin/prompts',
+      '/api/ai',
+      '/api/admin/song-chord-extract',
+    ],
+  },
   admin: {
     requires: ['users'],
     routes: [
@@ -161,10 +171,11 @@ export function hasModuleSelection(): boolean {
 }
 
 export function getEnabledModules(): ReadonlySet<ModuleId> {
-  if (!hasModuleSelection()) return new Set(MODULE_IDS);
+  const isAvailable = (id: ModuleId) => id !== 'ai' || isAiEnabled();
+  if (!hasModuleSelection()) return new Set(MODULE_IDS.filter(isAvailable));
   const enabled = new Set<ModuleId>();
   const enable = (id: ModuleId) => {
-    if (enabled.has(id)) return;
+    if (enabled.has(id) || !isAvailable(id)) return;
     enabled.add(id);
     MODULES[id].requires.forEach(enable);
   };
@@ -178,7 +189,7 @@ export function isModuleEnabled(id: ModuleId): boolean {
 
 /** False for a switched-off module and, under a selection, an unregistered path. */
 export function isRouteEnabled(pathname: string): boolean {
-  if (!hasModuleSelection()) return true;
   const owner = getRouteOwner(pathname);
+  if (!hasModuleSelection()) return owner !== 'ai' || isAiEnabled();
   return owner === 'core' || (owner !== null && isModuleEnabled(owner));
 }

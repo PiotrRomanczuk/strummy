@@ -29,6 +29,9 @@ const OCCASION: Partial<Record<NotificationType, readonly (readonly string[])[]>
   weekly_progress_digest: [['weekEndsOn']],
   // Two weeks before the last day and three days before it; again when the teacher moves that day.
   package_expiring: [['expiresOn', 'stage']],
+  // A lesson can be moved, or cancelled and planned again, more than once: each save is news.
+  lesson_cancelled: [['savedAt']],
+  lesson_rescheduled: [['savedAt']],
 };
 
 /** Do two notices of one type about one thing tell the same news? */

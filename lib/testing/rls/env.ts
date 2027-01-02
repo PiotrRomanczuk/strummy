@@ -67,13 +67,19 @@ export const BLOCKED_URL_MARKERS: readonly string[] = [
   'strummy.vercel.app',
 ];
 
+/** Production ports behind another spelling of "this host", or the server's own names. */
+const SERVER_ALIAS =
+  /\/\/(?:[^/@]*@)?(?:127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|uwh|uwo|elite):5432[12](?!\d)/;
+
 /**
  * Throw when `url` matches a production marker. Shared by every tool that
  * seeds or deletes with a service-role key (also scripts/verify).
  */
 export function assertNotProductionUrl(url: string, who = 'The RLS harness'): void {
   const normalized = url.toLowerCase();
-  const blocked = BLOCKED_URL_MARKERS.find((marker) => normalized.includes(marker.toLowerCase()));
+  const blocked =
+    BLOCKED_URL_MARKERS.find((marker) => normalized.includes(marker.toLowerCase())) ??
+    SERVER_ALIAS.exec(normalized)?.[0];
   if (!blocked) return;
   throw new Error(
     `${who} refuses to run against production-shaped URL "${url}" ` +

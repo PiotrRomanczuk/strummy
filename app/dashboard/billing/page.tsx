@@ -22,13 +22,14 @@ type SearchParams = Promise<{ child?: string; tab?: string; filter?: string; mon
 /**
  * A student's own billing, or a parent's view of one child's (`?child=`) —
  * both for someone who is a student and a parent.
- * Teachers and admins get the Finanse page (`?tab=`) instead.
+ * The admin gets the Finanse page (`?tab=`) instead; a teacher who is not one has
+ * no billing page of their own.
  */
 export default async function BillingPage({ searchParams }: { searchParams: SearchParams }) {
-  const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isStudent, isParent } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/billing');
   const { child: childParam, tab, filter, month } = await searchParams;
-  if (isTeacher || isAdmin) {
+  if (isAdmin) {
     const finance = await getTeacherFinance({ profileId, isAdmin });
     return (
       <div className={themeFontClass}>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 
 import { PolishWrapper } from '@/lib/testing/intl-test-utils';
 import { AVATAR_COLORS } from '@/schemas/StudentIntakeSchema';
@@ -9,6 +10,8 @@ const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
+
+jest.mock('sonner', () => ({ toast: { warning: jest.fn() } }));
 
 const fetchMock = jest.fn();
 global.fetch = fetchMock as unknown as typeof fetch;
@@ -22,7 +25,7 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('useCreateStudentForm', () => {
   it('validates in Polish: missing name and a malformed e-mail', () => {
-    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
     act(() => result.current.setField('studentEmail', 'emilia.j@'));
     act(() => result.current.handleSubmit(submitEvent));
 
@@ -33,7 +36,7 @@ describe('useCreateStudentForm', () => {
   });
 
   it('requires a level', () => {
-    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
     act(() => result.current.setField('fullName', 'Emilia Jankowska'));
     act(() => result.current.setField('skillLevel', '' as never));
     act(() => result.current.handleSubmit(submitEvent));
@@ -44,7 +47,7 @@ describe('useCreateStudentForm', () => {
 
   it('keeps the POST /api/users payload exactly as before the redesign', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'abc' }) });
-    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
     act(() => result.current.setField('fullName', ' Emilia Jankowska '));
     act(() => result.current.setField('studentEmail', 'emilia.j@example.com'));
     act(() => result.current.setField('phone', '600 100 200'));
@@ -81,7 +84,7 @@ describe('useCreateStudentForm', () => {
       status: 409,
       json: async () => ({ error: 'A profile with this address already exists' }),
     });
-    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
     act(() => result.current.setField('fullName', 'Emilia Jankowska'));
     act(() => result.current.setField('studentEmail', 'emilia.j@example.com'));
     act(() => result.current.handleSubmit(submitEvent));
@@ -99,9 +102,26 @@ describe('useCreateStudentForm', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
   });
 
+  it.each([
+    ['name', 'o tym samym imieniu i nazwisku: Emilia Jankowska'],
+    ['phone', 'z tym samym numerem telefonu: Emilia Jankowska'],
+  ])('warns about a student with the same %s and still opens the new one', async (sameBy, text) => {
+    const possibleDuplicate = { id: 'old', fullName: 'Emilia Jankowska', sameBy };
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'abc', possibleDuplicate }),
+    });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
+    act(() => result.current.setField('fullName', 'Emilia Jankowska'));
+    act(() => result.current.handleSubmit(submitEvent));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining(text), expect.anything());
+  });
+
   it('shows the Polish save error and never the API text', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Failed to insert' }) });
-    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    const { result } = renderHook(() => useCreateStudentForm(true), { wrapper });
     act(() => result.current.setField('fullName', 'Emilia Jankowska'));
     act(() => result.current.handleSubmit(submitEvent));
 

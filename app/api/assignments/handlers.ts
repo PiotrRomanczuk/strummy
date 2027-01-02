@@ -2,8 +2,10 @@ import { AssignmentFilterSchema, AssignmentSortSchema } from '@/schemas/Assignme
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
+import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import { logger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
+import { lessonLinkRefusal } from './lesson-link';
 
 /**
  * Assignment API Handlers
@@ -46,7 +48,7 @@ type AssignmentInput = {
 function buildAssignmentQuery(supabase: SupabaseClient, userId: string, profile: Profile) {
   let query = supabase.from('assignments').select(`
       *,
-      teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+      teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
       student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
       lesson:lessons(id, lesson_teacher_number, scheduled_at),
       song:songs(id, title, author)
@@ -151,32 +153,6 @@ async function verifyStudent(supabase: SupabaseClient, studentId: string) {
 }
 
 /**
- * Verify lesson matches teacher and student
- */
-async function verifyLesson(
-  supabase: SupabaseClient,
-  lessonId: string,
-  teacherId: string,
-  studentId: string
-) {
-  const { data: lesson, error } = await supabase
-    .from('lessons')
-    .select('id, teacher_id, student_id')
-    .eq('id', lessonId)
-    .single();
-
-  if (error || !lesson) {
-    return { valid: false, error: 'Lesson not found' };
-  }
-
-  if (lesson.teacher_id !== teacherId || lesson.student_id !== studentId) {
-    return { valid: false, error: 'Lesson does not match specified teacher and student' };
-  }
-
-  return { valid: true };
-}
-
-/**
  * Check if user can create assignment
  */
 function checkCreatePermissions(profile: Profile, userId: string, teacherId: string) {
@@ -222,15 +198,9 @@ export async function createAssignmentHandler(
 
     // Verify lesson if provided
     if (input.lesson_id) {
-      const lessonCheck = await verifyLesson(
-        supabase,
-        input.lesson_id,
-        input.teacher_id,
-        input.student_id
-      );
-      if (!lessonCheck.valid) {
-        return { error: lessonCheck.error, status: 400 };
-      }
+      const pair = { teacherId: input.teacher_id, studentId: input.student_id };
+      const refusal = await lessonLinkRefusal(supabase, input.lesson_id, pair);
+      if (refusal) return { error: refusal, status: 400 };
     }
 
     // Create assignment
@@ -249,7 +219,7 @@ export async function createAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)
@@ -264,10 +234,8 @@ export async function createAssignmentHandler(
 
     // Queue assignment created notification
     try {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-        'https://example.com';
+      // No configured URL: a relative link, never a placeholder domain.
+      const baseUrl = getConfiguredBaseUrl() ?? '';
 
       await queueNotification({
         type: 'assignment_created',
@@ -319,7 +287,7 @@ export async function getAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)
@@ -409,7 +377,7 @@ export async function updateAssignmentHandler(
       .select(
         `
         *,
-        teacher_profile:profiles!assignments_teacher_id_fkey(id, email, full_name),
+        teacher_profile:teacher_cards!assignments_teacher_id_fkey(id, email, full_name),
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name),
         lesson:lessons(id, lesson_teacher_number, scheduled_at),
         song:songs(id, title, author)

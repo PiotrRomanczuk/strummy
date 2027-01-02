@@ -96,11 +96,13 @@ describeIfRls('demo accounts and the shared data', () => {
       .eq('id', fx.studentA1.id);
     if (real.error) throw new Error(`real student: ${real.error.message}`);
     skillIds.push(await seedRow('skills', { name: `RLS skill ${tag}`, category: 'technique' }));
-    songIds.push(await seedRow('songs', { title: `RLS song ${tag}`, author: 'RLS' }));
+    songIds.push(
+      await seedRow('songs', { title: `RLS song ${tag}`, author: 'RLS', created_by: demoId })
+    );
     courseIds.push(
       await seedRow('theoretical_courses', {
         title: `RLS course ${tag}`,
-        created_by: fx.teacherA.id,
+        created_by: demoId,
       })
     );
     for (const student of [fx.studentA1, fx.studentB1]) {
@@ -138,7 +140,8 @@ describeIfRls('demo accounts and the shared data', () => {
     expect([song.data?.length, skill.data?.length]).toEqual([1, 1]);
   });
 
-  it('a demo teacher cannot add, change or delete a shared song', async () => {
+  // The song is the demo teacher's own: what refuses is the guard, not "not your song".
+  it('a demo teacher cannot add, change or delete a song, also their own', async () => {
     const insert = await demo.from('songs').insert({ title: `RLS demo ${tag}`, author: 'RLS' });
     expect(insert.error?.message).toMatch(DEMO_REFUSED);
     const update = await demo.from('songs').update({ title: 'changed' }).eq('id', songIds[0]);
@@ -202,6 +205,18 @@ describeIfRls('demo accounts and the shared data', () => {
     expect((await grant(fx.studentA1.id)).error?.message).toMatch(DEMO_REFUSED);
   });
 
+  // The course is the demo teacher's own: what refuses is the guard, not "not your course".
+  it('a demo teacher adds no course and no chapter, also to their own course', async () => {
+    const course = await demo
+      .from('theoretical_courses')
+      .insert({ title: `RLS demo course ${tag}`, created_by: demoId });
+    expect(course.error?.message).toMatch(DEMO_REFUSED);
+    const chapter = await demo
+      .from('theoretical_lessons')
+      .insert({ course_id: courseIds[0], title: `RLS demo chapter ${tag}` });
+    expect(chapter.error?.message).toMatch(DEMO_REFUSED);
+  });
+
   it('a demo account edits its contact details, not its role or demo mark', async () => {
     const { data: me } = await demo.auth.getUser();
     const edit = (values: Record<string, unknown>) =>
@@ -263,11 +278,12 @@ describeIfRls('demo accounts and the shared data', () => {
     expect([profile.data?.length, repertoire.data?.length]).toEqual([1, 1]);
   });
 
-  it('an ordinary teacher still edits a shared song and rates their student', async () => {
+  it('an ordinary teacher still edits their song and rates their student', async () => {
+    const own = await fx.seedSong(`edited ${tag}`);
     const update = await fx.teacherA.client
       .from('songs')
       .update({ title: `RLS song edited ${tag}` })
-      .eq('id', songIds[0])
+      .eq('id', own)
       .select('id');
     expect(update.error).toBeNull();
     expect(update.data).toHaveLength(1);

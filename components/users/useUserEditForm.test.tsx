@@ -98,7 +98,7 @@ describe('useUserEditForm', () => {
     expect(result.current.error).toBe('Nie udało się zapisać zmian. Spróbuj ponownie.');
   });
 
-  it('saves a trimmed name; a teacher sends no role flags', async () => {
+  it('saves a trimmed name; a teacher sends no role flags and no rate', async () => {
     fetchMock.mockResolvedValue({ ok: true });
     const { result } = renderHook(() => useUserEditForm(makeUser(), false), { wrapper });
     act(() => result.current.setField('fullName', '  Anna Nowak '));
@@ -108,6 +108,8 @@ describe('useUserEditForm', () => {
     expect(body.full_name).toBe('Anna Nowak');
     expect(body).not.toHaveProperty('isAdmin');
     expect(body).not.toHaveProperty('isActive');
+    expect(body).not.toHaveProperty('lessonRate');
+    expect(body).not.toHaveProperty('billingCycle');
     expect(result.current.saved).toBe(true);
     expect(mockRefresh).toHaveBeenCalled();
   });

@@ -17,6 +17,7 @@
 import { config } from 'dotenv';
 import { join } from 'path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { resolveScriptDb } from './script-db-target';
 
 // Load environment variables
 config({ path: join(process.cwd(), '.env.local') });
@@ -24,26 +25,8 @@ config({ path: join(process.cwd(), '.env.local') });
 const COMMANDS = ['users', 'profiles', 'roles', 'auth', 'all', 'summary'] as const;
 type Command = (typeof COMMANDS)[number];
 
-// Local Supabase credentials
-const LOCAL_URL = 'http://127.0.0.1:54321';
-const LOCAL_SERVICE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-
 function getClient(useLocal: boolean): SupabaseClient {
-  if (useLocal) {
-    console.log('📍 Using LOCAL database\n');
-    return createClient(LOCAL_URL, LOCAL_SERVICE_KEY);
-  }
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !key) {
-    console.error('❌ Missing Supabase credentials. Set in .env.local or use --local flag');
-    process.exit(1);
-  }
-
-  console.log('📍 Using REMOTE database\n');
+  const { url, key } = resolveScriptDb('inspect-db', useLocal ? 'local' : 'remote');
   return createClient(url, key);
 }
 
@@ -249,4 +232,7 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

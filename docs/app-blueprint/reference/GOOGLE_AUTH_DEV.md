@@ -1,6 +1,6 @@
 ---
 created: 2026-06-19
-updated: 2026-07-26
+updated: 2026-12-30
 ---
 
 # Google Auth & Calendar — Development Across All Environments
@@ -23,6 +23,7 @@ A single Google OAuth client (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) backs
 | **A — Login**          | `signInWithOAuth({ provider: 'google' })` (`app/(auth)/sign-in/page.tsx`) | **Supabase** `/auth/v1/callback` → app `/auth/callback` | Auth session (login)                              |
 | **B — Calendar/Drive** | `/api/auth/google` → Google → `/api/oauth2/callback`                      | **App** `/api/oauth2/callback` (origin auto-derived)    | Tokens in `user_integrations` (provider `google`) |
 
+- **Flow A does not exist in the application** (2026-12-30, [ADR-0004](../adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): no page calls `signInWithOAuth`, and Google sign-in will not be added. The row and the notes about it below describe the auth server's provider, which is still configured; only Flow B is used.
 - Flow A's redirect goes to **Supabase**, so the registered URI depends on _which Supabase_ you use.
 - Flow B builds its redirect from `request.nextUrl.origin` (`app/api/auth/google/route.ts`), so it
   adapts to any site automatically — you only need each origin's `/api/oauth2/callback` registered.

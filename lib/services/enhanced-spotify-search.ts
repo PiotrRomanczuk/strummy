@@ -14,6 +14,7 @@ import {
   type SpotifyTrack,
 } from './ai-song-matching';
 import type { Database } from '@/types/database.types';
+import { isAiEnabled } from '@/lib/config/ai';
 import { logger } from '@/lib/logger';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
@@ -54,7 +55,7 @@ export async function searchSongWithAI(
   try {
     // Step 1: AI Analysis (if enabled)
     let analysis = null;
-    if (enableAIAnalysis) {
+    if (enableAIAnalysis && isAiEnabled()) {
       analysis = await analyzeAndNormalizeSong(song);
     }
 
@@ -79,7 +80,9 @@ export async function searchSongWithAI(
       queriesUsed++;
 
       try {
-        const searchData = await searchTracks(query) as { tracks?: { items?: SpotifyTrack[] } } | null;
+        const searchData = (await searchTracks(query)) as {
+          tracks?: { items?: SpotifyTrack[] };
+        } | null;
 
         if (searchData?.tracks?.items && searchData.tracks.items.length > 0) {
           // Score all tracks from this search

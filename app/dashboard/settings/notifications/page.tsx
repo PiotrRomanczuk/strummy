@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { NotificationPreferences } from '@/components/settings/notification-preferences';
 import { SettingsShell } from '@/components/settings/Settings.Shell';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { canManageBilling } from '@/lib/access/billing-access';
 
 export async function generateMetadata() {
   const t = await getTranslations('Settings');
@@ -24,6 +25,7 @@ export default async function Page() {
       <SettingsShell
         active="notifications"
         showOperatorTabs={isAdmin || isTeacher}
+        showBillingTab={canManageBilling({ isAdmin })}
         sub={t('notificationsSub')}
       >
         <NotificationPreferences

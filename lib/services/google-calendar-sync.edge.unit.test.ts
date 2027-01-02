@@ -33,7 +33,10 @@ function fakeAdmin(opts: { profile?: Row | null; lessons?: Row[]; insertError?: 
     let mode: 'select' | 'insert' | 'update' = 'select';
     let payload: Row = {};
     const query: Record<string, unknown> = {};
-    query.select = () => query;
+    let columns: string[] = [];
+    // Only the selected columns come back, as from the database.
+    const pick = (row: Row) => Object.fromEntries(columns.map((c) => [c, row[c]]));
+    query.select = (list: string) => ((columns = list.split(', ')), query);
     query.eq = (col: string, value: unknown) => (filters.push([col, value]), query);
     for (const m of ['in', 'is']) query[m] = () => query;
     query.insert = (row: Row) => ((mode = 'insert'), (payload = row), query);
@@ -42,7 +45,7 @@ function fakeAdmin(opts: { profile?: Row | null; lessons?: Row[]; insertError?: 
       if (table === 'profiles') {
         return opts.profile === null
           ? { data: null, error: { message: 'none' } }
-          : { data: opts.profile ?? TEACHER, error: null };
+          : { data: pick(opts.profile ?? TEACHER), error: null };
       }
       if (mode === 'insert') {
         if (opts.insertError) return { data: null, error: { message: opts.insertError } };
@@ -55,7 +58,7 @@ function fakeAdmin(opts: { profile?: Row | null; lessons?: Row[]; insertError?: 
         return { data: null, error: null };
       }
       const hit = lessons.find((l) => filters.every(([c, v]) => l[c] === v));
-      return { data: hit ?? null, error: hit ? null : { message: 'no rows' } };
+      return { data: hit ? pick(hit) : null, error: hit ? null : { message: 'no rows' } };
     };
     query.single = async () => settle();
     query.then = (resolve: (r: unknown) => void) => resolve(settle());
@@ -163,6 +166,37 @@ describe('fetchAndSyncRecentEvents: which events become lessons', () => {
     expect(inserts).toEqual([]);
   });
 
+  it('skips an all-day event: no error, no lesson, and the imported lesson keeps its time', async () => {
+    const allDay = { start: { date: '2026-12-10' }, end: { date: '2026-12-11' } };
+    const { inserts, updates } = fakeAdmin({
+      lessons: [
+        {
+          id: 'a',
+          google_event_id: 'ev-1',
+          teacher_id: TEACHER.id,
+          deleted_at: null,
+          status: 'SCHEDULED',
+          scheduled_at: '2026-12-10T16:00:00Z',
+          duration_minutes: 60,
+          updated_at: '2026-11-01T00:00:00Z',
+        },
+      ],
+    });
+    (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([
+      event(allDay),
+      event({ id: 'ev-2', ...allDay }),
+      event({ id: 'ev-3' }),
+    ]);
+    const result = await fetchAndSyncRecentEvents('auth-1');
+    expect(result).toMatchObject({ success: true, count: 1, updated: 0, skipped: 0 });
+    expect(inserts.map((row) => row.google_event_id)).toEqual(['ev-3']);
+    expect(updates).toEqual([]);
+    expect(logger.info).toHaveBeenCalledWith(
+      '[WebhookSync] Sync complete',
+      expect.objectContaining({ allDaySkipped: 2 })
+    );
+  });
+
   it.each([
     ['one hour', event(), 60],
     [
@@ -198,6 +232,39 @@ describe('fetchAndSyncRecentEvents: which events become lessons', () => {
       profileId: TEACHER.id,
       isAdmin: expected,
     });
+  });
+
+  it('turns a week of calendar lessons into as many lessons, and nothing else', async () => {
+    const { inserts } = fakeAdmin();
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-11'];
+    const week = days.map((day) =>
+      event({
+        id: `ev-${day}`,
+        start: { dateTime: `${day}T17:00:00+01:00` },
+        end: { dateTime: `${day}T18:00:00+01:00` },
+      })
+    );
+    (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([
+      ...week,
+      event({ id: 'ev-english', summary: 'Ang Ada i nauczyciel' }),
+      event({ id: 'ev-concert', summary: 'Concert', description: 'Tickets', attendees: [] }),
+    ]);
+    await expect(fetchAndSyncRecentEvents('auth-1')).resolves.toMatchObject({ count: 4 });
+    expect(inserts.map((row) => [row.google_event_id, row.scheduled_at])).toEqual(
+      days.map((day) => [`ev-${day}`, `${day}T17:00:00+01:00`])
+    );
+  });
+
+  it('does not look up the student of an event that is already imported', async () => {
+    const { inserts } = fakeAdmin({ lessons: [{ id: 'a', google_event_id: 'ev-1' }] });
+    (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([event()]);
+    await expect(fetchAndSyncRecentEvents('auth-1')).resolves.toMatchObject({
+      success: true,
+      count: 0,
+      skipped: 1,
+    });
+    expect(resolveLessonStudent).not.toHaveBeenCalled();
+    expect(inserts).toEqual([]);
   });
 
   it('imports an event delivered twice in one page only once', async () => {
