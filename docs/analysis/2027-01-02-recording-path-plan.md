@@ -38,7 +38,7 @@
 
 **Files:**
 
-- Create: `lib/songs/recording-path/types.ts`, `beginner-path.ts`, `build-recording-path.ts`
+- Create: `lib/songs/recording-path/recording-path.types.ts`, `beginner-path.ts`, `build-recording-path.ts`
 - Test: `lib/songs/recording-path/beginner-path.test.ts`, `build-recording-path.test.ts`
 
 **Interfaces:**
@@ -81,7 +81,7 @@
   - `offPath` holds recordings of other catalogue songs, newest first; a recording of a song that is not in the catalogue is in neither place.
   - Recordings of a step come in the order of `RECORDING_KINDS`, then oldest first.
 - [ ] **Step 2: Run** `npm test -- lib/songs/recording-path` — expected: FAIL, module not found.
-- [ ] **Step 3: Implement** `types.ts` and `build-recording-path.ts`.
+- [ ] **Step 3: Implement** `recording-path.types.ts` and `build-recording-path.ts`.
 - [ ] **Step 4: Failing test of the list**: no step occurs twice, and every `exerciseKey` is one of `patternExercises()`. Run — FAIL.
 - [ ] **Step 5: Write** `beginner-path.ts` from the table in the spec. Run — PASS.
 - [ ] **Step 6: Commit** `feat(songs): the recording path and what counts as passed`.
@@ -118,7 +118,7 @@
 
 **Interfaces:**
 
-- Produces: `SongRecordingAddButton({ songId, songTitle }: { songId: string; songTitle?: string })`.
+- Produces: `SongRecordingAddButton({ songId, songTitle, isMain }: { songId: string; songTitle?: string; isMain?: boolean })`; `isMain` is the filled, full-size button of the card on top.
 
 - [ ] **Step 1: Failing test**: with `songTitle="Zombie"` the button is found by the name "Add a recording: Zombie" and the dialog has that title; without it both stay as today.
 - [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** `npm test -- SongRecordingsCard` — PASS.
@@ -127,7 +127,7 @@
 
 **Files:**
 
-- Create: `components/songs/recording-path/RecordingPath.tsx`, `RecordingPath.Next.tsx`, `RecordingPath.Step.tsx`, `RecordingPath.RecordingLink.tsx`, `RecordingPath.OffPath.tsx`; `app/dashboard/admin/recording-path/page.tsx`, `loading.tsx`
+- Create: `components/songs/recording-path/RecordingPath.tsx`, `RecordingPath.Next.tsx`, `RecordingPath.Step.tsx`, `RecordingPath.Parts.tsx` (the title and the link to a recording, shared by the rows), `RecordingPath.OffPath.tsx`; `app/dashboard/admin/recording-path/page.tsx`, `loading.tsx`
 - Modify: `messages/{pl,en}.json` (namespace `RecordingPath`)
 - Test: `components/songs/recording-path/RecordingPath.test.tsx`
 

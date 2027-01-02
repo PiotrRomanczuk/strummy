@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-10-19
+updated: 2027-01-02
 domain: Content Production & Media
 tables: [content_posts, content_post_metrics, hashtag_sets, song_videos, drive_files]
 maturity: mixed
@@ -153,6 +153,9 @@ lesson in one click.
 
 **Missing**: the queue is invisible except as a per-song toggle. The owner wants the app to
 **nag him to record**, not to manage socials.
+
+The order in which he records his own training videos is SNG-19 (doc 03). This board holds songs that came up in
+lessons; when it is empty, its card can suggest the next step of that path.
 
 **Approach**: `/dashboard/songs/recording-queue` (teacher): table of queued songs — title,
 artist, queued since, which lesson/student it came from (via `lesson_songs` + CNT-6

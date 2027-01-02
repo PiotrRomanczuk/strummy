@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-30
+updated: 2027-01-02
 domain: Songs & Repertoire
 tables:
   [
@@ -388,6 +388,18 @@ Staff read all and add; the author or an admin removes; no edit (remove and add)
 songs in their repertoire or lessons only, because the full videos are unlisted; a demo account
 reads none. Known limits: Strummy does not check
 that the video exists or may be embedded — the row's link to the site is the way out; parents see nothing.
+
+### SNG-19 · The owner's recording path (v1.1)
+
+Concept: the owner walks a student's whole path himself and passes a step by recording a training video of it (owner
+decision 2027-01-02). `/dashboard/admin/recording-path` shows the beginner level in order, 10 stages and 18 steps, each
+an exercise or a song: what is recorded, and the next thing to record. The order is code
+(`lib/songs/recording-path/beginner-path.ts`, stages after `skills.lesson_group`, doc 11). Progress is never stored: it
+is read from the owner's own rows of `song_recordings` (SNG-18), where whole song and slow pass a step, hard part and
+short are only listed. A song is found by title and author, an exercise by `songs.exercise_key`; a step that has no row
+yet says what it waits for and counts as not done. Admin only, never shown to a student. Design:
+`docs/analysis/2027-01-02-recording-path-design.md`. Left: writing the seven missing exercises and loading the two
+written ones, the CNT-7 card (doc 09) suggesting the next step, the intermediate level.
 
 ## Test plan
 
