@@ -92,7 +92,11 @@ describeIfRls('lesson-reminders on the real database', () => {
 
   /** Delivers the lesson's newest reminder now, whatever day the job was pinned to. */
   const deliverLast = async (lessonId: string) => {
-    await drainQueue(fx.service, { id: (await remindersOf(lessonId)).at(-1)?.id });
+    await drainQueue(
+      fx.service,
+      { id: (await remindersOf(lessonId)).at(-1)?.id },
+      { isEarly: true }
+    );
     return (await remindersOf(lessonId)).at(-1)?.status;
   };
 

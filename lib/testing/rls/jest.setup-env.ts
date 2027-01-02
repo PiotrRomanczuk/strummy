@@ -72,3 +72,19 @@ dropInfaktConfig();
 
 /** AI is off by default in the app; these suites test its features with a faked model. */
 process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+
+/**
+ * The gateway of the stack sometimes takes a connection that the service behind it has just
+ * closed. A GET it sends again by itself; a write gets its own 502 ("An invalid response was
+ * received from the upstream server"). That is not the code under test, so the request is
+ * sent once more. With a service that is down the second answer is a 502 too, and is shown.
+ */
+function repeatAfterBadGateway(): void {
+  const send = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await send(input, init);
+    return response.status === 502 ? send(input, init) : response;
+  };
+}
+
+repeatAfterBadGateway();

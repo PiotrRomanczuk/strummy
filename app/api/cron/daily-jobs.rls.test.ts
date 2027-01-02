@@ -119,7 +119,7 @@ describeIfRls('daily jobs', () => {
       for (let day = 12; day <= 25; day++) {
         for (const time of ['06:25', '14:00']) {
           await runJobs(`2034-06-${day}T${time}:00Z`);
-          await drainQueue(db, { recipient_profile_id: student });
+          await drainQueue(db, { recipient_profile_id: student }, { isEarly: true });
           for (const type of (await delivered()).slice(timeline.length)) {
             timeline.push(`${day} June ${time} ${type}`);
           }

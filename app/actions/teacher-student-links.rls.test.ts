@@ -102,7 +102,7 @@ describeIfRls('endCollaboration — a teacher ends only their own link, on the r
     });
     expect(error).toBeNull();
     await actAs(admin);
-    jest.useFakeTimers({ now: Date.now() - 60_000, advanceTimers: true });
+    jest.useFakeTimers({ now: Date.now() - 3_600_000, advanceTimers: true });
     try {
       await expect(endCollaboration(pair)).resolves.toEqual({});
     } finally {

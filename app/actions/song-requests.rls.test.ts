@@ -32,7 +32,7 @@ import {
 describeIfRls('song request review on the real database', () => {
   let fx: TwoTeacherFixture;
   let demoTeacher: SeededUser;
-  const token = `rls-song-request-${Date.now().toString(36)}`;
+  const token = `RLS song-request-${Date.now().toString(36)}`;
   const requests = { a: '', b: '' };
   const extraRequests: string[] = [];
 
@@ -86,7 +86,7 @@ describeIfRls('song request review on the real database', () => {
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
-    demoTeacher = await createRlsUser(fx.service, 'teacher', `request-demo-${token}`);
+    demoTeacher = await createRlsUser(fx.service, 'teacher', 'request-demo');
     requests.a = await seedRow(fx.service, 'song_requests', {
       student_id: fx.studentA1.id,
       title: `${token}-a`,

@@ -70,10 +70,12 @@ describe('deployed-target preflight', () => {
 /** Runs while the file loads: a describe body or the callback of a loop, not that of a test or a hook. */
 const isCalledOnLoad = (fn: ts.Node) =>
   ts.isCallExpression(fn.parent) &&
-  !/^\w*test\b(?!\.describe)/i.test(fn.parent.expression.getText());
+  !/^(\w+T|t)est\b(?!\.describe)/.test(fn.parent.expression.getText());
+
+const OPENERS = /(^|\.)(adminClient|getSupabaseClient)$/;
 
 /**
- * The lines that call `adminClient()` while Playwright loads the file, before any test is
+ * The lines that open a service-role client while Playwright loads the file, before any test is
  * chosen. Calls written there, that is: not one inside a function that the file then runs.
  */
 function clientsOpenedOnLoad(source: string): number[] {
@@ -81,7 +83,7 @@ function clientsOpenedOnLoad(source: string): number[] {
   const lines: number[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isFunctionLike(node) && !isCalledOnLoad(node)) return;
-    if (ts.isCallExpression(node) && node.expression.getText() === 'adminClient') {
+    if (ts.isCallExpression(node) && OPENERS.test(node.expression.getText())) {
       lines.push(file.getLineAndCharacterOfPosition(node.getStart()).line + 1);
     }
     ts.forEachChild(node, visit);
@@ -118,6 +120,7 @@ describe('service-role clients in a deployed run', () => {
 
   it.each([
     ['the top of a file', 'const db = adminClient();', [1]],
+    ['the top of a file, by another way', 'helpers.adminClient();\ngetSupabaseClient();', [1, 2]],
     [
       'a describe body',
       "test.describe('a', { tag: [] }, () => {\n const db = adminClient();\n});",
@@ -125,7 +128,7 @@ describe('service-role clients in a deployed run', () => {
     ],
     [
       'a loop in a describe body',
-      "test.describe('a', () => {\n ROLES.forEach(() => adminClient());\n});",
+      "test.describe('a', () => {\n latest.forEach(() => adminClient());\n});",
       [2],
     ],
     ['a hook', 'test.beforeAll(async () => {\n db = adminClient();\n});', []],

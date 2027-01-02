@@ -117,13 +117,8 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
       .delete()
       .like('google_event_id', `%-${token}`);
     if (lessonsGone.error) failures.push(`lessons: ${lessonsGone.error.message}`);
-    const { data: shadows } = await fx.service.from('profiles').select('id').eq('email', newcomer);
-    const shadowIds = (shadows ?? []).map((row) => row.id);
-    if (shadowIds.length > 0) {
-      await fx.service.from('teacher_student_links').delete().in('student_id', shadowIds);
-      const gone = await fx.service.from('profiles').delete().in('id', shadowIds);
-      if (gone.error) failures.push(`shadow: ${gone.error.message}`);
-    }
+    const shadowGone = await fx.service.from('profiles').delete().eq('email', newcomer);
+    if (shadowGone.error) failures.push(`shadow: ${shadowGone.error.message}`);
     for (const user of users) {
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);

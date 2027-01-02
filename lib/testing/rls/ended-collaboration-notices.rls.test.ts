@@ -39,6 +39,17 @@ jest.mock('@/lib/email/smtp-client', () => ({
 }));
 
 let mockStudentId = '';
+/** Another run pins its jobs to the same day: what they would queue for its student is dropped. */
+jest.mock('@/lib/notifications/queue-notification', () => {
+  const real = jest.requireActual('@/lib/notifications/queue-notification');
+  return {
+    ...real,
+    queueNotification: async (params: { recipientUserId: string }) =>
+      params.recipientUserId === mockStudentId
+        ? real.queueNotification(params)
+        : { success: true, skipped: true },
+  };
+});
 jest.mock('@/lib/email/retry-handler', () => {
   const real = jest.requireActual('@/lib/email/retry-handler');
   const isOurs = (row: { recipient_profile_id: string }) =>
@@ -54,6 +65,8 @@ jest.mock('@/lib/email/retry-handler', () => {
 /** The jobs run on this day: what they queue carries it, and no drain picks it up. */
 const NOW = '2035-06-14T06:10:00.000Z';
 const TOMORROW = '2035-06-15T15:00:00.000Z';
+/** For the rows seeded to be drained: on NOW the jobs of another run queue for this student too. */
+const SEEDED = '2035-06-14T06:11:00.000Z';
 const MINUTE = 60_000;
 
 describeIfRls('nobody hears about an ended collaboration', () => {
@@ -158,7 +171,7 @@ describeIfRls('nobody hears about an ended collaboration', () => {
   const FAILED = { status: 'failed', created_at: '2001-01-01T00:00:00Z' };
 
   it.each([
-    ['in the queue', 'notification_queue', { scheduled_for: NOW }, 'cancelled'],
+    ['in the queue', 'notification_queue', { scheduled_for: SEEDED }, 'cancelled'],
     [
       'for another attempt after a failed mail',
       'notification_log',
@@ -182,7 +195,11 @@ describeIfRls('nobody hears about an ended collaboration', () => {
     mockSend.mockClear();
 
     if (table === 'notification_queue') {
-      await drainQueue(fx.service, { recipient_profile_id: mockStudentId });
+      await drainQueue(
+        fx.service,
+        { recipient_profile_id: mockStudentId, scheduled_for: SEEDED },
+        { isEarly: true }
+      );
     } else await retryFailedNotifications();
 
     const after: Row = {};

@@ -111,8 +111,9 @@ describeIfRls('repeated notifications', () => {
       template_data: { studentName: 'RLS', ...data },
       entity_type: 'lesson',
       entity_id: entity,
+      scheduled_for: '2035-06-01T06:00:00Z', // not due: no other drain takes it while ours waits
     });
-    await drainQueue(db, { id });
+    await drainQueue(db, { id }, { isEarly: true });
     const { data: row, error } = await db
       .from('notification_queue')
       .select('status')

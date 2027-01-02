@@ -7,7 +7,7 @@ import { updateRow } from './seedRow';
  *
  * The table refuses an end before the start, and the start is the database's
  * own time. `new Date()` is another clock, which can be behind: the end is set
- * to the start itself. Readers only ask whether there is an end.
+ * to the start itself. Access asks only whether there is an end; the admin's card shows its day.
  */
 export async function closeCollaboration(
   service: SupabaseClient,

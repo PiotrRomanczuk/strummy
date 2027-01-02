@@ -22,12 +22,12 @@ import { RLS_EMAIL_DOMAIN } from '../../lib/testing/rls/run-marker';
  *
  * The database suites (`npm run test:rls`) use the same stack at any time, and end
  * with this check themselves. So a browser run leaves out what is theirs
- * (`ignoreDatabaseSuites`): every row with an address in their domain, which no file
- * under `tests/` writes, and the rows that hang off it, such as lessons, links, songs
- * and the students without an account they teach. Still counted, because nothing says
- * whose it is: a demo account of theirs, which has an address in another domain, a
- * profile without an address that no such row names, a song without an author, a
- * job's record.
+ * (`ignoreDatabaseSuites`): every row with one of their marks (`run-marker.ts`), which
+ * no file under `tests/` writes, and the rows that hang off it, such as lessons, links,
+ * songs and the students without an account they teach. Still counted, because they
+ * carry no mark: a lead or a profile with an address in another domain, a profile
+ * without an address that no marked row names, a skill, a prompt template, a job's
+ * record, and what names only a profile whose `created_at` a suite has set back.
  */
 
 /** Written by triggers and the app as a side effect; trimmed by age, not per spec. */
@@ -135,12 +135,17 @@ async function accountsSince(db: SupabaseClient, since: string): Promise<Created
   }
 }
 
-/** An account, a profile (an invited one has the address in `invite_email`) or a lead. */
-const hasSuiteAddress = ({ email, invite_email }: Row) =>
-  [email, invite_email].some((address) => String(address).endsWith(`@${RLS_EMAIL_DOMAIN}`));
+/**
+ * A mark of `lib/testing/rls/run-marker.ts`: an address in their domain (an account, a
+ * profile, an invited student, a lead), the run id of an account, a title like their songs'.
+ */
+const isMarkedBySuite = ({ email, invite_email, user_metadata, title }: Row) =>
+  [email, invite_email].some((address) => String(address).endsWith(`@${RLS_EMAIL_DOMAIN}`)) ||
+  Boolean((user_metadata as { rlsRunId?: string } | null)?.rlsRunId) ||
+  String(title).startsWith('RLS ');
 
 /**
- * Ids of the rows with an address of the database suites, of every row that names
+ * Ids of the rows with a mark of the database suites, of every row that names
  * one of these ids in a column, and of a profile without an account that such a row
  * names. Step by step, to the end.
  */
@@ -148,7 +153,7 @@ function databaseSuiteIds(created: CreatedRows[]): Set<unknown> {
   const rows = created.flatMap((found) => found.rows);
   const profiles = created.find(({ table }) => table.name === 'profiles')?.rows ?? [];
   const noAccount = new Set(profiles.flatMap((row) => (row.user_id ? [] : [row.id])));
-  const ids = new Set(rows.filter(hasSuiteAddress).map(({ id }) => id));
+  const ids = new Set(rows.filter(isMarkedBySuite).map(({ id }) => id));
   for (let known = 0; known < ids.size;) {
     known = ids.size;
     for (const row of rows) {

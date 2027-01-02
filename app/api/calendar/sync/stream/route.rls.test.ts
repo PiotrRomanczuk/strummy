@@ -116,7 +116,6 @@ describeIfRls('POST /api/calendar/sync/stream: only the teacher’s own students
     const gone = await fx.service.from('lessons').delete().like('google_event_id', `%-${token}`);
     if (gone.error) failures.push(`lessons: ${gone.error.message}`);
     for (const user of users) {
-      await fx.service.from('teacher_student_links').delete().eq('student_id', user.id);
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }

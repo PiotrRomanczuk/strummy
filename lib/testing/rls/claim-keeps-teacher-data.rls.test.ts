@@ -103,8 +103,9 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
     if (!fx) return;
     const failed: string[] = [];
     // A claimed profile goes with its account; the lesson and the note go with the profile.
-    const { data } = await fx.service.from('profiles').select('user_id').in('id', profileIds);
-    for (const { user_id } of data ?? []) {
+    const claimed = await fx.service.from('profiles').select('user_id').in('id', profileIds);
+    if (claimed.error) failed.push(`claimed profiles: ${claimed.error.message}`);
+    for (const { user_id } of claimed.data ?? []) {
       if (!user_id) continue;
       const { error } = await fx.service.auth.admin.deleteUser(user_id);
       if (error) failed.push(`account ${user_id}: ${error.message}`);

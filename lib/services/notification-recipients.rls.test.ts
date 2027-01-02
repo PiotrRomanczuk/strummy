@@ -81,7 +81,7 @@ type Person = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-const tag = `who-${Date.now().toString(36)}`;
+const tag = `who-${randomUUID().slice(0, 8)}`;
 const OPEN = 'a student with an account';
 const SWITCHED_OFF = 'a student who switched every type off';
 const CLOSED = /^skipped_closed/;

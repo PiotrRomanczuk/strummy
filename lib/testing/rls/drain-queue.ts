@@ -22,16 +22,20 @@ export async function withQueueLease<T>(
   work: () => Promise<T>
 ): Promise<T> {
   const lease = { p_name: LEASE, p_holder: randomUUID() };
+  let reason = '';
+  // A failed request means "not yet": under load the gateway answers some with an error.
   const acquire = async (): Promise<boolean> => {
     const { data, error } = await service.rpc('try_acquire_job_lease', {
       ...lease,
       p_ttl_seconds: LEASE_SECONDS,
     });
-    if (error) throw new Error(`lease of the queue: ${error.message}`);
+    reason = error ? `lease of the queue: ${error.message}` : '';
     return data === true;
   };
   for (let tries = 1; !(await acquire()); tries++) {
-    if (tries === TRIES) throw new Error('another database suite does not let go of the queue');
+    if (tries === TRIES) {
+      throw new Error(reason || 'another database suite does not let go of the queue');
+    }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   try {
@@ -41,24 +45,37 @@ export async function withQueueLease<T>(
   }
 }
 
+/** The very front of the queue: before every row that an earlier drain moved there. */
+export const front = () => ({
+  priority: 2_147_483_647,
+  scheduled_for: new Date(-Date.now()).toISOString(),
+});
+
 /**
  * Hands out what waits in the notification queue for `rows`, and nobody else's:
  * `{ recipient_profile_id }`, `{ entity_id }` or `{ id }`. Says what the drain did.
  *
- * A row does not have to be due. To keep it from every other drain until this call,
- * queue it for a day far ahead.
+ * Like the app's drain it leaves a row that is not due yet, so a mail queued for too late
+ * is noticed (a minute ahead is allowed: clocks differ). Rows queued for a later day on
+ * purpose need `isEarly`; such a day also keeps them from every other drain until this call.
  */
 export function drainQueue(
   service: SupabaseClient,
-  rows: Record<string, string>
+  rows: Record<string, string>,
+  { isEarly = false } = {}
 ): Promise<{ processed: number; failed: number }> {
+  // match() leaves out a value that is undefined: the update would take everybody's rows.
+  const missing = Object.keys(rows).filter((column) => !rows[column]);
+  if (missing.length > 0) throw new Error(`queue of nobody: no ${missing.join(', ')}`);
   return withQueueLease(service, async () => {
-    const { data, error } = await service
+    const waiting = service
       .from('notification_queue')
-      .update({ priority: 2_147_483_647, scheduled_for: new Date(0).toISOString() })
+      .update(front())
       .match({ ...rows, status: 'pending' })
-      .is('claimed_at', null)
-      .select('id');
+      .is('claimed_at', null);
+    const inAMinute = new Date(Date.now() + 60_000).toISOString();
+    const due = isEarly ? waiting : waiting.lte('scheduled_for', inAMinute);
+    const { data, error } = await due.select('id');
     if (error) throw new Error(`queue of ${JSON.stringify(rows)}: ${error.message}`);
     return data.length > 0 ? processQueuedNotifications(data.length) : { processed: 0, failed: 0 };
   });

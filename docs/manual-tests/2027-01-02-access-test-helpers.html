@@ -51,26 +51,41 @@
         little behind, an admin could not end a collaboration that had just begun.
       </li>
       <li>
-        Seven checks that the batch of 1 January (#1912) had lost are back: who may invite a
-        student's parent, what a second role adds to the people list, the next lesson of a teacher
-        who is also the parent, the order of people added at the same moment.
+        Seven checks that the batch of 1 January (#1912) had lost are back, among them who may
+        invite a student's parent, what a second role adds to the people list, the next lesson of a
+        teacher who is also the parent, the order of people added at the same moment.
       </li>
       <li>
-        23 suites ended a collaboration at the time of the machine that runs the tests, so a clock a
-        few seconds behind turned them red for the same reason. They now use
-        <code>closeCollaboration</code>, which takes the time from the database.
+        23 suites ended a collaboration each in its own way. 13 took the time of the machine that
+        runs the tests, so a clock a few seconds behind turned them red for the same reason; 7 set
+        the end a minute ahead of it. All 23 now use <code>closeCollaboration</code>, which takes
+        the time from the database.
       </li>
       <li>
-        Eight suites empty the shared notification queue. Two of them could take rows of others or
-        miss their own, and any two runs at the same moment could take each other's. They now use
-        <code>drainQueue</code>: it hands out only the rows it is asked for, and holds a lease in
-        the database meanwhile, so suites take turns.
+        Eight suites empty the shared notification queue. Two of them took rows of others even when
+        they ran alone, and suites that ran at the same moment, in one run or in two, took each
+        other's. Seven now use <code>drainQueue</code>: it hands out only the rows it is asked for,
+        and holds a lease in the database meanwhile, so suites take turns. The suite of the queue
+        itself holds the same lease around its claims.
       </li>
       <li>
-        The leak check of a browser run no longer lists the rows of a database suite that happens to
-        run at the same time. It knows them by the address: the suites have a domain of their own,
-        and a test checks that no browser spec uses it. The check after the database suites still
-        lists everything.
+        Two suites run the app's daily jobs for everybody on a fixed day and queued notices for the
+        students of other suites. They now drop what is not for their own student, as two others
+        already did.
+      </li>
+      <li>
+        Now and then the gateway of the shared database loses a write and answers with its own error
+        502. In the night of 2 January that turned a test red in three of eight runs of these
+        suites. The suites now send such a request once more
+        (<code>lib/testing/rls/jest.setup-env.ts</code>).
+      </li>
+      <li>
+        The leak check of a browser run leaves out the rows of a database suite that happens to run
+        at the same time. It knows them by the marks the suites leave (the address, the run id of an
+        account, a title that begins with “RLS”), and takes in what hangs off such a row. A test
+        checks that no browser spec uses these marks. A row without a mark, such as a skill or a
+        job's record, is still listed; then run the job again. The check after the database suites
+        still lists everything.
       </li>
       <li>
         30 suites could lose a failure of their clean-up behind a later one. They report every one.
@@ -84,14 +99,19 @@
         The review gallery that the owner looks at before a release also shows Theory (teacher and
         student) and the page for teachers. Both are in the menu or public now.
       </li>
+      <li>
+        A known fault has its task number: when the students, the songs or the list of whom a
+        teacher teaches cannot be read, the lesson form gets an empty list (OpenProject #4453). The
+        marked cases turn red when it is fixed.
+      </li>
     </ul>
     <h2>How to check</h2>
     <ol>
       <li><code>npx jest __tests__/architecture components/users/student-detail</code></li>
       <li>
         <code
-          >npx jest --config jest.config.rls.ts $(git diff --name-only origin/dev | grep
-          rls.test)</code
+          >npx jest --config jest.config.rls.ts --runTestsByPath $(git diff --name-only origin/dev |
+          grep rls.test)</code
         >
         (dev database)
       </li>
@@ -122,7 +142,10 @@
           </tr>
           <tr>
             <td>In <code>tests/global-teardown.ts</code> drop <code>ignoreDatabaseSuites</code></td>
-            <td>&ldquo;passes as a browser run, and fails on a row of its own&rdquo;</td>
+            <td>
+              &ldquo;passes as a browser run, and fails on a row of its own&rdquo; and &ldquo;reads
+              every page, from the start of the run, without the derived rows&rdquo;
+            </td>
           </tr>
           <tr>
             <td>
@@ -139,8 +162,8 @@
           </tr>
           <tr>
             <td>
-              Write <code>is_teacher: false</code> when the student role is added to an existing
-              account
+              In <code>lib/services/existing-account-role.ts</code> write
+              <code>is_teacher: false</code> when the student role is added to an existing account
             </td>
             <td>
               &ldquo;adds student to the other roles and keeps the stored name and phone&rdquo;
