@@ -25,8 +25,8 @@ const labelsOf = (recordings: SongRecording[], kindName: (kind: SongRecording['k
 
 /**
  * The teacher's own recordings of the song (#4206): links to YouTube, played here, and to TikTok, opened there.
- * RLS gives a student only the songs in their repertoire or lessons. Without recordings a student sees no card;
- * staff see it, because that is where one is added.
+ * RLS gives a student only the songs given to them (repertoire, a lesson, homework). Without recordings a student sees
+ * no card; staff see it, because that is where one is added.
  */
 export const SongRecordingsCard = async ({ songId, canEdit, isAdmin, viewerProfileId }: Props) => {
   const recordings = await listRecordingsOfSong(songId);

@@ -385,8 +385,8 @@ Concept: the teacher's own videos of a song as links — the files live on YouTu
 page plays the YouTube ones in one player (youtube-nocookie, already the only site in `frame-src`) and links to TikTok.
 `songs.youtube_url` stays the ORIGINAL recording, which the song card plays along with — never the teacher's video.
 Staff read all and add; the author or an admin removes; no edit (remove and add). A student reads the recordings of the
-songs in their repertoire or lessons only, because the full videos are unlisted; a demo account
-reads none. Known limits: Strummy does not check
+songs given to them only, because the full videos are unlisted: in their repertoire, in a lesson, or in homework that was
+not deleted or cancelled, as its song or as an exercise linked to a step; a demo account reads none. Known limits: Strummy does not check
 that the video exists or may be embedded — the row's link to the site is the way out; parents see nothing.
 
 ### SNG-19 · The owner's recording path (v1.1)
