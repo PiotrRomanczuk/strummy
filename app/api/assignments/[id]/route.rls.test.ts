@@ -236,7 +236,8 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
 
     it("teacher A cannot link teacher B's lesson", async () => {
       const id = await homework();
-      const refused = await patch(id, { lesson_id: await lesson('B') }, keys.teacherA.key);
+      const theirs = await lesson({ teacher_id: fx.teacherB.id, student_id: fx.studentB1.id });
+      const refused = await patch(id, { lesson_id: theirs }, keys.teacherA.key);
       expect(refused.status).toBe(400);
       expect(refused.json).toEqual({
         error: 'Lesson does not match specified teacher and student',
