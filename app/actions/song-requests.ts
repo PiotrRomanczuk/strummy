@@ -94,7 +94,7 @@ const hideUnreadableStudents = (requests: SongRequestWithStudent[]): SongRequest
   requests.filter((request) => request.student !== null);
 
 /**
- * Get song requests. Students see their own; teachers see all.
+ * Get song requests. Students see their own, teachers those of their students, admins all.
  */
 export async function getSongRequests(statusFilter?: string): Promise<GetSongRequestsResult> {
   const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();

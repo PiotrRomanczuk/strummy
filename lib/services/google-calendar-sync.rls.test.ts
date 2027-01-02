@@ -70,6 +70,25 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
     expect(error).toBeNull();
     return data ?? [];
   };
+  /** A weekly series as Google lists it: one event per date, `<series id>_<its start>`. */
+  const series = (name: string): FakeEvent[] =>
+    [0, 7, 14].map((days) => {
+      const lesson = event(name, fx.teacherB.email, fx.studentB1.email, days * 24);
+      const stamp = lesson.start.dateTime.replace(/[-:]|\.\d+/g, '');
+      return { ...lesson, id: `${lesson.id}_${stamp}` };
+    });
+  /** The event id and the start of every lesson made from the series. */
+  const seriesLessons = async (name: string) => {
+    const { data, error } = await fx.service
+      .from('lessons')
+      .select('google_event_id, scheduled_at')
+      .like('google_event_id', `${eid(name)}%`)
+      .order('scheduled_at');
+    expect(error).toBeNull();
+    return (data ?? []).map((row) => [row.google_event_id, Date.parse(row.scheduled_at)]);
+  };
+  const asLessons = (events: FakeEvent[]) =>
+    events.map((e) => [e.id, Date.parse(e.start.dateTime)]);
   const activeLinks = async (teacherId: string, studentId: string) => {
     const { data, error } = await fx.service
       .from('teacher_student_links')
@@ -115,7 +134,7 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
     const lessonsGone = await fx.service
       .from('lessons')
       .delete()
-      .like('google_event_id', `%-${token}`);
+      .like('google_event_id', `%-${token}%`);
     if (lessonsGone.error) failures.push(`lessons: ${lessonsGone.error.message}`);
     const shadowGone = await fx.service.from('profiles').delete().eq('email', newcomer);
     if (shadowGone.error) failures.push(`shadow: ${shadowGone.error.message}`);
@@ -181,5 +200,40 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
       { teacher_id: adminTeacher.id, student_id: student.id },
     ]);
     expect(await activeLinks(adminTeacher.id, student.id)).toEqual([{ source: 'lesson' }]);
+  });
+
+  describe('a weekly series', () => {
+    it('becomes one lesson for each of its dates', async () => {
+      mockEvents = series('weekly');
+      await expect(sync(fx.teacherB.userId)).resolves.toMatchObject({ count: 3, skipped: 0 });
+      expect(await seriesLessons('weekly')).toEqual(asLessons(mockEvents));
+    });
+
+    it('with one date imported before gets the other dates, and that one is not doubled', async () => {
+      const dates = series('partly');
+      mockEvents = [dates[1]];
+      await expect(sync(fx.teacherB.userId)).resolves.toMatchObject({ count: 1 });
+
+      mockEvents = dates;
+      await expect(sync(fx.teacherB.userId)).resolves.toMatchObject({ count: 2, skipped: 1 });
+      expect(await seriesLessons('partly')).toEqual(asLessons(dates));
+    });
+  });
+
+  it('the database refuses a second lesson with the same event id', async () => {
+    const lesson = {
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      title: `RLS own ${token}`,
+      scheduled_at: start.toISOString(),
+      status: 'SCHEDULED',
+      google_event_id: eid('twice'),
+    };
+    const first = await fx.service.from('lessons').insert(lesson);
+    expect(first.error).toBeNull();
+
+    const second = await fx.service.from('lessons').insert(lesson);
+    expect(second.error?.code).toBe('23505');
+    expect(await lessons('twice')).toHaveLength(1);
   });
 });

@@ -84,3 +84,21 @@ export function buildEmptyWeekChart(weekStart: Date): { day: string; date: Date 
     return { day: name, date: d };
   });
 }
+
+/** Mon-Sun chart rows: lessons counted and practice minutes added up per UTC day. */
+export function buildStudentWeekChart(
+  weekStart: Date,
+  lessons: { scheduled_at: string }[],
+  sessions: { created_at: string; duration_minutes: number }[]
+) {
+  return buildEmptyWeekChart(weekStart).map(({ day, date }) => {
+    const key = toDateStr(date);
+    return {
+      day,
+      lessons: lessons.filter((l) => l.scheduled_at.slice(0, 10) === key).length,
+      practiceMinutes: sessions
+        .filter((s) => s.created_at.slice(0, 10) === key)
+        .reduce((sum, s) => sum + s.duration_minutes, 0),
+    };
+  });
+}

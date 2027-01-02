@@ -5,6 +5,8 @@
  * An approval puts the song in the student's repertoire, in one transaction
  * (migration 20270101020020_approve_song_request.sql).
  *
+ * Sending a request and listing them: song-requests.list.rls.test.ts.
+ *
  * @see app/actions/song-requests.ts
  */
 import { createClient } from '@supabase/supabase-js';
@@ -273,7 +275,17 @@ describeIfRls('song request review on the real database', () => {
 
   it('a rejected request adds nothing', async () => {
     await actAs(fx.teacherA);
-    await reviewSongRequest(requests.a, { status: 'rejected' });
+    await expect(reviewSongRequest(requests.a, { status: 'rejected' })).resolves.toEqual({
+      ok: true,
+      code: 'rejected',
+      request: { id: requests.a, status: 'rejected' },
+    });
+    expect(await readRequest(requests.a)).toEqual({
+      status: 'rejected',
+      reviewed_by: fx.teacherA.id,
+      review_notes: null,
+      song_id: null,
+    });
     expect(await songsTitled(`${token}-a`)).toEqual([]);
   });
 
@@ -363,8 +375,17 @@ describeIfRls('song request review on the real database', () => {
       ok: false,
       code: 'demoAccount',
     });
+    await expect(undoSongRequestReview(requests.a)).resolves.toEqual({
+      ok: false,
+      code: 'demoAccount',
+    });
 
     await actAs(fx.teacherA);
+    // @ts-expect-error - a request is put back to pending with the undo, not with a review
+    await expect(reviewSongRequest(requests.a, { status: 'pending' })).resolves.toEqual({
+      ok: false,
+      code: 'invalidInput',
+    });
     await expect(reviewSongRequest('not-a-uuid', { status: 'approved' })).resolves.toEqual({
       ok: false,
       code: 'invalidInput',

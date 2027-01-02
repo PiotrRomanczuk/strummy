@@ -22,6 +22,7 @@ import {
   seedTwoTeachers,
   type SeededUser,
 } from './index';
+import { withFailingRequest } from './failing-request';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -98,6 +99,62 @@ describeIfRls('chord quiz review schedule — the real actions', () => {
     expect(cards[ids[0]]).toMatchObject({ repetitions: 0, ease_factor: 2.3 });
     expect(cards[ids[1]]).toMatchObject({ repetitions: 1, ease_factor: 2.5 });
     expect(await getDueChordIds()).toEqual({ chordIds: [] });
+  });
+
+  it('the answers belong to who is signed in, and one without a time is kept', async () => {
+    const [user, other] = [await student('owner'), await student('not-owner')];
+    await actAs(user);
+    const { response_time_ms, ...untimed } = answer('G-open', false);
+
+    expect(
+      await submitChordQuizSession([{ ...answer('C-open'), student_id: other.id }, untimed])
+    ).toEqual({ success: true, inserted: 2 });
+
+    const { data } = await service
+      .from('chord_quiz_attempts')
+      .select('student_id, chord_id, selected_answer, is_correct, response_time_ms')
+      .in('student_id', [user.id, other.id])
+      .order('chord_id');
+    const row = { student_id: user.id, selected_answer: 'C' };
+    expect(data).toEqual([
+      { ...row, chord_id: 'C-open', is_correct: true, response_time_ms },
+      { ...row, chord_id: 'G-open', is_correct: false, response_time_ms: null },
+    ]);
+  });
+
+  it('a round of which a part was stored before moves the schedule of the new answers only', async () => {
+    const user = await student('partly');
+    await actAs(user);
+    const first = { ...answer('C-open'), id: crypto.randomUUID() };
+    await submitChordQuizSession([first]);
+
+    expect(await submitChordQuizSession([first, answer('G-open')])).toEqual({
+      success: true,
+      inserted: 1,
+    });
+
+    const cards = await cardsOf(user);
+    expect(cards['C-open']).toMatchObject({ repetitions: 1 });
+    expect(cards['G-open']).toMatchObject({ repetitions: 1 });
+  });
+
+  it('an empty round, a malformed one and a failed save answer a code and store nothing', async () => {
+    const user = await student('refused');
+    await actAs(user);
+    for (const round of [[], [{ chord_id: '' }], [answer('C-open'), { chord_id: 'G-open' }]]) {
+      expect(await submitChordQuizSession(round)).toEqual({ error: 'invalid' });
+    }
+    const failing = { method: 'POST', table: 'chord_quiz_attempts' };
+    expect(
+      await withFailingRequest(failing, () => submitChordQuizSession([answer('C-open')]))
+    ).toEqual({ error: 'save_failed' });
+
+    const { count } = await service
+      .from('chord_quiz_attempts')
+      .select('id', { count: 'exact', head: true })
+      .eq('student_id', user.id);
+    expect(count).toBe(0);
+    expect(await cardsOf(user)).toEqual({});
   });
 
   it('a chord known 16 times in a row does not lose the schedule of the whole round', async () => {

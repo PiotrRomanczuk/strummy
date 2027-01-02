@@ -3,24 +3,28 @@
  * goes with it and what stays. The song itself is only marked as deleted; the links to lessons go; a student's
  * repertoire entry is switched off but keeps its stage, minutes and history; homework keeps pointing at the song.
  *
- * Who may delete at all is in app/api/song/bulk/route.rls.test.ts and __tests__/baseline-grants.rls.test.ts.
+ * Who may delete through the API is in app/api/song/bulk/route.rls.test.ts and __tests__/baseline-grants.rls.test.ts.
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
 import { addSongToMyRepertoireAction, getStudentRepertoireAction } from '@/app/actions/repertoire';
 import { deleteSong } from '@/app/actions/songs';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 
 import {
   actAs,
+  actAsAnonymous,
   createSignedInRlsUser,
   describeIfRls,
+  revalidatedPaths,
   seedRow,
   seedTwoTeachers,
   updateRow,
   type SeededUser,
   type TwoTeacherFixture,
 } from './index';
+import { withFailingRequest } from './failing-request';
 
 const HELD_BACK = 'Cannot delete song with active lesson assignments';
 const GONE = 'Song not found or already deleted';
@@ -132,6 +136,31 @@ describeIfRls('deleting a song — what holds it back, what goes, what stays', (
     await actAs(admin);
     expect(await deleteSong(song)).toEqual({ success: true });
     expect(await rows('student_repertoire', song, 'is_active')).toEqual([{ is_active: false }]);
+  });
+
+  it('a student, a visitor and a demo account are turned away, and a failed call is reported', async () => {
+    const song = await fx.seedSong('delete-refused');
+    await actAs(fx.studentA1);
+    expect(await deleteSong(song)).toEqual({ success: false, error: 'Unauthorized' });
+    actAsAnonymous();
+    expect(await deleteSong(song)).toEqual({ success: false, error: 'Unauthorized' });
+
+    await actAs(fx.teacherA);
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_development: true });
+    const demo = await deleteSong(song);
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_development: false });
+    expect(demo).toEqual({ success: false, error: TEST_ACCOUNT_MUTATION_ERROR });
+
+    const failing = { method: 'POST', table: 'rpc/soft_delete_song_with_cascade' };
+    expect(await withFailingRequest(failing, () => deleteSong(song))).toEqual({
+      success: false,
+      error: 'Failed to delete song',
+    });
+    expect(await isDeleted(song)).toBe(false);
+
+    revalidatedPaths.length = 0;
+    expect(await deleteSong(song)).toEqual({ success: true });
+    expect(revalidatedPaths).toEqual(['/dashboard/songs']);
   });
 
   it.each([
