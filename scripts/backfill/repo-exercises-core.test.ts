@@ -149,7 +149,14 @@ describe('databaseToLoad', () => {
 describe('exercisesToLoad', () => {
   it('takes the exercises of the recording path, in its order', () => {
     expect(exercisesToLoad(false).map(({ key }) => key)).toEqual([
+      'tuning-tuner-then-by-ear',
       'arpeggio-pattern-em-bass-32123',
+      'chord-change-g-c-d',
+      'strumming-eighths-em-d-du-udu',
+      'palm-mute-power-chords-e5-g5-f5',
+      'f-chord-fmaj7-small-f-barre',
+      'ear-major-minor-pairs-e-a-d',
+      'capo-same-shapes-different-frets',
       'major-scale-c-open',
     ]);
   });
