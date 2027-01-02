@@ -1,10 +1,43 @@
 import {
   clampUsersPage,
+  parseUsersListParams,
   usersListRoleColumn,
   UsersApiPagingSchema,
   USERS_MAX_PAGE_SIZE,
   USERS_PAGE_SIZE,
 } from './UsersListParamsSchema';
+
+// No caller today: the users page reads its own address. The rules stay checked while the code stays.
+describe('parseUsersListParams', () => {
+  it('reads a full address: trimmed, and the first of a repeated value', () => {
+    expect(
+      parseUsersListParams({
+        search: ' anna ',
+        role: ['parent', 'admin'],
+        studentStatus: 'active',
+        active: 'false',
+        page: '3',
+      })
+    ).toEqual({
+      search: 'anna',
+      role: 'parent',
+      studentStatus: 'active',
+      active: 'false',
+      page: 3,
+    });
+  });
+
+  it.each([
+    ['an unknown role', { role: 'owner' }],
+    ['an unknown state', { active: 'yes' }],
+    ['a blank search', { search: '  ' }],
+    ['a search over 120 characters', { search: 'a'.repeat(121) }],
+    ['a page that is not a number', { page: 'abc' }],
+    ['page 0', { page: '0' }],
+  ])('drops %s instead of failing the page', (_what, params) => {
+    expect(parseUsersListParams(params)).toEqual({ page: 1 });
+  });
+});
 
 describe('clampUsersPage', () => {
   it('keeps sane values', () => {
