@@ -4,6 +4,13 @@ import { renderLessonChange } from './lesson-change';
 const SUMMER = '2035-07-11T14:05:00+00:00';
 const WINTER = '2035-01-10T15:00:00+00:00';
 
+/** What a reader sees: the words in their order, without the markup. */
+const textOf = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 describe('a cancelled lesson', () => {
   it.each([
     ['pl', 'środa, 11 lipca 2035', '16:05', 'została odwołana'],
@@ -17,10 +24,18 @@ describe('a cancelled lesson', () => {
 describe('a moved lesson', () => {
   const data = { oldAt: WINTER, newAt: SUMMER, teacherName: 'Jan' };
 
-  it('shows both times to a Polish reader, without English left over', () => {
+  it('tells a Polish reader which time is the old one and which the new one', () => {
     const html = renderLessonChange('lesson_rescheduled', data, 'Ola', 'pl');
-    expect(html).toContain('środa, 10 stycznia 2035, godz. 16:00');
-    expect(html).toContain('środa, 11 lipca 2035, godz. 16:05');
+    const previous = 'środa, 10 stycznia 2035, godz. 16:00';
+    const next = 'środa, 11 lipca 2035, godz. 16:05';
+    expect(textOf(html)).toContain(`Poprzedni termin ${previous} Nowy termin ${next}`);
+    expect(html.match(/line-through;">\s*([^<]*?)\s*</)?.[1]).toBe(previous);
+    // The line a mailbox shows under the subject.
+    expect(textOf(html)).toContain(`Nowy termin lekcji: ${next}`);
+  });
+
+  it('leaves no English in a Polish mail', () => {
+    const html = renderLessonChange('lesson_rescheduled', data, 'Ola', 'pl');
     expect(html).toContain('Cześć Ola');
     expect(html).not.toMatch(/Previous time|New time|rescheduled|Teacher/);
   });

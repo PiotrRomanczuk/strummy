@@ -5,7 +5,7 @@ meta {
 }
 
 patch {
-  url: {{baseUrl}}/api/content/hashtag-sets/{{sample_id}}
+  url: {{baseUrl}}/api/content/hashtag-sets/{{missing_id}}
   body: json
   auth: inherit
 }
@@ -18,4 +18,5 @@ body:json {
 
 docs {
   Domain content. Auth user, role:teacher.
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

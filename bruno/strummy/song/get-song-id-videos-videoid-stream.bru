@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/song/{{sample_song_id}}/videos/{{sample_videoId}}/stream
+  url: {{baseUrl}}/api/song/{{sample_song_id}}/videos/{{missing_id}}/stream
   auth: inherit
 }
 
@@ -14,4 +14,8 @@ tests {
     expect(res.status).to.not.equal(401);
     expect(res.status).to.not.equal(403);
   });
+}
+
+docs {
+  No seeded row has a fixed id here: missing_id belongs to nothing, so "not found" is the right answer.
 }

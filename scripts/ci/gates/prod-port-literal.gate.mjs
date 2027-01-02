@@ -23,6 +23,7 @@ const GUARD_TESTS = [
   'lib/testing/rls/env.test.ts',
   '__tests__/architecture/cleanup-production-guard.test.ts',
   'lib/testing/ci/prod-port-literal.gate.unit.test.ts',
+  'lib/testing/ci/run-bruno.unit.test.ts',
   'scripts/database/script-db-target.test.ts',
   'scripts/database/seeding/test/seed-test-user.test.ts',
 ];

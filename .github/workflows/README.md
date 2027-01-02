@@ -81,11 +81,12 @@ Triggers: manual dispatch, push to `main`, PRs (jobs are gated — see below).
   `npm run test:flows` against the shared dev database on the self-hosted
   runner — the way back if the hosted job fails for reasons of its own. The
   `Core flows (Desktop Chrome)` check runs in `flows-hosted.yml` (below).
-- **bruno** (`API contract (Bruno)`, `extended-ci` label only): GET-only smoke against the
-  178-request Bruno collection — `--get-only` in `run-bruno.sh` never mutates
-  the shared dev stack. `continue-on-error` until
-  `~/.strummy-e2e/.env.local` on `uwh` gets ADMIN/TEACHER/STUDENT credentials
-  (currently missing — ~auth-gated requests correctly 401 without them).
+- **bruno** (`extended-ci` label only): the GET requests
+  of the Bruno collection (`bruno/strummy/`, `run-bruno.sh local --get-only`,
+  `cron/` left out) against a build of the branch. GitHub-hosted, with a
+  throwaway stack: the job seeds the role logins, so the requests are signed in
+  as admin. The smoke step is `continue-on-error` until a few runs show which
+  requests a fresh stack answers differently from dev.
 - **db-parity**: prod-vs-dev schema diff (read-only), ungated — makes the E2E
   green transferable to prod. Migrations not yet on `main` (counted against
   `main`, so stacked PRs work) are allowed to be on dev already.

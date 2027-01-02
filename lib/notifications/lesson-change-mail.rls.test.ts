@@ -69,6 +69,14 @@ describeIfRls('mail about a changed lesson', () => {
   const drain = (lesson: string) => drainQueue(fx.service, { entity_id: lesson });
   const mailsTo = (user: { email: string }) => mockMails.filter((mail) => mail.to === user.email);
 
+  /** The two times of a mail about a move, as its reader sees them. */
+  const timesIn = ({ html }: Mail) =>
+    html
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .match(/Previous time (.+?) at .+? New time (.+?) at /)
+      ?.slice(1);
+
   const inbox = async (lesson: string) => {
     const { data } = await fx.service
       .from('in_app_notifications')
@@ -128,8 +136,7 @@ describeIfRls('mail about a changed lesson', () => {
 
     const [mail, ...more] = mailsTo(fx.studentA1);
     expect(more).toEqual([]);
-    expect(mail.html).toContain('June 11, 2035');
-    expect(mail.html).toContain('June 15, 2035');
+    expect(timesIn(mail)).toEqual(['Monday, June 11, 2035', 'Friday, June 15, 2035']);
     expect(mail.html).not.toContain('June 12, 2035');
   });
 
@@ -181,8 +188,7 @@ describeIfRls('mail about a changed lesson', () => {
     await drain(lesson);
     const [mail] = mailsTo(fx.studentA1);
     expect(mail.subject).toBe('Lesson Rescheduled');
-    expect(mail.html).toContain('June 12, 2035');
-    expect(mail.html).toContain('June 11, 2035');
+    expect(timesIn(mail)).toEqual(['Tuesday, June 12, 2035', 'Monday, June 11, 2035']);
   });
 
   it('a mail that is no longer true when its turn comes is not sent', async () => {

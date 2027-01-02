@@ -1,4 +1,4 @@
-/** The skills page is a student's: who is sent away, and what a failed read does. */
+/** The skills page is a student's: who is sent away, whose skills are read, and what a failed read does. */
 
 import MySkillsPage from './page';
 import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
@@ -43,6 +43,12 @@ describe('MySkillsPage', () => {
     signIn(roles);
     await expect(MySkillsPage()).rejects.toThrow(`redirect ${path}`);
     expect(getStudentSkills).not.toHaveBeenCalled();
+  });
+
+  it('reads the skills of the profile, not of the account', async () => {
+    signIn({});
+    await MySkillsPage();
+    expect(jest.mocked(getStudentSkills).mock.calls).toEqual([['profile-1']]);
   });
 
   it('lets a failed read reach the error page', async () => {

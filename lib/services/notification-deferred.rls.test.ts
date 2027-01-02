@@ -8,6 +8,8 @@
  */
 import '@/tests/helpers/no-log-persist';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   actAsAnonymous,
   createRlsUser,
@@ -153,6 +155,16 @@ describeIfRls('a notification put off until its preference can be read', () => {
       .eq('id', lessonId)
       .single();
     expect(data).toEqual({ summary_sent_at: null });
+  });
+
+  it('a completion notice that went out at once is not queued as well', async () => {
+    const id = randomUUID(); // only passed on, never looked up
+    const assignment = { id, title: 'Scales', student_id: fx.studentA1.id };
+    await notifyTeacherOfCompletion({ ...assignment, teacher_id: fx.teacherA.id });
+
+    expect(await inboxOf(fx.teacherA.id, id)).toEqual(['assignment_completed']);
+    expect(mockMailedTo).toEqual([fx.teacherA.email]);
+    expect(await queueOf(id)).toEqual({});
   });
 
   it("puts a teacher's deferred completion notice in the inbox, not only in a mail", async () => {

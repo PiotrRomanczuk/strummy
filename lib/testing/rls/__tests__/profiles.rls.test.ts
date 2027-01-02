@@ -3,6 +3,7 @@
  *   - a non-admin cannot flip another profile's role flags (UPDATE denied)
  *   - a user edits the display and contact fields of their own row, no other
  *     column and no other row
+ * that a new account's name is on its profile,
  * and that a deactivated student stays visible to their teacher and an admin.
  * Everything else about who reads whom: profiles-staff-read.rls.test.ts.
  *
@@ -13,6 +14,9 @@ import {
   describeIfRls,
   createServiceClient,
   createSignedInRlsUser,
+  RLS_EMAIL_DOMAIN,
+  RLS_TEST_PASSWORD,
+  rlsUserMetadata,
   type RlsRole,
   type SeededUser,
 } from '../index';
@@ -106,6 +110,35 @@ describeIfRls('profiles RLS — deactivated students + self-edit', () => {
     const seen = new Set((data ?? []).map((r) => r.id));
     expect(seen.has(activeStudent.id)).toBe(true);
     expect(seen.has(deactivatedStudent.id)).toBe(true);
+  });
+
+  // handle_new_user (20261223170000) writes the profile of a new account.
+  it.each([
+    ['first and last name', { first_name: 'Łucja', last_name: 'Nowak' }, 'Łucja Nowak'],
+    ['a first name only', { first_name: 'Łucja' }, 'Łucja'],
+    [
+      'a full name as well',
+      { first_name: 'Łucja', last_name: 'Nowak', full_name: 'Łucja Maria Nowak' },
+      'Łucja Maria Nowak',
+    ],
+    ['no name', {}, null],
+  ])('a new account with %s gets its full_name from it', async (_what, names, expected) => {
+    const { data, error } = await service.auth.admin.createUser({
+      email: `rls-name-${authUids.length}-${tag}@${RLS_EMAIL_DOMAIN}`,
+      password: RLS_TEST_PASSWORD,
+      email_confirm: true,
+      user_metadata: { ...rlsUserMetadata(), ...names },
+    });
+    if (error || !data.user) throw new Error(`createUser failed: ${error?.message}`);
+    authUids.push(data.user.id);
+
+    const profile = await service
+      .from('profiles')
+      .select('full_name, first_name, last_name')
+      .eq('user_id', data.user.id);
+    expect(profile.data).toEqual([
+      { first_name: null, last_name: null, ...names, full_name: expected },
+    ]);
   });
 
   it('non-admin CANNOT flip another profile role flags (UPDATE denied by RLS)', async () => {

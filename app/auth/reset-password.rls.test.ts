@@ -1,7 +1,8 @@
 /**
  * A forgotten password on the real auth server: `resetPassword` asks for the
  * mail, and the link in it opens the form in any browser, because it carries
- * the session itself. `route.reset-link.rls.test.ts` has the older links.
+ * the session itself. `route.reset-link.rls.test.ts` has the older links, and
+ * `actions.rls.test.ts` shows that an address nobody has gets the same answer.
  *
  * Needs the stack's Mailpit (API port + 3), where the mail lands.
  */
@@ -116,7 +117,7 @@ describeIfRls('a password-reset link', () => {
     const teacher = await account('teacher', 'laptop');
     await actAs(teacher);
     const link = await requestLink(student);
-    await open(link);
+    expect((await open(link)).fragment.get('access_token')).toBeTruthy();
 
     const { fragment } = await open(link);
     expect(fragment.get('error_code')).toBe('otp_expired');
@@ -124,14 +125,4 @@ describeIfRls('a password-reset link', () => {
     const { data } = await (await createClient()).auth.getUser();
     expect(data.user?.email).toBe(teacher.email);
   }, 60_000);
-
-  it('answers the same for an address nobody has', async () => {
-    actAsAnonymous();
-    const email = `rls-reset-nobody-${Date.now()}@guitarcrm.local`;
-    try {
-      expect(await resetPassword(email)).toEqual({ success: true });
-    } finally {
-      await service.from('auth_rate_limits').delete().like('identifier', `${email}:%`);
-    }
-  });
 });
