@@ -65,7 +65,7 @@ boundary. `anonymous` means it never signs in.
 | `settings/integrations.spec.ts`             | Google integration connect/status               | admin                   |     3 |
 | `settings/api-keys.spec.ts`                 | API keys — admin creates; student refused       | admin, student          |     2 |
 | `dashboard/topbar.spec.ts`                  | Topbar, user menu, role switcher                | admin                   |     2 |
-| `manual/student-history-onboarding.spec.ts` | One-off manual onboarding journey               | admin                   |     1 |
+| `manual/student-history-onboarding.spec.ts` | One-off manual onboarding (deleted in #1905)    | admin                   |     1 |
 
 ## Student (10 specs · 81 tests)
 

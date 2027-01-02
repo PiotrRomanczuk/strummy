@@ -51,7 +51,7 @@
 ## Notable — look at these regardless of the merge
 
 - **#25 `cross-role/rls-data-isolation.spec.ts:217`** — asserts _"student A saw profiles rows owned by someone other [than A]"_ → an RLS **data-isolation** assertion failed. Most likely a shared-seed artifact (test students share a teacher, or the assertion's own seeded rows), **not** merge-related, but a failing security-isolation check deserves a direct look. Recent `main` history has active IDOR/RLS work, so confirm this is fixture noise and not a real leak.
-- **#42 `manual/student-history-onboarding.spec.ts:125`** — `TypeError: fetch failed` during "import 41 songs". A Node-side fetch to an external/unreachable host (song import source or email delivery). Environmental, not a code defect in the build.
+- **#42 `manual/student-history-onboarding.spec.ts:125`** (the spec was deleted in #1905) — `TypeError: fetch failed` during "import 41 songs". A Node-side fetch to an external/unreachable host (song import source or email delivery). Environmental, not a code defect in the build.
 
 ---
 
