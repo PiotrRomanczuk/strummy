@@ -1,3 +1,5 @@
+import { NO_RECORDING_CATEGORIES } from '@/schemas/SongLinkSchema';
+
 /**
  * Canonical song genres. `songs.category` is free text (31 spellings in the
  * 2026-07 backup), so the quality profile measures it against this list and
@@ -69,6 +71,10 @@ const CANONICAL_BY_LOWER = new Map<string, CanonicalGenre>(
 export function isCanonicalGenre(value: string): value is CanonicalGenre {
   return (CANONICAL_GENRES as readonly string[]).includes(value);
 }
+
+/** "Ćwiczenia" and "Inne" mark an entry that has no recording. They are no genres, and nothing to correct. */
+export const isNoRecordingCategory = (value: string): boolean =>
+  (Object.values(NO_RECORDING_CATEGORIES) as string[]).includes(value);
 
 /** Canonical spelling for a raw category, or null when it is unknown. */
 export function suggestCanonicalGenre(raw: string): CanonicalGenre | null {

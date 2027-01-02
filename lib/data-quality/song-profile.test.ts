@@ -67,6 +67,38 @@ describe('songQualityProfile', () => {
     expect(failed(s).failedRuleIds).not.toContain('song.chords');
   });
 
+  describe('an exercise', () => {
+    const exercise = (overrides: Partial<SongQualityRecord> = {}) =>
+      song({
+        title: 'Strojenie gitary',
+        author: 'Strummy',
+        category: 'Ćwiczenia',
+        key: null,
+        chords: null,
+        spotify_link_url: null,
+        ultimate_guitar_link: null,
+        tempo: null,
+        strumming_pattern: null,
+        ...overrides,
+      });
+
+    it('is complete without what only a song has', () => {
+      expect(failed(exercise())).toMatchObject({ score: 100, failedRuleIds: [] });
+    });
+
+    it('still needs a level, and chords that are a list when it has some', () => {
+      expect(failed(exercise({ level: null })).failedRuleIds).toEqual(['song.level']);
+      expect(failed(exercise({ chords: 'e|---3---|' })).failedRuleIds).toEqual([
+        'song.chords-format',
+      ]);
+    });
+  });
+
+  it('does not ask for a recording of an entry marked as having none, and takes the rest as a song', () => {
+    const tune = song({ category: 'Inne', spotify_link_url: null, strumming_pattern: null });
+    expect(failed(tune).failedRuleIds).toEqual(['song.strumming']);
+  });
+
   it('only checks genre spelling when a genre is set', () => {
     expect(failed(song({ category: null })).failedRuleIds).toEqual(['song.genre']);
     expect(failed(song({ category: 'Folk/Rock' })).failedRuleIds).toEqual(['song.genre-canonical']);

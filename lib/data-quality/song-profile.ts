@@ -1,7 +1,7 @@
-import type { MismatchField } from '@/lib/repertoire-stats/mismatches';
 import { isCanonicalGenre } from './song-genres';
 import type { QualityProfile } from './quality.types';
 import type { SongQualityRecord } from './song-quality-record';
+import { RECORDING_RULES } from './song-recording-rules';
 import {
   chordsListIsClean,
   chordsMatchRecording,
@@ -9,24 +9,13 @@ import {
   hasChordReview,
   hasRealKey,
   hasText,
+  isSong,
   isUnique,
   JUNK_TITLE,
   linksAreValid,
+  mayHaveRecording,
   songIdentityOf,
 } from './song-checks';
-
-/** A field that disagrees with the recording, unexplained (tuning, capo, relative key… do not count). */
-const recordingRule = (
-  field: MismatchField,
-  weight: 1 | 2
-): QualityProfile<SongQualityRecord>['rules'][number] => ({
-  id: `song.${field}-recording`,
-  dimension: 'consistency',
-  weight,
-  appliesTo: (s) => !!s.recording?.[field],
-  check: (s) => s.recording?.[field] !== 'error',
-  fixField: field === 'duration' ? undefined : field,
-});
 
 export const songQualityProfile: QualityProfile<SongQualityRecord> = {
   entity: 'song',
@@ -67,6 +56,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.chords',
       dimension: 'completeness',
       weight: 3,
+      appliesTo: isSong,
       check: (s) => hasText(s.chords) || hasText(s.lyrics_with_chords),
       fixField: 'chords',
     },
@@ -91,6 +81,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.key',
       dimension: 'completeness',
       weight: 2,
+      appliesTo: isSong,
       check: hasRealKey,
       fixField: 'key',
     },
@@ -98,6 +89,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.listen-link',
       dimension: 'completeness',
       weight: 2,
+      appliesTo: mayHaveRecording,
       check: (s) => hasText(s.spotify_link_url) || hasText(s.youtube_url),
       fixField: 'youtube_url',
     },
@@ -105,7 +97,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.genre-canonical',
       dimension: 'consistency',
       weight: 2,
-      appliesTo: (s) => hasText(s.category),
+      appliesTo: (s) => hasText(s.category) && mayHaveRecording(s),
       check: (s) => isCanonicalGenre((s.category ?? '').trim()),
       fixField: 'category',
     },
@@ -120,6 +112,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.tabs-link',
       dimension: 'completeness',
       weight: 1,
+      appliesTo: isSong,
       check: (s) => hasText(s.ultimate_guitar_link),
       fixField: 'ultimate_guitar_link',
     },
@@ -127,6 +120,7 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.tempo',
       dimension: 'completeness',
       weight: 1,
+      appliesTo: isSong,
       check: (s) => s.tempo !== null && s.tempo >= 20 && s.tempo <= 300,
       fixField: 'tempo',
     },
@@ -134,13 +128,11 @@ export const songQualityProfile: QualityProfile<SongQualityRecord> = {
       id: 'song.strumming',
       dimension: 'completeness',
       weight: 1,
+      appliesTo: isSong,
       check: (s) => hasText(s.strumming_pattern),
       fixField: 'strumming_pattern',
     },
-    recordingRule('key', 2),
-    recordingRule('tempo', 2),
-    recordingRule('chords', 2),
-    recordingRule('duration', 1),
+    ...RECORDING_RULES,
     {
       id: 'song.stale-draft',
       dimension: 'consistency',

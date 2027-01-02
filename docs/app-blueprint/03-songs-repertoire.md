@@ -225,7 +225,9 @@ as the hint on how to practise. The chords are one tab away; a Lyrics tab shows 
 Every live song with no `youtube_url`, each with a YouTube search link and a field for the video's link
 (`app/actions/song-links.ts`, `components/songs/links/`). "Exercise" / "Other" set `category` to `Ćwiczenia` /
 `Inne` (`NO_RECORDING_CATEGORIES` in `schemas/SongLinkSchema.ts`) for entries with no recording; those leave the
-queue and appear as category tabs on the list. Entry point: "Missing links" in the songs list header.
+queue and appear as category tabs on the list. No tool takes these two for a wrong genre or looks for a recording
+(data quality, AI genre proposals, Spotify sync, YouTube suggestions), and an exercise is not asked for what only a song
+has: a key, chords, a tempo, a strumming pattern, a tab link. Entry point: "Missing links" in the songs list header.
 
 ## Gaps & planned work
 
