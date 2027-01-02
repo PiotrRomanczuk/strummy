@@ -31,7 +31,7 @@ function notification(token?: string, state: string | null = 'sync'): NextReques
   });
 }
 
-describe('POST /api/webhooks/google-calendar — channel token and resource state', () => {
+describe('POST /api/webhooks/google-calendar — headers, channel token and resource state', () => {
   const env = { ...process.env };
 
   beforeEach(() => {
@@ -69,6 +69,20 @@ describe('POST /api/webhooks/google-calendar — channel token and resource stat
     expect((await POST(notification(SECRET))).status).toBe(401);
     expect((await POST(notification())).status).toBe(401);
   });
+
+  it.each(['x-goog-channel-id', 'x-goog-resource-id'])(
+    'returns 400 without %s, even with the right token',
+    async (header) => {
+      const req = notification(SECRET, 'exists');
+      req.headers.delete(header);
+
+      const res = await POST(req);
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'Missing headers' });
+      expect(createAdminClient).not.toHaveBeenCalled();
+    }
+  );
 
   it.each(['unknown_state', 'watch', null])(
     'ignores the resource state %p with 200, without reading the database or syncing',

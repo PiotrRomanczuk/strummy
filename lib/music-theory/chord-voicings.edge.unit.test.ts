@@ -6,7 +6,7 @@
 
 import { CHORD_DEFINITIONS, getChordNotes } from './chords';
 import { voicingForChord } from './chord-voicing-lookup';
-import { CHORD_VOICINGS, type ChordVoicing } from './chord-voicings';
+import { ALL_CHORD_NAMES, CHORD_VOICINGS, type ChordVoicing } from './chord-voicings';
 import { NOTE_TO_SEMITONE } from './chromatic';
 import { CHROMATIC_NOTES, getNoteIndex, noteFromIndex } from './notes';
 import { STANDARD_TUNING_MIDI } from './positions';
@@ -39,6 +39,15 @@ const parts = (voicing: ChordVoicing) => {
 const rows = CHORD_VOICINGS.map((voicing) => [voicing.name, voicing] as const);
 
 describe.each(rows)('%s', (_, voicing) => {
+  it('has six strings, each muted without a finger or fretted from 0 to 15', () => {
+    expect(voicing.frets).toHaveLength(6);
+    expect(voicing.fingers).toHaveLength(6);
+    voicing.frets.forEach((fret, string) => {
+      if (fret === null) expect(voicing.fingers[string]).toBeNull();
+      else expect(Number.isInteger(fret) && fret >= 0 && fret <= 15).toBe(true);
+    });
+  });
+
   it('is named for the chord it plays', () => {
     const { root, suffix } = parts(voicing);
     expect(noteFromIndex(NOTE_TO_SEMITONE[root])).toBe(voicing.root);
@@ -131,5 +140,15 @@ describe('the library as a whole', () => {
   it('names each diagram once', () => {
     const names = CHORD_VOICINGS.map((v) => v.name);
     expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+  });
+
+  it('gives each diagram an id of its own', () => {
+    const ids = CHORD_VOICINGS.map((v) => v.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+
+  // The song form and the chord quiz offer this list.
+  it('lists every diagram name for the app to offer', () => {
+    expect(ALL_CHORD_NAMES).toEqual(CHORD_VOICINGS.map((v) => v.name));
   });
 });

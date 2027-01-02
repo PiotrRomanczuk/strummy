@@ -1,5 +1,5 @@
 {
-  "count": 170,
+  "count": 167,
   "items": [
     "__tests__/app/actions/assign-song-to-students.test.ts",
     "__tests__/app/actions/calendar-disconnect.test.ts",
@@ -12,7 +12,6 @@
     "__tests__/architecture/proxy-missing-config.test.ts",
     "__tests__/lib/calendar-recurring.test.ts",
     "__tests__/lib/google-calendar-oauth.integration.test.ts",
-    "__tests__/lib/google-calendar-webhook.integration.test.ts",
     "__tests__/lib/google-client.refresh.test.ts",
     "__tests__/orphan-profile-cleanup.test.ts",
     "__tests__/shadow-users.test.ts",
@@ -75,10 +74,8 @@
     "app/api/lessons/songs/[id]/route.unit.test.ts",
     "app/api/lessons/stats/lesson-stats-scope.unit.test.ts",
     "app/api/lessons/stats/route.unit.test.ts",
-    "app/api/song/export/route.integration.test.ts",
     "app/api/song/from-spotify/route.unit.test.ts",
     "app/api/song/search/route.unit.test.ts",
-    "app/api/song/stats/route.unit.test.ts",
     "app/api/spotify/matches/action/route.test.ts",
     "app/api/spotify/matches/approve/route.test.ts",
     "app/api/spotify/matches/reject/route.test.ts",

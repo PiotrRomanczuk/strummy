@@ -8,25 +8,26 @@ jest.mock('@/lib/auth/api-auth', () => ({
   authenticateRequest: (...args: [Request]) => mockAuthenticateRequest(...args),
 }));
 
-const mockSingle = jest.fn();
-const mockEq = jest.fn();
-const mockSelect = jest.fn();
 const mockFrom = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() =>
-    Promise.resolve({
-      from: mockFrom,
-    }),
-  ),
+  createClient: jest.fn(() => Promise.resolve({ from: mockFrom })),
 }));
 
-// Wire up the fluent chain
-function setupProfileQuery(data: Record<string, unknown> | null, error: unknown = null) {
-  mockSingle.mockReturnValue(Promise.resolve({ data, error }));
-  mockEq.mockReturnValue({ single: mockSingle });
-  mockSelect.mockReturnValue({ eq: mockEq });
-  mockFrom.mockReturnValue({ select: mockSelect });
+/** The profiles the fake table holds; a query gets the one that matches its filter. */
+function setupProfiles(...profiles: Record<string, unknown>[]) {
+  mockFrom.mockReturnValue({
+    select: () => ({
+      eq: (column: string, value: unknown) => ({
+        single: async () => {
+          const found = profiles.find((profile) => profile[column] === value);
+          return found
+            ? { data: found, error: null }
+            : { data: null, error: { message: 'No rows found' } };
+        },
+      }),
+    }),
+  });
 }
 
 // --- Helpers ---
@@ -121,60 +122,41 @@ describe('withAuth', () => {
 
   describe('role-based authorization', () => {
     const fakeUser = makeFakeUser();
+    const roles = ['admin', 'teacher', 'student'] as const;
+    /** A profile that holds exactly `held`; `id` is the account id unless given. */
+    const profileWith = (held: (typeof roles)[number], id = fakeUser.id) => ({
+      id,
+      user_id: fakeUser.id,
+      ...Object.fromEntries(roles.map((role) => [`is_${role}`, role === held])),
+    });
 
     beforeEach(() => {
-      mockAuthenticateRequest.mockResolvedValue({
-        user: fakeUser,
-        status: 200,
-      });
+      mockAuthenticateRequest.mockResolvedValue({ user: fakeUser, status: 200 });
     });
 
-    it('returns 403 when user lacks the required admin role', async () => {
-      setupProfileQuery({ is_admin: false });
+    it.each(roles)('lets only a %s through when that role is required', async (requiredRole) => {
+      for (const held of roles) {
+        setupProfiles(profileWith(held));
+        const expectedResponse = NextResponse.json({ ok: true });
+        const handler = jest.fn().mockResolvedValue(expectedResponse);
 
-      const handler = jest.fn();
-      const response = await withAuth(makeFakeRequest(), handler, { requiredRole: 'admin' });
+        const response = await withAuth(makeFakeRequest(), handler, { requiredRole });
 
-      expect(response.status).toBe(403);
-      const body = await response.json();
-      expect(body.error).toBe('Forbidden. admin role required.');
-      expect(handler).not.toHaveBeenCalled();
-    });
-
-    it('calls handler when user has required admin role', async () => {
-      setupProfileQuery({ is_admin: true });
-
-      const expectedResponse = NextResponse.json({ ok: true });
-      const handler = jest.fn().mockResolvedValue(expectedResponse);
-
-      const response = await withAuth(makeFakeRequest(), handler, { requiredRole: 'admin' });
-
-      expect(handler).toHaveBeenCalledWith(fakeUser);
-      expect(response).toBe(expectedResponse);
-    });
-
-    it('checks the correct column for teacher role', async () => {
-      setupProfileQuery({ is_teacher: true });
-
-      const handler = jest.fn().mockResolvedValue(NextResponse.json({}));
-      await withAuth(makeFakeRequest(), handler, { requiredRole: 'teacher' });
-
-      expect(mockSelect).toHaveBeenCalledWith('is_teacher');
-      expect(handler).toHaveBeenCalled();
-    });
-
-    it('checks the correct column for student role', async () => {
-      setupProfileQuery({ is_student: true });
-
-      const handler = jest.fn().mockResolvedValue(NextResponse.json({}));
-      await withAuth(makeFakeRequest(), handler, { requiredRole: 'student' });
-
-      expect(mockSelect).toHaveBeenCalledWith('is_student');
-      expect(handler).toHaveBeenCalled();
+        if (held === requiredRole) {
+          expect(handler).toHaveBeenCalledWith(fakeUser);
+          expect(response).toBe(expectedResponse);
+        } else {
+          expect(handler).not.toHaveBeenCalled();
+          expect(response.status).toBe(403);
+          expect(await response.json()).toEqual({
+            error: `Forbidden. ${requiredRole} role required.`,
+          });
+        }
+      }
     });
 
     it('returns 403 when profile is not found', async () => {
-      setupProfileQuery(null, { message: 'No rows found' });
+      setupProfiles();
 
       const handler = jest.fn();
       const response = await withAuth(makeFakeRequest(), handler, { requiredRole: 'admin' });
@@ -183,16 +165,14 @@ describe('withAuth', () => {
       expect(handler).not.toHaveBeenCalled();
     });
 
-    it('queries profiles table with the correct user id', async () => {
-      const user = makeFakeUser({ id: 'specific-user-id' });
-      mockAuthenticateRequest.mockResolvedValue({ user, status: 200 });
-      setupProfileQuery({ is_admin: true });
+    // The wrapper looks the profile up by its own id instead of the account id.
+    it.failing('lets an admin through whose profile id differs from the account id', async () => {
+      setupProfiles(profileWith('admin', 'profile-456'));
 
       const handler = jest.fn().mockResolvedValue(NextResponse.json({}));
       await withAuth(makeFakeRequest(), handler, { requiredRole: 'admin' });
 
-      expect(mockFrom).toHaveBeenCalledWith('profiles');
-      expect(mockEq).toHaveBeenCalledWith('id', 'specific-user-id');
+      expect(handler).toHaveBeenCalledWith(fakeUser);
     });
 
     it('does not query profiles when no role is required', async () => {

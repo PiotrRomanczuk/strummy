@@ -1,82 +1,48 @@
 import { PracticeSessionInputSchema } from '../PracticeSessionSchema';
 
+const songId = '550e8400-e29b-41d4-a716-446655440000';
+
+const refusedPaths = (input: Record<string, unknown>) =>
+  PracticeSessionInputSchema.safeParse(input).error?.issues.map((issue) => issue.path);
+
 describe('PracticeSessionInputSchema', () => {
-  it('should accept valid input with all fields', () => {
-    const input = {
-      song_id: '550e8400-e29b-41d4-a716-446655440000',
+  it('keeps every field of a logged session', () => {
+    const session = {
+      song_id: songId,
       duration_minutes: 30,
+      bpm_practiced: 80,
       notes: 'Practiced chord transitions',
     };
-    const result = PracticeSessionInputSchema.safeParse(input);
-    expect(result.success).toBe(true);
+
+    expect(PracticeSessionInputSchema.parse(session)).toEqual(session);
   });
 
-  it('should accept minimal input (duration only)', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15,
-    });
-    expect(result.success).toBe(true);
+  it('needs only the duration', () => {
+    const minimal = { duration_minutes: 15 };
+
+    expect(PracticeSessionInputSchema.parse(minimal)).toStrictEqual(minimal);
   });
 
-  it('should reject duration below 1', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 0,
-    });
-    expect(result.success).toBe(false);
+  it.each([
+    ['duration_minutes', 1],
+    ['duration_minutes', 480],
+    ['bpm_practiced', 20],
+    ['bpm_practiced', 300],
+    ['notes', 'x'.repeat(500)],
+  ])('takes %s at its limit (case %#)', (field, value) => {
+    expect(refusedPaths({ duration_minutes: 15, [field]: value })).toBeUndefined();
   });
 
-  it('should reject duration above 480', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 481,
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('should reject non-integer duration', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15.5,
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('should reject notes exceeding 500 characters', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15,
-      notes: 'x'.repeat(501),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('should accept notes at exactly 500 characters', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15,
-      notes: 'x'.repeat(500),
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it('should reject invalid song_id format', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15,
-      song_id: 'not-a-uuid',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('should accept missing song_id (optional)', () => {
-    const result = PracticeSessionInputSchema.safeParse({
-      duration_minutes: 15,
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.song_id).toBeUndefined();
-    }
-  });
-
-  it('should accept boundary duration values', () => {
-    const min = PracticeSessionInputSchema.safeParse({ duration_minutes: 1 });
-    const max = PracticeSessionInputSchema.safeParse({ duration_minutes: 480 });
-    expect(min.success).toBe(true);
-    expect(max.success).toBe(true);
+  it.each([
+    ['duration_minutes', 0],
+    ['duration_minutes', 481],
+    ['duration_minutes', 15.5],
+    ['bpm_practiced', 19],
+    ['bpm_practiced', 301],
+    ['bpm_practiced', 90.5],
+    ['notes', 'x'.repeat(501)],
+    ['song_id', 'not-a-uuid'],
+  ])('refuses %s outside its limits (case %#)', (field, value) => {
+    expect(refusedPaths({ duration_minutes: 15, [field]: value })).toEqual([[field]]);
   });
 });

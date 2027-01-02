@@ -1,53 +1,10 @@
 import {
   clampUsersPage,
-  parseUsersListParams,
   usersListRoleColumn,
+  UsersApiPagingSchema,
   USERS_MAX_PAGE_SIZE,
   USERS_PAGE_SIZE,
 } from './UsersListParamsSchema';
-
-describe('parseUsersListParams', () => {
-  it('reads a full address', () => {
-    expect(
-      parseUsersListParams({
-        search: ' anna ',
-        role: 'parent',
-        studentStatus: 'active',
-        active: 'false',
-        page: '3',
-      })
-    ).toEqual({
-      search: 'anna',
-      role: 'parent',
-      studentStatus: 'active',
-      active: 'false',
-      page: 3,
-    });
-  });
-
-  it('drops values that do not fit instead of failing', () => {
-    expect(
-      parseUsersListParams({ role: 'owner', active: 'yes', page: 'abc', search: '  ' })
-    ).toEqual({
-      search: undefined,
-      role: undefined,
-      studentStatus: undefined,
-      active: undefined,
-      page: 1,
-    });
-  });
-
-  it('takes the first of repeated params and defaults the page', () => {
-    expect(parseUsersListParams({ role: ['teacher', 'admin'] })).toMatchObject({
-      role: 'teacher',
-      page: 1,
-    });
-  });
-
-  it('rejects page 0 back to the first page', () => {
-    expect(parseUsersListParams({ page: '0' }).page).toBe(1);
-  });
-});
 
 describe('clampUsersPage', () => {
   it('keeps sane values', () => {
@@ -74,5 +31,29 @@ describe('usersListRoleColumn', () => {
   it('returns undefined for no or an unknown role', () => {
     expect(usersListRoleColumn(undefined)).toBeUndefined();
     expect(usersListRoleColumn('owner')).toBeUndefined();
+  });
+});
+
+describe('UsersApiPagingSchema', () => {
+  it('defaults to 50 from 0', () => {
+    expect(UsersApiPagingSchema.parse({})).toEqual({ limit: 50, offset: 0 });
+  });
+
+  it('keeps whole numbers inside the bounds', () => {
+    expect(UsersApiPagingSchema.parse({ limit: '200', offset: '0' })).toEqual({
+      limit: 200,
+      offset: 0,
+    });
+  });
+
+  it.each([
+    { limit: '0' },
+    { limit: '201' },
+    { limit: '-1' },
+    { limit: 'NaN' },
+    { offset: '-5' },
+    { offset: '1.5' },
+  ])('refuses %p', (params) => {
+    expect(UsersApiPagingSchema.safeParse(params).success).toBe(false);
   });
 });

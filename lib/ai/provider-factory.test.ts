@@ -1,11 +1,10 @@
- 
 /**
  * AI Provider Factory Tests
  *
  * Tests for the provider factory that manages AI provider selection and caching.
  */
 
-import { AIProviderFactory, createProviderFactory, getAIProvider } from './provider-factory';
+import { AIProviderFactory, createProviderFactory } from './provider-factory';
 import type { AIProvider, AIProviderConfig, AIModelInfo, AIResult } from './types';
 
 // Mock the provider modules
@@ -25,9 +24,15 @@ import { createOpenRouterProvider } from './providers/openrouter';
 import { createOllamaProvider } from './providers/ollama';
 import { createOpenAIProvider } from './providers/openai';
 
-const mockCreateOpenRouterProvider = createOpenRouterProvider as jest.MockedFunction<typeof createOpenRouterProvider>;
-const mockCreateOllamaProvider = createOllamaProvider as jest.MockedFunction<typeof createOllamaProvider>;
-const mockCreateOpenAIProvider = createOpenAIProvider as jest.MockedFunction<typeof createOpenAIProvider>;
+const mockCreateOpenRouterProvider = createOpenRouterProvider as jest.MockedFunction<
+  typeof createOpenRouterProvider
+>;
+const mockCreateOllamaProvider = createOllamaProvider as jest.MockedFunction<
+  typeof createOllamaProvider
+>;
+const mockCreateOpenAIProvider = createOpenAIProvider as jest.MockedFunction<
+  typeof createOpenAIProvider
+>;
 
 // Helper to create mock provider
 const createMockProvider = (name: string, isAvailable: boolean = true): AIProvider => ({
@@ -61,7 +66,6 @@ describe('AI Provider Factory', () => {
   let mockOpenAIProvider: AIProvider;
 
   beforeEach(() => {
-    // Clear all mocks and module state
     jest.clearAllMocks();
 
     // Reset environment variables
@@ -77,78 +81,40 @@ describe('AI Provider Factory', () => {
     mockCreateOpenAIProvider.mockReturnValue(mockOpenAIProvider);
   });
 
-  describe('createProviderFactory', () => {
-    it('should create a factory with all required methods', () => {
-      const factory = createProviderFactory();
+  describe('AI_PROVIDER', () => {
+    // The variable is read when the module loads, so each case loads a fresh copy.
+    const providerNameFor = async (value: string | undefined) => {
+      if (value === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = value;
 
-      expect(factory).toHaveProperty('updateConfig');
-      expect(factory).toHaveProperty('getProvider');
-      expect(factory).toHaveProperty('getAvailableProviders');
-      expect(factory).toHaveProperty('clearCache');
-      expect(factory).toHaveProperty('getConfig');
-      expect(typeof factory.updateConfig).toBe('function');
-      expect(typeof factory.getProvider).toBe('function');
-      expect(typeof factory.getAvailableProviders).toBe('function');
-      expect(typeof factory.clearCache).toBe('function');
-      expect(typeof factory.getConfig).toBe('function');
+      let name = '';
+      await jest.isolateModulesAsync(async () => {
+        const openrouter = await import('./providers/openrouter');
+        const ollama = await import('./providers/ollama');
+        const openai = await import('./providers/openai');
+        jest.mocked(openrouter.createOpenRouterProvider).mockReturnValue(mockOpenRouterProvider);
+        jest.mocked(ollama.createOllamaProvider).mockReturnValue(mockOllamaProvider);
+        jest.mocked(openai.createOpenAIProvider).mockReturnValue(mockOpenAIProvider);
+
+        const factory = await import('./provider-factory');
+        name = (await factory.getAIProvider()).name;
+      });
+      return name;
+    };
+
+    it.each([
+      ['openrouter', 'OpenRouter'],
+      ['OLLAMA', 'Ollama'],
+      ['openai', 'OpenAI'],
+      ['mock', 'Mock'],
+      ['not-a-provider', 'Auto'],
+      [undefined, 'Auto'],
+    ])('set to %s selects the %s provider', async (value, name) => {
+      await expect(providerNameFor(value)).resolves.toBe(name);
     });
-
-    it('should initialize with default auto config', () => {
-      const factory = createProviderFactory();
-      const config = factory.getConfig();
-
-      expect(config.provider).toBe('auto');
-    });
-
-    it('should respect AI_PROVIDER environment variable', () => {
-      process.env.AI_PROVIDER = 'openrouter';
-
-      // Need to reimport to get fresh config
-      jest.resetModules();
-      jest.doMock('./providers/openrouter', () => ({
-        createOpenRouterProvider: jest.fn().mockReturnValue(mockOpenRouterProvider),
-      }));
-      jest.doMock('./providers/ollama', () => ({
-        createOllamaProvider: jest.fn().mockReturnValue(mockOllamaProvider),
-      }));
-
-      // The module reads env on import, so we can't easily test this without reimporting
-      // This test verifies the pattern is correct
-      expect(process.env.AI_PROVIDER).toBe('openrouter');
-    });
-
   });
 
   describe('getProvider', () => {
-    it('should return Ollama provider when configured for ollama', async () => {
-      const factory = createProviderFactory();
-      factory.updateConfig({ provider: 'ollama' });
-
-      const provider = await factory.getProvider();
-
-      expect(provider.name).toBe('Ollama');
-      expect(mockCreateOllamaProvider).toHaveBeenCalled();
-    });
-
-    it('should return OpenRouter provider when configured for openrouter', async () => {
-      const factory = createProviderFactory();
-      factory.updateConfig({ provider: 'openrouter' });
-
-      const provider = await factory.getProvider();
-
-      expect(provider.name).toBe('OpenRouter');
-      expect(mockCreateOpenRouterProvider).toHaveBeenCalled();
-    });
-
-    it('should return the fallback chain when configured for auto', async () => {
-      const factory = createProviderFactory();
-      factory.updateConfig({ provider: 'auto' });
-
-      const provider = await factory.getProvider();
-
-      expect(provider.name).toBe('Auto');
-    });
-
     it('should cache provider and return same instance', async () => {
       const factory = createProviderFactory();
       factory.updateConfig({ provider: 'openrouter' });
@@ -181,6 +147,7 @@ describe('AI Provider Factory', () => {
       factory.updateConfig({ provider: 'ollama' });
       const provider = await factory.getProvider();
 
+      expect(factory.getConfig().provider).toBe('ollama');
       expect(provider.name).toBe('Ollama');
     });
   });
@@ -201,34 +168,19 @@ describe('AI Provider Factory', () => {
     it('should correctly report unavailable providers', async () => {
       mockOllamaProvider = createMockProvider('Ollama', false);
       mockOpenRouterProvider = createMockProvider('OpenRouter', false);
+      mockOpenAIProvider = createMockProvider('OpenAI', false);
       mockCreateOllamaProvider.mockReturnValue(mockOllamaProvider);
       mockCreateOpenRouterProvider.mockReturnValue(mockOpenRouterProvider);
+      mockCreateOpenAIProvider.mockReturnValue(mockOpenAIProvider);
 
       const factory = createProviderFactory();
       const providers = await factory.getAvailableProviders();
 
-      expect(providers).toContainEqual({ name: 'Ollama (Local)', available: false });
-      expect(providers).toContainEqual({ name: 'OpenRouter (Cloud)', available: false });
-    });
-
-    it('should check availability in parallel', async () => {
-      const factory = createProviderFactory();
-
-      await factory.getAvailableProviders();
-
-      expect(mockOllamaProvider.isAvailable).toHaveBeenCalled();
-      expect(mockOpenRouterProvider.isAvailable).toHaveBeenCalled();
-    });
-  });
-
-  describe('updateConfig', () => {
-    it('should update provider type', () => {
-      const factory = createProviderFactory();
-
-      factory.updateConfig({ provider: 'ollama' });
-      const config = factory.getConfig();
-
-      expect(config.provider).toBe('ollama');
+      expect(providers).toEqual([
+        { name: 'OpenRouter (Cloud)', available: false },
+        { name: 'Ollama (Local)', available: false },
+        { name: 'OpenAI (Cloud)', available: false },
+      ]);
     });
   });
 
@@ -263,137 +215,8 @@ describe('AI Provider Factory', () => {
   });
 });
 
-describe('AIProviderFactory Class (Singleton)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-
-    const mockOllamaProvider = createMockProvider('Ollama', true);
-    const mockOpenRouterProvider = createMockProvider('OpenRouter', true);
-
-    mockCreateOllamaProvider.mockReturnValue(mockOllamaProvider);
-    mockCreateOpenRouterProvider.mockReturnValue(mockOpenRouterProvider);
-    mockCreateOpenAIProvider.mockReturnValue(createMockProvider('OpenAI', true));
-  });
-
-  it('should return singleton instance', () => {
-    const instance1 = AIProviderFactory.getInstance();
-    const instance2 = AIProviderFactory.getInstance();
-
-    expect(instance1).toBe(instance2);
-  });
-
-  it('should have updateConfig method', () => {
-    const instance = AIProviderFactory.getInstance();
-    expect(typeof instance.updateConfig).toBe('function');
-  });
-
-  it('should have getProvider method', async () => {
-    const instance = AIProviderFactory.getInstance();
-    expect(typeof instance.getProvider).toBe('function');
-
-    const provider = await instance.getProvider();
-    expect(provider).toBeDefined();
-    expect(provider.name).toBeDefined();
-  });
-
-  it('should have getAvailableProviders method', async () => {
-    const instance = AIProviderFactory.getInstance();
-    expect(typeof instance.getAvailableProviders).toBe('function');
-
-    const providers = await instance.getAvailableProviders();
-    expect(Array.isArray(providers)).toBe(true);
-  });
-
-  it('should have clearCache method', () => {
-    const instance = AIProviderFactory.getInstance();
-    expect(typeof instance.clearCache).toBe('function');
-
-    // Should not throw
-    expect(() => instance.clearCache()).not.toThrow();
-  });
-});
-
-describe('getAIProvider convenience function', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-
-    const mockOpenRouterProvider = createMockProvider('OpenRouter', true);
-    mockCreateOpenRouterProvider.mockReturnValue(mockOpenRouterProvider);
-    mockCreateOllamaProvider.mockReturnValue(createMockProvider('Ollama', true));
-  });
-
-  it('should return a provider', async () => {
-    const provider = await getAIProvider();
-
-    expect(provider).toBeDefined();
-    expect(provider.name).toBeDefined();
-  });
-
-  it('should return provider with required interface methods', async () => {
-    const provider = await getAIProvider();
-
-    expect(typeof provider.listModels).toBe('function');
-    expect(typeof provider.complete).toBe('function');
-    expect(typeof provider.isAvailable).toBe('function');
-    expect(typeof provider.getConfig).toBe('function');
-  });
-});
-
-describe('Provider Integration', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('should be able to call complete on returned provider', async () => {
-    const mockResponse: AIResult = {
-      content: 'Test response',
-      finishReason: 'stop',
-      usage: { promptTokens: 5, completionTokens: 10, totalTokens: 15 },
-    };
-
-    const mockProvider = createMockProvider('OpenRouter', true);
-    (mockProvider.complete as jest.Mock).mockResolvedValue(mockResponse);
-    mockCreateOpenRouterProvider.mockReturnValue(mockProvider);
-
-    const factory = createProviderFactory();
-    factory.updateConfig({ provider: 'openrouter' });
-
-    const provider = await factory.getProvider();
-    const result = await provider.complete({
-      model: 'test-model',
-      messages: [{ role: 'user', content: 'Hello' }],
-    });
-
-    expect(result).toEqual(mockResponse);
-    expect(mockProvider.complete).toHaveBeenCalledWith({
-      model: 'test-model',
-      messages: [{ role: 'user', content: 'Hello' }],
-    });
-  });
-
-  it('should be able to list models on returned provider', async () => {
-    const mockModels: AIModelInfo[] = [
-      {
-        id: 'model-1',
-        name: 'Test Model',
-        provider: 'OpenRouter',
-        description: 'A test model',
-        bestFor: ['testing'],
-        contextWindow: 8192,
-        isFree: true,
-      },
-    ];
-
-    const mockProvider = createMockProvider('OpenRouter', true);
-    (mockProvider.listModels as jest.Mock).mockResolvedValue(mockModels);
-    mockCreateOpenRouterProvider.mockReturnValue(mockProvider);
-
-    const factory = createProviderFactory();
-    factory.updateConfig({ provider: 'openrouter' });
-
-    const provider = await factory.getProvider();
-    const models = await provider.listModels();
-
-    expect(models).toEqual(mockModels);
+describe('AIProviderFactory class', () => {
+  it('getInstance always returns the same instance', () => {
+    expect(AIProviderFactory.getInstance()).toBe(AIProviderFactory.getInstance());
   });
 });

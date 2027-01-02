@@ -50,4 +50,15 @@ describe('calculateAssignmentStatus', () => {
   it.each([null, '', 'not a date'])('homework with the due date %p is never overdue', (due) => {
     expect(calculateAssignmentStatus(due, 'in_progress', noon)).toBe('in_progress');
   });
+
+  // The function falls back to not_started when it is handed no status.
+  it.each([
+    [null, 'not_started'],
+    ['2026-12-25', 'not_started'],
+    ['2026-12-23', 'overdue'],
+  ])('without a status, homework due %p is %s', (due, expected) => {
+    const missing = undefined as unknown as AssignmentStatus;
+
+    expect(calculateAssignmentStatus(due, missing, noon)).toBe(expected);
+  });
 });
