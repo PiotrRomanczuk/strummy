@@ -170,6 +170,19 @@ describe('adding a recording', () => {
     expect(screen.getByRole('heading', { name: 'Next' })).toHaveFocus();
   });
 
+  it('gets the focus back when its window closes, not the heading of its card', async () => {
+    renderWithIntl(
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={SONG} songTitle="Zombie" />
+      </section>
+    );
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
   it('takes no focus from where someone is busy when it goes', () => {
     const card = (songId: string | null) => (
       <section>
