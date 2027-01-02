@@ -25,6 +25,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from './index';
+import { cleanUpAll } from './clean-up';
 
 jest.mock('server-only', () => ({}));
 
@@ -95,10 +96,7 @@ describeIfRls('deleting theory courses and chapters', () => {
   });
 
   afterAll(async () => {
-    if (!fx) return;
-    const removed = admin ? await fx.service.auth.admin.deleteUser(admin.userId) : { error: null };
-    await fx.cleanup();
-    if (removed.error) throw new Error('theory delete cleanup failed');
+    if (fx) await cleanUpAll(fx, [admin]);
   }, 60_000);
 
   it('the author deletes a chapter; the other one opens for the student', async () => {

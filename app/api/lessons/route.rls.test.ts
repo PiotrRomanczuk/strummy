@@ -19,6 +19,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   seedTwoTeachers,
@@ -89,20 +90,7 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     expect(oldError).toBeNull();
     formerLessonId = old?.id ?? '';
     createdLessonIds.push(formerLessonId);
-    const { data: link } = await fx.service
-      .from('teacher_student_links')
-      .select('id, created_at')
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', former.id)
-      .is('ended_at', null)
-      .single();
-    // The database's own time: this machine's clock can be behind it, and a link cannot
-    // end before it was created.
-    const { error: endError } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: link?.created_at })
-      .eq('id', link?.id ?? '');
-    expect(endError).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, former.id);
   }, 60_000);
 
   afterAll(async () => {

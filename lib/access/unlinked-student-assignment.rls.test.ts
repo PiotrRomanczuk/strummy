@@ -10,6 +10,7 @@
  */
 import {
   RLS_EMAIL_DOMAIN,
+  closeCollaboration,
   createRlsUser,
   createSignedInRlsUser,
   describeIfRls,
@@ -64,13 +65,7 @@ describeIfRls('a student without an active link is assigned by an admin', () => 
       p_student_id: studentId,
     });
     expect(link.error).toBeNull();
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', teacherId)
-      .eq('student_id', studentId)
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, teacherId, studentId);
   };
 
   beforeAll(async () => {
@@ -82,13 +77,7 @@ describeIfRls('a student without an active link is assigned by an admin', () => 
     const old = await insertAs(fx.service, lessonFor(fx.teacherB.id, formerB.id));
     expect(old.error).toBeNull();
     oldLessonB = old.data?.id ?? '';
-    const ended = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherB.id)
-      .eq('student_id', formerB.id)
-      .is('ended_at', null);
-    expect(ended.error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherB.id, formerB.id);
   }, 90_000);
 
   afterAll(async () => {
@@ -106,7 +95,7 @@ describeIfRls('a student without an active link is assigned by an admin', () => 
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

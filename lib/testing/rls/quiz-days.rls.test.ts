@@ -79,7 +79,7 @@ describeIfRls('chord quiz activity by day', () => {
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failed.push(`${user.email}: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 90_000);
 

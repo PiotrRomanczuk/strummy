@@ -22,6 +22,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from './index';
+import { cleanUpAll } from './clean-up';
 
 // A finished edit redirects; the real function throws outside a request.
 jest.mock('next/navigation', () => ({
@@ -54,10 +55,10 @@ describeIfRls('songs belong to the teacher who added them', () => {
 
   afterAll(async () => {
     if (!fx) return;
-    const { error } = await fx.service.from('songs').delete().like('title', `%${token}%`);
-    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
-    await fx.cleanup();
-    if (error) throw new Error(`songs cleanup failed: ${error.message}`);
+    await cleanUpAll(fx, [admin], async () => {
+      const { error } = await fx.service.from('songs').delete().like('title', `%${token}%`);
+      if (error) throw new Error(`songs: ${error.message}`);
+    });
   }, 60_000);
 
   it('every teacher reads every song', async () => {

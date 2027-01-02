@@ -28,11 +28,9 @@ import {
   seedRow,
   updateRow,
 } from '@/lib/testing/rls';
+import { drainQueue } from '@/lib/testing/rls/drain-queue';
 import { reminderWindow } from '@/lib/notifications/reminder-window';
-import {
-  processQueuedNotifications,
-  retryFailedNotifications,
-} from './notification-queue-processor';
+import { retryFailedNotifications } from './notification-queue-processor';
 import { sendNotification } from './notification-service';
 
 type Mail = { to: string; subject: string };
@@ -51,10 +49,10 @@ jest.mock('@/lib/notifications/queue-notification', () => {
   const real = jest.requireActual('@/lib/notifications/queue-notification');
   return {
     ...real,
-    // Top priority, so that the drain below claims exactly these rows.
+    // The jobs select everybody: what they queue for others is dropped.
     queueNotification: async (params: { recipientUserId: string }) =>
       mockOurs.has(params.recipientUserId)
-        ? real.queueNotification({ ...params, priority: 10_000 })
+        ? real.queueNotification(params)
         : { success: true, skipped: true },
   };
 });
@@ -83,7 +81,7 @@ type Person = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-const tag = `who-${Date.now().toString(36)}`;
+const tag = `who-${randomUUID().slice(0, 8)}`;
 const OPEN = 'a student with an account';
 const SWITCHED_OFF = 'a student who switched every type off';
 const CLOSED = /^skipped_closed/;
@@ -222,7 +220,7 @@ describeIfRls('who gets a notification', () => {
       const response = await job(new Request('http://localhost/api/cron', { headers }));
       expect(await response.json()).toMatchObject({ success: true, failed: 0 });
     }
-    await processQueuedNotifications(PEOPLE.length * JOBS.length);
+    for (const id of mockOurs) await drainQueue(db, { recipient_profile_id: id });
   }
 
   beforeAll(async () => {
@@ -343,12 +341,11 @@ describeIfRls('who gets a notification', () => {
         notification_type: 'milestone_reached',
         recipient_profile_id: student.id,
         template_data: { milestone: '10 lessons' },
-        priority: 10_000,
       });
 
       await updateRow(db, 'profiles', student.id, closing);
       try {
-        await processQueuedNotifications(1);
+        await drainQueue(db, { id: queued });
       } finally {
         await updateRow(db, 'profiles', student.id, { is_active: true, deleted_at: null });
       }

@@ -19,6 +19,7 @@ import {
   createRlsUser,
   describeIfRls,
   RLS_TEST_PASSWORD,
+  rlsUserMetadata,
   seedTwoTeachers,
   signInAs,
   type TwoTeacherFixture,
@@ -63,6 +64,7 @@ describeIfRls('demo accounts and the shared data', () => {
       email,
       password: RLS_TEST_PASSWORD,
       email_confirm: true,
+      user_metadata: rlsUserMetadata(),
     });
     if (created.error) throw new Error(`demo teacher: ${created.error.message}`);
     userIds.push(created.data.user.id);
@@ -123,14 +125,13 @@ describeIfRls('demo accounts and the shared data', () => {
     ] as const) {
       const byToken = await fx.service.from(table).delete().like(column, `RLS %${tag}`);
       const byId = await fx.service.from(table).delete().in('id', ids);
-      const error = byToken.error ?? byId.error;
-      if (error) failed.push(`${table}: ${error.message}`);
+      for (const { error } of [byToken, byId]) if (error) failed.push(`${table}: ${error.message}`);
     }
     for (const id of userIds) {
       const { error } = await fx.service.auth.admin.deleteUser(id);
       if (error) failed.push(`user: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 60_000);
 

@@ -48,10 +48,15 @@ describeIfRls('billing access matrix', () => {
     return data.id as string;
   };
 
+  /** The rows the writes below aim at. Only these: other suites change theirs meanwhile. */
   const snapshot = async () => {
     const result: Record<string, unknown> = {};
     for (const table of TABLES) {
-      const { data } = await fx.service.from(table).select('*').order('created_at');
+      const all = fx.service.from(table).select('*').order('created_at');
+      const { data, error } = await (table === 'billing_customers'
+        ? all.eq('profile_id', fx.studentA1.id)
+        : all.eq('teacher_id', fx.teacherA.id));
+      if (error || data.length === 0) throw new Error(`${table}: ${error?.message ?? 'no row'}`);
       result[table] = data;
     }
     return JSON.stringify(result);

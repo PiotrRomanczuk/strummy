@@ -17,6 +17,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   describeIfRls,
   RLS_TEST_PASSWORD,
   rlsUserMetadata,
@@ -288,23 +289,12 @@ describeIfRls('song content — author or admin changes and removes', () => {
       expect(error).toBeNull();
       return (data ?? []).length === 1;
     };
-    const link = async (ended_at: string | null) => {
-      const { data, error } = await fx.service
-        .from('teacher_student_links')
-        .update({ ended_at })
-        .eq('teacher_id', fx.teacherA.id)
-        .eq('student_id', fx.studentA1.id)
-        .select('id');
-      expect(error).toBeNull();
-      expect(data).toHaveLength(1);
-    };
-    // A minute ahead: the end may not precede the start, whatever this machine's clock says.
-    await link(new Date(Date.now() + 60_000).toISOString());
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
     try {
       expect(await reads('lesson', fx.lessonA.id)).toBe(true);
       expect(await reads('profile', fx.studentA1.id)).toBe(false);
     } finally {
-      await link(null);
+      await reopen();
     }
   });
 

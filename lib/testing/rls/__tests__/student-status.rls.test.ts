@@ -4,7 +4,12 @@
  * archive button calls); a student has no way to change their own status.
  */
 
-import { describeIfRls, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import {
+  closeCollaboration,
+  describeIfRls,
+  seedTwoTeachers,
+  type TwoTeacherFixture,
+} from '../index';
 
 describeIfRls('student_status RLS — archiving a student', () => {
   let fx: TwoTeacherFixture;
@@ -97,12 +102,7 @@ describeIfRls('student_status RLS — archiving a student', () => {
   });
 
   it('a teacher whose collaboration has ended is refused', async () => {
-    await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', fx.studentA1.id)
-      .is('ended_at', null);
+    await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
     const result = await setStatus(fx.teacherA.client, fx.studentA1.id, 'active');
     expect(result.error?.code).toBe('42501');
     expect(await status(fx.studentA1.id)).toBe('archived');

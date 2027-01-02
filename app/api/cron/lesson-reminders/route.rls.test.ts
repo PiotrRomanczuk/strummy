@@ -19,7 +19,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { processQueuedNotifications } from '@/lib/services/notification-queue-processor';
+import { drainQueue } from '@/lib/testing/rls/drain-queue';
 import { GET } from './route';
 
 /** Only the date is fake: the requests to the database need real timers. */
@@ -35,9 +35,6 @@ const REAL_TIMERS = [
   'setTimeout',
   'clearTimeout',
 ] as const;
-
-/** Above anything another drain of a shared stack has waiting, so a batch of one is ours. */
-const TOP_PRIORITY = 10_000;
 
 describeIfRls('lesson-reminders on the real database', () => {
   const savedEnv = { ...process.env };
@@ -95,12 +92,11 @@ describeIfRls('lesson-reminders on the real database', () => {
 
   /** Delivers the lesson's newest reminder now, whatever day the job was pinned to. */
   const deliverLast = async (lessonId: string) => {
-    const last = (await remindersOf(lessonId)).at(-1);
-    await updateRow(fx.service, 'notification_queue', last?.id, {
-      priority: TOP_PRIORITY,
-      scheduled_for: new Date().toISOString(),
-    });
-    await processQueuedNotifications(1);
+    await drainQueue(
+      fx.service,
+      { id: (await remindersOf(lessonId)).at(-1)?.id },
+      { isEarly: true }
+    );
     return (await remindersOf(lessonId)).at(-1)?.status;
   };
 

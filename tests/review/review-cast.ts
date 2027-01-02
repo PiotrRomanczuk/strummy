@@ -85,7 +85,11 @@ export async function reviewPersonas(db: SupabaseClient): Promise<ReviewPersona[
       key: 'publiczne',
       label: 'Przed zalogowaniem',
       credentials: null,
-      steps: [step('start', 'Strona główna', '/'), step('logowanie', 'Logowanie', '/sign-in')],
+      steps: [
+        step('start', 'Strona główna', '/'),
+        step('dla-nauczycieli', 'Dla nauczycieli', '/for-teachers'),
+        step('logowanie', 'Logowanie', '/sign-in'),
+      ],
     },
     {
       key: 'nauczyciel',
@@ -106,6 +110,7 @@ export async function reviewPersonas(db: SupabaseClient): Promise<ReviewPersona[
         ...lesson,
         step('zadania', 'Zadania', '/dashboard/assignments'),
         step('piosenki', 'Piosenki', '/dashboard/songs'),
+        step('teoria', 'Teoria', '/dashboard/theory'),
         step('kalendarz', 'Kalendarz', '/dashboard/calendar'),
       ],
     },
@@ -120,6 +125,7 @@ export async function reviewPersonas(db: SupabaseClient): Promise<ReviewPersona[
         step('zadania', 'Zadania', '/dashboard/assignments'),
         ...assignment,
         step('repertuar', 'Repertuar', '/dashboard/repertoire'),
+        step('teoria', 'Teoria', '/dashboard/theory'),
         step('cwiczenia', 'Ćwiczenia', '/dashboard/practice'),
       ],
     },

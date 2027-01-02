@@ -13,6 +13,7 @@ import { askTheoryQuestion } from '@/app/dashboard/theory/question-actions';
 import { onlyTaughtBy } from '@/lib/services/theory-course-students';
 import {
   actAs,
+  closeCollaboration,
   createSignedInRlsUser,
   describeIfRls,
   rlsRunId,
@@ -22,6 +23,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from './index';
+import { cleanUpAll } from './clean-up';
 
 jest.mock('server-only', () => ({}));
 
@@ -101,14 +103,12 @@ describeIfRls('starter theory course', () => {
   afterAll(async () => {
     if (!fx) return;
     // Chapters, access, progress and questions go with the course; notices with the accounts.
-    const authors = [admin?.id, fx.teacherA.id, fx.teacherB.id].filter(Boolean);
-    const { error } = await fx.service
-      .from('theoretical_courses')
-      .delete()
-      .in('created_by', authors);
-    const user = admin ? await fx.service.auth.admin.deleteUser(admin.userId) : { error: null };
-    await fx.cleanup();
-    if (error || user.error) throw new Error('starter course cleanup failed');
+    await cleanUpAll(fx, [admin], async () => {
+      const authors = [admin?.id, fx.teacherA.id, fx.teacherB.id].filter(Boolean);
+      const courses = fx.service.from('theoretical_courses').delete();
+      const { error } = await courses.in('created_by', authors);
+      if (error) throw new Error(`courses: ${error.message}`);
+    });
   }, 60_000);
 
   it('a teacher gives it to their own student, in their own name only', async () => {
@@ -237,14 +237,7 @@ describeIfRls('starter theory course', () => {
   });
 
   it('a teacher who no longer teaches the student sees and changes nothing of theirs', async () => {
-    const ended = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', fx.studentA1.id)
-      .select('id');
-    expect(ended.error).toBeNull();
-    expect(ended.data).toHaveLength(1);
+    await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
 
     expect(await accessSeenBy(fx.teacherA)).toEqual([]);
     expect(await seenBy(fx.teacherA, 'theoretical_lesson_progress', fx.studentA1)).toBe(0);
@@ -286,12 +279,7 @@ describeIfRls('starter theory course', () => {
   });
 
   it('a question of a student without a teacher goes to the author', async () => {
-    const ended = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
-      .eq('student_id', fx.studentB1.id)
-      .select('id');
-    expect(ended.data).toHaveLength(1);
+    await closeCollaboration(fx.service, fx.teacherB.id, fx.studentB1.id);
     const question = await ask(fx.studentB1, 'Is anybody there?');
     expect(await noticesOf(admin)).toContain(question);
   });

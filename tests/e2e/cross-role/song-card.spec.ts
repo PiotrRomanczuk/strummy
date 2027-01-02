@@ -66,10 +66,11 @@ const segments = {
 };
 
 test.describe('Song card', { tag: ['@cross-role', '@access-control'] }, () => {
-  const db = adminClient();
+  let db: ReturnType<typeof adminClient>;
   const songs: Record<'analysed' | 'bare', string> = { analysed: '', bare: '' };
 
   test.beforeAll(async () => {
+    db = adminClient();
     // The teacher's own: only the teacher who added a song reviews its card.
     const created_by = await getTeacherId(db);
     for (const kind of ['analysed', 'bare'] as const) {

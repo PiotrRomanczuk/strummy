@@ -9,6 +9,7 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  closeCollaboration,
   createSignedInRlsUser,
   describeIfRls,
   seedRow,
@@ -30,23 +31,13 @@ describeIfRls('a student reads the profile of their own teacher', () => {
     expect(error).toBeNull();
     return (data ?? []).length === 1;
   };
-  const setEnded = async (student: SeededUser, ended_at: string | null) => {
-    const { data, error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', student.id)
-      .select('id');
-    expect(error).toBeNull();
-    expect(data).toHaveLength(1);
-  };
   /** Runs `check` while the student's collaboration with teacher A is ended. */
   const whileEnded = async (student: SeededUser, check: () => Promise<void>) => {
-    await setEnded(student, new Date().toISOString());
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, student.id);
     try {
       await check();
     } finally {
-      await setEnded(student, null);
+      await reopen();
     }
   };
 

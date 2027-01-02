@@ -37,8 +37,14 @@ const CARDS: Record<string, Partial<typeof PLAIN>> = {
   archived: { student_status: 'archived' },
   inactive: { is_active: false },
 };
-/** Newest first, as the list shows them. */
 const EVERYBODY = ['admin', ...Object.keys(CARDS)];
+/**
+ * The place of each card's id among the sorted ids. The first two cards have a
+ * moment of their own, the newest with the highest id; the other four share one
+ * and are not inserted in the order of their ids.
+ */
+const ID_RANKS = [5, 4, 2, 0, 3, 1];
+const OWN_MOMENT = 2;
 const without = (name: string) => EVERYBODY.filter((who) => who !== name);
 
 describeIfRls('users list — filters, order and pages', () => {
@@ -46,14 +52,15 @@ describeIfRls('users list — filters, order and pages', () => {
   const token = `${rlsRunId()}-${Math.random().toString(36).slice(2, 6)}`;
   const nameOf = (who: string) => `RLS filter ${token} ${who}`;
   const emailOf = (who: string) => `rls-filter-${who}-${token}@${RLS_EMAIL_DOMAIN}`;
-  const cardIds: string[] = [];
+  const sortedIds = ID_RANKS.map(() => crypto.randomUUID()).sort();
+  const cardIds = ID_RANKS.map((rank) => sortedIds[rank]);
   let admin: Awaited<ReturnType<typeof createRlsUser>>;
 
   const page = (filters: UserListFilters = {}, number = 1, size = 50) => {
     const scope = { profileId: admin.id, isAdmin: true, isTeacher: false, isStudent: false };
     return getUsersPage(scope, { search: `filter ${token}`, ...filters }, number, size);
   };
-  /** Sorted by name: the two oldest are of one moment, so their order is by id. */
+  /** Sorted by name; the order of the list has a test of its own. */
   const names = async (filters: UserListFilters) =>
     (await page(filters)).users.map((user) => user.fullName?.split(' ').pop()).sort();
 
@@ -63,14 +70,14 @@ describeIfRls('users list — filters, order and pages', () => {
       student_status: 'active',
     });
     for (const [index, who] of Object.keys(CARDS).entries()) {
-      const id = await seedRow(service, 'profiles', {
+      await seedRow(service, 'profiles', {
         ...PLAIN,
         ...CARDS[who],
+        id: cardIds[index],
         full_name: nameOf(who),
         email: emailOf(who),
-        created_at: new Date(Date.UTC(2026, 0, 20 - Math.min(index, 4))).toISOString(),
+        created_at: new Date(Date.UTC(2026, 0, 20 - Math.min(index, OWN_MOMENT))).toISOString(),
       });
-      cardIds.push(id);
     }
     await actAs(admin);
   }, 60_000);
@@ -108,7 +115,8 @@ describeIfRls('users list — filters, order and pages', () => {
   });
 
   it('newest first, and by id within one moment, across pages', async () => {
-    const expected = [admin.id, ...cardIds.slice(0, -2), ...cardIds.slice(-2).sort()];
+    const ofOneMoment = cardIds.slice(OWN_MOMENT).sort();
+    const expected = [admin.id, ...cardIds.slice(0, OWN_MOMENT), ...ofOneMoment];
     const pages = [await page({}, 1, 3), await page({}, 2, 3), await page({}, 3, 3)];
 
     expect(pages.flatMap(({ users }) => users.map((user) => user.id))).toEqual(expected);
