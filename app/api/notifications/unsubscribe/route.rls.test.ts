@@ -75,6 +75,8 @@ describeIfRls('/api/notifications/unsubscribe', () => {
 
     const response = await GET(link(token, 'GET'));
 
+    // Temporary: a browser would remember a permanent one, and the page may move.
+    expect(response.status).toBe(307);
     const page = new URL(response.headers.get('location') ?? '');
     expect(page.pathname).toBe('/unsubscribe');
     expect(page.searchParams.get('token')).toBe(token);

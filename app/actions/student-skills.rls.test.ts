@@ -19,6 +19,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { upsertStudentSkill, type SkillStatus } from './student-skills';
 
@@ -30,16 +31,21 @@ const NOT_STAFF = { error: 'Unauthorized. Only teachers and admins can update sk
 describeIfRls('upsertStudentSkill', () => {
   let fx: TwoTeacherFixture;
   let admin: Awaited<ReturnType<typeof createRlsUser>>;
+  let demoAdmin: Awaited<ReturnType<typeof createRlsUser>>;
+  /** Teaches student A1, as teacher A does; the public demo account is a teacher too. */
+  let demoTeacher: Awaited<ReturnType<typeof createRlsUser>>;
+  /** Another student of teacher A. */
+  let second: Awaited<ReturnType<typeof createRlsUser>>;
   let [skillId, otherSkillId] = ['', ''];
 
   /** Whoever is signed in assesses student A1. */
   const assess = (status: SkillStatus, note?: string) =>
     upsertStudentSkill(fx.studentA1.id, skillId, status, note);
-  const stored = async () => {
+  const stored = async (studentId = fx.studentA1.id) => {
     const { data, error } = await fx.service
       .from('student_skills')
       .select('skill_id, status, notes, last_assessed_at')
-      .eq('student_id', fx.studentA1.id)
+      .eq('student_id', studentId)
       .order('last_assessed_at');
     if (error) throw new Error(`read student_skills failed: ${error.message}`);
     return data;
@@ -55,6 +61,22 @@ describeIfRls('upsertStudentSkill', () => {
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     admin = await createRlsUser(fx.service, 'admin', 'skills', { is_development: false });
+    demoAdmin = await createRlsUser(fx.service, 'admin', 'skills-demo', { is_development: true });
+    demoTeacher = await createRlsUser(fx.service, 'teacher', 'skills-demo', {
+      is_development: true,
+    });
+    second = await createRlsUser(fx.service, 'student', 'skills-second');
+    // A lesson starts a collaboration.
+    for (const [teacher, student] of [
+      [fx.teacherA, second],
+      [demoTeacher, fx.studentA1],
+    ]) {
+      await seedRow(fx.service, 'lessons', {
+        teacher_id: teacher.id,
+        student_id: student.id,
+        scheduled_at: '2031-01-01T10:00:00Z',
+      });
+    }
     // Student B1 stays a demo account.
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
@@ -66,17 +88,13 @@ describeIfRls('upsertStudentSkill', () => {
   }, 60_000);
 
   afterEach(async () => {
-    const own = fx.service.from('student_skills').delete().eq('student_id', fx.studentA1.id);
-    const { error } = await own;
+    const own = [fx.studentA1.id, second.id];
+    const { error } = await fx.service.from('student_skills').delete().in('student_id', own);
     if (error) throw new Error(`student_skills cleanup failed: ${error.message}`);
   });
 
   afterAll(async () => {
-    const failures: string[] = [];
-    await fx?.cleanup().catch((error: Error) => failures.push(error.message));
-    const removed = admin && (await fx.service.auth.admin.deleteUser(admin.userId));
-    if (removed?.error) failures.push(`admin: ${removed.error.message}`);
-    if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
+    if (fx) await cleanUpAll(fx, [admin, demoAdmin, demoTeacher, second]);
   });
 
   it('the own teacher makes the first assessment; the page of the student is refreshed', async () => {
@@ -111,6 +129,20 @@ describeIfRls('upsertStudentSkill', () => {
     expect(Date.parse(row.last_assessed_at)).toBeGreaterThan(Date.parse(LONG_AGO));
   });
 
+  it('two students of one teacher, the same skill: each keeps a row of their own', async () => {
+    await actAs(fx.teacherA);
+    await upsertStudentSkill(second.id, skillId, 'developing', 'Watch the wrist');
+    const theirs = await stored(second.id);
+    expect(theirs).toMatchObject([{ status: 'developing', notes: 'Watch the wrist' }]);
+
+    // The first assessment of A1, then a later one.
+    for (const status of ['progressing', 'mastered'] as const) {
+      expect(await assess(status)).toEqual(SAVED);
+      expect(await stored()).toMatchObject([{ skill_id: skillId, status, notes: null }]);
+    }
+    expect(await stored(second.id)).toEqual(theirs);
+  });
+
   it("another teacher cannot assess the student, and hears nothing of the database's words", async () => {
     await actAs(fx.teacherB);
     expect(await assess('mastered', 'a note')).toEqual(NOT_SAVED);
@@ -126,8 +158,12 @@ describeIfRls('upsertStudentSkill', () => {
   it('an admin assesses anybody; a student, a demo account and a visitor nobody', async () => {
     await actAs(fx.studentA1);
     expect(await assess('mastered')).toEqual(NOT_STAFF);
-    await actAs(fx.studentB1);
-    expect(await assess('mastered')).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+    // An admin and the student's own teacher pass the role check and the policies: a demo one is
+    // stopped by the guard alone.
+    for (const demo of [fx.studentB1, demoAdmin, demoTeacher]) {
+      await actAs(demo);
+      expect(await assess('mastered')).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+    }
     actAsAnonymous();
     expect(await assess('mastered')).toEqual(NOT_STAFF);
     expect(await stored()).toEqual([]);

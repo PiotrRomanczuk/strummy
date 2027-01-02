@@ -25,6 +25,7 @@ import {
   deleteConversation,
   getConversation,
   listConversations,
+  saveConversationMessages,
   updateConversationTitle,
 } from './ai-conversations';
 
@@ -81,20 +82,48 @@ describeIfRls('AI conversations — own rows only', () => {
     expect(await rowOf(plain.data!.id)).toMatchObject({ ...row, ...bare });
   });
 
-  it('lists own conversations, last used first, by page and filter', async () => {
-    const day = (n: number) => ({ updated_at: `2026-01-0${n}T10:00:00Z` });
-    await seed(fx.studentB1.id, 'oldest', { ...day(1), context_type: 'song' });
-    await seed(fx.studentB1.id, 'newest', day(3));
-    await seed(fx.studentB1.id, 'archived', { ...day(2), is_archived: true });
+  it('lists own conversations by updated_at, newest first, by page and filter', async () => {
+    const day = (n: number) => ({ updated_at: `2026-01-0${n}T10:00:00+00:00` });
+    const oldest = await seed(fx.studentB1.id, 'oldest', { ...day(1), context_type: 'song' });
+    const newest = await seed(fx.studentB1.id, 'newest', day(3));
+    const archived = await seed(fx.studentB1.id, 'archived', { ...day(2), is_archived: true });
     await seed(fx.teacherA.id, 'of somebody else', day(4));
 
     await actAs(fx.studentB1);
-    expect(await titles()).toEqual(['newest', 'archived', 'oldest']);
+    // The page shows the title and the date, and opens and deletes a chat by the id.
+    expect((await listConversations()).data).toMatchObject([
+      { id: newest, title: 'newest', ...day(3) },
+      { id: archived, title: 'archived', ...day(2) },
+      { id: oldest, title: 'oldest', ...day(1) },
+    ]);
     expect(await titles({ isArchived: false })).toEqual(['newest', 'oldest']);
     expect(await titles({ contextType: 'song' })).toEqual(['oldest']);
     const second = await listConversations({ page: 1, pageSize: 2 });
     expect(second.data.map((row) => row.title)).toEqual(['oldest']);
     expect(second.total).toBe(3);
+  });
+
+  describe('an older chat that gets another question', () => {
+    let order: (string | null)[];
+
+    beforeAll(async () => {
+      const older = await seed(fx.teacherB.id, 'older', { updated_at: '2026-01-01T10:00:00Z' });
+      await seed(fx.teacherB.id, 'started later', { updated_at: '2026-01-02T10:00:00Z' });
+      const first = { conversation_id: older, content: 'first' };
+      await seedRow(fx.service, 'ai_messages', { ...first, role: 'user' });
+      await seedRow(fx.service, 'ai_messages', { ...first, role: 'assistant' });
+
+      await actAs(fx.teacherB);
+      const second = { userMessage: 'second', assistantMessage: 'answer', modelId: 'rls-model' };
+      const saved = await saveConversationMessages({ conversationId: older, ...second });
+      if (saved.error) throw new Error(`the second question was not saved: ${saved.error}`);
+      order = await titles();
+    });
+
+    // Known fault: only the first question and answer of a chat move its updated_at.
+    it.failing('is the first one in the list', () => {
+      expect(order[0]).toBe('older');
+    });
   });
 
   it('the owner renames, archives and deletes exactly the one they chose', async () => {

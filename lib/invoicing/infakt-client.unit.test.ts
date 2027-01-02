@@ -275,6 +275,13 @@ describe('error handling', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain('test-key-not-real');
   });
 
+  // Every suite that expects "no request" reads `calls` of the fake.
+  it('leaves a trace of a request that the test queued no reply for', async () => {
+    const { client, calls } = clientWith([]);
+    expect((await client.getDocument(1)).ok).toBe(false);
+    expect(calls).toMatchObject([{ method: 'GET', url: `${INFAKT_SANDBOX_URL}/invoices/1.json` }]);
+  });
+
   it('survives a non-JSON error and a non-JSON success', async () => {
     const { client } = clientWith([
       { status: 502, body: '<html>Bad gateway</html>' },

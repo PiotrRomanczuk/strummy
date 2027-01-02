@@ -43,8 +43,8 @@ jest.mock('@/lib/logger', () => ({
 
 const CREATED = { assignmentId: ASSIGNMENT_ID };
 const written = () => mockInsert.mock.calls[0][0] as Record<string, unknown>;
-const lessonWith = (student_id: string) => ({
-  data: { teacher_id: TEACHER_ID, student_id },
+const lessonWith = (student_id: string, teacher_id = TEACHER_ID) => ({
+  data: { teacher_id, student_id },
   error: null,
 });
 
@@ -71,12 +71,12 @@ describe('createAssignmentAction', () => {
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
-  it("writes the teacher's profile id, also when they name themselves", async () => {
-    expect(await createAssignmentAction(validValues)).toEqual(CREATED);
+  it.each([
+    ['name no teacher', undefined],
+    ['name themselves', TEACHER_ID],
+  ])("writes the teacher's profile id when they %s", async (_who, teacherId) => {
+    expect(await createAssignmentAction({ ...validValues, teacherId })).toEqual(CREATED);
     expect(written().teacher_id).toBe(TEACHER_ID);
-    expect(await createAssignmentAction({ ...validValues, teacherId: TEACHER_ID })).toEqual(
-      CREATED
-    );
   });
 
   it('refuses a teacher who names another teacher', async () => {
@@ -130,8 +130,11 @@ describe('createAssignmentAction', () => {
     expect(written()).toMatchObject({ song_id: null, lesson_id: null });
   });
 
-  it("refuses the teacher's own lesson with another student and writes nothing", async () => {
-    mockLesson.mockReturnValue(lessonWith(SONG_ID));
+  it.each([
+    ["the teacher's own lesson with another student", lessonWith(SONG_ID)],
+    ["another teacher's lesson with the same student", lessonWith(STUDENT_ID, OTHER_TEACHER_ID)],
+  ])('refuses %s and writes nothing', async (_what, lesson) => {
+    mockLesson.mockReturnValue(lesson);
     const result = await createAssignmentAction({ ...validValues, lessonId: LESSON_ID });
     expect(result).toEqual({ error: 'lesson_unavailable' });
     expect(mockInsert).not.toHaveBeenCalled();

@@ -98,6 +98,31 @@ describe('loadAuthedProfile', () => {
     expect(result?.flags).toEqual({ isParent: true, isDevelopment: true });
   });
 
+  // One column at a time: a demo student must not read as a parent, nor a teacher as an admin.
+  it.each([
+    ['is_admin', { isAdmin: true }, {}],
+    ['is_teacher', { isTeacher: true }, {}],
+    ['is_student', { isStudent: true }, {}],
+    ['is_parent', {}, { isParent: true }],
+    ['is_development', {}, { isDevelopment: true }],
+  ])('reads %s into its own field, and no other', async (column, roles, flags) => {
+    const { client } = mockClient({
+      id: PROFILE_ID,
+      is_admin: false,
+      is_teacher: false,
+      is_student: false,
+      is_parent: false,
+      is_development: false,
+      [column]: true,
+    });
+    mockCreateAdminClient.mockReturnValue(client);
+
+    await expect(loadAuthedProfile(user)).resolves.toMatchObject({
+      roles: { isAdmin: false, isTeacher: false, isStudent: false, ...roles },
+      flags: { isParent: false, isDevelopment: false, ...flags },
+    });
+  });
+
   // The owner's address too: a role once came from the address alone.
   it.each([
     ['any address', 'person@example.test'],

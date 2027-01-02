@@ -24,6 +24,7 @@ describeIfRls('Cal.com webhook — real database', () => {
   const token = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
   const email = `calcom-student-${token}@guitarcrm.local`;
   const refusedEmail = `calcom-refused-${token}@guitarcrm.local`;
+  const craftedEmail = `calcom-crafted-${token}@example.com),is_admin.eq.true`;
   const uid = (name: string) => `rls-${name}-${token}`;
   const savedEnv = { ...process.env };
 
@@ -77,7 +78,8 @@ describeIfRls('Cal.com webhook — real database', () => {
   afterAll(async () => {
     // Our lessons first (exact token suffix), then the shadow student they made.
     await service.from('lessons').delete().like('calcom_booking_id', `%-${token}`);
-    await service.from('profiles').delete().in('invite_email', [email, refusedEmail]);
+    const addresses = [email, refusedEmail, craftedEmail];
+    await service.from('profiles').delete().in('invite_email', addresses);
     if (teacher) await service.auth.admin.deleteUser(teacher.userId);
     process.env = savedEnv;
   }, 30_000);
@@ -201,12 +203,21 @@ describeIfRls('Cal.com webhook — real database', () => {
   it('BOOKING_RESCHEDULED for a booking the app never saw creates exactly one lesson', async () => {
     const res = await send(
       'BOOKING_RESCHEDULED',
-      booking('late', '2026-12-27T10:00:00.000Z', '2026-12-27T11:00:00.000Z', {
+      booking('late', '2026-12-27T10:00:00.000Z', '2026-12-27T10:45:00.000Z', {
         rescheduleUid: uid('unseen'),
       })
     );
     expect(res.status).toBe(200);
-    expect(await lessonsOf(uid('late'))).toHaveLength(1);
+    // Like a new booking: the lesson in the new slot, named in the answer.
+    expect(res.json.result?.action).toBe('created');
+    expect(await lessonsOf(uid('late'))).toMatchObject([
+      {
+        id: res.json.result?.lessonId,
+        status: 'SCHEDULED',
+        scheduled_at: '2026-12-27T10:00:00+00:00',
+        duration_minutes: 45,
+      },
+    ]);
     expect(await lessonsOf(uid('unseen'))).toHaveLength(0);
   });
 
@@ -235,7 +246,7 @@ describeIfRls('Cal.com webhook — real database', () => {
   it('rejects an attendee e-mail that would alter a PostgREST filter', async () => {
     const res = await send('BOOKING_CREATED', {
       ...booking('inject', '2026-12-29T10:00:00.000Z', '2026-12-29T11:00:00.000Z'),
-      attendees: [{ name: 'x', email: 'a@b.pl),is_admin.eq.true' }],
+      attendees: [{ name: 'x', email: craftedEmail }],
     });
     expect(res.status).toBe(400);
     expect(await lessonsOf(uid('inject'))).toHaveLength(0);

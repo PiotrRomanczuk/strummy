@@ -46,7 +46,7 @@ function fakeAdmin(rows: Row[]) {
 }
 
 const VICTIM = 'victim@example.com';
-const CRAFTED = `a@b.pl,email.eq.${VICTIM})`;
+const CRAFTED = `a@example.com,email.eq.${VICTIM})`;
 
 const adultIntake: IntakeAnswers = {
   isForChild: false,
