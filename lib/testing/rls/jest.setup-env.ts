@@ -20,8 +20,21 @@ import path from 'node:path';
 import { config } from 'dotenv';
 
 import { readRlsEnv } from './env';
+import { repeatAfterBadGateway } from './repeat-after-bad-gateway';
 
 config({ path: path.resolve(process.cwd(), '.env.local'), quiet: true });
+
+/** Null without a usable stack; a production-shaped URL: readRlsEnv throws again where it matters. */
+function readStackUrl(): URL | null {
+  try {
+    const env = readRlsEnv();
+    return env && new URL(env.supabaseUrl);
+  } catch {
+    return null;
+  }
+}
+
+const stack = readStackUrl();
 
 /**
  * App code under test sends mail (a completed assignment notifies the
@@ -42,16 +55,9 @@ function routeMailToMailpit(): void {
   }
   delete process.env.SMTP_HOST;
   delete process.env.SMTP_PORT;
-  let stackUrl: URL;
-  try {
-    const env = readRlsEnv();
-    if (!env) return;
-    stackUrl = new URL(env.supabaseUrl);
-  } catch {
-    return; // a production-shaped URL: readRlsEnv throws again where it matters
-  }
-  process.env.SMTP_HOST = stackUrl.hostname;
-  process.env.SMTP_PORT = String(Number(stackUrl.port || 80) + 4);
+  if (!stack) return;
+  process.env.SMTP_HOST = stack.hostname;
+  process.env.SMTP_PORT = String(Number(stack.port || 80) + 4);
 }
 
 routeMailToMailpit();
@@ -73,18 +79,4 @@ dropInfaktConfig();
 /** AI is off by default in the app; these suites test its features with a faked model. */
 process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
 
-/**
- * The gateway of the stack sometimes takes a connection that the service behind it has just
- * closed. A GET it sends again by itself; a write gets its own 502 ("An invalid response was
- * received from the upstream server"). That is not the code under test, so the request is
- * sent once more. With a service that is down the second answer is a 502 too, and is shown.
- */
-function repeatAfterBadGateway(): void {
-  const send = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    const response = await send(input, init);
-    return response.status === 502 ? send(input, init) : response;
-  };
-}
-
-repeatAfterBadGateway();
+if (stack) globalThis.fetch = repeatAfterBadGateway(globalThis.fetch, stack);

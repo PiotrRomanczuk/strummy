@@ -76,8 +76,8 @@
       <li>
         Now and then the gateway of the shared database loses a write and answers with its own error
         502. In the night of 2 January that turned a test red in three of eight runs of these
-        suites. The suites now send such a request once more
-        (<code>lib/testing/rls/jest.setup-env.ts</code>).
+        suites. The suites now send such a request once more and print which one it was
+        (<code>lib/testing/rls/repeat-after-bad-gateway.ts</code>).
       </li>
       <li>
         The leak check of a browser run leaves out the rows of a database suite that happens to run
