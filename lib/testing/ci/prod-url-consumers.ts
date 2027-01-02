@@ -47,6 +47,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/backfill/2026-11-song-techniques.ts',
   'scripts/backfill/2026-11-song-transcriptions.ts',
   'scripts/backfill/2026-12-song-genres-deezer.ts',
+  'scripts/backfill/repo-exercises-core.ts',
   'scripts/backfill/theory-course-import.ts',
   'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
@@ -127,6 +128,8 @@ export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
   'lib/testing/rls/env.test.ts': "the guard's own unit test",
   'playwright.prod-capture.config.ts':
     'deletes the local and database address variables before a production run',
+  'scripts/backfill/repo-exercises-core.test.ts':
+    'feeds the resolver made-up values; connects to nothing',
   'scripts/ci/deploy-check.sh': 'checks that the variable is set; connects to nothing',
   'scripts/database/script-db-target.test.ts':
     'feeds the resolver made-up values; connects to nothing',

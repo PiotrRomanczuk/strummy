@@ -107,6 +107,17 @@ describe('triad and chord exercises', () => {
     for (const note of pitches(key)) expect(expected).toContain(note);
     expect(noteAtMidi(midiOf(notes[0]))).toBe(expected[0]);
   });
+
+  it('names the chord of an arpeggio, so that its diagram stands beside the tab', () => {
+    const named = exercises.filter(({ chords }) => chords);
+    expect(named.map(({ key, chords }) => [key.split('-')[2], chords])).toEqual([
+      ['em', 'Em'],
+      ['am', 'Am'],
+      ['c', 'C'],
+      ['g', 'G'],
+      ['d', 'D'],
+    ]);
+  });
 });
 
 describe('student notes', () => {
