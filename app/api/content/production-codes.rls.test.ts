@@ -1,7 +1,8 @@
 /**
  * Production tab endpoints on the real database: every refusal and failure
  * answers `{ error, code }` with a fixed text, so the hooks can translate the
- * code. Real route handlers, real sessions (`actAs`), the dev stack.
+ * code; and a teacher's posts are listed, published and deleted as asked.
+ * Real route handlers, real sessions (`actAs`), the dev stack.
  *
  * @see lib/content/production-errors.ts
  * @see app/api/content/hashtag-sets/route.ts
@@ -15,11 +16,13 @@ import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  seedRow,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 
 import * as hashtagSets from './hashtag-sets/route';
 import * as hashtagSet from './hashtag-sets/[id]/route';
@@ -32,6 +35,8 @@ const MISSING = '00000000-0000-4000-8000-000000000000';
 const idParams = (id: string) => ({ params: Promise.resolve({ id }) });
 const failure = async (response: Response) =>
   readResponse<{ error: string; code: string }>(response);
+
+type Post = { id: string; status: string; published_at: string | null };
 
 describeIfRls('production endpoints answer with error codes', () => {
   let fx: TwoTeacherFixture;
@@ -129,6 +134,121 @@ describeIfRls('production endpoints answer with error codes', () => {
     expect((await failure(await metrics.POST(metric, idParams(json.post.id)))).json.code).toBe(
       'invalidInput'
     );
+  });
+
+  describe('the posts of a teacher', () => {
+    const PATH = '/api/content/posts';
+    const MAY_10 = '2031-05-10T10:00:00+00:00';
+    const JUNE_10 = '2031-06-10T10:00:00+00:00';
+    let listed: string;
+    /** Post ids by label; `other` is of another song, `foreign` of another teacher. */
+    const id = {} as Record<'may' | 'june' | 'undated' | 'other' | 'foreign', string>;
+
+    const seedPost = (values: Record<string, unknown>) =>
+      seedRow(fx.service, 'content_posts', { owner_id: fx.teacherA.id, ...values });
+    const stored = async (postId: string) => {
+      const { data, error } = await fx.service.from('content_posts').select('*').eq('id', postId);
+      if (error) throw new Error(`read post failed: ${error.message}`);
+      return data as Post[];
+    };
+    const list = (query: Record<string, string>) =>
+      posts.GET(apiRequest(`${PATH}?${new URLSearchParams(query)}`));
+    const patch = async (postId: string, body: unknown) =>
+      readResponse<{ post: Post }>(
+        await post.PATCH(
+          apiRequest(`${PATH}/${postId}`, { method: 'PATCH', body }),
+          idParams(postId)
+        )
+      );
+
+    // Posts go with their songs and owners.
+    beforeAll(async () => {
+      listed = await fx.seedSong('production-list');
+      const other = await fx.seedSong('production-other');
+      const may = { song_id: listed, platform: 'tiktok', scheduled_at: MAY_10 };
+      id.undated = await seedPost({ song_id: listed, platform: 'tiktok' });
+      id.june = await seedPost({ song_id: listed, platform: 'instagram', scheduled_at: JUNE_10 });
+      id.may = await seedPost({ ...may, status: 'scheduled' });
+      id.other = await seedPost({ ...may, song_id: other });
+      id.foreign = await seedPost({ ...may, owner_id: fx.teacherB.id });
+    });
+    beforeEach(() => actAs(fx.teacherA));
+
+    it.each<[string, Record<string, string>, (keyof typeof id)[]]>([
+      ['of one song, by date, undated last', {}, ['may', 'june', 'undated']],
+      ['of one platform', { platform: 'instagram' }, ['june']],
+      ['with one status', { status: 'scheduled' }, ['may']],
+      ['from a date on, that date included', { from: JUNE_10 }, ['june']],
+      ['up to a date, that date included', { to: MAY_10 }, ['may']],
+      ['between two dates', { from: '2031-05-01T00:00:00Z', to: '2031-05-31T23:59:59Z' }, ['may']],
+    ])('lists the posts %s', async (_what, query, expected) => {
+      const answer = await readResponse<{ posts: Post[] }>(
+        await list({ song_id: listed, ...query })
+      );
+      expect(answer.status).toBe(200);
+      expect(answer.json.posts.map((row) => row.id)).toEqual(expected.map((label) => id[label]));
+    });
+
+    it('a list the database fails to read is an error with a fixed text, not an empty list', async () => {
+      const answer = await withFailingRequest({ table: 'content_posts' }, () => list({}));
+      expect(await failure(answer)).toEqual({
+        status: 500,
+        json: { error: 'Internal server error', code: 'serverError' },
+      });
+    });
+
+    it('a second post for the same song, platform and time is a conflict', async () => {
+      const body = {
+        song_id: listed,
+        platform: 'youtube_shorts',
+        scheduled_at: '2031-07-01T10:00:00Z',
+      };
+      const send = () => posts.POST(apiRequest(PATH, { body }));
+
+      const first = await readResponse<{ post: Post }>(await send());
+      expect(first.status).toBe(201);
+      expect(first.json.post).toMatchObject({ song_id: listed, status: 'planned' });
+      expect(await failure(await send())).toEqual({
+        status: 409,
+        json: { error: 'Already exists', code: 'conflict' },
+      });
+    });
+
+    it('publishing a post without a date stores the moment it was published', async () => {
+      const postId = await seedPost({ song_id: listed, platform: 'tiktok', status: 'scheduled' });
+      const before = Date.now();
+
+      const { status, json } = await patch(postId, { status: 'published' });
+
+      expect(status).toBe(200);
+      const [row] = await stored(postId);
+      expect(row.status).toBe('published');
+      expect(json.post.published_at).toBe(row.published_at);
+      expect(Date.parse(String(row.published_at))).toBeGreaterThanOrEqual(before);
+      expect(Date.parse(String(row.published_at))).toBeLessThanOrEqual(Date.now());
+    });
+
+    it('publishing a post with a date keeps that date', async () => {
+      const postId = await seedPost({ song_id: listed, platform: 'tiktok', status: 'scheduled' });
+
+      await patch(postId, { status: 'published', published_at: '2026-05-10T10:00:00Z' });
+
+      const [row] = await stored(postId);
+      expect(row).toMatchObject({ status: 'published', published_at: '2026-05-10T10:00:00+00:00' });
+    });
+
+    it('deletes the post asked for and no other', async () => {
+      const postId = await seedPost({ song_id: listed, platform: 'tiktok' });
+
+      const gone = await post.DELETE(
+        apiRequest(`${PATH}/${postId}`, { method: 'DELETE' }),
+        idParams(postId)
+      );
+
+      expect(await readResponse(gone)).toEqual({ status: 200, json: { success: true } });
+      expect(await stored(postId)).toEqual([]);
+      expect(await stored(id.undated)).toHaveLength(1);
+    });
   });
 
   it('videos: a missing recording and a bad body have codes', async () => {

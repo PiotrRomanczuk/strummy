@@ -2,11 +2,13 @@
  * The songs list against the real API: what a mock cannot show. Every song is on exactly one page, a page past the end
  * is the last page, and each count beside the list is the number of songs the filter opens.
  *
- * A search for this suite's token keeps the rest of the library out.
+ * A search for this suite's token keeps the rest of the library out. The difficulty filter alone is tested in
+ * lib/testing/rls/__tests__/songs-list-difficulty.rls.test.ts.
  */
 
 import { actAs, describeIfRls, rlsSongTitle, seedTwoTeachers } from '@/lib/testing/rls';
 import type { TwoTeacherFixture } from '@/lib/testing/rls';
+import { withOnlyRows } from '@/lib/testing/rls/only-rows';
 
 import { getSongsForList, SONGS_PAGE_SIZE, type SongsListFilters } from './songs-list-queries';
 
@@ -106,5 +108,162 @@ describeIfRls('getSongsForList — paging and counts', () => {
 
   it('fits the page size the numbers above assume', () => {
     expect(SONGS_PAGE_SIZE).toBe(50);
+  });
+});
+
+describeIfRls('getSongsForList — order, techniques and odd genres', () => {
+  const small = `few-${token}`;
+  let fx: TwoTeacherFixture;
+  /** Labels by song id. */
+  const label = new Map<string, string>();
+
+  const list = (filters: Partial<SongsListFilters> = {}) =>
+    getSongsForList({ id: fx.teacherA.userId }, ROLES, {
+      sort: 'title',
+      page: 1,
+      search: `${small} song`,
+      ...filters,
+    });
+  const labels = async (filters: Partial<SongsListFilters>) =>
+    (await list(filters)).songs.map((song) => label.get(song.id)).join('');
+
+  const seed = async (rows: Record<string, unknown>[]) => {
+    const { data, error } = await fx.service.from('songs').insert(rows).select('id, title');
+    if (error) throw new Error(`seed songs failed: ${error.message}`);
+    for (const { id, title } of data) label.set(id, title.at(-1));
+    return new Map(data.map(({ id, title }) => [title.at(-1) as string, id as string]));
+  };
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    await actAs(fx.teacherA);
+    // Every column puts the four songs in an order of its own. Minutes apart, not days: every run deletes test songs
+    // older than two hours.
+    const start = Date.now() - 10 * 60_000;
+    const song = (name: string, minute: number, author: string, level: string, key: string) => ({
+      title: `RLS ${small} song ${name}`,
+      created_at: new Date(start + minute * 60_000).toISOString(),
+      author,
+      level,
+      key,
+      category: name === 'd' ? 'Pop' : 'Rock',
+    });
+    const ids = await seed([
+      song('a', 3, 'Abba', 'intermediate', 'G'),
+      song('b', 1, 'Dio', 'advanced', 'D'),
+      song('c', 4, 'Cher', 'starter', 'Am'),
+      song('d', 2, 'Blur', 'beginner', 'C'),
+    ]);
+
+    const played = (name: string, note_count: number, techniques: Record<string, number>) => ({
+      song_id: ids.get(name),
+      note_count,
+      techniques,
+    });
+    const analysed = (name: string, barre_share: number) => ({
+      song_id: ids.get(name),
+      tool: 'rls',
+      source_url: 'https://www.youtube.com/watch?v=Y7C21yNsw2g',
+      analysis: { metrics: { bpm: 100, chords: 4, barre_share } },
+    });
+    const techniques = await fx.service.from('song_techniques').insert([
+      played('a', 1000, { slide: 40 }),
+      // Seven slides are too few to call it a slide song, however short it is.
+      played('b', 500, { slide: 7, bend: 60 }),
+      played('d', 10_000, { slide: 25 }),
+    ]);
+    const analyses = await fx.service
+      .from('song_analyses')
+      .insert([analysed('a', 0), analysed('b', 0), analysed('d', 0.9)]);
+    const error = techniques.error ?? analyses.error;
+    if (error) throw new Error(`seed techniques failed: ${error.message}`);
+  }, 60_000);
+
+  afterAll(async () => {
+    if (!fx) return;
+    // Techniques and analyses go with the songs.
+    const { error } = await fx.service.from('songs').delete().like('title', `%${small}%`);
+    if (error) throw new Error(`songs cleanup failed: ${error.message}`);
+    await fx.cleanup();
+  });
+
+  it.each([
+    ['newest', 'cadb'],
+    ['oldest', 'bdac'],
+    ['title', 'abcd'],
+    ['title_desc', 'dcba'],
+    ['author_asc', 'adcb'],
+    ['author_desc', 'bcda'],
+    // From the easiest level to the hardest, not by the alphabet.
+    ['level_asc', 'cdab'],
+    ['level_desc', 'badc'],
+    // C, D, G, then the minor keys.
+    ['key_asc', 'dbac'],
+    ['key_desc', 'cabd'],
+  ] as const)('sorts by %s', async (sort, expected) => {
+    expect(await labels({ sort })).toBe(expected);
+  });
+
+  it('a technique keeps the songs that really use it, in the list and in both counts', async () => {
+    const { songs, total, breakdown, categories } = await list({ technique: 'slide' });
+    expect(songs.map((song) => label.get(song.id))).toEqual(['a', 'd']);
+    expect(total).toBe(2);
+    expect(breakdown).toEqual({
+      starter: 0,
+      beginner: 1,
+      intermediate: 1,
+      advanced: 0,
+      unset: 0,
+    });
+    expect(new Map(categories.map((c) => [c.category, c.count]))).toEqual(
+      new Map([
+        ['Rock', 1],
+        ['Pop', 1],
+      ])
+    );
+  });
+
+  it('a technique and a difficulty together keep only the songs that pass both', async () => {
+    expect(await labels({ difficulty: 'no_barre' })).toBe('ab');
+    expect(await labels({ technique: 'slide', difficulty: 'no_barre' })).toBe('a');
+    expect(await labels({ technique: 'bend', difficulty: 'no_barre' })).toBe('b');
+  });
+
+  it('ignores spaces around a search, and a search of spaces is no search', async () => {
+    expect(await labels({ search: `  ${small} song  ` })).toBe('abcd');
+    const all = await withOnlyRows('songs', [...label.keys()], () => list({ search: '   ' }));
+    expect(all.total).toBe(label.size);
+    expect(all.allCategoriesTotal).toBe(label.size);
+  });
+
+  describe('genres typed in different ways', () => {
+    const search = `${small} genre`;
+
+    beforeAll(async () => {
+      const typed = ['Pop', ' Rock', 'Rock ', 'Rock', null, '', '   '];
+      await seed(
+        typed.map((category, i) => ({
+          title: `RLS ${search} ${i}`,
+          author: 'RLS',
+          category,
+          level: i ? null : 'beginner',
+        }))
+      );
+    });
+
+    it('are one tab each, the biggest first; a song without a genre counts only under "All"', async () => {
+      const { categories, allCategoriesTotal, breakdown } = await list({ search });
+      expect(categories).toEqual([
+        { category: 'Rock', count: 3 },
+        { category: 'Pop', count: 1 },
+      ]);
+      expect(allCategoriesTotal).toBe(7);
+      expect(breakdown).toMatchObject({ beginner: 1, unset: 6 });
+    });
+
+    // Known fault: the tab opens only the songs whose genre was typed without spaces.
+    it.failing('open as many songs as the tab says', async () => {
+      expect((await list({ search, category: 'Rock' })).total).toBe(3);
+    });
   });
 });

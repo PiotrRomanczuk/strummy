@@ -17,6 +17,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  createRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -43,6 +44,21 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = `RLS api assignment ${token}`;
   const createdIds: string[] = [];
+  const extraAccounts: string[] = [];
+
+  /** One more account, deleted with the suite's. */
+  const account = async (
+    role: 'admin' | 'teacher' | 'student',
+    label: string,
+    over: Record<string, unknown> = {}
+  ) => {
+    const user = await createRlsUser(fx.service, role, `${label}-${token}`, {
+      is_development: false,
+      ...over,
+    });
+    extraAccounts.push(user.userId);
+    return user;
+  };
 
   const pairCount = async (teacherId: string, studentId: string) => {
     const { count } = await fx.service
@@ -79,7 +95,13 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
     await fx.service.from('notification_queue').delete().in('entity_id', createdIds);
     await fx.service.from('assignments').delete().in('id', createdIds);
     await deleteApiKeys(fx.service, [keyA?.id, keyB?.id].filter(Boolean) as string[]);
+    const failures: string[] = [];
+    for (const userId of extraAccounts) {
+      const { error } = await fx.service.auth.admin.deleteUser(userId);
+      if (error) failures.push(error.message);
+    }
     await fx.cleanup();
+    if (failures.length > 0) throw new Error(`account cleanup failed: ${failures.join('; ')}`);
   });
 
   describe('GET /api/assignments (service role, scoped by the handler)', () => {
@@ -107,6 +129,92 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
       await actAs(fx.studentA1);
       expect((await list()).ids).toEqual([assignmentA]);
       expect((await list(`?student_id=${fx.studentB1.id}`)).ids).toEqual([]);
+    });
+
+    it("an admin sees both teachers' assignments", async () => {
+      await actAs(await account('admin', 'list'));
+      // The search keeps everybody else's rows on the shared database out of the answer.
+      const { status, ids } = await list(`?search=${token}&sortField=created_at&sortDirection=asc`);
+      expect(status).toBe(200);
+      expect(ids).toEqual([assignmentA, assignmentB]);
+    });
+
+    it('an account without a role sees nothing, not even homework in its own name', async () => {
+      const nobody = await account('student', 'no-role', { is_student: false });
+      const own = await seedRow(fx.service, 'assignments', {
+        teacher_id: fx.teacherA.id,
+        student_id: nobody.id,
+        title: 'RLS homework of an account without a role',
+      });
+      createdIds.push(own);
+      await actAs(nobody);
+      expect(await list()).toEqual({ status: 200, ids: [] });
+      await fx.service.from('assignments').delete().eq('id', own);
+    });
+  });
+
+  describe('GET /api/assignments — filters and order', () => {
+    let lessonId: string;
+    let songId: string;
+    /** Id → title. The accounts, the lesson and the homework go in the outer `afterAll`. */
+    const homework = new Map<string, string>();
+
+    beforeAll(async () => {
+      const teacher = await account('teacher', 'filters');
+      const student = await account('student', 'filters');
+      const pair = { teacher_id: teacher.id, student_id: student.id };
+      lessonId = await seedRow(fx.service, 'lessons', {
+        ...pair,
+        scheduled_at: '2031-05-01T10:00:00Z',
+      });
+      songId = await fx.seedSong('homework filters');
+      for (const [name, values] of [
+        ['Barre', { description: 'with a metronome', due_date: '2031-05-10', lesson_id: lessonId }],
+        ['Arpeggio', { status: 'completed', due_date: '2031-05-20', song_id: songId }],
+        ['Chords', { due_date: '2031-05-31' }],
+      ] as const) {
+        homework.set(
+          await seedRow(fx.service, 'assignments', { ...pair, title: name, ...values }),
+          name
+        );
+      }
+      await actAs(teacher);
+    }, 30_000);
+
+    const names = async (query: string) => {
+      const { status, ids } = await list(`?${query}`);
+      expect(status).toBe(200);
+      return ids.map((id) => homework.get(id));
+    };
+
+    it.each([
+      ['its lesson', () => `lesson_id=${lessonId}`, ['Barre']],
+      ['its song', () => `song_id=${songId}`, ['Arpeggio']],
+      ['its status', () => 'status=completed', ['Arpeggio']],
+      ['a part of the title, in any case', () => 'search=CHOR', ['Chords']],
+      ['a word of the description', () => 'search=metronome', ['Barre']],
+      [
+        'a first due day, included',
+        () => 'due_date_from=2031-05-20T00:00:00Z',
+        ['Arpeggio', 'Chords'],
+      ],
+      ['a last due day, included', () => 'due_date_to=2031-05-20T00:00:00Z', ['Arpeggio', 'Barre']],
+    ])('finds homework by %s', async (_by, query, expected) => {
+      expect((await names(query())).sort()).toEqual(expected);
+    });
+
+    it('lists the newest first, or in the order asked for', async () => {
+      expect(await names('')).toEqual(['Chords', 'Arpeggio', 'Barre']);
+      expect(await names('sortField=title&sortDirection=asc')).toEqual([
+        'Arpeggio',
+        'Barre',
+        'Chords',
+      ]);
+      expect(await names('sortField=due_date&sortDirection=asc')).toEqual([
+        'Barre',
+        'Arpeggio',
+        'Chords',
+      ]);
     });
   });
 
@@ -141,27 +249,44 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
 
     it('a student session cannot create assignments', async () => {
       await actAs(fx.studentA1);
-      const { status } = await readResponse(
+      const { status, json } = await readResponse(
         await post(undefined, body(fx.teacherA.id, fx.studentA1.id))
       );
       expect(status).toBe(403);
+      expect(json.error).toBe('Only teachers and admins can create assignments');
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
     });
 
-    it('refuses a deleted lesson, takes a live one of the same pair', async () => {
+    it('refuses a deleted lesson, and one of another teacher or another student; takes a live one of the pair', async () => {
       actAsAnonymous();
-      const lesson = (deleted_at: string | null) =>
+      const lesson = (over: Record<string, unknown> = {}) =>
         seedRow(fx.service, 'lessons', {
           teacher_id: fx.teacherA.id,
           student_id: fx.studentA1.id,
           scheduled_at: '2026-01-05T10:00:00Z',
-          deleted_at,
+          ...over,
         });
-      const [live, deleted] = [await lesson(null), await lesson('2026-01-06T10:00:00Z')];
+      const [live, deleted] = [
+        await lesson(),
+        await lesson({ deleted_at: '2026-01-06T10:00:00Z' }),
+      ];
+      // New accounts: a lesson makes its teacher the student's teacher, and the other tests count on who teaches whom.
+      const halfMatching = [
+        await lesson({ teacher_id: (await account('teacher', 'other-teacher')).id }),
+        await lesson({ student_id: (await account('student', 'other-student')).id }),
+      ];
       const own = body(fx.teacherA.id, fx.studentA1.id);
 
       const refused = await readResponse(await post(keyA.key, { ...own, lesson_id: deleted }));
       expect(refused).toMatchObject({ status: 400, json: { error: 'Lesson not found' } });
+
+      for (const lesson_id of halfMatching) {
+        expect(await readResponse(await post(keyA.key, { ...own, lesson_id }))).toEqual({
+          status: 400,
+          json: { error: 'Lesson does not match specified teacher and student' },
+        });
+      }
+      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
 
       const taken = await readResponse(await post(keyA.key, { ...own, lesson_id: live }));
       expect(taken).toMatchObject({ status: 201, json: { lesson_id: live } });
@@ -173,13 +298,25 @@ describeIfRls('/api/assignments — teacher and student isolation on the real da
     });
 
     it("teacher A's API key assigns to their own student (201) — the refusals are not blanket", async () => {
+      const before = (await pairCount(fx.teacherA.id, fx.studentA1.id)) ?? 0;
       actAsAnonymous();
       const { status, json } = await readResponse(
         await post(keyA.key, body(fx.teacherA.id, fx.studentA1.id))
       );
       expect(status).toBe(201);
       createdIds.push(json.id as string);
-      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(2);
+      expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(before + 1);
+    });
+
+    it("an admin assigns homework in a teacher's name to a student they do not teach", async () => {
+      await actAs(await account('admin', 'create'));
+      const { status, json } = await readResponse(
+        await post(undefined, body(fx.teacherB.id, fx.studentB1.id))
+      );
+      expect(status).toBe(201);
+      createdIds.push(json.id as string);
+      expect(json).toMatchObject({ teacher_id: fx.teacherB.id, student_id: fx.studentB1.id });
+      expect(await pairCount(fx.teacherB.id, fx.studentB1.id)).toBe(2);
     });
   });
 });

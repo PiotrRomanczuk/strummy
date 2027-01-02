@@ -2,7 +2,8 @@
  * What `student_toggle_checklist_item` accepts as a tick: on or off, for a step
  * that is on the list. Anything else is refused and the list stays as it was.
  *
- * Who may call it is covered in `__tests__/assignment-checklist.rls.test.ts`.
+ * It is a student's only way to change a list, and only for their own homework;
+ * what a list says is changed by the teacher who owns it.
  *
  * @see supabase/migrations/20261224152400_student_tick_on_or_off.sql
  */
@@ -76,5 +77,40 @@ describeIfRls('a student ticks a homework step', () => {
     const results = await Promise.all(list.map((step) => tick(id, step.id, true)));
     expect(results.map((r) => r.error)).toEqual(list.map(() => null));
     expect(await stored(id)).toEqual(list.map((step) => ({ ...step, done: true })));
+  });
+
+  it("refuses to tick another student's homework and leaves it as it was", async () => {
+    const id = await seedRow(fx.service, 'assignments', {
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      title: 'RLS tick',
+      checklist: LIST,
+    });
+    expect((await tick(id, 'a', true)).error?.code).toBe('42501');
+    expect(await stored(id)).toEqual(LIST);
+  });
+
+  it('a student cannot rewrite the list itself, not even of their own homework', async () => {
+    const id = await homework();
+    const own = () => fx.studentA1.client.from('assignments');
+    // They can read it, so the empty answer below is a refusal to write.
+    expect((await own().select('id').eq('id', id)).data).toEqual([{ id }]);
+
+    const checklist = [{ id: 'a', text: 'Nothing to do', done: true }];
+    const { data, error } = await own().update({ checklist }).eq('id', id).select('id');
+    expect([error, data]).toEqual([null, []]);
+    expect(await stored(id)).toEqual(LIST);
+  });
+
+  it('the teacher who owns the homework rewrites the list, another teacher does not', async () => {
+    const id = await homework();
+    const checklist = [...LIST, { id: 'c', text: 'Nagranie', done: false }];
+    const rewrite = (teacher: 'teacherA' | 'teacherB') =>
+      fx[teacher].client.from('assignments').update({ checklist }).eq('id', id).select('id');
+
+    expect(await rewrite('teacherB')).toMatchObject({ error: null, data: [] });
+    expect(await stored(id)).toEqual(LIST);
+    expect(await rewrite('teacherA')).toMatchObject({ error: null, data: [{ id }] });
+    expect(await stored(id)).toEqual(checklist);
   });
 });

@@ -14,6 +14,7 @@ import {
   actAs,
   actAsAnonymous,
   closeCollaboration,
+  createRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -35,6 +36,7 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = `RLS api assignment ${token}`;
   const createdIds: string[] = [];
+  let studentA2: Awaited<ReturnType<typeof createRlsUser>> | undefined;
 
   /** Homework teacher A gave student A1. */
   const homework = async (status = 'not_started') => {
@@ -47,12 +49,13 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
     createdIds.push(id);
     return id;
   };
-  const lesson = (teacher: 'A' | 'B', deleted_at: string | null = null) =>
+  /** A lesson of teacher A with student A1, unless told otherwise. */
+  const lesson = (over: Record<string, unknown> = {}) =>
     seedRow(fx.service, 'lessons', {
-      teacher_id: teacher === 'A' ? fx.teacherA.id : fx.teacherB.id,
-      student_id: teacher === 'A' ? fx.studentA1.id : fx.studentB1.id,
+      teacher_id: fx.teacherA.id,
+      student_id: fx.studentA1.id,
       scheduled_at: '2026-01-05T10:00:00Z',
-      deleted_at,
+      ...over,
     });
   const call = async (
     handler: typeof PATCH,
@@ -94,10 +97,32 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
       fx.service,
       Object.values(keys).map((key) => key.id)
     );
+    const account = studentA2 && (await fx.service.auth.admin.deleteUser(studentA2.userId));
     await fx.cleanup();
+    if (account?.error) throw new Error(`student cleanup failed: ${account.error.message}`);
   });
 
   describe('with a session (RLS decides)', () => {
+    it('teacher A reads, renames and deletes their own assignment', async () => {
+      const id = await homework();
+      await actAs(fx.teacherA);
+      expect(await get(id)).toMatchObject({
+        status: 200,
+        json: { id, title, student_profile: { id: fx.studentA1.id } },
+      });
+
+      const renamed = { title: 'RLS new title' };
+      expect(await patch(id, renamed)).toMatchObject({ status: 200, json: { id, ...renamed } });
+      expect(await rowOf(id)).toMatchObject({ ...renamed, status: 'not_started' });
+
+      expect(await remove(id)).toEqual({
+        status: 200,
+        json: { message: 'Assignment deleted successfully' },
+      });
+      // The row stays, marked as deleted.
+      expect((await rowOf(id))?.deleted_at).toEqual(expect.any(String));
+    });
+
     it("teacher B can neither read, edit nor delete teacher A's assignment", async () => {
       const id = await homework();
       await actAs(fx.teacherB);
@@ -123,13 +148,20 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
     it('links only a live lesson of the same teacher and student', async () => {
       const id = await homework();
       await actAs(fx.teacherA);
-      const [own, foreign, deleted] = [
-        await lesson('A'),
-        await lesson('B'),
-        await lesson('A', '2026-01-06T10:00:00Z'),
+      studentA2 = await createRlsUser(fx.service, 'student', `a2-${token}`);
+      const own = await lesson();
+      const refused: [lessonId: string, error: string][] = [
+        [
+          await lesson({ student_id: studentA2.id }),
+          'Lesson does not match specified teacher and student',
+        ],
+        // Row level security hides another teacher's lesson.
+        [fx.lessonB.id, 'Lesson not found'],
+        [await lesson({ deleted_at: '2026-01-06T10:00:00Z' }), 'Lesson not found'],
       ];
-      expect((await patch(id, { lesson_id: foreign })).status).toBe(400);
-      expect((await patch(id, { lesson_id: deleted })).status).toBe(400);
+      for (const [lesson_id, error] of refused) {
+        expect(await patch(id, { lesson_id })).toEqual({ status: 400, json: { error } });
+      }
       expect(await rowOf(id)).toMatchObject({ lesson_id: null });
       expect((await patch(id, { lesson_id: own })).status).toBe(200);
       expect(await rowOf(id)).toMatchObject({ lesson_id: own });
@@ -190,14 +222,22 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
       const read = await get(id, key);
       expect(read.status).toBe(403);
       expect(read.json).toEqual({ error: 'Access denied' });
-      expect((await patch(id, { title: 'RLS other title' }, key)).status).toBe(403);
-      expect((await remove(id, key)).status).toBe(403);
+      // The texts matter: the check that they teach the student answers 403 as well.
+      expect(await patch(id, { title: 'RLS other title' }, key)).toEqual({
+        status: 403,
+        json: { error: 'Access denied' },
+      });
+      expect(await remove(id, key)).toEqual({
+        status: 403,
+        json: { error: 'Only admins and the assignment creator can delete assignments' },
+      });
       expect(await rowOf(id)).toMatchObject({ title, deleted_at: null });
     });
 
     it("teacher A cannot link teacher B's lesson", async () => {
       const id = await homework();
-      const refused = await patch(id, { lesson_id: await lesson('B') }, keys.teacherA.key);
+      const theirs = await lesson({ teacher_id: fx.teacherB.id, student_id: fx.studentB1.id });
+      const refused = await patch(id, { lesson_id: theirs }, keys.teacherA.key);
       expect(refused.status).toBe(400);
       expect(refused.json).toEqual({
         error: 'Lesson does not match specified teacher and student',

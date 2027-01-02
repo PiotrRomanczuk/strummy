@@ -164,7 +164,8 @@ Per-journey plans. Most scenarios are covered at the integration layer (Jest); t
 
 ### Teacher — Lessons (P0)
 
-- **Integration** (`app/api/lessons/route.integration.test.ts`): create (valid → 201; missing student/teacher/scheduled_at → 400; student → 403), update (notes/status → 200; `handleLessonSongsUpdate` inserts `status: to_learn`; `RESCHEDULED` rejected by Zod), delete (soft-delete sets `deleted_at`, never hard delete; student → 403; unauth → 401), access control (teacher scoped via `.in(student_id)`; admin sees all; unauth list → 401), utils (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves), recap email (`sendLessonSummaryEmail` → `lesson_recap` + cancels queue; missing lesson → error).
+- **Real database** (`npm run test:rls`): `app/api/lessons/route.rls.test.ts` (create → 201, also with a new student's e-mail; e-mail of a non-student → 409; student and another teacher → 403; unauth → 401; who lists which lessons), `route.list.rls.test.ts` (filters, sort, pages), `[id]/route.rls.test.ts` (update, songs of a lesson with new ones as `to_learn`, soft delete; student → 403; unauth → 401), `songs/[id]/route.rls.test.ts`, `stats/lesson-stats-scope.rls.test.ts`.
+- **Unit**: `app/api/lessons/handlers/*.test.ts` (missing student/teacher/scheduled_at → 400, refusal texts), `[id]/route.test.ts` (an unknown status is refused), `utils.test.ts` (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves).
 - **E2E** (`tests/e2e/teacher-full-journey.spec.ts`): (1) **Create happy path** — create lesson with 2 songs, verify detail (title/student/notes/songs, lesson #), edit → "Save Changes" → notes updated. (2) **Live Mode** — start lesson, advance song statuses on StatusStepper (to_learn → started → mastered, skips allowed), autosave notes (2000ms debounce → "Notes saved"), end lesson (no status change). (3) **Delete with confirm** — delete → accept `confirm()` → gone from list.
 - **Known gaps**: lesson form shows ALL students (list page scopes correctly); no date-range filter, duplicate detection, teacher auto-fill, or "Complete Lesson" in Live Mode; repertoire forward-sync trigger untested (needs local Supabase).
 
@@ -180,7 +181,7 @@ Three separate features (≤10 E2E each). CI uses a dedicated Google test accoun
 
 ### Teacher — Assignments (P0 CRUD / P2 Templates)
 
-- **Integration** (`app/api/assignments/route.integration.test.ts`, 43 scenarios) covers all CRUD + templates; **no E2E** (fully covered at integration layer).
+- **Real database** (`app/api/assignments/route.rls.test.ts`, `app/api/assignments/[id]/route.rls.test.ts`) covers the API: list, create, read, update, delete, and who may do it.
 - **J8 CRUD** (`/dashboard/assignments`): list (title/student/status/due, status filter not_started|in_progress|completed|overdue) → create (validate required title) → detail → edit → delete. Overdue auto-detected by `assignment-overdue-check` cron.
 - **J9 Templates** (`/dashboard/assignments/templates`): create template → pre-fill a new assignment from it → delete. Teacher sees only own templates.
 
@@ -221,7 +222,7 @@ Covered at integration layer (`repertoire` 35, `song-of-the-week` 30); **no E2E*
 
 ### Cross-Role (P0 lifecycle/RBAC, P1 MFA)
 
-Covered at integration layer (`role-access-control` 12, `handlers.teacher-isolation` 8, `handlers.roles` 6); **no E2E** (MFA needs real auth stack).
+Role boundaries of the assignments and songs API are covered on the real database (`app/api/assignments/route.rls.test.ts`, `app/api/song/route.rls.test.ts`); **no E2E** for MFA (needs real auth stack).
 
 - **J26 Full lifecycle**: admin invites → student accepts (password setup, mismatch validated, expired link errors) → onboarding → admin sees Active student with prefs.
 - **J27 MFA** (TOTP via `otplib`): enroll (QR + secret + recovery codes) → sign-in challenge → success; wrong/expired code errors; repeated failures rate-limited; unenroll removes challenge.

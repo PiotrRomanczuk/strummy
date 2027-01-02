@@ -71,7 +71,7 @@ Source files found:
 
 Existing tests:
   [x] app/api/song/handlers.test.ts (unit)
-  [ ] __tests__/api/song/handlers.integration.test.ts (NONE)
+  [x] app/api/song/route.rls.test.ts (real database)
   [x] tests/e2e/teacher/songs-crud.spec.ts (E2E)
 ```
 
@@ -247,9 +247,9 @@ If no E2E tests are needed (everything covered by integration tests), print "No 
 
 ### Integration Tests (Jest)
 
-| Test File                                         | Scenarios | Status  |
-| ------------------------------------------------- | --------- | ------- |
-| `__tests__/api/song/handlers.integration.test.ts` | 18        | Passing |
+| Test File                        | Scenarios | Status  |
+| -------------------------------- | --------- | ------- |
+| `app/api/song/route.rls.test.ts` | 18        | Passing |
 
 ### E2E Tests (Playwright)
 

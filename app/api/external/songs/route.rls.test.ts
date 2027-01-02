@@ -30,6 +30,9 @@ import {
   seedApiKey,
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
+import { withOnlyRows } from '@/lib/testing/rls/only-rows';
 import { GET, POST } from './route';
 import { DELETE, GET as GET_ONE, PUT } from './[id]/route';
 
@@ -44,7 +47,6 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
   let deletedSong: string;
   let draftSong: string;
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  const createdIds: string[] = [];
 
   const one = (id: string) => ({ params: Promise.resolve({ id }) });
   const call = async (response: Promise<Response>) => readResponse(await response);
@@ -79,15 +81,15 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
 
   afterAll(async () => {
     if (!fx) return;
-    if (createdIds.length > 0) await fx.service.from('songs').delete().in('id', createdIds);
-    await deleteApiKeys(
-      fx.service,
-      Object.values(keys).map((k) => k.id)
-    );
-    for (const user of [admin, roleless].filter(Boolean)) {
-      await fx.service.auth.admin.deleteUser(user.userId);
-    }
-    await fx.cleanup();
+    await cleanUpAll(fx, [admin, roleless], async () => {
+      await deleteApiKeys(
+        fx.service,
+        Object.values(keys).map((k) => k.id)
+      );
+      // By the token, not by id: also a song the route should have refused, whose id no test has.
+      const { error } = await fx.service.from('songs').delete().like('title', `%${token}%`);
+      if (error) throw new Error(`songs cleanup failed: ${error.message}`);
+    });
   });
 
   describe('GET /api/external/songs', () => {
@@ -132,6 +134,120 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
     });
   });
 
+  describe('GET /api/external/songs — filters and pages', () => {
+    /** 52 songs, a second apart, the last one newest: one page and two songs more. */
+    const author = `RLS pages ${token}`;
+    /** Their ids, newest first. */
+    let newestFirst: string[] = [];
+
+    const ask = async (query: Record<string, string>) =>
+      call(
+        GET(
+          apiRequest(`/api/external/songs?${new URLSearchParams(query)}`, {
+            bearer: keys.teacher.key,
+          })
+        )
+      );
+    const found = async (query: Record<string, string>) => {
+      const { status, json } = await ask(query);
+      expect(status).toBe(200);
+      return {
+        ids: (json.songs as { id: string }[]).map((song) => song.id),
+        count: (json.meta as { count: number }).count,
+      };
+    };
+
+    beforeAll(async () => {
+      // Just now: every run deletes test songs older than two hours.
+      const start = Date.now() - 60_000;
+      const rows = Array.from({ length: 52 }, (_, i) => ({
+        title: `RLS ext page ${i} ${token}`,
+        author,
+        level: i < 3 ? 'advanced' : 'beginner',
+        key: i % 2 ? 'Bb' : 'C',
+        created_at: new Date(start + i * 1000).toISOString(),
+      }));
+      const { data, error } = await fx.service.from('songs').insert(rows).select('id, created_at');
+      if (error) throw new Error(`seed songs failed: ${error.message}`);
+      newestFirst = data
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+        .map((song) => song.id);
+    });
+    beforeEach(() => actAsAnonymous());
+
+    it('gives the 50 newest songs when nothing is asked for, and counts them all', async () => {
+      const page = await withOnlyRows('songs', newestFirst, () => found({}));
+      expect(page).toEqual({ ids: newestFirst.slice(0, 50), count: 52 });
+    });
+
+    it('gives the part of the list that limit and offset ask for', async () => {
+      const page = await found({ search: author, limit: '10', offset: '20' });
+      expect(page).toEqual({ ids: newestFirst.slice(20, 30), count: 52 });
+    });
+
+    it('filters by level, by key and by both', async () => {
+      // The three oldest are advanced, in C, Bb and C.
+      const [third, second, first] = newestFirst.slice(-3);
+      const advanced = { search: author, level: 'advanced' };
+      expect((await found(advanced)).ids).toEqual([third, second, first]);
+      expect((await found({ ...advanced, key: 'Bb' })).ids).toEqual([second]);
+      expect((await found({ search: author, key: 'Bb' })).count).toBe(26);
+    });
+
+    it('searches the title as well as the author', async () => {
+      expect((await found({ search: `ext page 7 ${token}` })).ids).toEqual([newestFirst[44]]);
+      expect((await found({ search: author })).count).toBe(52);
+    });
+
+    it.each([
+      ['level', 'expert', 'beginner'],
+      ['key', 'H', 'Bb'],
+    ])('answers 400 to a %s we do not have, with those we have', async (name, value, known) => {
+      const { status, json } = await ask({ [name]: value });
+      expect(status).toBe(400);
+      expect(json).toEqual({
+        error: `Invalid ${name} "${value}"`,
+        allowed: expect.arrayContaining([known]),
+      });
+    });
+  });
+
+  describe('a request the database fails', () => {
+    const bearer = () => keys.teacher.key;
+    const body = { title: `RLS ext failed ${token}`, author: 'RLS', level: 'beginner', key: 'C' };
+    /** What is asked for, the request that fails, what the answer says, and the call. */
+    const CALLS: [string, string, string, () => ReturnType<typeof call>][] = [
+      [
+        'the list',
+        'GET',
+        'Database query failed',
+        () => call(GET(apiRequest('/api/external/songs', { bearer: bearer() }))),
+      ],
+      [
+        'a new song',
+        'POST',
+        'Failed to create song',
+        () => call(POST(apiRequest('/api/external/songs', { bearer: bearer(), body }))),
+      ],
+    ];
+
+    beforeEach(() => actAsAnonymous());
+
+    it.each(CALLS)(
+      '%s: the answer is 500 and says what failed',
+      async (_what, method, error, run) => {
+        const answer = await withFailingRequest({ method, table: 'songs' }, run);
+        expect(answer).toMatchObject({ status: 500, json: { error } });
+      }
+    );
+
+    // Known fault: the text of the database is sent on next to ours.
+    it.failing.each(CALLS)('%s: the answer holds our text only', async (_what, method, _e, run) => {
+      const { json } = await withFailingRequest({ method, table: 'songs' }, run);
+      expect(JSON.stringify(json)).not.toContain('request failed by the test');
+    });
+  });
+
   describe('POST /api/external/songs', () => {
     const body = (label: string) => ({
       title: `RLS ext ${label} ${token}`,
@@ -139,6 +255,26 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
       level: 'beginner',
       key: 'C',
     });
+
+    it('refuses an anonymous caller (401)', async () => {
+      actAsAnonymous();
+      const request = apiRequest('/api/external/songs', { body: body('anonymous') });
+      expect((await call(POST(request))).status).toBe(401);
+    });
+
+    it.each(['title', 'author', 'level', 'key'])(
+      'answers 400 and names the field when %s is missing',
+      async (field) => {
+        actAsAnonymous();
+        const sent = { ...body('incomplete'), [field]: undefined };
+        const { status, json } = await call(
+          POST(apiRequest('/api/external/songs', { bearer: keys.teacher.key, body: sent }))
+        );
+        expect(status).toBe(400);
+        expect(json.error).toBe('Invalid song');
+        expect((json.issues as { path: string[] }[]).map((issue) => issue.path)).toEqual([[field]]);
+      }
+    );
 
     it('a student cannot add a song (403) and nothing is written', async () => {
       actAsAnonymous();
@@ -153,15 +289,39 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
       expect(count).toBe(0);
     });
 
-    it('a teacher adds a song (201)', async () => {
+    const FULL = {
+      ultimate_guitar_link: 'https://tabs.example.com/rls',
+      chords: 'Am F C G',
+      short_title: 'RLS short',
+      youtube_url: 'https://video.example.com/rls',
+      gallery_images: ['https://img.example.com/1.png', 'https://img.example.com/2.png'],
+    };
+    const EMPTY = {
+      ultimate_guitar_link: '',
+      chords: null,
+      short_title: null,
+      youtube_url: null,
+      gallery_images: null,
+    };
+
+    it.each([
+      ['every field', FULL, FULL],
+      ['the required fields only, the others stay empty', {}, EMPTY],
+    ])('a teacher adds a song with %s (201)', async (what, extra, written) => {
       actAsAnonymous();
-      const res = await call(
-        POST(apiRequest('/api/external/songs', { bearer: keys.teacher.key, body: body('teacher') }))
+      const sent = { ...body(`teacher ${what}`), ...extra };
+      const { status, json } = await call(
+        POST(apiRequest('/api/external/songs', { bearer: keys.teacher.key, body: sent }))
       );
-      expect(res.status).toBe(201);
-      const id = (res.json.song as { id: string }).id;
-      createdIds.push(id);
-      expect((await songRow(id))?.title).toBe(body('teacher').title);
+      expect(status).toBe(201);
+      expect(json.meta).toEqual({ created: true });
+      const { data: row } = await fx.service
+        .from('songs')
+        .select('*')
+        .eq('title', sent.title)
+        .single();
+      expect(row).toMatchObject({ ...sent, ...written, created_by: fx.teacherA.id });
+      expect(json.song).toEqual(row);
     });
   });
 

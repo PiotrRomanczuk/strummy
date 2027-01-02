@@ -5,10 +5,10 @@
  * and one after it is undone; the teacher's "needs attention" list, the roster
  * and the student's own dashboard read them.
  *
- * lib/testing/practice/ proves the plain cases: one session counts, undoing the
- * only one resets, a session without a song is ignored. Here are the rest: a
- * song the student does not have yet, several sessions at once, sessions out of
- * order, undoing one of many, a song that is deleted later.
+ * One session counts, whether or not the student has the song yet; undoing the
+ * only one resets the numbers; a session without a song changes none. Then the
+ * harder cases: several sessions at once, sessions out of order, undoing one of
+ * many, a song that is deleted later.
  *
  * The student logs and undoes with their own client. The service role is used
  * only to read back and to seed a session with an older date.
@@ -91,6 +91,21 @@ describeIfRls('practice sessions and the repertoire numbers', () => {
     const second = await log(songId, 20);
     expect(await numbers(songId)).toEqual([
       { minutes: 35, sessions: 2, last: Date.parse(second.created_at), status: 'to_learn' },
+    ]);
+  });
+
+  it('counts the first session of a song the teacher has already given', async () => {
+    const songId = await fx.seedSong('given');
+    await seedRow(fx.service, 'student_repertoire', {
+      student_id: fx.studentA1.id,
+      song_id: songId,
+      assigned_by: fx.teacherA.id,
+    });
+    expect(await numbers(songId)).toMatchObject([{ minutes: 0, sessions: 0, last: null }]);
+
+    const session = await log(songId, 15);
+    expect(await numbers(songId)).toMatchObject([
+      { minutes: 15, sessions: 1, last: Date.parse(session.created_at) },
     ]);
   });
 
