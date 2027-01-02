@@ -502,7 +502,7 @@ describeWithDb(
       }
       if (courseId) await service.from('theoretical_courses').delete().eq('id', courseId);
       await db?.end();
-      await fx?.cleanup();
+      await fx?.cleanup().catch((error: Error) => failures.push(error.message));
       if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
     }, 60_000);
 

@@ -8,6 +8,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  closeCollaboration,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
@@ -150,17 +151,9 @@ describeIfRls('confirmLessonAttendance', () => {
   });
 
   it('refuses once the collaboration has ended, and says so', async () => {
-    const link = (ended_at: string | null) =>
-      fx.service
-        .from('teacher_student_links')
-        .update({ ended_at })
-        .eq('teacher_id', fx.teacherA.id)
-        .eq('student_id', fx.studentA1.id)
-        .select('id');
     // The rule is for a teacher; an admin may still change the lesson.
     await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
-    // Not before its start, which the fixture has just set.
-    expect((await link(at(60_000))).data).toHaveLength(1);
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
     try {
       await expect(answer('held')).resolves.toEqual({
         error: 'The collaboration with this student has ended',
@@ -168,7 +161,7 @@ describeIfRls('confirmLessonAttendance', () => {
       });
       expect((await stored()).status).toBe('SCHEDULED');
     } finally {
-      expect((await link(null)).data).toHaveLength(1);
+      await reopen();
       await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
     }
   });

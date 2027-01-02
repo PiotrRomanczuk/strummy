@@ -80,7 +80,7 @@ describeIfRls('teacher sees only own students in the side tables', () => {
       const { error } = await fx.service.auth.admin.deleteUser(admin.userId);
       if (error) failures.push(`admin: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

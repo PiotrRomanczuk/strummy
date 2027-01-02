@@ -130,7 +130,7 @@ describeIfRls('demo accounts and the shared data', () => {
       const { error } = await fx.service.auth.admin.deleteUser(id);
       if (error) failed.push(`user: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 60_000);
 

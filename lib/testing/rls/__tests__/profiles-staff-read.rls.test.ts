@@ -109,7 +109,7 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
       const { error } = await fx.service.auth.admin.deleteUser(uid);
       if (error) failures.push(`deleteUser ${uid}: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
 

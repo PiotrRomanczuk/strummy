@@ -103,7 +103,7 @@ describeIfRls('parent family panel — own child only, read only', () => {
       const { error } = await fx.service.auth.admin.deleteUser(parent.userId);
       if (error) failures.push(`parent ${parent.email}: ${error.message}`);
     }
-    await fx?.cleanup();
+    await fx?.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

@@ -10,6 +10,7 @@
  */
 import '@/tests/helpers/no-log-persist';
 import {
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   readRlsEnv,
@@ -98,14 +99,7 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
       google_event_id: eid('former-old'),
     });
     expect(oldError).toBeNull();
-    const { error: endError } = await fx.service
-      .from('teacher_student_links')
-      // Ahead of this machine's clock, which may run behind the database's (ended_at >= created_at).
-      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
-      .eq('teacher_id', fx.teacherB.id)
-      .eq('student_id', former.id)
-      .is('ended_at', null);
-    expect(endError).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherB.id, former.id);
 
     const env = readRlsEnv();
     if (!env) throw new Error('RLS env missing');
@@ -134,7 +128,7 @@ describeIfRls('calendar import: only the teacher’s own students', () => {
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
 

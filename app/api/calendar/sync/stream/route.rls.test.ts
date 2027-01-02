@@ -120,7 +120,7 @@ describeIfRls('POST /api/calendar/sync/stream: only the teacher’s own students
       const { error } = await fx.service.auth.admin.deleteUser(user.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
 

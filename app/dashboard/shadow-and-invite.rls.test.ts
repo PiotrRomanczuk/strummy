@@ -121,7 +121,7 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       const { error } = await fx.service.auth.admin.deleteUser(id);
       if (error) failures.push(`account ${id}: ${error.message}`);
     }
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 
@@ -184,9 +184,19 @@ describeIfRls('shadow students and invite scope on the real database', () => {
     await expect(mayInviteProfile(teacherA, service, actorA, fx.teacherB.id)).resolves.toBe(false);
   });
 
-  it("sendUserInvite: teacher A cannot invite teacher B's student; nothing is sent", async () => {
+  // One answer for both: a refusal does not tell whether the profile exists.
+  it.each([
+    ["teacher B's student", () => fx.studentB1.id],
+    ['a profile that does not exist', () => crypto.randomUUID()],
+  ])('teacher A cannot invite %s: the same refusal, and nothing is sent', async (_who, target) => {
+    const id = target();
+    const refusal = new Error(INVITE_OUT_OF_SCOPE);
     await actAs(fx.teacherA);
-    await expect(sendUserInvite(fx.studentB1.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+
+    await expect(sendUserInvite(id)).rejects.toThrow(refusal);
+    await expect(inviteShadowUser(id, `${RUN}-out-of-scope@${RLS_EMAIL_DOMAIN}`)).rejects.toThrow(
+      refusal
+    );
     expect(mockDispatchInvite).not.toHaveBeenCalled();
   });
 
@@ -216,6 +226,10 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       is_development: false,
     });
     accountIds.push(parent.userId);
+    const withoutStudents = await createRlsUser(fx.service, 'teacher', `no-students-${RUN}`, {
+      is_development: false,
+    });
+    accountIds.push(withoutStudents.userId);
     mockDispatchInvite.mockClear();
 
     // Teacher A has a student, but nobody has linked this parent yet.
@@ -223,8 +237,10 @@ describeIfRls('shadow students and invite scope on the real database', () => {
     await expect(sendUserInvite(parent.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
     await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parent.id });
 
-    await actAs(fx.teacherB);
-    await expect(sendUserInvite(parent.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    for (const other of [fx.teacherB, withoutStudents]) {
+      await actAs(other);
+      await expect(sendUserInvite(parent.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    }
     expect(mockDispatchInvite).not.toHaveBeenCalled();
 
     await actAs(fx.teacherA);

@@ -12,6 +12,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { cleanUpAll } from '@/lib/testing/rls/clean-up';
 import type { LessonDraftApply } from '@/schemas/LessonDraftApplySchema';
 
 import { applyLessonDraft } from './lesson-transcript-draft-apply';
@@ -78,9 +79,10 @@ describeIfRls('apply_lesson_draft', () => {
   // Lessons, transcripts, homework and assessments go with the accounts.
   afterAll(async () => {
     if (!fx) return;
-    const { error } = await fx.service.from('skills').delete().eq('id', skillId);
-    await fx.cleanup();
-    expect(error).toBeNull();
+    await cleanUpAll(fx, [], async () => {
+      const { error } = await fx.service.from('skills').delete().eq('id', skillId);
+      if (error) throw new Error(`skill: ${error.message}`);
+    });
   }, 60_000);
 
   beforeEach(async () => {

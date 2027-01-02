@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Access tests that do not depend on the clock or on other rows</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Access tests that do not depend on the clock or on other rows</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests and test helpers, and one line of app code (the time at
+      which a collaboration ends); no migration, nothing new to see in a browser
+    </p>
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        App: when an admin ends a collaboration, the time comes from the database
+        (<code>lib/services/teacher-students.ts</code>), as it already did for a teacher. It used to
+        be the web server's. The database refuses an end before the start, so with that clock a
+        little behind, an admin could not end a collaboration that had just begun.
+      </li>
+      <li>
+        Seven checks that the batch of 1 January (#1912) had lost are back: who may invite a
+        student's parent, what a second role adds to the people list, the next lesson of a teacher
+        who is also the parent, the order of people added at the same moment.
+      </li>
+      <li>
+        23 suites ended a collaboration at the time of the machine that runs the tests, so a clock a
+        few seconds behind turned them red for the same reason. They now use
+        <code>closeCollaboration</code>, which takes the time from the database.
+      </li>
+      <li>
+        Eight suites empty the shared notification queue. Two of them could take rows of others or
+        miss their own, and any two runs at the same moment could take each other's. They now use
+        <code>drainQueue</code>: it hands out only the rows it is asked for, and holds a lease in
+        the database meanwhile, so suites take turns.
+      </li>
+      <li>
+        The leak check of a browser run no longer lists the rows of a database suite that happens to
+        run at the same time. It knows them by the address: the suites have a domain of their own,
+        and a test checks that no browser spec uses it. The check after the database suites still
+        lists everything.
+      </li>
+      <li>
+        30 suites could lose a failure of their clean-up behind a later one. They report every one.
+        The billing matrix compares its own rows, not whole tables.
+      </li>
+      <li>
+        Three browser specs opened a database client while the file was loading, which broke
+        <code>--list</code> in the production configuration. They open it in <code>beforeAll</code>.
+      </li>
+      <li>
+        The review gallery that the owner looks at before a release also shows Theory (teacher and
+        student) and the page for teachers. Both are in the menu or public now.
+      </li>
+    </ul>
+    <h2>How to check</h2>
+    <ol>
+      <li><code>npx jest __tests__/architecture components/users/student-detail</code></li>
+      <li>
+        <code
+          >npx jest --config jest.config.rls.ts $(git diff --name-only origin/dev | grep
+          rls.test)</code
+        >
+        (dev database)
+      </li>
+      <li>
+        <code>E2E_SKIP_AUTH_PREFLIGHT=1 npm run test:pw:prod -- --grep @smoke --list</code> lists
+        the tests without an error and opens nothing.
+      </li>
+      <li>
+        In the app (<code>npm run dev</code>, dev stack): as an admin open a student, give them a
+        teacher and end that collaboration at once. It ends without an error.
+      </li>
+      <li>
+        Break the app on purpose, see red, undo:
+        <table>
+          <tr>
+            <th>Break</th>
+            <th>Red</th>
+          </tr>
+          <tr>
+            <td>
+              In <code>lib/services/teacher-students.ts</code> write
+              <code>new Date().toISOString()</code> as the end again
+            </td>
+            <td>
+              &ldquo;an admin ends one that has just begun, also when the clock of this server is
+              behind&rdquo;
+            </td>
+          </tr>
+          <tr>
+            <td>In <code>tests/global-teardown.ts</code> drop <code>ignoreDatabaseSuites</code></td>
+            <td>&ldquo;passes as a browser run, and fails on a row of its own&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              In <code>lib/services/users-list-queries.ts</code> drop the order by <code>id</code>
+            </td>
+            <td>&ldquo;newest first, and by id within one moment, across pages&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              In <code>lib/auth/invite-scope.ts</code> answer &ldquo;allowed&rdquo; for a teacher
+              without students
+            </td>
+            <td>&ldquo;only the student's own teacher invites the student's parent&rdquo;</td>
+          </tr>
+          <tr>
+            <td>
+              Write <code>is_teacher: false</code> when the student role is added to an existing
+              account
+            </td>
+            <td>
+              &ldquo;adds student to the other roles and keeps the stored name and phone&rdquo;
+            </td>
+          </tr>
+        </table>
+      </li>
+    </ol>
+  </body>
+</html>

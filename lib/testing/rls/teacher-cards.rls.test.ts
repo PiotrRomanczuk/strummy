@@ -8,6 +8,7 @@ import '@/tests/helpers/no-log-persist';
 import { createClient } from '@supabase/supabase-js';
 
 import {
+  closeCollaboration,
   createSignedInRlsUser,
   describeIfRls,
   readRlsEnv,
@@ -123,26 +124,23 @@ describeIfRls('teacher cards', () => {
   });
 
   it('an ended collaboration without a lesson no longer counts', async () => {
-    const pair = { teacher_id: fx.teacherA.id, student_id: novice.id };
-    await update('teacher_student_links', { ended_at: new Date().toISOString() }, pair);
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, novice.id);
     try {
       expect(await cardsFor(novice)).toEqual([]);
     } finally {
-      await update('teacher_student_links', { ended_at: null }, pair);
+      await reopen();
     }
   });
 
   it('a past lesson counts after the collaboration ended, until it is deleted', async () => {
-    const pair = { teacher_id: fx.teacherA.id, student_id: fx.studentA1.id };
-    const now = new Date().toISOString();
-    await update('teacher_student_links', { ended_at: now }, pair);
+    const reopen = await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
     try {
       expect(await cardsFor(fx.studentA1)).toContain(fx.teacherA.id);
-      await update('lessons', { deleted_at: now }, { id: fx.lessonA.id });
+      await update('lessons', { deleted_at: new Date().toISOString() }, { id: fx.lessonA.id });
       expect(await cardsFor(fx.studentA1)).not.toContain(fx.teacherA.id);
     } finally {
       await update('lessons', { deleted_at: null }, { id: fx.lessonA.id });
-      await update('teacher_student_links', { ended_at: null }, pair);
+      await reopen();
     }
   });
 

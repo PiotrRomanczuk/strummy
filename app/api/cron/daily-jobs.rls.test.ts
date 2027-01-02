@@ -4,10 +4,10 @@
  *
  * The clock is pinned to 2034, so on a shared stack the jobs select only what is
  * seeded here. The digest selects everybody: what is queued for others is dropped.
+ * What is queued waits for 2034 too, so only `drainQueue` hands it out.
  */
 import '@/tests/helpers/no-log-persist';
 
-import { processQueuedNotifications } from '@/lib/services/notification-queue-processor';
 import {
   actAsAnonymous,
   createServiceClient,
@@ -17,6 +17,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { drainQueue } from '@/lib/testing/rls/drain-queue';
 import { GET as homeworkDue } from './assignment-due-reminders/route';
 import { GET as homeworkOverdue } from './assignment-overdue-check/route';
 import { GET as lessonReminders } from './lesson-reminders/route';
@@ -37,10 +38,9 @@ jest.mock('@/lib/notifications/queue-notification', () => {
   const real = jest.requireActual('@/lib/notifications/queue-notification');
   return {
     ...real,
-    // First in the queue and due at once, whatever day the job was pinned to.
     queueNotification: async (params: { recipientUserId: string }) =>
       mockOurs.has(params.recipientUserId)
-        ? real.queueNotification({ ...params, priority: 10_000, scheduledFor: new Date(0) })
+        ? real.queueNotification(params)
         : { success: true, skipped: true },
   };
 });
@@ -119,7 +119,7 @@ describeIfRls('daily jobs', () => {
       for (let day = 12; day <= 25; day++) {
         for (const time of ['06:25', '14:00']) {
           await runJobs(`2034-06-${day}T${time}:00Z`);
-          await processQueuedNotifications(10);
+          await drainQueue(db, { recipient_profile_id: student });
           for (const type of (await delivered()).slice(timeline.length)) {
             timeline.push(`${day} June ${time} ${type}`);
           }
@@ -134,10 +134,11 @@ describeIfRls('daily jobs', () => {
         '20 June 06:25 lesson_reminder_24h',
         '25 June 06:25 weekly_progress_digest',
       ]);
+      const isMailed = isMailOn === 'true';
+      const mailedTo = mockMails.map((mail) => mail.to);
+      expect(mailedTo).toEqual(isMailed ? Array(6).fill(fx.studentA1.email) : []);
       const inApp = await db.from('in_app_notifications').select('id').eq('profile_id', student);
-      // Others' mail waiting in a shared queue goes out here too: only ours counts.
-      const mails = mockMails.filter((mail) => mail.to === fx.studentA1.email);
-      expect([mails.length, inApp.data?.length]).toEqual(isMailOn === 'true' ? [6, 0] : [0, 6]);
+      expect(inApp.data).toHaveLength(isMailed ? 0 : 6);
     },
     120_000
   );

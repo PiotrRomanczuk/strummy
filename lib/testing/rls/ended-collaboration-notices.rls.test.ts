@@ -13,9 +13,12 @@ import { GET as dueReminders } from '@/app/api/cron/assignment-due-reminders/rou
 import { GET as overdueCheck } from '@/app/api/cron/assignment-overdue-check/route';
 import { GET as lessonReminders } from '@/app/api/cron/lesson-reminders/route';
 import { updateAssignmentStatusAction } from '@/app/actions/assignment-status';
-import * as processor from '@/lib/services/notification-queue-processor';
+import { retryFailedNotifications } from '@/lib/services/notification-queue-processor';
+import { cleanUpAll } from './clean-up';
+import { drainQueue } from './drain-queue';
 import {
   actAs,
+  closeCollaboration,
   createRlsUser,
   describeIfRls,
   seedRow,
@@ -67,16 +70,7 @@ describeIfRls('nobody hears about an ended collaboration', () => {
     const pair = { p_teacher_id: teacherId, p_student_id: mockStudentId };
     expect((await fx.service.rpc('ensure_teacher_student_link', pair)).error).toBeNull();
   };
-  const endLinkWithA = async () => {
-    // A minute ahead: the table refuses an end before the start, and the
-    // database's clock may be another machine's.
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date(Date.now() + MINUTE).toISOString() })
-      .match({ teacher_id: fx.teacherA.id, student_id: mockStudentId })
-      .is('ended_at', null);
-    expect(error).toBeNull();
-  };
+  const endLinkWithA = () => closeCollaboration(fx.service, fx.teacherA.id, mockStudentId);
   const seed = async (table: Table, giver: Giver, values: Row = {}) => {
     const teachers = { 'former teacher': fx.teacherA, teacher: fx.teacherB, admin };
     const id = await seedRow(fx.service, table, {
@@ -106,8 +100,7 @@ describeIfRls('nobody hears about an ended collaboration', () => {
 
   afterAll(async () => {
     process.env = savedEnv;
-    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
-    await fx?.cleanup();
+    if (fx) await cleanUpAll(fx, [admin]);
   });
 
   /** Runs a job on that day; returns what it queued for the student. */
@@ -161,13 +154,15 @@ describeIfRls('nobody hears about an ended collaboration', () => {
     ["the recap of a former teacher's lesson", 'lesson_recap', 'former teacher', {}, true],
   ];
 
+  // A retry takes the oldest failed mails, and a shared database holds other people's.
+  const FAILED = { status: 'failed', created_at: '2001-01-01T00:00:00Z' };
+
   it.each([
-    // The priority is above anything else waiting: the drain takes exactly these rows.
-    ['in the queue', 'notification_queue', { priority: 10_000 }, 'cancelled'],
+    ['in the queue', 'notification_queue', { scheduled_for: NOW }, 'cancelled'],
     [
       'for another attempt after a failed mail',
       'notification_log',
-      { status: 'failed', recipient_email: 'x@guitarcrm.local', subject: 'RLS' },
+      { ...FAILED, recipient_email: 'x@guitarcrm.local', subject: 'RLS' },
       'skipped',
     ],
   ])('a reminder waiting %s', async (_where, table, extra, stopped) => {
@@ -186,8 +181,9 @@ describeIfRls('nobody hears about an ended collaboration', () => {
     }
     mockSend.mockClear();
 
-    if (table === 'notification_queue') await processor.processQueuedNotifications(WAITING.length);
-    else await processor.retryFailedNotifications();
+    if (table === 'notification_queue') {
+      await drainQueue(fx.service, { recipient_profile_id: mockStudentId });
+    } else await retryFailedNotifications();
 
     const after: Row = {};
     for (const [what, id] of ids) after[what] = (await read(table, 'status', { id }))[0].status;

@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
 import globalSetup from '../../tests/prod-global-setup';
 import { assertNotDeployedRun, DEPLOYED_TARGET_ENV } from '../../tests/helpers/deployed-target';
 
@@ -64,6 +67,29 @@ describe('deployed-target preflight', () => {
   });
 });
 
+/** Runs while the file loads: a describe body or the callback of a loop, not that of a test or a hook. */
+const isCalledOnLoad = (fn: ts.Node) =>
+  ts.isCallExpression(fn.parent) &&
+  !/^\w*test\b(?!\.describe)/i.test(fn.parent.expression.getText());
+
+/**
+ * The lines that call `adminClient()` while Playwright loads the file, before any test is
+ * chosen. Calls written there, that is: not one inside a function that the file then runs.
+ */
+function clientsOpenedOnLoad(source: string): number[] {
+  const file = ts.createSourceFile('spec.ts', source, ts.ScriptTarget.Latest, true);
+  const lines: number[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionLike(node) && !isCalledOnLoad(node)) return;
+    if (ts.isCallExpression(node) && node.expression.getText() === 'adminClient') {
+      lines.push(file.getLineAndCharacterOfPosition(node.getStart()).line + 1);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return lines;
+}
+
 describe('service-role clients in a deployed run', () => {
   it('are refused', () => {
     process.env[DEPLOYED_TARGET_ENV] = 'https://strummy.online';
@@ -72,5 +98,44 @@ describe('service-role clients in a deployed run', () => {
 
   it('are allowed in a local run', () => {
     expect(() => assertNotDeployedRun('seed')).not.toThrow();
+  });
+
+  // One such call stops the whole run, also when the tests chosen need no client.
+  it('are opened by no call that a file under tests/ makes itself while it loads', () => {
+    const root = path.join(process.cwd(), 'tests');
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) =>
+      file.endsWith('.ts')
+    );
+    expect(files.length).toBeGreaterThan(100);
+
+    const found = files.flatMap((file) =>
+      clientsOpenedOnLoad(readFileSync(path.join(root, file), 'utf8')).map(
+        (line) => `tests/${file}:${line}`
+      )
+    );
+    expect(found).toEqual([]);
+  });
+
+  it.each([
+    ['the top of a file', 'const db = adminClient();', [1]],
+    [
+      'a describe body',
+      "test.describe('a', { tag: [] }, () => {\n const db = adminClient();\n});",
+      [2],
+    ],
+    [
+      'a loop in a describe body',
+      "test.describe('a', () => {\n ROLES.forEach(() => adminClient());\n});",
+      [2],
+    ],
+    ['a hook', 'test.beforeAll(async () => {\n db = adminClient();\n});', []],
+    ['a test', "test('a', async () => {\n await adminClient().from('songs');\n});", []],
+    [
+      'a function',
+      'const db = () => adminClient();\nasync function seed() {\n adminClient();\n}',
+      [],
+    ],
+  ])('are looked for in %s', (_where, source, lines) => {
+    expect(clientsOpenedOnLoad(source)).toEqual(lines);
   });
 });

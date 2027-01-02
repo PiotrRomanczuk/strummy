@@ -20,6 +20,7 @@ import '@/tests/helpers/no-log-persist';
 import { getStudentSkills } from '@/lib/services/student-skills-queries';
 import {
   actAs,
+  closeCollaboration,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -175,13 +176,7 @@ describeIfRls('student page reads — own teacher only, on the real database', (
   });
 
   it('after teacher A ends the collaboration, their side-table reads stop too', async () => {
-    const { error } = await fx.service
-      .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
-      .eq('teacher_id', fx.teacherA.id)
-      .eq('student_id', fx.studentA1.id)
-      .is('ended_at', null);
-    expect(error).toBeNull();
+    await closeCollaboration(fx.service, fx.teacherA.id, fx.studentA1.id);
 
     await actAs(fx.teacherA);
     const page = await pageOfA1();

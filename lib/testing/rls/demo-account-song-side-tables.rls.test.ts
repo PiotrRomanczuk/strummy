@@ -150,7 +150,8 @@ describeIfRls('demo accounts and the side tables of a song', () => {
       const { error } = await fx.service.auth.admin.deleteUser(id);
       if (error) failed.push(error.message);
     }
-    await fx.cleanup(); // the songs, and with them every row of the three tables
+    // The songs, and with them every row of the three tables.
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 90_000);
 

@@ -78,7 +78,7 @@ describeIfRls('in_app_notifications — parent copies stay with the parent', () 
       const { error: userError } = await fx.service.auth.admin.deleteUser(parent.userId);
       if (userError) failures.push(`parent ${parent.email}: ${userError.message}`);
     }
-    await fx?.cleanup();
+    await fx?.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 

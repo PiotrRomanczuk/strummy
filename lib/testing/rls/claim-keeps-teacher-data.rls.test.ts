@@ -111,7 +111,7 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
     }
     const { error } = await fx.service.from('profiles').delete().in('id', profileIds);
     if (error) failed.push(`profiles: ${error.message}`);
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failed.push(error.message));
     if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
   }, 60_000);
 

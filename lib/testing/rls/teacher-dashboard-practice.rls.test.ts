@@ -91,7 +91,7 @@ describeIfRls("the teacher's view of practice and lessons", () => {
     }
     const { error } = await fx.service.from('songs').delete().eq('author', token);
     if (error) failures.push(`songs: ${error.message}`);
-    await fx.cleanup();
+    await fx.cleanup().catch((error: Error) => failures.push(error.message));
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
 

@@ -19,6 +19,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from './index';
+import { cleanUpAll } from './clean-up';
 
 const TAG = `rls-skills-list-${rlsRunId()}-${Date.now().toString(36)}`;
 const CALLERS = ['teacher A', 'teacher B', 'the student', 'an anonymous caller'] as const;
@@ -74,11 +75,10 @@ describeIfRls('shared skills list: who may change it', () => {
 
   afterAll(async () => {
     if (!fx) return;
-    const skills = await fx.service.from('skills').delete().like('name', `${TAG}%`);
-    const account = admin ? await fx.service.auth.admin.deleteUser(admin.userId) : null;
-    await fx.cleanup();
-    const error = skills.error ?? account?.error;
-    if (error) throw new Error(`cleanup failed: ${error.message}`);
+    await cleanUpAll(fx, [admin], async () => {
+      const { error } = await fx.service.from('skills').delete().like('name', `${TAG}%`);
+      if (error) throw new Error(`skills: ${error.message}`);
+    });
   }, 90_000);
 
   it.each(CALLERS)('%s cannot add, change or delete an entry; assessments stay', async (who) => {
