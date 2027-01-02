@@ -1,7 +1,8 @@
 /**
  * A forgotten password on the real auth server: `resetPassword` asks for the
  * mail, and the link in it opens the form in any browser, because it carries
- * the session itself. `route.reset-link.rls.test.ts` has the older links.
+ * the session itself. `route.reset-link.rls.test.ts` has the older links, and
+ * `actions.rls.test.ts` shows that an address nobody has gets the same answer.
  *
  * Needs the stack's Mailpit (API port + 3), where the mail lands.
  */
