@@ -131,6 +131,7 @@ const config: Config = {
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/cron/due-deletion-requests.ts',
+    'lib/services/song-recording-path.ts',
     'lib/services/song-recordings.ts',
     'lib/services/song-request-review.ts',
     'lib/services/song-request-notify.ts',
@@ -492,6 +493,12 @@ const config: Config = {
       functions: 100,
       lines: 98,
       statements: 98,
+    },
+    './lib/services/song-recording-path.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/song-recordings.ts': {
       branches: 50,
