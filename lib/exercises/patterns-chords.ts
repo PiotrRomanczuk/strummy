@@ -37,6 +37,7 @@ function chordDraft(chord: string): ExerciseDraft {
     level: 'beginner',
     tempo: 80,
     notes: `Trzymaj cały chwyt i pozwól strunom wybrzmiewać. Bas graj kostką w dół. ${ONE_PER_CLICK}`,
+    chords: chord,
     bars: [bar, bar],
   };
 }
