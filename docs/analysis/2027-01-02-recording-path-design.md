@@ -111,7 +111,7 @@ item shows to admins only. No new table, policy or grant.
 
 ## Left for later, in this order
 
-1. Exercises: load the two that exist, write the seven that are missing, and let a student who has a song only in homework see its recordings.
+1. Exercises: load the two that exist, write the seven that are missing, and let a student who has a song only in homework see its recordings. _Done the same day: SNG-20 in the blueprint (doc 03)._
 2. The "project of the week" card suggests the next step of the path.
 3. The intermediate level (16 stages), when beginner recordings come in regularly.
 

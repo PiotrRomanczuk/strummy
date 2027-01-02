@@ -406,8 +406,8 @@ an exercise or a song: what is recorded, and the next thing to record. The order
 is read from the owner's own rows of `song_recordings` (SNG-18), where whole song and slow pass a step, hard part and
 short are only listed. A song is found by title and author, an exercise by `songs.exercise_key`; a step that has no row
 yet says what it waits for and counts as not done. Admin only, never shown to a student. Design:
-`docs/analysis/2027-01-02-recording-path-design.md`. Left: writing the seven missing exercises (SNG-20), the CNT-7 card
-(doc 09) suggesting the next step, the intermediate level.
+`docs/analysis/2027-01-02-recording-path-design.md`. Left: the CNT-7 card (doc 09) suggesting the next step, the
+intermediate level.
 
 ### SNG-20 · Our own exercises (v1.1)
 
@@ -418,6 +418,16 @@ adds what is missing, leaves an exercise deleted in the app deleted, and only li
 (`--overwrite` takes it back to the repo's text). By default it loads what the recording path (SNG-19) asks for, because
 a loaded exercise is in every student's library at once; `--all` loads the rest. It refuses production unless told
 `--production`; the owner runs it there, after the release that brings the exercises.
+
+Two kinds. A pattern (scale, spider, arpeggio) is a list of notes and its tab is generated (`patterns-*.ts`). An exercise
+that teaches something in steps is written by hand, tab included, one file each in `lib/exercises/written/`: two to four
+steps, each one thing harder than the last, each a system of at most 34 characters (what a homework step shows on a small
+phone without scrolling), chord names and counts under the strings. The hint has up to five lines: what to watch in each
+step, and last "Gotowe, gdy …". In homework a student sees the tab alone, so its headings have to make sense without the
+hint. `written-exercises.test.ts` holds the format, compares every strum with the shape of the chord named under it, and
+the strings and fingers a hint names with the app's chord diagrams. Keep digits out of a new key: the secret scan in CI
+can take a mix of letters and digits for an API key, and it reads every commit of every pushed branch. What no test can
+say is whether an exercise teaches well: the owner plays each one before it goes to students.
 
 ## Test plan
 
