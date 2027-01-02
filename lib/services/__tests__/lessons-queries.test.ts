@@ -1,643 +1,174 @@
-import enMessages from '@/messages/en.json';
+/**
+ * The lessons list and the calendar grid: how an answer of the database becomes
+ * a row, and what happens when it fails. Which lessons are listed, their order
+ * and the counts: lessons-queries.rls.test.ts. Labels and colours:
+ * lessons-queries.status.unit.test.ts.
+ *
+ * @see lib/services/lessons-queries.ts
+ */
+import { logger } from '@/lib/logger';
+import { createClient } from '@/lib/supabase/server';
+import { fakeSupabase, type QueryResult } from '@/lib/testing/query-chain-mock';
 import {
+  getLessonsBreakdown,
   getLessonsInRange,
   getRecentLessons,
-  lessonStatusLabel,
-  lessonStatusColour,
-  songStatusColour,
-  summariseLessons,
-  getLessonsBreakdown,
-  type LessonRow,
   type LessonViewer,
 } from '../lessons-queries';
 
-const TEACHER_VIEWER: LessonViewer = { isAdmin: false, isTeacher: true, isStudent: false };
-const STUDENT_VIEWER: LessonViewer = { isAdmin: false, isTeacher: false, isStudent: true };
-
-const mockWarn = jest.fn();
+jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
-  logger: {
-    warn: (...args: unknown[]) => mockWarn(...args),
-    error: jest.fn(),
-    info: jest.fn(),
-  },
+  logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
 }));
 
-type Chain = {
-  select: (columns: string, options?: unknown) => Chain;
-  eq: (col: string, val: unknown) => Chain;
-  is: (col: string, val: unknown) => Chain;
-  order: (col: string, opts: unknown) => Chain;
-  in: (col: string, vals: unknown) => Chain;
-  gte: (col: string, val: unknown) => Chain;
-  lt: (col: string, val: unknown) => Chain;
-  limit: (n: number) => unknown;
-  /** Paging terminal — `getRecentLessons` uses range(), not limit(). */
-  range: (from: number, to: number) => unknown;
-  /**
-   * `getLessonsBreakdown` awaits its count queries straight off the builder
-   * rather than a terminal like .limit()/.range(). The real PostgREST builder
-   * is a thenable, so mirror that here.
-   */
-  then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => unknown;
+const TEACHER: LessonViewer = { isAdmin: false, isTeacher: true, isStudent: false };
+const FAILED = { data: null, error: { message: 'boom', code: '42P01' } };
+
+/** What the database answers to the queries on `lessons`, in their order. */
+const answer = (...results: QueryResult[]) => {
+  const { client, calls } = fakeSupabase({ lessons: results });
+  jest.mocked(createClient).mockResolvedValue(client as never);
+  return calls;
 };
 
-const mockSelect = jest.fn();
-const mockEq = jest.fn();
-const mockIs = jest.fn();
-const mockOrder = jest.fn();
-const mockIn = jest.fn();
-const mockGte = jest.fn();
-const mockLt = jest.fn();
-const mockLimit = jest.fn();
-const mockRange = jest.fn();
-/** Result for queries awaited straight off the builder, given the status they ask for. */
-const mockAwaited = jest.fn();
-
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() =>
-    Promise.resolve({
-      from: () => {
-        let status: unknown;
-        const chain: Chain = {
-          select: (columns, options) => {
-            mockSelect(columns, options);
-            return chain;
-          },
-          eq: (col, val) => {
-            mockEq(col, val);
-            if (col === 'status') status = val;
-            return chain;
-          },
-          is: (col, val) => {
-            mockIs(col, val);
-            return chain;
-          },
-          order: (col, opts) => {
-            mockOrder(col, opts);
-            return chain;
-          },
-          in: (col, vals) => {
-            mockIn(col, vals);
-            return chain;
-          },
-          gte: (col, val) => {
-            mockGte(col, val);
-            return chain;
-          },
-          lt: (col, val) => {
-            mockLt(col, val);
-            return chain;
-          },
-          limit: (n) => mockLimit(n),
-          range: (from, to) => mockRange(from, to),
-          then: (resolve, reject) => Promise.resolve(mockAwaited(status)).then(resolve, reject),
-        };
-        return chain;
-      },
-    })
-  ),
-}));
-
-const baseRow = {
-  id: 'l1',
-  lesson_teacher_number: 7,
-  scheduled_at: '2026-07-20T10:00:00Z',
-  status: 'SCHEDULED',
-  title: 'Intro lesson',
-  duration_minutes: 45,
-  teacher_id: 't1',
-  student_id: 's1',
-  lesson_songs: [{ status: 'started' }, { status: 'mastered' }],
-};
-
-describe('getRecentLessons', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('maps rows for a teacher with default filters (student as object)', async () => {
-    mockRange.mockResolvedValue({
-      data: [
-        {
-          ...baseRow,
-          notes: 'Work on the F barre',
-          student: {
-            id: 's1',
-            full_name: 'Emma',
-            email: 'emma@x.com',
-            skill_level: 'beginner',
-            avatar_color: '#c08a3e',
-          },
-          teacher: { id: 't1', full_name: null, email: null, avatar_color: '#2f4858' },
-        },
-        { ...baseRow, id: 'l2', title: null, student: null },
-      ],
-      error: null,
-    });
-
-    const rows = await getRecentLessons('t1', TEACHER_VIEWER);
-
-    expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
-    expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: false });
-    expect(mockIn).not.toHaveBeenCalled();
-    expect(mockRange).toHaveBeenCalledWith(0, 59);
-    expect(mockGte).not.toHaveBeenCalled();
-    expect(mockLt).not.toHaveBeenCalled();
-    expect(rows).toEqual([
-      {
-        id: 'l1',
-        lessonNumber: 7,
-        scheduledAt: '2026-07-20T10:00:00Z',
-        status: 'SCHEDULED',
-        title: 'Intro lesson',
-        durationMinutes: 45,
-        teacherId: 't1',
-        studentId: 's1',
-        studentName: 'Emma',
-        studentEmail: 'emma@x.com',
-        studentLevel: 'beginner',
-        studentColor: '#c08a3e',
-        teacherName: null,
-        teacherEmail: null,
-        teacherColor: '#2f4858',
-        notes: 'Work on the F barre',
-        songCount: 2,
-        songStatuses: ['started', 'mastered'],
-      },
-      {
-        id: 'l2',
-        lessonNumber: 7,
-        scheduledAt: '2026-07-20T10:00:00Z',
-        status: 'SCHEDULED',
-        title: null,
-        durationMinutes: 45,
-        teacherId: 't1',
-        studentId: 's1',
-        studentName: null,
-        studentEmail: null,
-        studentLevel: null,
-        studentColor: null,
-        teacherName: null,
-        teacherEmail: null,
-        teacherColor: null,
-        notes: null,
-        songCount: 2,
-        songStatuses: ['started', 'mastered'],
-      },
-    ]);
-  });
-
-  it('aggregates song count/statuses and defaults number + songs when columns are absent', async () => {
-    mockRange.mockResolvedValue({
-      data: [
-        {
-          id: 'l9',
-          scheduled_at: '2026-07-20T10:00:00Z',
-          status: 'SCHEDULED',
-          title: 'Bare row',
-          teacher_id: 't1',
-          student_id: 's1',
-          // no lesson_teacher_number, no lesson_songs, no joined profiles
-        },
-      ],
-      error: null,
-    });
-
-    const rows = await getRecentLessons('t1', TEACHER_VIEWER);
-
-    expect(rows[0].lessonNumber).toBe(0);
-    expect(rows[0].songCount).toBe(0);
-    expect(rows[0].songStatuses).toEqual([]);
-  });
-
-  it('applies a year range filter as gte/lt UTC boundaries', async () => {
-    mockRange.mockResolvedValue({ data: [], error: null });
-
-    await getRecentLessons('t1', TEACHER_VIEWER, { year: 2025 });
-
-    expect(mockGte).toHaveBeenCalledWith('scheduled_at', '2025-01-01T00:00:00.000Z');
-    expect(mockLt).toHaveBeenCalledWith('scheduled_at', '2026-01-01T00:00:00.000Z');
-  });
-
-  it('filters by student, oldest sort, and statuses (student as array)', async () => {
-    mockRange.mockResolvedValue({
-      data: [
-        { ...baseRow, student: [{ id: 's1', full_name: 'Liam', email: 'liam@x.com' }] },
-        { ...baseRow, id: 'l3', student: [] },
-      ],
-      error: null,
-    });
-
-    const rows = await getRecentLessons(
-      's1',
-      STUDENT_VIEWER,
-      { statuses: ['SCHEDULED', 'COMPLETED'], sort: 'oldest' },
-      10
-    );
-
-    expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: true, nullsFirst: false });
-    expect(mockIn).toHaveBeenCalledWith('status', ['SCHEDULED', 'COMPLETED']);
-    expect(mockRange).toHaveBeenCalledWith(0, 9);
-    expect(rows[0].studentName).toBe('Liam');
-    expect(rows[1].studentName).toBeNull();
-    expect(rows[1].studentEmail).toBeNull();
-  });
-
-  it('does not apply the status filter for an empty statuses array', async () => {
-    mockRange.mockResolvedValue({ data: [], error: null });
-
-    const rows = await getRecentLessons('t1', TEACHER_VIEWER, { statuses: [] });
-
-    expect(mockIn).not.toHaveBeenCalled();
-    expect(rows).toEqual([]);
-  });
-
-  it('warns and throws a fixed text on query error', async () => {
-    mockRange.mockResolvedValue({ data: null, error: { message: 'boom', code: '42' } });
-
-    await expect(getRecentLessons('t1', TEACHER_VIEWER)).rejects.toThrow('Failed to load lessons');
-
-    expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] recent lessons error', {
-      error: 'boom',
-      code: '42',
-    });
-  });
-
-  it('offsets the range by page (page 2 starts after the first page)', async () => {
-    mockRange.mockResolvedValue({ data: [], error: null });
-
-    await getRecentLessons('t1', TEACHER_VIEWER, { page: 2 });
-
-    expect(mockRange).toHaveBeenCalledWith(60, 119);
-  });
-
-  it('treats a missing or invalid page as page 1', async () => {
-    mockRange.mockResolvedValue({ data: [], error: null });
-
-    await getRecentLessons('t1', TEACHER_VIEWER, { page: 0 });
-
-    expect(mockRange).toHaveBeenCalledWith(0, 59);
-  });
-
-  it('upper-cases lower-case status filters to match the DB column', async () => {
-    mockRange.mockResolvedValue({ data: [], error: null });
-
-    await getRecentLessons('t1', TEACHER_VIEWER, { statuses: ['scheduled', 'completed'] });
-
-    expect(mockIn).toHaveBeenCalledWith('status', ['SCHEDULED', 'COMPLETED']);
-  });
-
-  it('returns [] when data is null without error', async () => {
-    mockRange.mockResolvedValue({ data: null, error: null });
-
-    const rows = await getRecentLessons('t1', TEACHER_VIEWER);
-
-    expect(mockWarn).not.toHaveBeenCalled();
-    expect(rows).toEqual([]);
-  });
-});
-
-// Backs the calendar month grid. Same role scoping as getRecentLessons, but a
-// half-open [start, end) window and soonest-first ordering.
-describe('getRecentLessons — sort resolution', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockRange.mockResolvedValue({ data: [], error: null });
-  });
-
-  it.each([
-    ['title_asc', 'title', true],
-    ['title_desc', 'title', false],
-    ['status_asc', 'status', true],
-    ['status_desc', 'status', false],
-  ] as const)('orders by %s', async (sort, column, ascending) => {
-    await getRecentLessons('t1', TEACHER_VIEWER, { sort });
-    expect(mockOrder).toHaveBeenCalledWith(column, { ascending, nullsFirst: false });
-  });
-
-  it('tiebreaks every non-date sort on scheduled_at', async () => {
-    // Rows sharing a title have no total order otherwise, so Postgres may
-    // return them differently per page — a lesson could appear on two pages or
-    // on neither.
-    await getRecentLessons('t1', TEACHER_VIEWER, { sort: 'title_asc' });
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: false });
-  });
-
-  it('falls back to newest when the sort value is not one it knows', async () => {
-    // Unreachable through the route, which whitelists the param — but this is
-    // exported and an API caller can hand it an unvalidated string. The guard
-    // is what keeps that from reaching Postgres as `.order(undefined)`.
-    await getRecentLessons('t1', TEACHER_VIEWER, {
-      sort: 'nonsense' as unknown as NonNullable<Parameters<typeof getRecentLessons>[2]>['sort'],
-    });
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: false });
-  });
-});
-
-describe('getLessonsInRange', () => {
-  const START = '2026-07-01T00:00:00Z';
-  const END = '2026-08-01T00:00:00Z';
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('windows the query and orders soonest-first for a teacher', async () => {
-    mockLimit.mockResolvedValue({
-      data: [{ ...baseRow, student: { id: 's1', full_name: 'Emma', email: 'emma@x.com' } }],
-      error: null,
-    });
-
-    const rows = await getLessonsInRange('t1', TEACHER_VIEWER, START, END);
-
-    expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
-    expect(mockGte).toHaveBeenCalledWith('scheduled_at', START);
-    expect(mockLt).toHaveBeenCalledWith('scheduled_at', END);
-    expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: true });
-    expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
-    expect(mockLimit).toHaveBeenCalledWith(500);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ id: 'l1', lessonNumber: 7, studentName: 'Emma' });
-  });
-
-  it('scopes a student to their own lessons', async () => {
-    mockLimit.mockResolvedValue({ data: [], error: null });
-    await getLessonsInRange('s1', STUDENT_VIEWER, START, END);
-    expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
-  });
-
-  it('applies no owner filter for an admin', async () => {
-    mockLimit.mockResolvedValue({ data: [], error: null });
-    await getLessonsInRange(
-      'a1',
-      { isAdmin: true, isTeacher: false, isStudent: false },
-      START,
-      END
-    );
-    expect(mockEq).not.toHaveBeenCalled();
-  });
-
-  it('honours an explicit limit', async () => {
-    mockLimit.mockResolvedValue({ data: [], error: null });
-    await getLessonsInRange('t1', TEACHER_VIEWER, START, END, 10);
-    expect(mockLimit).toHaveBeenCalledWith(10);
-  });
-
-  it('throws a fixed text and warns on a query error', async () => {
-    mockLimit.mockResolvedValue({ data: null, error: { message: 'boom', code: '42P01' } });
-
-    await expect(getLessonsInRange('t1', TEACHER_VIEWER, START, END)).rejects.toThrow(
-      'Failed to load lessons'
-    );
-    expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] lessons in range error', {
-      error: 'boom',
-      code: '42P01',
-    });
-  });
-
-  it('returns [] without warning when the payload is null', async () => {
-    mockLimit.mockResolvedValue({ data: null, error: null });
-
-    expect(await getLessonsInRange('t1', TEACHER_VIEWER, START, END)).toEqual([]);
-    expect(mockWarn).not.toHaveBeenCalled();
-  });
-
-  // PostgREST returns an embedded join as an object or a single-element array
-  // depending on the relationship it infers, so the mapper handles both. The
-  // teacher side of that had never been exercised, nor the null fallbacks.
-  it('unwraps a teacher embedded as an array and falls back on missing fields', async () => {
-    mockLimit.mockResolvedValue({
-      data: [
-        {
-          ...baseRow,
-          student: null,
-          teacher: [{ full_name: 'Sarah', email: 'sarah@x.com' }],
-          lesson_songs: [{ status: null }, {}],
-        },
-        {
-          ...baseRow,
-          id: 'l2',
-          lesson_teacher_number: null,
-          duration_minutes: null,
-          student: null,
-          teacher: null,
-          lesson_songs: null,
-        },
-      ],
-      error: null,
-    });
-
-    const rows = await getLessonsInRange('t1', TEACHER_VIEWER, START, END);
-
-    expect(rows[0]).toMatchObject({
-      teacherName: 'Sarah',
-      teacherEmail: 'sarah@x.com',
-      studentName: null,
-      songCount: 2,
-      // a song row with no status reads as the first rung of the ladder
-      songStatuses: ['to_learn', 'to_learn'],
-    });
-    expect(rows[1]).toMatchObject({
-      lessonNumber: 0,
-      durationMinutes: null,
-      teacherName: null,
-      teacherEmail: null,
-      songCount: 0,
-      songStatuses: [],
-    });
-  });
-});
-
-describe('lessonStatusLabel', () => {
-  const t = (key: string) => enMessages.Lessons[key as keyof typeof enMessages.Lessons];
-
-  it('maps known statuses (both cases)', () => {
-    expect(lessonStatusLabel('SCHEDULED', t)).toBe('Scheduled');
-    expect(lessonStatusLabel('in_progress', t)).toBe('In progress');
-  });
-
-  it('falls back to the raw status for unknown values', () => {
-    expect(lessonStatusLabel('MYSTERY', t)).toBe('MYSTERY');
-  });
-
-  it('uses the statusOverdue translation for a past-dated scheduled lesson', () => {
-    const past = new Date(Date.now() - 60_000).toISOString();
-    expect(lessonStatusLabel('scheduled', t, past)).toBe('Overdue');
-  });
-
-  it('has no English fallback: a missing key is a missing translation, not "Overdue"', () => {
-    const past = new Date(Date.now() - 60_000).toISOString();
-    const tMissing = (key: string) => key;
-    expect(lessonStatusLabel('scheduled', tMissing, past)).toBe('statusOverdue');
-  });
-
-  it('tells the student their overdue lesson awaits confirmation', () => {
-    const past = new Date(Date.now() - 60_000).toISOString();
-    expect(lessonStatusLabel('scheduled', t, past, true)).toBe('Awaiting confirmation');
-  });
-});
-
-describe('lessonStatusColour', () => {
-  it('maps known statuses (both cases)', () => {
-    expect(lessonStatusColour('COMPLETED')).toBe('var(--success)');
-    expect(lessonStatusColour('cancelled')).toBe('var(--ink-4)');
-  });
-
-  it('falls back to the muted colour for unknown values', () => {
-    expect(lessonStatusColour('MYSTERY')).toBe('var(--ink-4)');
-  });
-
-  /**
-   * "Scheduled but the time has passed" is the overdue signal the lessons list
-   * and its phone trailing block rely on. It only fires for that exact pairing,
-   * so each half needs its own case.
-   */
-  it('warns for a scheduled lesson whose time has passed', () => {
-    const past = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    expect(lessonStatusColour('SCHEDULED', past)).toBe('var(--warn)');
-    expect(lessonStatusColour('scheduled', past)).toBe('var(--warn)');
-  });
-
-  it('leaves a future scheduled lesson on its normal colour', () => {
-    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    expect(lessonStatusColour('SCHEDULED', future)).not.toBe('var(--warn)');
-  });
-
-  it('does not warn for a non-scheduled status in the past', () => {
-    // A completed lesson in the past is the normal case, not an alert.
-    const past = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    expect(lessonStatusColour('COMPLETED', past)).toBe('var(--success)');
-  });
-
-  it('does not warn when no time is supplied', () => {
-    expect(lessonStatusColour('SCHEDULED')).not.toBe('var(--warn)');
-  });
-});
-
-describe('songStatusColour', () => {
-  it('maps each lesson_songs.status to its token', () => {
-    expect(songStatusColour('to_learn')).toBe('var(--ink-4)');
-    expect(songStatusColour('started')).toBe('var(--info)');
-    expect(songStatusColour('remembered')).toBe('var(--warn)');
-    expect(songStatusColour('with_author')).toBe('#7a6aa0');
-    expect(songStatusColour('mastered')).toBe('var(--success)');
-  });
-
-  it('falls back to the muted colour for unknown values', () => {
-    expect(songStatusColour('???')).toBe('var(--ink-4)');
-  });
-});
-
-describe('summariseLessons', () => {
-  const makeLesson = (id: string, status: string): LessonRow => ({
-    id,
-    lessonNumber: 1,
+beforeEach(() => jest.clearAllMocks());
+
+describe.each([
+  ['getRecentLessons', () => getRecentLessons('t1', TEACHER), 'recent lessons error'],
+  [
+    'getLessonsInRange',
+    () => getLessonsInRange('t1', TEACHER, '2026-07-01T00:00:00Z', '2026-08-01T00:00:00Z'),
+    'lessons in range error',
+  ],
+])('%s', (_name, read, warning) => {
+  const LESSON = {
+    id: 'l1',
+    lesson_teacher_number: 7,
+    scheduled_at: '2026-07-20T10:00:00Z',
+    status: 'SCHEDULED',
+    title: 'Intro lesson',
+    notes: 'Work on the F barre',
+    duration_minutes: 45,
+    teacher_id: 't1',
+    student_id: 's1',
+    lesson_songs: [{ status: 'started' }, { status: null }, {}],
+  };
+  const EMMA = {
+    full_name: 'Emma',
+    email: 'emma@example.com',
+    skill_level: 'beginner',
+    avatar_color: '#c08a3e',
+  };
+  const SARAH = { full_name: 'Sarah', email: 'sarah@example.com', avatar_color: '#2f4858' };
+  const ROW = {
+    id: 'l1',
+    lessonNumber: 7,
     scheduledAt: '2026-07-20T10:00:00Z',
-    status,
-    title: null,
-    durationMinutes: null,
+    status: 'SCHEDULED',
+    title: 'Intro lesson',
+    notes: 'Work on the F barre',
+    durationMinutes: 45,
     teacherId: 't1',
     studentId: 's1',
-    studentName: null,
-    studentEmail: null,
-    teacherName: null,
-    teacherEmail: null,
-    songCount: 0,
-    songStatuses: [],
+    studentName: 'Emma',
+    studentEmail: 'emma@example.com',
+    studentLevel: 'beginner',
+    studentColor: '#c08a3e',
+    teacherName: 'Sarah',
+    teacherEmail: 'sarah@example.com',
+    teacherColor: '#2f4858',
+    songCount: 3,
+    // A song without a stage is one to learn.
+    songStatuses: ['started', 'to_learn', 'to_learn'],
+  };
+
+  it('maps a lesson, whether the people on it come as an object or as a list', async () => {
+    answer({
+      data: [
+        { ...LESSON, student: EMMA, teacher: SARAH },
+        { ...LESSON, student: [EMMA], teacher: [SARAH] },
+      ],
+    });
+    expect(await read()).toEqual([ROW, ROW]);
   });
 
-  it('returns zero totals for an empty list', () => {
-    expect(summariseLessons([])).toEqual({ total: 0, byStatus: {} });
+  it('maps what is missing to null, number 0 and no songs', async () => {
+    const { id, scheduled_at, status, teacher_id, student_id } = LESSON;
+    const bare = { id, scheduled_at, status, teacher_id, student_id };
+    answer({
+      data: [
+        bare,
+        { ...bare, student: null, teacher: null, lesson_songs: null },
+        { ...bare, student: [], teacher: [], lesson_songs: [] },
+      ],
+    });
+    const mapped = {
+      id: 'l1',
+      lessonNumber: 0,
+      scheduledAt: '2026-07-20T10:00:00Z',
+      status: 'SCHEDULED',
+      title: null,
+      notes: null,
+      durationMinutes: null,
+      teacherId: 't1',
+      studentId: 's1',
+      studentName: null,
+      studentEmail: null,
+      studentLevel: null,
+      studentColor: null,
+      teacherName: null,
+      teacherEmail: null,
+      teacherColor: null,
+      songCount: 0,
+      songStatuses: [],
+    };
+    expect(await read()).toEqual([mapped, mapped, mapped]);
   });
 
-  it('counts statuses case-insensitively, including repeats', () => {
-    const result = summariseLessons([
-      makeLesson('l1', 'SCHEDULED'),
-      makeLesson('l2', 'scheduled'),
-      makeLesson('l3', 'COMPLETED'),
+  it('throws a fixed text when the query fails, and logs the reason', async () => {
+    answer(FAILED);
+    await expect(read()).rejects.toThrow(new Error('Failed to load lessons'));
+    expect(jest.mocked(logger.warn).mock.calls).toEqual([
+      [`[lessons-queries] ${warning}`, { error: 'boom', code: '42P01' }],
     ]);
-    expect(result).toEqual({ total: 3, byStatus: { scheduled: 2, completed: 1 } });
   });
+
+  it('is empty for an answer without rows, and logs nothing', async () => {
+    answer({ data: null });
+    expect(await read()).toEqual([]);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+});
+
+// The calendar gives no limit, and nothing on it says that a month was cut short.
+it('getLessonsInRange reads up to 500 lessons when no limit is given', async () => {
+  const calls = answer({ data: [] });
+  await getLessonsInRange('t1', TEACHER, '2026-07-01T00:00:00Z', '2026-08-01T00:00:00Z');
+  expect(calls('lessons', 'limit')).toEqual([[500]]);
 });
 
 describe('getLessonsBreakdown', () => {
-  const ADMIN_VIEWER: LessonViewer = { isAdmin: true, isTeacher: false, isStudent: false };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  /** What the database answers per status; a status left out has no lessons. */
-  const dbHas = (counts: Record<string, number>) =>
-    mockAwaited.mockImplementation((status: string) => ({
-      count: counts[status] ?? 0,
-      error: null,
-    }));
-
-  it('lets the database count, fetches no rows, and scopes a teacher to their lessons', async () => {
-    dbHas({ SCHEDULED: 1204, COMPLETED: 1 });
-
-    const result = await getLessonsBreakdown('t1', TEACHER_VIEWER);
-
-    expect(result).toEqual({ total: 1205, byStatus: { scheduled: 1204, completed: 1 } });
-    // One request returns at most 1000 rows, so the total must never come from rows.
-    for (const [, options] of mockSelect.mock.calls) {
-      expect(options).toEqual({ count: 'exact', head: true });
-    }
-    expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
-    expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
-  });
-
-  it('scopes a student to the lessons they attend', async () => {
-    dbHas({ COMPLETED: 1 });
-
-    const result = await getLessonsBreakdown('s1', STUDENT_VIEWER);
-
-    expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
-    expect(result).toEqual({ total: 1, byStatus: { completed: 1 } });
-  });
-
-  it('does not scope an admin to an owner column', async () => {
-    dbHas({ SCHEDULED: 1 });
-
-    await getLessonsBreakdown('a1', ADMIN_VIEWER);
-
-    expect([...new Set(mockEq.mock.calls.map(([column]) => column))]).toEqual(['status']);
-  });
-
-  it('bounds the query to the calendar year when a year filter is given', async () => {
-    dbHas({});
-
-    await getLessonsBreakdown('t1', TEACHER_VIEWER, { year: 2026 });
-
-    expect(mockGte).toHaveBeenCalledWith('scheduled_at', '2026-01-01T00:00:00.000Z');
-    expect(mockLt).toHaveBeenCalledWith('scheduled_at', '2027-01-01T00:00:00.000Z');
-  });
-
-  it('is empty when there are no lessons, or no answer to a count', async () => {
-    dbHas({});
-    expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
-
-    mockAwaited.mockReturnValue({ count: null, error: null });
-    expect(await getLessonsBreakdown('t1', TEACHER_VIEWER)).toEqual({ total: 0, byStatus: {} });
-  });
-
-  it('throws and warns when one of the counts fails, instead of counting zero', async () => {
-    mockAwaited.mockImplementation((status: string) =>
-      status === 'COMPLETED'
-        ? { count: null, error: { message: 'boom', code: 'ERR' } }
-        : { count: 5, error: null }
+  // The numbers are right without `head` too, but each count then brings up to 1000 rows.
+  it('asks for one count per status and no rows', async () => {
+    const calls = answer({ count: 1 });
+    expect((await getLessonsBreakdown('t1', TEACHER)).total).toBe(4);
+    expect(calls('lessons', 'select')).toEqual(
+      Array(4).fill(['id', { count: 'exact', head: true }])
     );
+  });
 
-    await expect(getLessonsBreakdown('t1', TEACHER_VIEWER)).rejects.toThrow(
-      'Failed to count lessons'
+  it('is empty when the database gives no count', async () => {
+    answer({ count: null });
+    expect(await getLessonsBreakdown('t1', TEACHER)).toEqual({ total: 0, byStatus: {} });
+  });
+
+  it('throws when one of the counts fails, instead of counting it as zero', async () => {
+    answer({ count: 5 }, { count: 5 }, FAILED, { count: 5 });
+    await expect(getLessonsBreakdown('t1', TEACHER)).rejects.toThrow(
+      new Error('Failed to count lessons')
     );
-    expect(mockWarn).toHaveBeenCalledWith('[lessons-queries] breakdown error', {
-      error: 'boom',
-      code: 'ERR',
-    });
+    expect(jest.mocked(logger.warn).mock.calls).toEqual([
+      ['[lessons-queries] breakdown error', { error: 'boom', code: '42P01' }],
+    ]);
   });
 });

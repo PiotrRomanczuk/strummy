@@ -232,11 +232,12 @@ const config: Config = {
       lines: 100,
       statements: 100,
     },
+    // Uncovered: the filters by year and status, run in lessons-queries.rls.test.ts.
     './lib/services/lessons-queries.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
+      branches: 90,
+      functions: 90,
+      lines: 97,
+      statements: 97,
     },
     // Order, filters and counts run on the real database (jest.config.rls.ts); here: pages and failed queries.
     './lib/services/songs-list-queries.ts': {
@@ -245,25 +246,7 @@ const config: Config = {
       lines: 97,
       statements: 97,
     },
-    './lib/services/student-activity-helpers.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './lib/services/student-activity-service.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
     './lib/services/student-detail-queries.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './lib/services/teacher-dashboard-backfill-queries.ts': {
       branches: 100,
       functions: 100,
       lines: 100,

@@ -8,6 +8,7 @@
  * assigned teacher sees and schedules the student at once; a repeat changes
  * nothing; ending an ended link is harmless; with two teachers, ending one
  * collaboration leaves the other intact, and an admin resumes the ended one.
+ * Last, what the admin's card reads: the student's links and the teachers to pick.
  *
  * Fixture: seedTwoTeachers plus users made for this file. Cleanup deletes the
  * lessons it recorded by id and the accounts it created; their links cascade.
@@ -18,20 +19,28 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   actAs,
   actAsAnonymous,
   createRlsUser,
   describeIfRls,
+  seedRow,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { withOnlyRows } from '@/lib/testing/rls/only-rows';
 import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
+import { getStudentCollaborations } from '@/lib/services/teacher-student-assign';
+import { createClient } from '@/lib/supabase/server';
 import { assignStudentToTeacher, endCollaboration } from './teacher-student-links';
 
 type Login = Awaited<ReturnType<typeof createRlsUser>>;
 type Client = TwoTeacherFixture['service'];
+
+const NOBODY = randomUUID();
 
 describeIfRls('assignStudentToTeacher — only an admin starts a collaboration', () => {
   let fx: TwoTeacherFixture;
@@ -40,6 +49,10 @@ describeIfRls('assignStudentToTeacher — only an admin starts a collaboration',
   let shared: Login;
   let leaving: Login;
   let inactiveTeacher: Login;
+  let deletedTeacher: Login;
+  let deletedStudent: Login;
+  /** Teaches and takes lessons. */
+  let both: Login;
   const users: Login[] = [];
   const lessonIds: string[] = [];
   const tag = `asg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -94,6 +107,10 @@ describeIfRls('assignStudentToTeacher — only an admin starts a collaboration',
     shared = await make('student', 'shared');
     leaving = await make('student', 'leaving', { deletion_requested_at: new Date().toISOString() });
     inactiveTeacher = await make('teacher', 'inactive', { is_active: false });
+    const deleted = { deleted_at: new Date().toISOString() };
+    deletedTeacher = await make('teacher', 'deleted-teacher', deleted);
+    deletedStudent = await make('student', 'deleted-student', deleted);
+    both = await make('teacher', 'both', { is_student: true });
   }, 90_000);
 
   afterAll(async () => {
@@ -135,10 +152,15 @@ describeIfRls('assignStudentToTeacher — only an admin starts a collaboration',
   });
 
   it.each([
-    ['a student as the teacher', () => fx.studentB1.id, () => untaught.id, 'teacher'],
+    // Not student B1: an admin does not see a development account, so it would count as nobody.
+    ['a student as the teacher', () => fx.studentA1.id, () => untaught.id, 'teacher'],
     ['an inactive teacher', () => inactiveTeacher.id, () => untaught.id, 'teacher'],
+    ['a deleted teacher', () => deletedTeacher.id, () => untaught.id, 'teacher'],
+    ['a teacher who does not exist', () => NOBODY, () => untaught.id, 'teacher'],
     ['a teacher as the student', () => fx.teacherB.id, () => fx.teacherA.id, 'student'],
     ['a student who asked to be deleted', () => fx.teacherB.id, () => leaving.id, 'student'],
+    ['a deleted student', () => fx.teacherB.id, () => deletedStudent.id, 'student'],
+    ['a person as their own teacher', () => both.id, () => both.id, 'student'],
   ])('an admin is refused %s, and no link appears', async (_case, teacherId, studentId, kind) => {
     await actAs(admin);
     const error =
@@ -155,6 +177,11 @@ describeIfRls('assignStudentToTeacher — only an admin starts a collaboration',
     await actAs(admin);
     const input = { studentId: untaught.id, teacherId: fx.teacherB.id };
     await expect(assignStudentToTeacher(input)).resolves.toEqual({ status: 'assigned' });
+    const made = await fx.service
+      .from('teacher_student_links')
+      .select('teacher_id, source, ended_at')
+      .eq('student_id', untaught.id);
+    expect(made.data).toEqual([{ teacher_id: fx.teacherB.id, source: 'manual', ended_at: null }]);
     expect(await getTeacherStudentIds(fx.teacherB.client, fx.teacherB.id)).toContain(untaught.id);
     const lesson = await scheduleAs(fx.teacherB.client, fx.teacherB.id, untaught.id);
     expect(lesson.error).toBeNull();
@@ -194,5 +221,45 @@ describeIfRls('assignStudentToTeacher — only an admin starts a collaboration',
     expect(await links(fx.teacherA.id, shared.id)).toEqual({ active: 1, total: 2 });
     expect(await getTeacherStudentIds(fx.teacherA.client, fx.teacherA.id)).toContain(shared.id);
     expect((await editAs(fx.teacherA.client, shared.id)).error).toBeNull();
+  });
+
+  it('the card lists the links of this student, newest first, and the active teachers by name', async () => {
+    // Against the order the accounts were made in.
+    const [nameA, nameB] = [`RLS Zofia ${tag}`, `RLS Adam ${tag}`];
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { full_name: nameA });
+    await updateRow(fx.service, 'profiles', fx.teacherB.id, { full_name: nameB });
+    const link = async (teacherId: string, teacherName: string, from: string, to?: string) => {
+      const [createdAt, endedAt] = [from, to ?? null];
+      const values = { teacher_id: teacherId, student_id: both.id, source: 'manual' };
+      const row = { ...values, created_at: createdAt, ended_at: endedAt };
+      const id = await seedRow(fx.service, 'teacher_student_links', row);
+      return { id, teacherId, teacherName, createdAt, endedAt };
+    };
+    const withB = await link(fx.teacherB.id, nameB, '2026-03-01T10:00:00+00:00');
+    const resumed = await link(fx.teacherA.id, nameA, '2026-04-01T10:00:00+00:00');
+    const ended = await link(
+      fx.teacherA.id,
+      nameA,
+      '2026-01-01T10:00:00+00:00',
+      '2026-02-01T10:00:00+00:00'
+    );
+    const candidates = [fx.teacherA, fx.teacherB, inactiveTeacher, deletedTeacher, untaught, both];
+
+    await actAs(admin);
+    const db = await createClient();
+    const card = await withOnlyRows(
+      'profiles',
+      candidates.map((person) => person.id),
+      () => getStudentCollaborations(db, both.id)
+    );
+
+    expect(card).toEqual({
+      links: [resumed, withB, ended],
+      teachers: [
+        { id: fx.teacherB.id, name: nameB },
+        { id: fx.teacherA.id, name: nameA },
+      ],
+      loadFailed: false,
+    });
   });
 });

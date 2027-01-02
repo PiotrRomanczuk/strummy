@@ -1,165 +1,79 @@
-import { getTeacherDayLessons, type DayLesson } from '../teacher-dashboard-queries';
+/**
+ * The teacher's plan of the day: the shapes a lesson can arrive in, and a failed
+ * query. Whose lessons and which day: teacher-dashboard-queries.rls.test.ts.
+ *
+ * @see lib/services/teacher-dashboard-queries.ts
+ */
 import { logger } from '@/lib/logger';
+import { createClient } from '@/lib/supabase/server';
+import { fakeSupabase, type QueryResult } from '@/lib/testing/query-chain-mock';
+import { getTeacherDayLessons } from '../teacher-dashboard-queries';
 
-const mockSelect = jest.fn();
-const mockEq = jest.fn();
-const mockIs = jest.fn();
-const mockGte = jest.fn();
-const mockLt = jest.fn();
-const mockOrder = jest.fn();
-
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() =>
-    Promise.resolve({
-      from: jest.fn(() => {
-        const chain = {
-          select: mockSelect.mockImplementation(() => chain),
-          eq: mockEq.mockImplementation(() => chain),
-          is: mockIs.mockImplementation(() => chain),
-          gte: mockGte.mockImplementation(() => chain),
-          lt: mockLt.mockImplementation(() => chain),
-          order: mockOrder.mockImplementation(() => chain),
-        };
-        return chain;
-      }),
-    })
-  ),
-}));
-
+jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
 }));
 
-describe('teacher-dashboard-queries', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+const answer = (result: QueryResult) =>
+  jest.mocked(createClient).mockResolvedValue(fakeSupabase({ lessons: [result] }).client as never);
+const read = () => getTeacherDayLessons('t1', new Date('2026-07-20T12:00:00Z'));
+
+describe('getTeacherDayLessons', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const BARE = { id: 'l1', scheduled_at: '2026-07-20T14:00:00Z', status: 'SCHEDULED', title: null };
+  const BARE_LESSON = {
+    id: 'l1',
+    scheduledAt: '2026-07-20T14:00:00Z',
+    status: 'SCHEDULED',
+    title: null,
+    studentId: '',
+    studentName: null,
+    studentEmail: null,
+    studentLevel: null,
+    studentColor: null,
+    durationMinutes: null,
+    songs: [],
+  };
+
+  it('maps a student and a song that come as an object or as a list', async () => {
+    const student = { id: 's1', full_name: null, email: null };
+    const song = { title: 'Blackbird', key: null };
+    answer({
+      data: [
+        { ...BARE, student, lesson_songs: [{ song_id: 'song1', songs: song }] },
+        { ...BARE, student: [student], lesson_songs: [{ song_id: 'song1', songs: [song] }] },
+      ],
+    });
+    const lesson = {
+      ...BARE_LESSON,
+      studentId: 's1',
+      songs: [{ songId: 'song1', title: 'Blackbird', songKey: null }],
+    };
+    expect(await read()).toEqual([lesson, lesson]);
   });
 
-  describe('getTeacherDayLessons', () => {
-    it('returns formatted day lessons', async () => {
-      const mockDate = new Date('2026-07-20T12:00:00Z');
-      mockOrder.mockResolvedValueOnce({
-        data: [
-          {
-            id: 'l1',
-            scheduled_at: '2026-07-20T14:00:00Z',
-            status: 'scheduled',
-            title: 'Guitar Lesson',
-            duration_minutes: 45,
-            student: [
-              {
-                id: 's1',
-                full_name: 'Student Bob',
-                email: 'bob@example.com',
-                skill_level: 'intermediate',
-                avatar_color: '#c08a3e',
-              },
-            ],
-            lesson_songs: [
-              { song_id: 'song1', songs: [{ title: 'Wonderwall', key: 'C' }] },
-              { song_id: 'song2', songs: null }, // unreadable song
-            ],
-          },
-        ],
-        error: null,
-      });
-
-      const lessons = await getTeacherDayLessons('t1', mockDate);
-
-      expect(lessons).toEqual([
-        {
-          id: 'l1',
-          scheduledAt: '2026-07-20T14:00:00Z',
-          status: 'scheduled',
-          title: 'Guitar Lesson',
-          studentId: 's1',
-          studentName: 'Student Bob',
-          studentEmail: 'bob@example.com',
-          studentLevel: 'intermediate',
-          studentColor: '#c08a3e',
-          durationMinutes: 45,
-          songs: [{ songId: 'song1', title: 'Wonderwall', songKey: 'C' }],
-        },
-      ]);
-
-      expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
-      expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
-      const start = new Date(mockDate);
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
-
-      expect(mockGte).toHaveBeenCalledWith('scheduled_at', start.toISOString());
-      expect(mockLt).toHaveBeenCalledWith('scheduled_at', end.toISOString());
+  it('keeps a lesson whose student or song cannot be read', async () => {
+    answer({
+      data: [
+        { ...BARE, student: null, lesson_songs: null },
+        { ...BARE, student: [], lesson_songs: [{ song_id: 'song1', songs: null }] },
+      ],
     });
+    expect(await read()).toEqual([BARE_LESSON, BARE_LESSON]);
+  });
 
-    it('returns empty array and logs on error', async () => {
-      mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'db err', code: 'ERR' } });
-      const lessons = await getTeacherDayLessons('t1', new Date());
-      expect(lessons).toEqual([]);
-      expect(logger.warn).toHaveBeenCalledWith('[teacher-dashboard-queries] day lessons error', {
-        error: 'db err',
-        code: 'ERR',
-      });
-    });
+  it('is empty and logs the reason when the query fails', async () => {
+    answer({ data: null, error: { message: 'boom', code: '57014' } });
+    expect(await read()).toEqual([]);
+    expect(jest.mocked(logger.warn).mock.calls).toEqual([
+      ['[teacher-dashboard-queries] day lessons error', { error: 'boom', code: '57014' }],
+    ]);
+  });
 
-    it('handles object-shaped joins, a keyless song, and a missing student', async () => {
-      mockOrder.mockResolvedValueOnce({
-        data: [
-          {
-            id: 'l1',
-            scheduled_at: '2026-07-20T14:00:00Z',
-            status: 'scheduled',
-            title: null,
-            student: { id: 's1', full_name: null, email: null },
-            lesson_songs: [{ song_id: 'song1', songs: { title: 'Blackbird', key: null } }],
-          },
-          {
-            id: 'l2',
-            scheduled_at: '2026-07-20T15:00:00Z',
-            status: 'scheduled',
-            title: 'Orphan',
-            student: null,
-            lesson_songs: null,
-          },
-        ],
-        error: null,
-      });
-
-      expect(await getTeacherDayLessons('t1', new Date('2026-07-20T12:00:00Z'))).toEqual([
-        {
-          id: 'l1',
-          scheduledAt: '2026-07-20T14:00:00Z',
-          status: 'scheduled',
-          title: null,
-          studentId: 's1',
-          studentName: null,
-          studentEmail: null,
-          studentLevel: null,
-          studentColor: null,
-          durationMinutes: null,
-          songs: [{ songId: 'song1', title: 'Blackbird', songKey: null }],
-        },
-        {
-          id: 'l2',
-          scheduledAt: '2026-07-20T15:00:00Z',
-          status: 'scheduled',
-          title: 'Orphan',
-          studentId: '',
-          studentName: null,
-          studentEmail: null,
-          studentLevel: null,
-          studentColor: null,
-          durationMinutes: null,
-          songs: [],
-        },
-      ]);
-    });
-
-    it('returns empty array when supabase resolves a null payload without error', async () => {
-      mockOrder.mockResolvedValueOnce({ data: null, error: null });
-      expect(await getTeacherDayLessons('t1', new Date('2026-07-20T12:00:00Z'))).toEqual([]);
-      expect(logger.warn).not.toHaveBeenCalled();
-    });
+  it('is empty for an answer without rows, and logs nothing', async () => {
+    answer({ data: null });
+    expect(await read()).toEqual([]);
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 });

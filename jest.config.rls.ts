@@ -161,11 +161,79 @@ const config: Config = {
     'lib/services/admin-widget-queries.ts',
     'lib/services/calcom-duplicate-notice.ts',
     'lib/google.ts',
+    'lib/services/lessons-queries.ts',
+    'lib/services/admin-dashboard-queries.ts',
+    'lib/services/student-activity-helpers.ts',
+    'lib/services/student-activity-service.ts',
+    'lib/services/sync-conflict-resolver.ts',
+    'lib/services/teacher-dashboard-backfill-queries.ts',
+    'lib/services/notification-monitoring.ts',
+    'lib/services/webhook-renewal.ts',
+    'lib/services/google-channel-renewal.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    // Uncovered: the utilization arithmetic, unit-tested.
+    './lib/services/teacher-dashboard-backfill-queries.ts': {
+      branches: 76,
+      functions: 87,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/notification-monitoring.ts': {
+      branches: 87,
+      functions: 100,
+      lines: 99,
+      statements: 99,
+    },
+    './lib/services/webhook-renewal.ts': {
+      branches: 91,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/google-channel-renewal.ts': {
+      branches: 92,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered: labels, colours and failed queries, unit-tested.
+    './lib/services/lessons-queries.ts': {
+      branches: 70,
+      functions: 63,
+      lines: 85,
+      statements: 85,
+    },
+    // Uncovered: failed queries and missing counts, unit-tested.
+    './lib/services/admin-dashboard-queries.ts': {
+      branches: 47,
+      functions: 100,
+      lines: 93,
+      statements: 93,
+    },
+    './lib/services/student-activity-helpers.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered: failed reads, unit-tested.
+    './lib/services/student-activity-service.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 93,
+      statements: 93,
+    },
+    // Uncovered: comparing a lesson with its event, unit-tested, and two failed queries.
+    './lib/services/sync-conflict-resolver.ts': {
+      branches: 86,
+      functions: 71,
+      lines: 81,
+      statements: 81,
+    },
     './lib/google.ts': {
       branches: 85,
       functions: 100,

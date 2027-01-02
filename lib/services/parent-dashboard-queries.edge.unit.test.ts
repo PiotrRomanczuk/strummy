@@ -80,6 +80,7 @@ describe('resolveActiveChildId — the ?child= parameter', () => {
     ['an id with a trailing space', 'b '],
     ['a filter fragment', 'b,id.neq.a'],
     ['a very long value', 'x'.repeat(10_000)],
+    ['no id at all', undefined],
   ])('falls back to the first child for %s', (_label, requested) => {
     expect(resolveActiveChildId(family, requested)).toBe('a');
   });
@@ -148,6 +149,22 @@ describe('getParentChildren — edge cases', () => {
     childrenResult = { data: [{ id: 'c1', full_name: 'Zuzia', email: null }], error: null };
     await expect(getParentChildren('p1')).resolves.toEqual([
       { id: 'c1', name: 'Zuzia', email: null },
+    ]);
+  });
+
+  it('gives id, name and address of each child: name, then e-mail, then a fixed word', async () => {
+    childrenResult = {
+      data: [
+        { id: 'c1', full_name: 'Lily Park', email: 'lily@example.com' },
+        { id: 'c2', full_name: null, email: 'sam@example.com' },
+        { id: 'c3', full_name: null, email: null },
+      ],
+      error: null,
+    };
+    await expect(getParentChildren('p1')).resolves.toEqual([
+      { id: 'c1', name: 'Lily Park', email: 'lily@example.com' },
+      { id: 'c2', name: 'sam@example.com', email: 'sam@example.com' },
+      { id: 'c3', name: 'Your child', email: null },
     ]);
   });
 

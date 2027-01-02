@@ -1,347 +1,112 @@
 /**
- * Student Activity Service — Smoke Test
+ * What the nightly status job does when the database fails it: a real one does
+ * not fail on demand, so here each answer is scripted. Which lessons count, who
+ * is moved and what is written: student-activity-service.rls.test.ts.
  *
- * Purpose: catch schema/column drift at CI time. The function previously
- * referenced a `profiles.deleted_at` column that does not exist on prod,
- * which made the daily cron silently throw for months (see #328).
- *
- * This test runs the real function code against a mocked Supabase client
- * and asserts the function does not throw and returns a result with the
- * expected shape. It is intentionally NOT a deep unit test of the
- * status-transition logic — that's a separate concern.
+ * @see lib/services/student-activity-service.ts
  */
-
-import { updateStudentActivityStatus } from '../student-activity-service';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { logger } from '@/lib/logger';
+import { updateStudentActivityStatus } from '../student-activity-service';
 
-// Cron-only service: uses the service-role client (see the note in the source).
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: jest.fn(),
-}));
-
+jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-describe('student-activity-service (smoke)', () => {
-  // Chainable supabase client mock. Every builder method returns `mock`
-  // itself so the chain composes; terminal calls (`.in`, `.maybeSingle`,
-  // `.rpc`) are stubbed per test where needed.
-  const buildMockSupabase = () => {
-    const mock = {
-      from: jest.fn(),
-      select: jest.fn(),
-      rpc: jest.fn(),
-      eq: jest.fn(),
-      in: jest.fn(),
-      is: jest.fn(),
-      gte: jest.fn(),
-      order: jest.fn(),
-      limit: jest.fn(),
-      maybeSingle: jest.fn(),
-    };
+const TIMEOUT = { message: 'statement timeout', code: '57014' };
+// Active with no lesson at all: the job wants to archive each of them.
+const EMMA = { id: 'stu-1', email: 'emma@example.com', full_name: 'Emma' };
+const NOAH = { id: 'stu-2', email: 'noah@example.com', full_name: 'Noah' };
 
-    mock.from.mockReturnValue(mock);
-    mock.select.mockReturnValue(mock);
-    mock.rpc.mockResolvedValue({ data: true, error: null });
-    mock.eq.mockReturnValue(mock);
-    mock.is.mockReturnValue(mock);
-    mock.gte.mockReturnValue(mock);
-    mock.order.mockReturnValue(mock);
-    mock.limit.mockReturnValue(mock);
-
-    return mock;
-  };
-
-  let mockSupabase: ReturnType<typeof buildMockSupabase>;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSupabase = buildMockSupabase();
-    (createAdminClient as jest.Mock).mockReturnValue(mockSupabase);
-  });
-
-  it('returns the expected result shape when no students match', async () => {
-    // Terminal call for profiles fetch chain ends on `.in(...)`
-    mockSupabase.in.mockResolvedValueOnce({ data: [], error: null });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result).toEqual({
-      processed: 0,
-      activatedCount: 0,
-      deactivatedCount: 0,
-      failed: 0,
-      activated: [],
-      deactivated: [],
-    });
-    expect(mockSupabase.from).toHaveBeenCalledWith('profiles');
-  });
-
-  it('processes returned students without throwing', async () => {
-    const students = [
-      { id: 'a', email: 'a@x.com', full_name: 'A', student_status: 'active' },
-      { id: 'b', email: 'b@x.com', full_name: 'B', student_status: 'archived' },
-    ];
-    mockSupabase.in.mockResolvedValueOnce({ data: students, error: null });
-
-    // Each student triggers two `.maybeSingle()` lookups (last completed, next
-    // scheduled). Return "no rows" for all of them.
-    mockSupabase.maybeSingle.mockResolvedValue({ data: null, error: null });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result.processed).toBe(students.length);
-    expect(result).toMatchObject({
-      processed: expect.any(Number),
-      activatedCount: expect.any(Number),
-      deactivatedCount: expect.any(Number),
-      activated: expect.any(Array),
-      deactivated: expect.any(Array),
-    });
-  });
-
-  it('throws a helpful error when the profiles fetch fails', async () => {
-    // This is the exact failure mode from #328 — column drift causes
-    // Supabase to return an error here. Make sure we still surface it
-    // loudly instead of returning a zeroed result.
-    mockSupabase.in.mockResolvedValueOnce({
-      data: null,
-      error: { message: 'column profiles.deleted_at does not exist', code: '42703' },
-    });
-
-    await expect(updateStudentActivityStatus()).rejects.toThrow(/Failed to fetch students/);
-  });
-});
-
-// ============================================================================
-// Status-transition logic
-//
-// The smoke test above shares one chain object across every table, which is
-// enough to prove the function runs but cannot drive a status change. This
-// block dispatches per table so the archive/reactivate transitions and the
-// two write-failure paths can be exercised.
-// ============================================================================
-
-import { logger } from '@/lib/logger';
-
-type Student = { id: string; email: string; full_name: string | null; student_status: string };
-type QueryResult = { data?: unknown; error?: unknown };
-
-function buildDispatchSupabase(config: {
-  students: Student[];
-  /** FIFO of `.maybeSingle()` results: two per student — last completed, then next scheduled. */
-  lessons?: QueryResult[];
-  writeError?: unknown;
-  /** False when somebody else changed the status meanwhile. */
-  isChanged?: boolean;
+/** A database with the two students and no lessons, that fails where it is told to. */
+function failingDatabase(fails: {
+  roster?: boolean;
+  /** The read of one student's lessons with this status. */
+  lessonsOf?: { studentId: string; status: string };
+  writeOf?: string;
 }) {
-  const lessonQueue = [...(config.lessons ?? [])];
-  // The one write: the status together with its history entry.
-  const rpc = jest.fn(() =>
-    Promise.resolve(
-      config.writeError
-        ? { data: null, error: config.writeError }
-        : { data: config.isChanged ?? true, error: null }
-    )
-  );
-
-  // Every table gets a fresh chain exposing all terminals; which one resolves is
-  // decided by the method the caller actually ends on.
-  const chainFor = () => {
-    const chain: Record<string, unknown> = {};
-    for (const method of ['select', 'eq', 'is', 'gte', 'order', 'limit']) {
-      chain[method] = jest.fn(() => chain);
-    }
-
-    // profiles: the roster select terminates on `.in()`.
-    chain.in = jest.fn(() => Promise.resolve({ data: config.students, error: null }));
-
-    // lessons: both lookups terminate on `.maybeSingle()`.
-    chain.maybeSingle = jest.fn(() =>
-      Promise.resolve(lessonQueue.shift() ?? { data: null, error: null })
-    );
-
+  const from = (table: string) => {
+    const asked: Record<string, unknown> = {};
+    const chain: Record<string, unknown> = {
+      eq: (column: string, value: unknown) => {
+        asked[column] = value;
+        return chain;
+      },
+      in: async () =>
+        fails.roster
+          ? { data: null, error: TIMEOUT }
+          : {
+              data: [EMMA, NOAH].map((person) => ({ ...person, student_status: 'active' })),
+              error: null,
+            },
+      maybeSingle: async () => ({
+        data: null,
+        error:
+          table === 'lessons' &&
+          asked.student_id === fails.lessonsOf?.studentId &&
+          asked.status === fails.lessonsOf?.status
+            ? TIMEOUT
+            : null,
+      }),
+    };
+    for (const method of ['select', 'is', 'gte', 'order', 'limit']) chain[method] = () => chain;
     return chain;
   };
-
-  return { client: { from: jest.fn(() => chainFor()), rpc }, rpc };
+  const rpc = jest.fn(async (_name: string, args: { p_student_id: string }) =>
+    args.p_student_id === fails.writeOf
+      ? { data: null, error: TIMEOUT }
+      : { data: true, error: null }
+  );
+  jest.mocked(createAdminClient).mockReturnValue({ from, rpc } as never);
+  return { studentsWritten: () => rpc.mock.calls.map(([, args]) => args.p_student_id) };
 }
 
-const student = (over: Partial<Student> = {}): Student => ({
-  id: 'stu-1',
-  email: 'emma@example.com',
-  full_name: 'Emma',
-  student_status: 'active',
-  ...over,
-});
+describe('updateStudentActivityStatus when the database fails', () => {
+  beforeEach(() => jest.clearAllMocks());
 
-/** 2026-07-20 minus 28 days = 2026-06-22 cutoff. */
-const NOW = new Date('2026-07-20T12:00:00.000Z');
-const RECENT = '2026-07-10T10:00:00.000Z';
-const STALE = '2026-01-05T10:00:00.000Z';
-const FUTURE = '2026-08-01T10:00:00.000Z';
-
-describe('student-activity-service — status transitions', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({ doNotFake: ['nextTick'] });
-    jest.setSystemTime(NOW);
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  const arm = (config: Parameters<typeof buildDispatchSupabase>[0]) => {
-    const built = buildDispatchSupabase(config);
-    (createAdminClient as jest.Mock).mockReturnValue(built.client);
-    return built;
+  /** The run that could not deal with Emma and went on to archive Noah. */
+  const ONLY_NOAH_ARCHIVED = {
+    processed: 2,
+    activatedCount: 0,
+    deactivatedCount: 1,
+    failed: 1,
+    activated: [],
+    deactivated: [NOAH],
   };
 
-  it('archives an active student with no recent and no future lesson', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'active' })],
-      lessons: [{ data: null }, { data: null }],
-    });
+  it('throws when the students cannot be read, instead of reporting an empty run', async () => {
+    const { studentsWritten } = failingDatabase({ roster: true });
 
-    const result = await updateStudentActivityStatus();
-
-    expect(result.deactivatedCount).toBe(1);
-    expect(result.deactivated).toEqual([
-      { id: 'stu-1', email: 'emma@example.com', full_name: 'Emma' },
-    ]);
-    expect(result.activatedCount).toBe(0);
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('set_student_status_with_history', {
-      p_student_id: 'stu-1',
-      p_from: 'active',
-      p_to: 'archived',
-      p_notes: expect.stringContaining('active → archived'),
-    });
-  });
-
-  it('reactivates an archived student who has a future lesson', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'archived' })],
-      lessons: [{ data: null }, { data: { scheduled_at: FUTURE } }],
-    });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result.activatedCount).toBe(1);
-    expect(result.activated).toEqual([
-      { id: 'stu-1', email: 'emma@example.com', full_name: 'Emma' },
-    ]);
-    expect(rpc).toHaveBeenCalledWith(
-      'set_student_status_with_history',
-      expect.objectContaining({ p_from: 'archived', p_to: 'active' })
+    await expect(updateStudentActivityStatus()).rejects.toThrow(
+      new Error('Failed to fetch students')
     );
+    expect(studentsWritten()).toEqual([]);
   });
 
-  it('reactivates an archived student whose last lesson is inside the window', async () => {
-    arm({
-      students: [student({ student_status: 'archived' })],
-      lessons: [{ data: { scheduled_at: RECENT } }, { data: null }],
-    });
-
-    expect((await updateStudentActivityStatus()).activatedCount).toBe(1);
-  });
-
-  it('leaves an archived student archived when the last lesson predates the cutoff', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'archived' })],
-      lessons: [{ data: { scheduled_at: STALE } }, { data: null }],
-    });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result.activatedCount).toBe(0);
-    expect(result.deactivatedCount).toBe(0);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it('leaves an active student active when a recent lesson exists', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'active' })],
-      lessons: [{ data: { scheduled_at: RECENT } }, { data: null }],
-    });
-
-    expect((await updateStudentActivityStatus()).deactivatedCount).toBe(0);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it('ignores a student whose status is neither active nor archived', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'lead' })],
-      lessons: [{ data: null }, { data: null }],
-    });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(result.processed).toBe(1);
-    expect(result.activatedCount).toBe(0);
-    expect(result.deactivatedCount).toBe(0);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it('counts a refused write as failed and reports no change', async () => {
-    arm({
-      students: [student({ student_status: 'active' })],
-      lessons: [{ data: null }, { data: null }],
-      writeError: { message: 'rls denied' },
-    });
-
-    const result = await updateStudentActivityStatus();
-
-    expect(logger.error).toHaveBeenCalledWith('Failed to update student stu-1:', expect.anything());
-    // Nothing changed, so nothing is reported as changed.
-    expect(result).toMatchObject({ processed: 1, deactivatedCount: 0, deactivated: [] });
-    expect(result.failed).toBe(1);
-  });
-
-  const failed = { data: null, error: { message: 'statement timeout' } };
-  it.each<[string, QueryResult[]]>([
-    ['the last lesson', [failed, { data: null }]],
-    ['the next lesson', [{ data: null }, failed]],
+  it.each([
+    ['held', 'COMPLETED'],
+    ['booked', 'SCHEDULED'],
   ])(
-    'keeps the status when %s could not be read, and goes on with the rest',
-    async (_what, first) => {
-      const { rpc } = arm({
-        students: [
-          student(),
-          student({ id: 'stu-2', email: 'noah@example.com', full_name: 'Noah' }),
-        ],
-        lessons: [...first, { data: null }, { data: null }],
-      });
+    'leaves a student whose %s lessons cannot be read, and goes on with the next one',
+    async (_what, status) => {
+      const { studentsWritten } = failingDatabase({ lessonsOf: { studentId: EMMA.id, status } });
 
-      const result = await updateStudentActivityStatus();
-
-      expect(result.failed).toBe(1);
-      expect(result.deactivated.map(({ id }) => id)).toEqual(['stu-2']);
-      expect(rpc).toHaveBeenCalledTimes(1);
-      expect(logger.error).toHaveBeenCalledWith(
-        'Failed to read lessons of student stu-1:',
-        failed.error
-      );
+      expect(await updateStudentActivityStatus()).toEqual(ONLY_NOAH_ARCHIVED);
+      expect(studentsWritten()).toEqual([NOAH.id]);
+      expect(jest.mocked(logger.error).mock.calls).toEqual([
+        [`Failed to read lessons of student ${EMMA.id}:`, TIMEOUT],
+      ]);
     }
   );
 
-  it('does not report or log a change somebody else made first', async () => {
-    const { rpc } = arm({
-      students: [student({ student_status: 'archived' })],
-      lessons: [{ data: null }, { data: { scheduled_at: FUTURE } }],
-      isChanged: false,
-    });
+  it('counts a refused write as failed, not as a move, and goes on with the next student', async () => {
+    const { studentsWritten } = failingDatabase({ writeOf: EMMA.id });
 
-    const result = await updateStudentActivityStatus();
-
-    // The write is tied to the status this run read.
-    expect(rpc).toHaveBeenCalledWith(
-      'set_student_status_with_history',
-      expect.objectContaining({ p_from: 'archived' })
-    );
-    expect(result).toMatchObject({ processed: 1, activatedCount: 0, activated: [] });
-    expect(logger.error).not.toHaveBeenCalled();
+    expect(await updateStudentActivityStatus()).toEqual(ONLY_NOAH_ARCHIVED);
+    expect(studentsWritten()).toEqual([EMMA.id, NOAH.id]);
+    expect(jest.mocked(logger.error).mock.calls).toEqual([
+      [`Failed to update student ${EMMA.id}:`, TIMEOUT],
+    ]);
   });
 });

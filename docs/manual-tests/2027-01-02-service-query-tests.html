@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Query modules and notifications tested on the real database</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1917;
+        background: #fff;
+      }
+      h2 {
+        margin-top: 36px;
+      }
+      code {
+        background: #f4f1ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Query modules and notifications tested on the real database</h1>
+    <p>
+      <b>Date</b>: 2027-01-02 &middot; tests only; no app code, no migration, nothing to see in a
+      browser
+    </p>
+    <h2>What changed</h2>
+    <p>
+      The remarks of the 1 January audit on <code>lib/services</code>: the queries behind homework,
+      lessons, both dashboards and the calendar conflicts, the nightly student status, the inbox and
+      the delivery channels, the alerts for the admin, the renewal of calendar channels, the chord
+      map, a parent's view of the child, the repertoire statistics, teacher leads and linking a
+      student to a teacher. 326 unit cases became 173, and the real database has 162 instead of 35.
+    </p>
+    <ul>
+      <li>
+        Lists: who is asked, which rows come back, in what order and on which page is checked with
+        rows that must not appear: deleted, cancelled, of another teacher, just outside the dates.
+      </li>
+      <li>
+        Notifications: only the mail server is faked. The thresholds of the alerts are tried with
+        rows exactly at the limit and just above it.
+      </li>
+      <li>
+        Calendar: only Google is faked. A new channel is stored before the old one is stopped.
+      </li>
+      <li>
+        Two things had no test at all and have one now: the number of unread messages and marking
+        them as read (one person's inbox only), and the chord sheet with the sections of one song in
+        the repertoire statistics.
+      </li>
+      <li>
+        One fault found on the way is written as <code>it.failing</code> and not fixed here: a page
+        of leads past the last one says that there are no leads.
+      </li>
+    </ul>
+    <h2>How it was checked</h2>
+    <p>
+      Each changed test was seen red with the app broken by hand. A second reader broke the app in
+      another place for each of the 21 files and compared all 255 removed cases with their
+      successors: 8 checks that had got lost were put back and the weak spots repaired. Then fifteen
+      more breaks on the finished branch. Fourteen were noticed; the one about somebody else's
+      notification was not, because nothing had ever tested it. The missing cases were added and the
+      same break is red now:
+    </p>
+    <table>
+      <tr>
+        <th>Break</th>
+        <th>Test that turns red</th>
+      </tr>
+      <tr>
+        <td>the lesson counts of a year also count later years</td>
+        <td><code>lib/services/lessons-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the songs of a lesson come in the reverse order</td>
+        <td><code>lib/services/lesson-detail-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a student with a booked lesson is archived</td>
+        <td><code>lib/services/student-activity-service.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>taking the calendar version keeps the old time</td>
+        <td><code>app/actions/calendar-conflicts.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>homework shows its song without the chords</td>
+        <td><code>lib/services/assignment-detail-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a person can mark someone else's notification as read</td>
+        <td><code>lib/services/in-app-notification-service.rls.test.ts</code> (new case)</td>
+      </tr>
+      <tr>
+        <td>the unread list shows read messages too</td>
+        <td><code>lib/services/in-app-notification-service.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the failure alert looks at a whole day, not an hour</td>
+        <td><code>lib/services/notification-monitoring.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>cancelled lessons count in the week of the dashboard</td>
+        <td><code>lib/services/teacher-dashboard-backfill-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the new expiry of a calendar channel is not stored</td>
+        <td><code>lib/services/webhook-renewal.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a parent sees coming lessons among the past ones</td>
+        <td><code>lib/services/parent-child-activity-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a parent sees the open homework due last on top</td>
+        <td><code>lib/services/parent-child-activity-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>a student who asked to be deleted gets a teacher</td>
+        <td><code>app/actions/teacher-student-links.assign.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the repertoire list is not sorted by title</td>
+        <td><code>lib/services/repertoire-stats-queries.rls.test.ts</code></td>
+      </tr>
+      <tr>
+        <td>the list of leads loses the preferred time</td>
+        <td><code>lib/services/teacher-leads-queries.rls.test.ts</code></td>
+      </tr>
+    </table>
+    <h2>How to check it yourself</h2>
+    <ol>
+      <li><code>npm test</code> and <code>npm run test:integration</code>. Expected: all green.</li>
+      <li>
+        <code
+          >npm run test:rls -- lib/services app/actions/calendar-conflicts
+          app/actions/teacher-student-links</code
+        >
+        (dev stack). Expected: green, no leftover rows.
+      </li>
+      <li>
+        In <code>lib/services/in-app-notification-service.ts</code>, function
+        <code>markAsRead</code>, delete <code>.eq('profile_id', userId)</code> and run
+        <code>npm run test:rls -- lib/services/in-app-notification-service</code>. Expected: red,
+        &ldquo;marks one message of this person, never one of somebody else&rdquo;. Undo it.
+      </li>
+    </ol>
+  </body>
+</html>

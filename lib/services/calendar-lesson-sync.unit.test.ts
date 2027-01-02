@@ -5,7 +5,12 @@
  * length — the calendar sync reads a 60-minute default back as a resize.
  */
 
-import { syncLessonCreation, syncLessonDeletion, syncLessonUpdate } from './calendar-lesson-sync';
+import {
+  connectedGoogleUser,
+  syncLessonCreation,
+  syncLessonDeletion,
+  syncLessonUpdate,
+} from './calendar-lesson-sync';
 import { logger } from '@/lib/logger';
 
 const mockCreate = jest.fn();
@@ -36,6 +41,8 @@ interface Tables {
   isIdRefused?: boolean;
   /** The teacher's integration cannot be read. */
   isConnectionUnreadable?: boolean;
+  /** Reading the lesson throws: the network is down. */
+  isLessonLost?: boolean;
 }
 
 /**
@@ -67,6 +74,7 @@ function client(overrides: Tables = {}) {
         return chain;
       },
       single: async () => {
+        if (table === 'lessons' && tables.isLessonLost) throw new Error('network down');
         const row =
           table === 'profiles' ? (tables.profiles?.[id as string] ?? null) : lessonRow(table);
         return { data: row, error: row ? null : { code: 'PGRST116' } };
@@ -103,6 +111,38 @@ beforeEach(() => {
   mockCreate.mockResolvedValue({ eventId: 'evt-new' });
 });
 
+/** What Google answers for an event it no longer has. */
+const gone = () => Object.assign(new Error('Gone'), { code: 410 });
+
+/** Why a teacher's lessons go to no calendar. */
+const NOT_CONNECTED: [string, Tables][] = [
+  ['the teacher has not connected Google', { user_integrations: null }],
+  ['the stored token is empty', { user_integrations: { access_token: '' } }],
+  [
+    'the teacher profile has no account behind it',
+    { profiles: { [TEACHER_PROFILE]: { user_id: null } } },
+  ],
+  ['the teacher profile is missing', { profiles: {} }],
+];
+
+describe('connectedGoogleUser', () => {
+  it('gives the auth id of a teacher who connected Google', async () => {
+    await expect(connectedGoogleUser(client().supabase, TEACHER_PROFILE)).resolves.toBe(
+      TEACHER_AUTH
+    );
+  });
+
+  it.each(NOT_CONNECTED)('gives null when %s', async (_case, tables) => {
+    await expect(connectedGoogleUser(client(tables).supabase, TEACHER_PROFILE)).resolves.toBeNull();
+  });
+
+  it('throws when the connection cannot be read: that is not "not connected"', async () => {
+    const { supabase } = client({ isConnectionUnreadable: true });
+
+    await expect(connectedGoogleUser(supabase, TEACHER_PROFILE)).rejects.toThrow('not read');
+  });
+});
+
 describe('syncLessonCreation', () => {
   it('creates the event, with the lesson’s length, in the account of the teacher’s auth id', async () => {
     const { supabase, lessonUpdates } = client();
@@ -116,7 +156,19 @@ describe('syncLessonCreation', () => {
       student_email: 'student@example.com',
       duration_minutes: 45,
     });
-    expect(lessonUpdates).toContainEqual({ google_event_id: 'evt-new' });
+    expect(lessonUpdates).toEqual([{ google_event_id: 'evt-new' }]);
+  });
+
+  it('sends the title as written and an empty note as no note', async () => {
+    await syncLessonCreation(client().supabase, { ...lesson, title: 'Żółć 🎸', notes: '' });
+
+    expect(mockCreate).toHaveBeenCalledWith(TEACHER_AUTH, {
+      title: 'Żółć 🎸',
+      scheduled_at: lesson.scheduled_at,
+      notes: undefined,
+      student_email: 'student@example.com',
+      duration_minutes: 45,
+    });
   });
 
   it('leaves notes and length to Google’s defaults when the lesson has none', async () => {
@@ -128,35 +180,45 @@ describe('syncLessonCreation', () => {
     );
   });
 
-  it.each<[string, Tables]>([
-    ['the teacher has not connected Google', { user_integrations: null }],
-    ['the stored token is empty', { user_integrations: { access_token: '' } }],
-    [
-      'the teacher profile has no account behind it',
-      { profiles: { [TEACHER_PROFILE]: { user_id: null } } },
-    ],
-    ['the teacher profile is missing', { profiles: {} }],
-  ])('does nothing when %s', async (_case, tables) => {
-    await syncLessonCreation(client(tables).supabase, lesson);
+  it.each(NOT_CONNECTED)('does nothing when %s', async (_case, tables) => {
+    await expect(syncLessonCreation(client(tables).supabase, lesson)).resolves.toEqual({
+      failed: false,
+    });
 
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it('skips a student without an email and says why', async () => {
-    const { supabase } = client({ profiles: { [TEACHER_PROFILE]: { user_id: TEACHER_AUTH } } });
+  it.each<[string, Row]>([
+    ['no profile to read', null],
+    ['no address', { email: null }],
+    ['an empty address', { email: '' }],
+  ])('skips a student with %s and says why', async (_case, student) => {
+    const { supabase } = client({
+      profiles: { [TEACHER_PROFILE]: { user_id: TEACHER_AUTH }, [STUDENT_PROFILE]: student },
+    });
 
-    await syncLessonCreation(supabase, lesson);
+    await expect(syncLessonCreation(supabase, lesson)).resolves.toEqual({ failed: true });
 
     expect(mockCreate).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('student has no email'));
   });
 
-  it('logs a Google error instead of failing the lesson', async () => {
-    mockCreate.mockRejectedValue(new Error('Google API error'));
+  it.each([
+    ['an error', new Error('Google API error')],
+    ['a 401', Object.assign(new Error('Invalid Credentials'), { code: 401 })],
+    ['a plain text', 'boom'],
+  ])('Google fails with %s: logged without the address, no id stored', async (_case, failure) => {
+    mockCreate.mockRejectedValue(failure);
+    const { supabase, lessonUpdates } = client();
 
-    await expect(syncLessonCreation(client().supabase, lesson)).resolves.toEqual({ failed: true });
-    expect(mockCreate).toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalled();
+    await expect(syncLessonCreation(supabase, lesson)).resolves.toEqual({ failed: true });
+
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(lessonUpdates).toEqual([]);
+    const logged = jest.mocked(logger.error).mock.calls;
+    expect(logged).toEqual([['Failed to sync lesson to Google Calendar:', failure]]);
+    // An Error is `{}` in JSON: its text is read on its own.
+    expect(logged.flat().map(String).join(' ')).not.toContain('example.com');
   });
 });
 
@@ -204,22 +266,38 @@ describe('syncLessonUpdate', () => {
     );
   });
 
-  it('a new title or notes leaves the event’s time alone', async () => {
-    await syncLessonUpdate(client().supabase, lesson, { title: 'Renamed', notes: 'New notes' });
+  it('a length cleared to nothing sends the saved start and no length', async () => {
+    const unlimited = { ...lesson, duration_minutes: null };
+    await syncLessonUpdate(client().supabase, unlimited, { duration_minutes: null });
 
-    const sent = mockUpdate.mock.calls[0][2];
-    expect(sent).toEqual({ title: 'Renamed', notes: 'New notes' });
-    expect(sent).not.toHaveProperty('scheduled_at');
+    expect(mockUpdate).toHaveBeenCalledWith(TEACHER_AUTH, 'evt-1', {
+      title: undefined,
+      notes: undefined,
+      scheduled_at: lesson.scheduled_at,
+      duration_minutes: undefined,
+    });
   });
 
-  it('does nothing for a lesson that never reached Google', async () => {
-    await syncLessonUpdate(
-      client().supabase,
-      { ...lesson, google_event_id: null },
-      {
-        title: 'Renamed',
-      }
-    );
+  it.each([
+    ['a new title', { title: 'Renamed' }, { title: 'Renamed', notes: undefined }],
+    [
+      'a new title and notes',
+      { title: 'Renamed', notes: 'New notes' },
+      { title: 'Renamed', notes: 'New notes' },
+    ],
+  ])('%s leaves the event’s time alone', async (_case, updates, sent) => {
+    await syncLessonUpdate(client().supabase, lesson, updates);
+
+    expect(mockUpdate.mock.calls).toStrictEqual([[TEACHER_AUTH, 'evt-1', sent]]);
+  });
+
+  it.each([
+    ['no event id', null],
+    ['an empty event id', ''],
+  ])('does nothing for a lesson with %s', async (_case, google_event_id) => {
+    await expect(
+      syncLessonUpdate(client().supabase, { ...lesson, google_event_id }, { title: 'Renamed' })
+    ).resolves.toEqual({ failed: false });
 
     expect(mockUpdate).not.toHaveBeenCalled();
   });
@@ -239,14 +317,19 @@ describe('syncLessonUpdate', () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('logs a Google error instead of failing the edit', async () => {
-    mockUpdate.mockRejectedValue(new Error('Google API error'));
+  it.each([
+    ['an error', new Error('Google API error')],
+    ['a 410: it no longer has the event', gone()],
+  ])('Google answers with %s: logged, the edit goes on', async (_case, failure) => {
+    mockUpdate.mockRejectedValue(failure);
+    const { supabase, lessonUpdates } = client();
 
-    await expect(syncLessonUpdate(client().supabase, lesson, { title: 'X' })).resolves.toEqual({
-      failed: true,
-    });
-    expect(mockUpdate).toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalled();
+    await expect(
+      syncLessonUpdate(supabase, Object.freeze({ ...lesson }), { title: 'X' })
+    ).resolves.toEqual({ failed: true });
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(lessonUpdates).toEqual([]);
+    expect(logger.error).toHaveBeenCalledWith('Failed to update Google Calendar event:', failure);
   });
 });
 
@@ -282,7 +365,7 @@ describe('syncLessonUpdate: cancelling and restoring', () => {
   });
 
   it('replaces an old event that Google no longer has', async () => {
-    mockDelete.mockRejectedValueOnce(Object.assign(new Error('Gone'), { code: 410 }));
+    mockDelete.mockRejectedValueOnce(gone());
     const { supabase, lessonUpdates } = client();
 
     await syncLessonUpdate(supabase, restored, {}, 'CANCELLED');
@@ -329,17 +412,21 @@ describe('syncLessonDeletion', () => {
       { lessons: { google_event_id: null, teacher_id: TEACHER_PROFILE } },
     ],
     ['the teacher has not connected Google', { user_integrations: null }],
+    ['the lesson cannot be read', { isLessonLost: true }],
   ])('does nothing when %s', async (_case, tables) => {
-    await syncLessonDeletion(client(tables).supabase, 'lesson-1');
+    await expect(syncLessonDeletion(client(tables).supabase, 'lesson-1')).resolves.toBeUndefined();
 
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
-  it('logs a Google error instead of failing the deletion', async () => {
-    mockDelete.mockRejectedValue(new Error('Google API error'));
+  it.each([
+    ['an error', new Error('Google API error')],
+    ['a 410: the event is gone already', gone()],
+  ])('Google answers with %s: logged, the deletion goes on', async (_case, failure) => {
+    mockDelete.mockRejectedValue(failure);
 
     await expect(syncLessonDeletion(client().supabase, 'lesson-1')).resolves.toBeUndefined();
-    expect(mockDelete).toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalled();
+    expect(mockDelete.mock.calls).toEqual([[TEACHER_AUTH, 'evt-1']]);
+    expect(logger.error).toHaveBeenCalledWith('Failed to delete Google Calendar event:', failure);
   });
 });

@@ -11,10 +11,19 @@ import { loadStudentHome } from '@/components/dashboard/student/student-home.dat
 import { getPracticeWeek } from '@/lib/services/assignment-detail-queries';
 import { getLessonHomework } from '@/lib/services/student-home-queries';
 
-import { actAs, describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from './index';
+import {
+  actAs,
+  createSignedInRlsUser,
+  describeIfRls,
+  seedRow,
+  seedTwoTeachers,
+  type SeededUser,
+  type TwoTeacherFixture,
+} from './index';
 
 describeIfRls('the day a practice session counts for', () => {
   let fx: TwoTeacherFixture;
+  let admin: SeededUser | undefined;
 
   const practise = (songId: string, createdAt: string, minutes = 25) =>
     seedRow(fx.service, 'practice_sessions', {
@@ -51,6 +60,7 @@ describeIfRls('the day a practice session counts for', () => {
 
   // Everything hangs off the accounts; songs are deleted by the fixture.
   afterAll(async () => {
+    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
     await fx?.cleanup();
   });
 
@@ -110,5 +120,33 @@ describeIfRls('the day a practice session counts for', () => {
     const week = await getPracticeWeek(fx.studentA1.id, songId, new Date('2030-10-29T22:45:00Z'));
     expect(week.map((day) => day.minutes)).toEqual([0, 0, 0, 0, 20, 0, 40]);
     expect(week.at(-1)?.label).toBe('Tu');
+  });
+
+  it("the bars of an assignment count its song, or every song, of its own student's week", async () => {
+    const { songId } = await assignSong('bars');
+    const another = await fx.seedSong('bars, another');
+    await practise(songId, '2030-06-12T16:00:00Z', 10); // Wednesday, today
+    await practise(another, '2030-06-12T17:00:00Z', 20);
+    await practise(songId, '2030-06-05T22:30:00Z', 30); // Thursday 00:30, the first day
+    await practise(songId, '2030-06-05T21:30:00Z', 99); // Wednesday 23:30, a week ago
+    await seedRow(fx.service, 'practice_sessions', {
+      student_id: fx.studentB1.id,
+      song_id: songId,
+      duration_minutes: 40,
+      created_at: '2030-06-12T16:00:00Z',
+    });
+    const bars = async (studentId: string, song: string | null) =>
+      (await getPracticeWeek(studentId, song, new Date('2030-06-12T18:00:00Z'))).map(
+        (day) => day.minutes
+      );
+
+    expect(await bars(fx.studentA1.id, songId)).toEqual([30, 0, 0, 0, 0, 0, 10]);
+    expect(await bars(fx.studentA1.id, null)).toEqual([30, 0, 0, 0, 0, 0, 30]);
+
+    // An admin may read both students' practice, so only the query keeps them apart.
+    admin = await createSignedInRlsUser(fx.service, 'admin', `bars-${Date.now().toString(36)}`);
+    await actAs(admin);
+    expect(await bars(fx.studentA1.id, songId)).toEqual([30, 0, 0, 0, 0, 0, 10]);
+    expect(await bars(fx.studentB1.id, songId)).toEqual([0, 0, 0, 0, 0, 0, 40]);
   });
 });

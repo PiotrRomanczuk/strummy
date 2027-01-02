@@ -1,25 +1,19 @@
 /**
- * chord-map-queries: what the reads keep and drop, with the Supabase client
- * replaced by canned rows (the RLS side is covered by the RLS suites).
+ * chord-map-queries: chord fields that do not read, and reads that fail. Which
+ * songs the database gives is in chord-map-queries.rls.test.ts.
  */
-
-import { NO_RECORDING_CATEGORIES } from '@/schemas/SongLinkSchema';
 
 import { getChordMapCatalogue, getKnownShapes, getNewShapes } from './chord-map-queries';
 
 type Result = { data: unknown[] | null; error: { message: string; code?: string } | null };
 
 const results = new Map<string, Result>();
-const calls: Array<{ table: string; method: string; args: unknown[] }> = [];
 
-/** A chainable query that records its filters and resolves to the table's canned result. */
+/** A chainable query that resolves to the table's canned result. */
 function query(table: string) {
   const builder: Record<string, unknown> = {};
   for (const method of ['select', 'eq', 'is', 'neq', 'order', 'range']) {
-    builder[method] = (...args: unknown[]) => {
-      calls.push({ table, method, args });
-      return builder;
-    };
+    builder[method] = () => builder;
   }
   builder.then = (resolve: (r: Result) => unknown) =>
     resolve(results.get(table) ?? { data: [], error: null });
@@ -35,37 +29,31 @@ jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: jest.fn() }),
 }));
 
-beforeEach(() => {
-  results.clear();
-  calls.length = 0;
-});
+beforeEach(() => results.clear());
 
 describe('getChordMapCatalogue', () => {
-  it('keeps songs with a readable chord list and drops non-songs and unreadable fields', async () => {
-    const nonSong = Object.values(NO_RECORDING_CATEGORIES)[0];
+  it('leaves out songs whose chord field is a tab, a word or empty', async () => {
+    const song = (id: string, chords: string | null) => ({
+      id,
+      title: id,
+      author: null,
+      category: null,
+      chords,
+    });
     results.set('songs', {
       data: [
-        {
-          id: 's1',
-          title: 'Wonderwall',
-          author: 'Oasis',
-          category: null,
-          chords: 'Em7 G Dsus4 A7sus4',
-        },
-        { id: 's2', title: 'Scale drill', author: null, category: nonSong, chords: 'C G' },
-        { id: 's3', title: 'Tab only', author: null, category: null, chords: 'e|--0--|\nB|--0--|' },
-        { id: 's4', title: 'Empty', author: null, category: null, chords: null },
+        song('chords', 'Em7 G Dsus4 A7sus4'),
+        song('tab', 'e|--0--|\nB|--0--|'),
+        song('word', 'Various'),
+        song('blank', ' '),
+        song('empty', null),
       ],
       error: null,
     });
 
-    const songs = await getChordMapCatalogue();
-
-    expect(songs).toEqual([
-      { id: 's1', title: 'Wonderwall', author: 'Oasis', shapes: ['Em', 'G', 'D', 'A'] },
+    expect(await getChordMapCatalogue()).toEqual([
+      { id: 'chords', title: 'chords', author: null, shapes: ['Em', 'G', 'D', 'A'] },
     ]);
-    expect(calls).toContainEqual({ table: 'songs', method: 'is', args: ['deleted_at', null] });
-    expect(calls).toContainEqual({ table: 'songs', method: 'eq', args: ['is_draft', false] });
   });
 
   it('throws when the read fails', async () => {
@@ -75,48 +63,14 @@ describe('getChordMapCatalogue', () => {
 });
 
 describe('getKnownShapes', () => {
-  it('counts a song once when it is both in lessons and in the repertoire', async () => {
-    results.set('lesson_songs', {
-      data: [
-        { song_id: 'a', songs: { chords: 'Am G' } },
-        { song_id: 'b', songs: [{ chords: 'C F' }] },
-      ],
-      error: null,
-    });
-    results.set('student_repertoire', {
-      data: [
-        { song_id: 'a', songs: { chords: 'Am G' } },
-        { song_id: 'c', songs: { chords: 'D Bm' } },
-      ],
-      error: null,
-    });
-
-    const known = await getKnownShapes('student-1');
-
-    expect(known.songCount).toBe(3);
-    expect(known.shapes.sort()).toEqual(['Am', 'Bm', 'C', 'D', 'F', 'G']);
-  });
-
-  it('reads repertoire past "to learn" and lessons that are not deleted', async () => {
-    await getKnownShapes('student-1');
-
-    expect(calls).toContainEqual({
-      table: 'student_repertoire',
-      method: 'neq',
-      args: ['current_status', 'to_learn'],
-    });
-    expect(calls).toContainEqual({
-      table: 'lesson_songs',
-      method: 'is',
-      args: ['lessons.deleted_at', null],
-    });
-  });
-
-  it('skips songs whose chord field is unreadable', async () => {
+  it('skips songs whose chord field does not read, and does not count them', async () => {
     results.set('lesson_songs', {
       data: [
         { song_id: 'a', songs: { chords: 'Various' } },
         { song_id: 'b', songs: { chords: 'E A' } },
+        { song_id: 'c', songs: { chords: null } },
+        // A song the reader may not see comes without its row.
+        { song_id: 'd', songs: null },
       ],
       error: null,
     });
@@ -124,38 +78,26 @@ describe('getKnownShapes', () => {
     expect(await getKnownShapes('student-1')).toEqual({ shapes: ['E', 'A'], songCount: 1 });
   });
 
-  it('throws instead of reporting no songs when a read fails', async () => {
-    results.set('student_repertoire', { data: null, error: { message: 'denied', code: '42501' } });
-    await expect(getKnownShapes('student-1')).rejects.toThrow('denied');
-  });
+  it.each(['lesson_songs', 'student_repertoire'])(
+    'throws instead of reporting no songs when %s cannot be read',
+    async (table) => {
+      results.set(table, { data: null, error: { message: 'denied', code: '42501' } });
+      await expect(getKnownShapes('student-1')).rejects.toThrow('denied');
+    }
+  );
 });
 
 describe('getNewShapes', () => {
   const song = { id: 'current', chords: 'Am F C G' };
 
-  it('lists the song shapes the student has not played in any other song', async () => {
-    results.set('lesson_songs', {
-      data: [
-        { song_id: 'other', songs: { chords: 'Am G' } },
-        // The song itself is on a lesson already: it must not count as known.
-        { song_id: 'current', songs: { chords: 'Am F C G' } },
-      ],
-      error: null,
-    });
-
-    expect(await getNewShapes(song, 'student-1')).toEqual(['F', 'C']);
+  it.each(['Various', null])('is null when the song’s chord field is %p', async (chords) => {
+    expect(await getNewShapes({ id: 'x', chords }, 'student-1')).toBeNull();
   });
 
-  it('treats every shape as new for a student with no other songs', async () => {
+  it('is null, not "all new", when the songs of the student cannot be read', async () => {
+    // Positive control: with a readable, empty history every shape is new.
     expect(await getNewShapes(song, 'student-1')).toEqual(['Am', 'F', 'C', 'G']);
-  });
 
-  it('is null when the song chord field does not read', async () => {
-    expect(await getNewShapes({ id: 'x', chords: 'Various' }, 'student-1')).toBeNull();
-    expect(await getNewShapes({ id: 'x', chords: null }, 'student-1')).toBeNull();
-  });
-
-  it('is null, not "all new", when the student songs cannot be read', async () => {
     results.set('lesson_songs', { data: null, error: { message: 'timeout' } });
     expect(await getNewShapes(song, 'student-1')).toBeNull();
   });

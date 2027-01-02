@@ -332,7 +332,8 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §B8.5 (quiz attempt logged), §A11
 - **Unit**: `lib/music-theory/srs.ts` interval/ease math (time-injected — cover reset, 1→6→round
   progression, ease floor); `components/skills/ChordQuiz/chord-quiz.helpers.unit.test.ts`
   (exists). Chord map: `lib/music-theory/chord-shape.unit.test.ts` (real `songs.chords`
-  values), `lib/services/chord-map.unit.test.ts`, `components/chord-map/ChordMap.test.tsx`
+  values), `lib/services/chord-map.unit.test.ts`, `lib/services/chord-map-queries.rls.test.ts`
+  (which songs count as known, on the real database), `components/chord-map/ChordMap.test.tsx`
   (what-if toggle, ranking, start over).
 - **Integration/RLS**: chord tables own-row vs staff-read policies; theory student visibility
   (unpublished-but-granted and published-but-ungranted must both yield zero rows).

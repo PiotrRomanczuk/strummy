@@ -1,3 +1,8 @@
+/**
+ * Warsaw day edges, mapping of gaps, the columns asked for and failed reads.
+ * Which rows come back, their order and number, and for whose child, on the
+ * real database: parent-child-activity-queries.rls.test.ts.
+ */
 import { getChildAssignments, getChildPastLessons } from './parent-child-activity-queries';
 
 const mockWarn = jest.fn();
@@ -139,31 +144,21 @@ describe('getChildAssignments — rows and limits', () => {
     expect(item).toEqual({ id: 'x', title: null, status: 'not_started', dueDate: null });
   });
 
-  it('asks for this child only, skips deleted rows and orders each group correctly', async () => {
-    await getChildAssignments('child-9', new Date());
-    expect(findCall(calls.open, 'eq')[0].args).toEqual(['student_id', 'child-9']);
-    expect(findCall(calls.open, 'is')[0].args).toEqual(['deleted_at', null]);
-    expect(findCall(calls.open, 'in')[0].args[1]).toEqual([
-      'not_started',
-      'in_progress',
-      'overdue',
-    ]);
-    expect(findCall(calls.open, 'order')[0].args[1]).toEqual({
-      ascending: true,
-      nullsFirst: false,
-    });
-    expect(findCall(calls.done, 'eq').map((c) => c.args)).toContainEqual(['status', 'completed']);
-    expect(findCall(calls.done, 'order')[0].args[1]).toEqual({
-      ascending: false,
-      nullsFirst: false,
-    });
-    expect(findCall(calls.open, 'limit')[0].args).toEqual([8]);
-  });
-
   it('passes a child id full of filter characters as one plain value', async () => {
     const nasty = 'x,deleted_at.is.null)(*%';
     await getChildAssignments(nasty, new Date());
     expect(findCall(calls.open, 'eq')[0].args).toEqual(['student_id', nasty]);
+  });
+});
+
+describe('what is asked for', () => {
+  it('reads display columns only: no homework description, no lesson notes', async () => {
+    await getChildAssignments('c1', new Date());
+    await getChildPastLessons('c1', new Date());
+    const columns = (list: Call[]) => findCall(list, 'select').map((c) => c.args);
+    expect(columns(calls.open)).toEqual([['id, title, status, due_date']]);
+    expect(columns(calls.done)).toEqual([['id, title, status, due_date']]);
+    expect(columns(calls.lessons)).toEqual([['id, scheduled_at, title, status']]);
   });
 });
 
@@ -202,23 +197,6 @@ describe('getChildPastLessons', () => {
       { id: 'l1', scheduledAt: '2026-12-01T15:00:00Z', title: null, status: 'completed' },
       { id: 'l2', scheduledAt: '2026-11-24T15:00:00Z', title: null, status: 'cancelled' },
     ]);
-  });
-
-  it('asks only for this child, not deleted, before now, newest first, at most 5', async () => {
-    await getChildPastLessons('child-7', now);
-    expect(findCall(calls.lessons, 'eq')[0].args).toEqual(['student_id', 'child-7']);
-    expect(findCall(calls.lessons, 'is')[0].args).toEqual(['deleted_at', null]);
-    expect(findCall(calls.lessons, 'lt')[0].args).toEqual(['scheduled_at', now.toISOString()]);
-    expect(findCall(calls.lessons, 'order')[0].args).toEqual([
-      'scheduled_at',
-      { ascending: false },
-    ]);
-    expect(findCall(calls.lessons, 'limit')[0].args).toEqual([5]);
-  });
-
-  it('keeps an exact-now boundary out of the "past" filter by using a strict less-than', async () => {
-    await getChildPastLessons('c1', new Date('2026-03-29T01:00:00.000Z'));
-    expect(findCall(calls.lessons, 'lt')[0].args[1]).toBe('2026-03-29T01:00:00.000Z');
   });
 
   it('returns [] and logs only the message when the query fails', async () => {
