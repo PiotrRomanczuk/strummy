@@ -62,9 +62,10 @@ function makeRequest(): Request {
 
 /**
  * A Supabase client that answers the route's one query with `selectResult`.
- * Which homework the query finds, and that it is told once, is proven on the real
- * database (app/api/cron/daily-jobs.rls.test.ts). The `update` spy is kept ONLY to
- * prove the route never persists 'overdue' (derived at read time since 2026-07-27).
+ * Which homework the query finds is proven on the real database, beside the route
+ * (route.days-overdue.rls.test.ts); that the student hears of it once, in
+ * app/api/cron/daily-jobs.rls.test.ts. The `update` spy is kept ONLY to prove the
+ * route never persists 'overdue' (derived at read time since 2026-07-27).
  */
 function mockAssignmentsClient(selectResult: { data: unknown; error: unknown }) {
   const query = {

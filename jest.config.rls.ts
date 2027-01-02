@@ -225,7 +225,8 @@ const config: Config = {
     './app/actions/ai-history.ts': { branches: 75, functions: 100, lines: 81, statements: 81 },
     // Uncovered: the log line of a failed second assessment.
     './app/actions/student-skills.ts': { branches: 85, functions: 100, lines: 95, statements: 95 },
-    // Uncovered: the school-wide numbers, and the song and the lesson no caller asks for.
+    // Uncovered: the school-wide numbers (only a failed read of them runs), and the song
+    // and the lesson no caller asks for.
     './lib/ai/registry/context-fetcher.ts': {
       branches: 75,
       functions: 65,

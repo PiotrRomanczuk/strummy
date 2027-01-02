@@ -54,21 +54,33 @@ describe('lesson-form-data', () => {
     expect(await getStudentOptions('p1', isAdmin)).toEqual([emptyStudent]);
   });
 
-  it.each([
-    ['an admin', true],
-    ['a teacher', false],
-  ])('gives %s no students, and logs it, when they cannot be read', async (_who, isAdmin) => {
-    mockAnswers.profiles = failed;
-    expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { error: 'db error' });
+  it('keeps the e-mail of a student without a name, and the name stays empty', async () => {
+    const email = 'bob@example.com';
+    mockAnswers.profiles = ok([{ id: 's1', full_name: null, email }]);
+    expect(await getStudentOptions('p1', false)).toEqual([{ ...emptyStudent, email }]);
   });
 
   it.each([
     ['an admin', true],
     ['a teacher', false],
-  ])('gives %s no students when the answer is empty', async (_who, isAdmin) => {
-    mockAnswers.profiles = ok(null);
-    expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
+  ])(
+    'known fault: a failed read of the profiles is an empty list for %s (only logged)',
+    async (_who, isAdmin) => {
+      mockAnswers.profiles = failed;
+      expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
+      expect(logger.warn).toHaveBeenCalledWith(expect.any(String), { error: 'db error' });
+    }
+  );
+
+  it.each([
+    ['an admin', true],
+    ['a teacher', false],
+  ])('gives %s no students, and logs nothing, when the answer is empty', async (_who, isAdmin) => {
+    for (const empty of [[], null]) {
+      mockAnswers.profiles = ok(empty);
+      expect(await getStudentOptions('p1', isAdmin)).toEqual([]);
+    }
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -92,7 +104,7 @@ describe('lesson-form-data', () => {
     ]);
   });
 
-  it('gives no songs when they cannot be read, and logs it', async () => {
+  it('known fault: a failed read of the songs is an empty list (only logged)', async () => {
     mockAnswers.songs = failed;
     expect(await getSongOptions()).toEqual([]);
     expect(logger.warn).toHaveBeenCalledTimes(1);

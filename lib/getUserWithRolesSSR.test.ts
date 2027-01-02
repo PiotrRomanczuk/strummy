@@ -38,14 +38,17 @@ beforeEach(() => {
 });
 
 describe('getUserWithRolesSSR', () => {
-  // One flag at a time, so two swapped fields cannot cancel out.
+  // One flag at a time, so two swapped fields cannot cancel out; then the accounts
+  // that hold two roles, where the admin role must not hide the other one.
   it.each([
     ['isAdmin', { isAdmin: true }, {}],
     ['isTeacher', { isTeacher: true }, {}],
     ['isStudent', { isStudent: true }, {}],
     ['isParent', {}, { isParent: true }],
     ['isDevelopment', {}, { isDevelopment: true }],
-  ])('surfaces %s, and only it', async (field, roles, flags) => {
+    ['isAdmin and isTeacher', { isAdmin: true, isTeacher: true }, {}],
+    ['isAdmin and isStudent', { isAdmin: true, isStudent: true }, {}],
+  ])('surfaces %s, and nothing else', async (_fields, roles, flags) => {
     signedInAs(USER);
     mockLoad.mockResolvedValue({
       user: USER,
@@ -60,7 +63,8 @@ describe('getUserWithRolesSSR', () => {
       ...SIGNED_OUT,
       user: USER,
       profileId: 'profile-id',
-      [field]: true,
+      ...roles,
+      ...flags,
     });
   });
 

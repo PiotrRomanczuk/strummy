@@ -6,7 +6,8 @@ import {
   validateMutationPermission,
 } from '@/app/api/song/handlers';
 
-// Who may change which song is proven on the real database in app/api/song/route.rls.test.ts.
+// Proven on the real database in app/api/song/route.rls.test.ts: who may change which song, and
+// the answer when a read or a write fails.
 jest.mock('@/lib/access/song-author', () => ({ songChangeRefusal: async () => null }));
 describe('Song API Handlers', () => {
   const mockSupabase = {
@@ -117,29 +118,6 @@ describe('Song API Handlers', () => {
       expect(mockQuery.eq).toHaveBeenCalledWith('key', 'C');
       expect(mockQuery.or).toHaveBeenCalledWith('title.imatch."***=test"');
     });
-
-    it('should handle database errors', async () => {
-      const mockQuery = {
-        select: jest.fn().mockReturnThis(),
-        is: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockReturnThis(),
-        or: jest.fn().mockReturnThis(),
-        order: jest.fn().mockReturnThis(),
-        range: jest.fn().mockResolvedValue({
-          data: null,
-          error: { message: 'Database error' },
-        }),
-      };
-
-      mockSupabase.from.mockReturnValue(mockQuery);
-
-      const result = await getSongsHandler(mockSupabase, mockUser, mockAdminProfile, {});
-
-      expect(result).toEqual({
-        error: 'Database error',
-        status: 500,
-      });
-    });
   });
 
   describe('createSongHandler', () => {
@@ -227,23 +205,6 @@ describe('Song API Handlers', () => {
 
       expect(result.status).toBe(422);
       expect(result.error).toContain('Validation failed');
-    });
-
-    it.each([
-      ['a duplicate', '23505', 409, 'A song with this title and author already exists'],
-      ['any other database error', '42000', 500, expect.any(String)],
-    ])('should answer %s (%s) with %i', async (_what, code, status, error) => {
-      const failed = { data: null, error: { code, message: 'from the database' } };
-      const mockQuery = {
-        insert: jest.fn().mockReturnThis(),
-        select: jest.fn().mockReturnThis(),
-        single: jest.fn().mockResolvedValue(failed),
-      };
-      mockSupabase.from.mockReturnValue(mockQuery);
-
-      expect(
-        await createSongHandler(mockSupabase, mockUser, mockTeacherProfile, validSongData)
-      ).toEqual({ status, error });
     });
   });
 

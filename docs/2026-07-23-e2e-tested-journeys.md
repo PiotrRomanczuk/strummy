@@ -494,6 +494,6 @@ Every Playwright journey that exists in `tests/e2e/`, grouped by area. Generated
 
 ## Manual / seed journeys (1)
 
-**`manual/student-history-onboarding.spec.ts`**
+**`manual/student-history-onboarding.spec.ts`** (deleted in #1905)
 
 - create student → import 41 songs → send invite

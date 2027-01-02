@@ -95,10 +95,12 @@ describeIfRls('inFakt payments on the real database', () => {
     const { id, docId } = await issuedSale();
     const paid = doc(docId, { status: 'paid', paid_date: '2026-11-27' });
 
-    for (let run = 0; run < 2; run++) {
-      const { deps } = fakeInfakt([{ status: 200, body: paid }]);
-      expect(await syncPurchaseInvoice(deps, id)).toBe('synced');
-    }
+    const first = fakeInfakt([{ status: 200, body: paid }]);
+    expect(await syncPurchaseInvoice(first.deps, id)).toBe('synced');
+    // inFakt knows of the payment it reported: a later run has nothing to ask or to mark.
+    const later = fakeInfakt([]);
+    expect(await syncPurchaseInvoice(later.deps, id)).toBe('synced');
+    expect(later.calls).toEqual([]);
     expect(await row(id)).toMatchObject({
       status: 'paid',
       payment_method: 'infakt',

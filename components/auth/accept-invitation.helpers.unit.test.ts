@@ -23,11 +23,13 @@ describe('accept-invitation helpers', () => {
   });
 
   it('takes the first name from metadata.full_name', () => {
-    expect(toInviteUser({ email: 'a@b.pl', metadata: { full_name: ' Anna  Kowalska ' } })).toEqual({
-      email: 'a@b.pl',
+    expect(
+      toInviteUser({ email: 'anna@example.com', metadata: { full_name: ' Anna  Kowalska ' } })
+    ).toEqual({
+      email: 'anna@example.com',
       firstName: 'Anna',
     });
-    expect(toInviteUser({ email: 'a@b.pl', metadata: {} }).firstName).toBeNull();
+    expect(toInviteUser({ email: 'anna@example.com', metadata: {} }).firstName).toBeNull();
     expect(toInviteUser(null)).toEqual({ email: '', firstName: null });
   });
 });

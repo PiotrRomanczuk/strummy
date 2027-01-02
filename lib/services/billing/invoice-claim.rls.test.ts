@@ -119,12 +119,16 @@ describeIfRls('syncPurchaseInvoice claims the sale before calling inFakt', () =>
     // Another sale already holds that inFakt id: storing it here violates the unique key.
     await seedPurchase({ invoice_status: 'issued', infakt_invoice_id: String(taken) });
     const id = await seedPurchase();
-    const run = fakeInfakt([{ status: 201, body: { ...documentFixture, id: taken } }]);
+    const document = { ...documentFixture, id: taken, number: `${taken}/11/2026` };
+    const run = fakeInfakt([{ status: 201, body: document }]);
 
     expect(await syncPurchaseInvoice(run.deps, id)).toBe('failed');
-    const row = await purchaseRow(id);
-    expect(row).toMatchObject({ invoice_status: 'issuing', infakt_invoice_id: null });
-    expect(String(row.invoice_error)).toMatch(new RegExp(`^orphan_document: inFakt id ${taken}`));
+    // The teacher reads which document to look for in inFakt.
+    expect(await purchaseRow(id)).toMatchObject({
+      invoice_status: 'issuing',
+      infakt_invoice_id: null,
+      invoice_error: `orphan_document: inFakt id ${taken}, number ${document.number}`,
+    });
 
     const again = fakeInfakt([]);
     expect(await syncPurchaseInvoice(again.deps, id)).toBe('busy');

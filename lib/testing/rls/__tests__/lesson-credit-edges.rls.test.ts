@@ -276,6 +276,14 @@ describeIfRls('lesson credit ledger edges', () => {
         })
         .select('id');
 
+    /** A complete refund; each row that uses it takes one part away. */
+    const refund = {
+      status: 'refunded',
+      paid_at: '2026-11-20T10:00:00Z',
+      refunded_at: '2026-11-21T10:00:00Z',
+      refunded_cents: 48000,
+    };
+
     it.each([
       ['a negative amount', 'amount_cents', { amount_cents: -1 }],
       ['zero lessons', 'lesson_count', { lesson_count: 0 }],
@@ -286,6 +294,9 @@ describeIfRls('lesson credit ledger edges', () => {
       ['an unknown invoice status', 'invoice_status', { invoice_status: 'sent' }],
       ['paid without a payment time', 'paid_at', { status: 'paid' }],
       ['a payment time on an unpaid sale', 'paid_at', { paid_at: '2026-11-20T10:00:00Z' }],
+      ['refunded without a payment time', 'paid_at', { ...refund, paid_at: null }],
+      ['refunded without a refund time', 'refund', { ...refund, refunded_at: null }],
+      ['refunded without the amount given back', 'refund', { ...refund, refunded_cents: null }],
     ])('refuses %s', async (_case, check, patch) => {
       const { error } = await purchase(patch);
       expect(error?.code).toBe('23514');
@@ -296,6 +307,10 @@ describeIfRls('lesson credit ledger edges', () => {
     it('accepts a free package (0 zł) — a gift is a valid sale', async () => {
       const result = await purchase({ amount_cents: 0 });
       expect(result.error).toBeNull();
+    });
+
+    it('accepts a complete refund', async () => {
+      expect((await purchase(refund)).error).toBeNull();
     });
 
     it('refuses two sales that claim the same inFakt invoice', async () => {
