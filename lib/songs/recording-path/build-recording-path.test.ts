@@ -50,6 +50,7 @@ const recording = (
   kind,
   url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
   createdAt,
+  number: null,
 });
 
 /** The path as [title, state] pairs, in order. */
@@ -186,42 +187,6 @@ describe('the whole level', () => {
     const recordings = ['em', 'lady-pank', 'dylan'].map((id) => recording(id, 'full'));
     const path = buildRecordingPath(LEVEL, CATALOGUE, recordings);
     expect(path).toMatchObject({ next: null, done: 3, total: 4 });
-  });
-});
-
-describe('several recordings of one kind', () => {
-  /** [kind, day, number] of each recording. */
-  const read = (recordings: { kind: string; createdAt: string; number: number | null }[]) =>
-    recordings.map(({ kind, createdAt, number }) => [kind, createdAt.slice(8, 10), number]);
-
-  it('are numbered on a step, oldest first; one of its kind has no number', () => {
-    const step = stepOf("Knockin' on Heaven's Door", CATALOGUE, [
-      recording('dylan', 'fragment', '2027-01-04T10:00:00Z'),
-      recording('dylan', 'full', '2027-01-03T10:00:00Z'),
-      recording('dylan', 'fragment', '2027-01-02T10:00:00Z'),
-    ]);
-    expect(read(step.recordings)).toEqual([
-      ['full', '03', null],
-      ['fragment', '02', 1],
-      ['fragment', '04', 2],
-    ]);
-  });
-
-  it('are numbered per song off the path, where the newest comes first', () => {
-    const path = buildRecordingPath(
-      LEVEL,
-      [...CATALOGUE, HALLELUJAH, song('zombie', 'Zombie', 'The Cranberries')],
-      [
-        recording('hallelujah', 'short', '2027-01-04T10:00:00Z'),
-        recording('zombie', 'short', '2027-01-03T10:00:00Z'),
-        recording('hallelujah', 'short', '2027-01-02T10:00:00Z'),
-      ]
-    );
-    expect(read(path.offPath.map((item) => item.recording))).toEqual([
-      ['short', '04', 2],
-      ['short', '03', null],
-      ['short', '02', 1],
-    ]);
   });
 });
 

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { BEGINNER_PATH } from '@/lib/songs/recording-path/beginner-path';
+import { numberWithinKind } from '@/lib/songs/recording-number';
 import { buildRecordingPath } from '@/lib/songs/recording-path/build-recording-path';
 import type {
   CatalogueSong,
@@ -31,24 +32,35 @@ async function readCatalogue(db: Db): Promise<CatalogueSong[]> {
   return rows.map(({ exercise_key: exerciseKey, ...song }) => ({ ...song, exerciseKey }));
 }
 
+/** This person's recordings. It reads everybody's, in the order of the song page, because that page numbers them all. */
 async function readRecordingsBy(db: Db, profileId: string): Promise<PathRecording[]> {
   const rows = await fetchAllRows(
     (from, to) =>
       db
         .from('song_recordings')
-        .select('id, song_id, kind, url, created_at')
-        .eq('created_by', profileId)
+        .select('id, song_id, kind, url, created_at, created_by')
+        .order('created_at')
         .order('id')
         .range(from, to),
     'recording path, recordings'
   );
-  return rows.map(({ id, song_id: songId, kind, url, created_at: createdAt }) => ({
-    id,
-    songId,
-    kind: SongRecordingRowSchema.shape.kind.parse(kind),
-    url,
-    createdAt,
+  const everybodys = rows.map((row) => ({
+    id: row.id,
+    songId: row.song_id,
+    kind: SongRecordingRowSchema.shape.kind.parse(row.kind),
+    url: row.url,
+    createdAt: row.created_at,
+    createdBy: row.created_by,
   }));
+  return everybodys
+    .filter(({ createdBy }) => createdBy === profileId)
+    .map(({ createdBy: _mine, ...recording }) => ({
+      ...recording,
+      number: numberWithinKind(
+        recording,
+        everybodys.filter(({ songId }) => songId === recording.songId)
+      ),
+    }));
 }
 
 /**

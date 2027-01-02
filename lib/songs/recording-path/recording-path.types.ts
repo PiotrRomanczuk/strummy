@@ -26,10 +26,7 @@ export interface PathRecording {
   kind: RecordingKind;
   url: string;
   createdAt: string;
-}
-
-/** `number` tells several recordings of one kind apart, oldest first; null for the only one of its kind. */
-export interface NumberedRecording extends PathRecording {
+  /** Its number on the song page ("Hard part 2"); null for the only one of its kind there. */
   number: number | null;
 }
 
@@ -44,7 +41,7 @@ export interface PathStepView {
   state: StepState;
   /** Where a new recording goes; null while the step waits. */
   songId: string | null;
-  recordings: NumberedRecording[];
+  recordings: PathRecording[];
 }
 
 export interface RecordingPathView {
@@ -56,5 +53,5 @@ export interface RecordingPathView {
   /** The first step that can be recorded now. */
   next: { step: PathStepView; stageNumber: number; stageTitle: string } | null;
   /** Recordings of songs that are not on the path, newest first. */
-  offPath: { recording: NumberedRecording; title: string; author: string | null }[];
+  offPath: { recording: PathRecording; title: string; author: string | null }[];
 }

@@ -9,6 +9,7 @@ import type {
   RecordingPathLevel,
 } from '@/lib/songs/recording-path/recording-path.types';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
+import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 
 import { RecordingPath } from './RecordingPath';
 
@@ -39,11 +40,15 @@ const recording = (songId: string, change: Partial<PathRecording> = {}): PathRec
   kind: 'full',
   url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
   createdAt: '2027-01-05T18:00:00Z',
+  number: null,
   ...change,
 });
 
-const show = (recordings: PathRecording[], catalogue: CatalogueSong[] = [ZOMBIE, WONDERWALL]) =>
-  renderServerTree(<RecordingPath path={buildRecordingPath(LEVEL, catalogue, recordings)} />);
+const screenOf = (
+  recordings: PathRecording[],
+  catalogue: CatalogueSong[] = [ZOMBIE, WONDERWALL]
+) => <RecordingPath path={buildRecordingPath(LEVEL, catalogue, recordings)} />;
+const show = (...args: Parameters<typeof screenOf>) => renderServerTree(screenOf(...args));
 const card = () => within(screen.getByRole('region', { name: /^Beginner/ }));
 /** The row of a step: the list item that holds its title. */
 const row = (title: string) => {
@@ -64,9 +69,9 @@ describe('the card on top', () => {
 
   it('tells a screen reader when it moves on', async () => {
     await show([]);
-    expect(card().getByText('Zombie').closest('[aria-live="polite"]')).toHaveTextContent(
-      'Stage 1: First chords'
-    );
+    // Not aria-live: an open window hides the page from a screen reader, except what carries that attribute.
+    expect(card().getByRole('status')).toHaveTextContent('ZombieStage 1: First chords');
+    expect(document.querySelector('[aria-live]')).toBeNull();
   });
 
   it('adds the recording to that song', async () => {
@@ -89,6 +94,25 @@ describe('the card on top', () => {
     expect(card().queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('keeps an open window when the last song is recorded meanwhile, then gives the focus to its heading', async () => {
+    jest.mocked(addSongRecording).mockResolvedValue({ recordingId: 'new' });
+    const { rerender } = await show([recording('zombie')]);
+    fireEvent.click(card().getByRole('button', { name: 'Add a recording: Wonderwall' }));
+    fireEvent.change(screen.getByLabelText('Link to YouTube or TikTok'), {
+      target: { value: 'https://youtu.be/bbbbbbbbbbb' },
+    });
+    rerender(await resolveServerTree(screenOf([recording('zombie'), recording('wonderwall')])));
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Wonderwall' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(card().getByRole('heading', { name: 'Beginner' })).toHaveFocus());
+    expect(addSongRecording).toHaveBeenCalledWith({
+      songId: 'wonderwall',
+      kind: 'full',
+      url: 'https://youtu.be/bbbbbbbbbbb',
+    });
+  });
+
   it('says that the whole level is recorded', async () => {
     const level = { ...LEVEL, stages: [LEVEL.stages[1]] };
     const path = buildRecordingPath(level, [WONDERWALL], [recording('wonderwall')]);
@@ -99,6 +123,13 @@ describe('the card on top', () => {
 });
 
 describe('a step', () => {
+  it('ready: takes the first recording too', async () => {
+    await show([]);
+    expect(
+      row('Wonderwall').getByRole('button', { name: 'Add a recording: Wonderwall' })
+    ).toBeInTheDocument();
+  });
+
   it('recorded: links to the video and to the song, and takes another recording', async () => {
     await show([recording('zombie')]);
     const zombie = row('Zombie');
@@ -131,8 +162,8 @@ describe('a step', () => {
 
   it('tells two hard parts of one evening apart', async () => {
     await show([
-      recording('zombie', { id: 'a', kind: 'fragment', createdAt: '2027-01-05T18:00:00Z' }),
-      recording('zombie', { id: 'b', kind: 'fragment', createdAt: '2027-01-05T19:00:00Z' }),
+      recording('zombie', { id: 'a', kind: 'fragment', number: 1 }),
+      recording('zombie', { id: 'b', kind: 'fragment', number: 2 }),
     ]);
     expect(
       row('Zombie')
@@ -151,9 +182,16 @@ describe('a step', () => {
       'href',
       '/dashboard/songs/wonderwall'
     );
-    expect(
-      wonderwall.getByRole('link', { name: /^on another copy of the song.*Wonderwall$/ })
-    ).toHaveAttribute('href', '/dashboard/songs/wonderwall-2');
+    const other = wonderwall.getByRole('link', {
+      name: /^on another copy of the song.*Wonderwall$/,
+    });
+    expect(other).toHaveAttribute('href', '/dashboard/songs/wonderwall-2');
+    // In one piece with its own recording, so a narrow screen cannot put it beside another one.
+    const piece = within(other.parentElement as HTMLElement).getAllByRole('link');
+    expect(piece.map((link) => link.textContent)).toEqual([
+      'Short · Jan 5',
+      'on another copy of the song: Wonderwall',
+    ]);
   });
 
   it.each([

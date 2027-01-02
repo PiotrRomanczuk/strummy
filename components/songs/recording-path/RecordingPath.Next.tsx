@@ -16,11 +16,13 @@ export const RecordingPathNext = async ({ path }: { path: RecordingPathView }) =
       aria-labelledby="recording-path-next"
       className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
     >
-      {/* Live: after a recording is added the card moves on, and the button that was pressed may be gone. */}
-      <div aria-live="polite" className="min-w-0 flex-1 basis-56 space-y-1.5">
+      {/* Said aloud when the card moves on. Not aria-live: an open window hides the page except for such elements. */}
+      <div role="status" aria-atomic="false" className="min-w-0 flex-1 basis-56 space-y-1.5">
+        {/* Focusable from code only: where the focus goes when the button is gone. */}
         <h2
           id="recording-path-next"
-          className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+          tabIndex={-1}
+          className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground outline-none"
         >
           {next ? t('next', { level }) : level}
         </h2>
@@ -43,9 +45,11 @@ export const RecordingPathNext = async ({ path }: { path: RecordingPathView }) =
           </span>
         </div>
       </div>
-      {next?.step.songId && (
-        <SongRecordingAddButton songId={next.step.songId} songTitle={next.step.title} isMain />
-      )}
+      <SongRecordingAddButton
+        songId={next?.step.songId ?? null}
+        songTitle={next?.step.title}
+        isMain
+      />
     </section>
   );
 };

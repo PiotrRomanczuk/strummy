@@ -92,7 +92,7 @@ Poza ścieżką: 3 nagrania
 
 - **Step states.** Recorded; ready (there is a song to hang the link on); waiting, with the reason in words: the exercise is not written, it is written but not in this database, or the song is not in the catalogue.
 - **Next** is the first ready step. A step that waits is skipped, so the card never points at something that cannot be recorded. When nothing is ready, the card says so.
-- **Every ready or recorded row** keeps "+ Dodaj" and lists all the owner's recordings with kind, date and a link to the site, numbered when there are several of one kind. The title opens the song page, where a link can be removed; a recording that hangs on another copy of the song has its own link to that copy.
+- **Every ready or recorded row** keeps "+ Dodaj" and lists all the owner's recordings with kind, date and a link to the site; several of one kind carry the numbers they have on the song page ("Trudny fragment 2"). The title opens the song page, where a link can be removed; a recording that hangs on another copy of the song has its own link to that copy.
 - **Off the path** lists the owner's recordings of other songs, newest first, so nothing he recorded is lost from view.
 - **A failed read is an error page with a retry**, never "0 z 18".
 

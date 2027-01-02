@@ -1,7 +1,9 @@
 /**
- * The recording path read under real sessions: whose recordings pass a step, and what a deleted song or a failed read
- * does to it. The steps are this run's own songs; what passes a step is unit-tested in lib/songs/recording-path.
+ * The recording path read under real sessions: whose recordings pass a step, which copy of a song takes the next one,
+ * the numbers shared with the song page, and what a deleted song or a failed read does to it. The steps are this run's own songs; what passes a step is unit-tested in lib/songs/recording-path.
  */
+import { randomUUID } from 'node:crypto';
+
 import RecordingPathPage from '@/app/dashboard/admin/recording-path/page';
 import type { RecordingPathLevel } from '@/lib/songs/recording-path/recording-path.types';
 import {
@@ -15,8 +17,10 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { withFailingRequest } from '@/lib/testing/rls/failing-request';
+import type { RecordingKind } from '@/schemas/SongRecordingSchema';
 
 import { getRecordingPath } from './song-recording-path';
+import { listRecordingsOfSong } from './song-recordings';
 
 const AUTHOR = 'RLS Path Author';
 const EXERCISE_KEY = `rls-path-${rlsRunId().toLowerCase()}`;
@@ -40,12 +44,18 @@ describeIfRls('the recording path on the real database', () => {
   let fx: TwoTeacherFixture;
   const id = {} as Record<(typeof SONGS)[number], string>;
 
-  const record = (song: (typeof SONGS)[number], by: { id: string }, video: string) =>
+  const record = (
+    song: (typeof SONGS)[number],
+    by: { id: string },
+    video: string,
+    change: { kind?: RecordingKind; id?: string } = {}
+  ) =>
     seedRow(fx.service, 'song_recordings', {
       song_id: id[song],
       kind: 'full',
       url: `https://www.youtube.com/watch?v=${video}`,
       created_by: by.id,
+      ...change,
     });
   const pathOf = async (teacher: TwoTeacherFixture['teacherA']) => {
     await actAs(teacher);
@@ -106,6 +116,29 @@ describeIfRls('the recording path on the real database', () => {
     ]);
   });
 
+  it('numbers a recording as the song page does, where everybody is counted', async () => {
+    // The older one comes last by id, so the ids cannot give the right numbers by chance.
+    const [low, high] = [randomUUID(), randomUUID()].sort();
+    await record('path-off', fx.teacherB, 'aaaaaaaaaaa', { kind: 'fragment', id: high });
+    await record('path-off', fx.teacherA, 'bbbbbbbbbbb', { kind: 'fragment', id: low });
+    await record('path-off', fx.teacherA, 'ccccccccccc');
+    await record('path-first', fx.teacherA, 'ddddddddddd', { kind: 'fragment' });
+
+    const { offPath, stages } = await pathOf(fx.teacherA);
+    const onSongPage = await listRecordingsOfSong(id['path-off']);
+    expect(onSongPage?.map(({ kind, url }) => `${kind} ${url.slice(-3)}`)).toEqual([
+      'full ccc',
+      'fragment aaa',
+      'fragment bbb',
+    ]);
+    // So "Hard part 2" is this teacher's only one; the whole song and the other song's hard part stand alone.
+    expect(offPath.map(({ recording }) => [recording.url.slice(-3), recording.number])).toEqual([
+      ['ccc', null],
+      ['bbb', 2],
+    ]);
+    expect(stages[0].steps[0].recordings).toMatchObject([{ kind: 'fragment', number: null }]);
+  });
+
   it('a deleted song leaves the path and takes its recordings out of view', async () => {
     await record('path-first', fx.teacherA, 'aaaaaaaaaaa');
     await updateRow(fx.service, 'songs', id['path-first'], {
@@ -123,11 +156,12 @@ describeIfRls('the recording path on the real database', () => {
   it('sends a new recording to the oldest copy of a song', async () => {
     const copy = await fx.seedSong('path-second');
     // The ids are random. The older copy is the one that comes last by id, so the id cannot decide.
-    const [newer, older] = [id['path-second'], copy].sort();
+    const [, older] = [id['path-second'], copy].sort();
+    // Not older than that: another run that starts now deletes "RLS …" songs of more than two hours ago.
+    const anHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     try {
       await updateRow(fx.service, 'songs', copy, { author: AUTHOR });
-      await updateRow(fx.service, 'songs', newer, { created_at: '2026-02-01T00:00:00Z' });
-      await updateRow(fx.service, 'songs', older, { created_at: '2026-01-01T00:00:00Z' });
+      await updateRow(fx.service, 'songs', older, { created_at: anHourAgo });
       expect((await pathOf(fx.teacherA)).stages[0].steps[1]).toMatchObject({
         state: 'ready',
         songId: older,

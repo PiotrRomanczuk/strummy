@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import Link from 'next/link';
 import { Circle, CircleCheck, CircleDashed } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
@@ -26,7 +25,7 @@ const StepRecordings = async ({ step }: { step: PathStepView }) => {
   return (
     <div className="flex flex-wrap items-center gap-1 max-md:-ml-2.5">
       {step.recordings.map((recording) => (
-        <Fragment key={recording.id}>
+        <div key={recording.id} className="flex flex-wrap items-center gap-1">
           <RecordingLink recording={recording} songTitle={step.title} />
           {recording.songId !== step.songId && (
             <Button asChild variant="link" size="sm">
@@ -36,7 +35,7 @@ const StepRecordings = async ({ step }: { step: PathStepView }) => {
               </Link>
             </Button>
           )}
-        </Fragment>
+        </div>
       ))}
     </div>
   );

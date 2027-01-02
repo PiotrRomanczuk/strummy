@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
-import type { NumberedRecording } from '@/lib/songs/recording-path/recording-path.types';
+import type { PathRecording } from '@/lib/songs/recording-path/recording-path.types';
 import { recordingEmbed } from '@/schemas/SongRecordingSchema';
 
 export const PATH_LIST =
@@ -30,7 +30,7 @@ export const SongName = ({ title, note, songId }: SongNameProps) => {
   );
 };
 
-type RecordingLinkProps = { recording: NumberedRecording; songTitle: string };
+type RecordingLinkProps = { recording: PathRecording; songTitle: string };
 
 /** "Whole song · Jan 5", or "Hard part 2 · Jan 5" when the song has several: opens the video on its own site. */
 export const RecordingLink = async ({ recording, songTitle }: RecordingLinkProps) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -102,8 +102,31 @@ const AddRecordingForm = ({ songId, onClose }: { songId: string; onClose: () => 
   );
 };
 
+/** The button can go while its window is open or has just closed. The focus it had moves to the heading of its card. */
+const useFocusWhenGone = (isGone: boolean) => {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const card = buttonRef.current?.closest('section');
+    if (card) headingRef.current = card.querySelector('h2');
+    // Someone already busy elsewhere on the page keeps their focus.
+    else if (document.activeElement === document.body) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
+  }, [isGone]);
+
+  const onCloseAutoFocus = (event: Event) => {
+    if (!isGone) return;
+    event.preventDefault();
+    headingRef.current?.focus({ preventScroll: true });
+  };
+  return { buttonRef, onCloseAutoFocus };
+};
+
 type AddButtonProps = {
-  songId: string;
+  /** Null when there is nothing left to add to: no button, but a window that is open then stays. */
+  songId: string | null;
   /** On a page with many songs: named in the dialog and to a screen reader. */
   songTitle?: string;
   /** The one main action of its page. */
@@ -117,6 +140,7 @@ export const SongRecordingAddButton = ({ songId, songTitle, isMain = false }: Ad
   // What the dialog adds to stays the song it was opened for: on the recording path the button moves on to the
   // next song when the page refreshes, and the dialog may be open again by then.
   const [target, setTarget] = useState({ songId, songTitle });
+  const { buttonRef, onCloseAutoFocus } = useFocusWhenGone(!songId);
   const nameOf = (title?: string) => (title ? t('addNamed', { name: title }) : undefined);
   const openOrClose = (open: boolean) => {
     if (open) setTarget({ songId, songTitle });
@@ -125,22 +149,27 @@ export const SongRecordingAddButton = ({ songId, songTitle, isMain = false }: Ad
 
   return (
     <Dialog open={isOpen} onOpenChange={openOrClose}>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant={isMain ? 'default' : 'secondary'}
-          size={isMain ? 'default' : 'sm'}
-          aria-label={nameOf(songTitle)}
-        >
-          + {t('add')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+      {songId && (
+        <DialogTrigger asChild>
+          <Button
+            ref={buttonRef}
+            type="button"
+            variant={isMain ? 'default' : 'secondary'}
+            size={isMain ? 'default' : 'sm'}
+            aria-label={nameOf(songTitle)}
+          >
+            + {t('add')}
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader className="px-4 sm:px-0">
           <DialogTitle>{nameOf(target.songTitle) ?? t('addTitle')}</DialogTitle>
           <DialogDescription>{t('addHint')}</DialogDescription>
         </DialogHeader>
-        <AddRecordingForm songId={target.songId} onClose={() => setIsOpen(false)} />
+        {target.songId && (
+          <AddRecordingForm songId={target.songId} onClose={() => setIsOpen(false)} />
+        )}
       </DialogContent>
     </Dialog>
   );

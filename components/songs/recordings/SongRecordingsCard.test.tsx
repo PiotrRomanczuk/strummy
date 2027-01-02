@@ -153,6 +153,37 @@ describe('adding a recording', () => {
     expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
   });
 
+  it('gives the focus to the heading of its card when it goes', () => {
+    const card = (songId: string | null) => (
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={songId} songTitle="Zombie" />
+      </section>
+    );
+    const { rerender } = renderWithIntl(card(null));
+    expect(document.body).toHaveFocus(); // nothing was there to lose it
+
+    rerender(card(SONG));
+    screen.getByRole('button').focus();
+    rerender(card(null));
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Next' })).toHaveFocus();
+  });
+
+  it('takes no focus from where someone is busy when it goes', () => {
+    const card = (songId: string | null) => (
+      <section>
+        <h2 tabIndex={-1}>Next</h2>
+        <SongRecordingAddButton songId={songId} songTitle="Zombie" />
+        <a href="/dashboard">Elsewhere</a>
+      </section>
+    );
+    const { rerender } = renderWithIntl(card(SONG));
+    screen.getByRole('link').focus();
+    rerender(card(null));
+    expect(screen.getByRole('link')).toHaveFocus();
+  });
+
   it('adds to the song it was opened for, also when the page moves on to another one meanwhile', async () => {
     jest.mocked(addSongRecording).mockResolvedValue({ recordingId: 'new' });
     const { rerender } = renderWithIntl(
