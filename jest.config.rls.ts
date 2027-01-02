@@ -71,12 +71,21 @@ const config: Config = {
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/billing-validity.ts',
+    'app/actions/chord-quiz.ts',
     'app/actions/chord-srs.ts',
     'app/actions/lesson-attendance.ts',
     'app/actions/lesson-edit.ts',
+    'app/actions/practice.ts',
     'app/actions/song-links.ts',
+    'app/actions/song-of-the-week.ts',
     'app/actions/song-recordings.ts',
+    'app/actions/song-requests.ts',
+    'app/actions/song-sections.ts',
+    'app/actions/songs.ts',
     'app/actions/student-skills.ts',
+    'app/actions/student/dashboard.repertoire.ts',
+    'app/actions/student/dashboard.ts',
+    'app/actions/teacher/dashboard.ts',
     'lib/access/song-author.ts',
     'lib/ai/registry/context-fetcher.ts',
     'lib/auth/invite-scope.ts',
@@ -210,6 +219,27 @@ const config: Config = {
     './lib/auth/invite-scope.ts': { branches: 70, functions: 66, lines: 86, statements: 86 },
     // Uncovered: the e-mail change and the failed writes, both unit-tested.
     './app/actions/account.ts': { branches: 65, functions: 75, lines: 77, statements: 77 },
+    // Uncovered branches: the fallbacks for an answer without rows and for a join given as
+    // a list, which the database does not send.
+    './app/actions/student/dashboard.repertoire.ts': {
+      branches: 45,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './app/actions/student/dashboard.ts': {
+      branches: 67,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // Uncovered: the homework rows, whose query fails today, and the older activity and attention.
+    './app/actions/teacher/dashboard.ts': {
+      branches: 71,
+      functions: 100,
+      lines: 83,
+      statements: 83,
+    },
     // Uncovered: the log line for a failed notice.
     './lib/services/assignment-completion-notifier.ts': {
       branches: 60,
@@ -484,6 +514,29 @@ const config: Config = {
       statements: 95,
     },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
+    // The uncovered rest is the log line of a failed schedule, after the round itself was saved.
+    './app/actions/chord-quiz.ts': { branches: 94, functions: 100, lines: 98, statements: 98 },
+    './app/actions/practice.ts': { branches: 89, functions: 100, lines: 100, statements: 100 },
+    './app/actions/song-of-the-week.ts': {
+      branches: 93,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './app/actions/song-requests.ts': {
+      branches: 95,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './app/actions/song-sections.ts': {
+      branches: 96,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // The uncovered rest is the recording state, unit-tested in app/actions/__tests__/song-recording.test.ts.
+    './app/actions/songs.ts': { branches: 94, functions: 72, lines: 83, statements: 83 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
     './app/actions/song-recordings.ts': {
       branches: 80,

@@ -6,16 +6,22 @@
  *
  * @see app/actions/practice.ts
  */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
 import {
   actAs,
   actAsAnonymous,
   createRlsUser,
   describeIfRls,
   revalidatedPaths,
+  rlsSongTitle,
+  seedRow,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { practiceFailure } from '@/lib/services/practice-errors';
 import { PRACTICE_HISTORY_LIMIT, readPracticeHistory } from '@/lib/services/practice-history';
 import {
@@ -43,7 +49,7 @@ describeIfRls('practice actions on the real database', () => {
     return data ?? [];
   };
   /** Log as the signed-in user and remember the id for cleanup. */
-  const logAs = async (notes: string) => {
+  const logAs = async (notes?: string) => {
     const result = await logPracticeSession({ duration_minutes: 20, notes });
     if (!('sessionId' in result)) throw new Error(`log failed: ${result.error}`);
     sessionIds.push(result.sessionId);
@@ -78,6 +84,62 @@ describeIfRls('practice actions on the real database', () => {
       totals: { sessionCount: 1, totalMinutes: 20 },
     });
     await expect(getStudentRepertoireSongs()).resolves.toEqual({ songs: [] });
+  });
+
+  it('a session logged with minutes only has no tempo, song or note', async () => {
+    await actAs(fx.studentA1);
+    const id = await logAs();
+    const { data } = await fx.service
+      .from('practice_sessions')
+      .select('duration_minutes, bpm_practiced, song_id, notes')
+      .eq('id', id);
+    expect(data).toEqual([
+      { duration_minutes: 20, bpm_practiced: null, song_id: null, notes: null },
+    ]);
+  });
+
+  it('offers the songs of the own active repertoire, and logs one of them', async () => {
+    const song = {
+      mine: await fx.seedSong('practice-mine'),
+      hidden: await fx.seedSong('practice-hidden'),
+      theirs: await fx.seedSong('practice-theirs'),
+    };
+    await updateRow(fx.service, 'songs', song.mine, { author: 'RLS author' });
+    const entry = (student_id: string, song_id: string, is_active = true) =>
+      seedRow(fx.service, 'student_repertoire', { student_id, song_id, is_active });
+    await entry(fx.studentA1.id, song.mine);
+    await entry(fx.studentA1.id, song.hidden, false);
+    await entry(fx.studentB1.id, song.theirs);
+
+    await actAs(fx.studentA1);
+    await expect(getStudentRepertoireSongs()).resolves.toEqual({
+      songs: [{ songId: song.mine, title: rlsSongTitle('practice-mine'), author: 'RLS author' }],
+    });
+    await expect(
+      withFailingRequest({ table: 'student_repertoire' }, getStudentRepertoireSongs)
+    ).resolves.toEqual(practiceFailure('load_failed'));
+
+    const notes = `${token}-song`;
+    const logged = { duration_minutes: 35, bpm_practiced: 90, song_id: song.mine, notes };
+    await expect(logPracticeSession(logged)).resolves.toMatchObject({ success: true });
+    const { data } = await fx.service
+      .from('practice_sessions')
+      .select('student_id, duration_minutes, bpm_practiced, song_id, notes')
+      .eq('notes', notes);
+    expect(data).toEqual([{ student_id: fx.studentA1.id, ...logged }]);
+  });
+
+  it.each([
+    [0, 'Czas musi wynosić co najmniej 1 minutę'],
+    [481, 'Czas nie może przekraczać 8 godzin'],
+    [15.5, 'Czas musi być liczbą całkowitą'],
+  ])('refuses a session of %s minutes and stores nothing', async (duration_minutes, message) => {
+    await actAs(fx.studentA1);
+    const notes = `${token}-minutes`;
+    await expect(logPracticeSession({ duration_minutes, notes })).resolves.toEqual(
+      practiceFailure('invalid_input', message)
+    );
+    expect(await rowsNoted(notes)).toEqual([]);
   });
 
   it('counts every session in the totals, not only the listed ones', async () => {
@@ -163,6 +225,11 @@ describeIfRls('practice actions on the real database', () => {
     await expect(deletePracticeSession(id)).resolves.toEqual(practiceFailure('not_same_day'));
     expect(await rowsNoted(`${token}-undo`)).toHaveLength(1);
     await actAs(fx.studentA1);
+    const failing = { method: 'DELETE', table: 'practice_sessions' };
+    await expect(withFailingRequest(failing, () => deletePracticeSession(id))).resolves.toEqual(
+      practiceFailure('delete_failed')
+    );
+    expect(await rowsNoted(`${token}-undo`)).toHaveLength(1);
     await expect(deletePracticeSession(id)).resolves.toEqual({ success: true });
     expect(await rowsNoted(`${token}-undo`)).toEqual([]);
   });

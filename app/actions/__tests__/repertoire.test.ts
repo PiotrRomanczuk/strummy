@@ -290,6 +290,19 @@ describe('assignSongToStudentsAction', () => {
     expect(result).toEqual({ error: 'Could not assign the song' });
   });
 
+  it('counts only the students who did not have the song yet', async () => {
+    // Two are asked for; the database returns the one row it added.
+    buildClient(teacherCtx.user, {
+      student_repertoire: createMockQueryBuilder([{ id: 'only-new-row' }]),
+    });
+    const { song_id, student_ids } = validInput;
+
+    expect(await assignSongToStudentsAction({ song_id, student_ids })).toEqual({
+      success: true,
+      assignedCount: 1,
+    });
+  });
+
   it('falls back to an assignedCount of 0 when the upsert returns no rows', async () => {
     const qb = createMockQueryBuilder(null);
     buildClient(teacherCtx.user, { student_repertoire: qb });
@@ -794,6 +807,10 @@ describe('repertoire demo-account guard', () => {
     [
       'updateRepertoireEntryAction',
       () => updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'x' }),
+    ],
+    [
+      'assignSongToStudentsAction',
+      () => assignSongToStudentsAction({ song_id: SONG_ID, student_ids: [studentCtx.userId] }),
     ],
     ['removeFromRepertoireAction', () => removeFromRepertoireAction(REPERTOIRE_ID)],
     ['addSongToNextLessonAction', () => addSongToNextLessonAction(studentCtx.userId, SONG_ID)],

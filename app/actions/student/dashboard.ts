@@ -4,9 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { fetchRepertoireForDashboard } from './dashboard.repertoire';
 import {
+  buildStudentWeekChart,
   computePracticeStreakDays,
   getMonToSunWeekBounds,
-  WEEK_DAYS_MON,
 } from './dashboard.helpers';
 
 export type {
@@ -21,11 +21,6 @@ import type { DashboardRepertoireItem, StudentDashboardData } from './dashboard.
  * downstream consumers that still import `RepertoireItem` from this module.
  */
 export type RepertoireItem = DashboardRepertoireItem;
-
-interface PracticeSessionRow {
-  created_at: string;
-  duration_minutes: number;
-}
 
 interface RepertoireStreakRow {
   last_practiced_at: string | null;
@@ -153,29 +148,11 @@ export async function getStudentDashboardData(): Promise<StudentDashboardData> {
     .gte('created_at', weekStart.toISOString())
     .lt('created_at', weekEnd.toISOString());
 
-  // Build per-day maps
-  const lessonsByDay = new Map<string, number>();
-  for (const lesson of weekLessonRows ?? []) {
-    const key = lesson.scheduled_at.slice(0, 10);
-    lessonsByDay.set(key, (lessonsByDay.get(key) ?? 0) + 1);
-  }
-
-  const practiceByDay = new Map<string, number>();
-  for (const ps of (weekPracticeRows as PracticeSessionRow[] | null) ?? []) {
-    const key = ps.created_at.slice(0, 10);
-    practiceByDay.set(key, (practiceByDay.get(key) ?? 0) + ps.duration_minutes);
-  }
-
-  const realChartData = WEEK_DAYS_MON.map((name, i) => {
-    const d = new Date(weekStart);
-    d.setUTCDate(weekStart.getUTCDate() + i);
-    const key = d.toISOString().slice(0, 10);
-    return {
-      day: name,
-      lessons: lessonsByDay.get(key) ?? 0,
-      practiceMinutes: practiceByDay.get(key) ?? 0,
-    };
-  });
+  const realChartData = buildStudentWeekChart(
+    weekStart,
+    weekLessonRows ?? [],
+    weekPracticeRows ?? []
+  );
 
   return {
     studentName: profileData?.full_name || null,

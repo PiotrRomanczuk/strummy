@@ -141,7 +141,8 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
   round-trip, A6.6 lockout/unlock (blocked on IDA-3), A6.7 role change.
 - **API keys**: `tests/e2e/settings/api-keys.spec.ts` (B8.3 — spec exists; journey doc's ❌
   is stale).
-- **Unit/integration**: `app/actions/__tests__/{api-keys,onboarding}.test.ts`,
+- **Unit/integration**: `app/actions/api-keys.rls.test.ts`,
+  `app/actions/__tests__/onboarding.test.ts`,
   `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/actions.test.ts`
   (lockout + rate-limit branches), `lib/auth/rate-limiter.test.ts`, shadow-transfer DB test
   (`__tests__/database/shadow-user-linking.test.ts`).

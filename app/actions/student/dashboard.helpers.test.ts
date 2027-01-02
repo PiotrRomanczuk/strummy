@@ -1,9 +1,10 @@
 import {
+  buildStudentWeekChart,
   computePracticeStreakDays,
   getMonToSunWeekBounds,
   buildEmptyWeekChart,
   WEEK_DAYS_MON,
-} from '@/app/actions/student/dashboard.helpers';
+} from './dashboard.helpers';
 
 // Helper to produce a date string N days ago from a reference date
 function daysAgo(n: number, from: Date = new Date()): string {
@@ -147,5 +148,36 @@ describe('buildEmptyWeekChart', () => {
     const rows = buildEmptyWeekChart(MONDAY);
     // getUTCDay: 0=Sun, so Mon-first labels map to 1,2,3,4,5,6,0.
     expect(rows.map((r) => r.date.getUTCDay())).toEqual([1, 2, 3, 4, 5, 6, 0]);
+  });
+});
+
+describe('buildStudentWeekChart', () => {
+  // 2026-07-20 is a Monday.
+  const MONDAY = new Date('2026-07-20T00:00:00.000Z');
+
+  it('counts two lessons and adds up two practices of one day, each on its weekday', () => {
+    const rows = buildStudentWeekChart(
+      MONDAY,
+      [
+        { scheduled_at: '2026-07-20T10:00:00+00:00' },
+        { scheduled_at: '2026-07-20T15:00:00+00:00' },
+        { scheduled_at: '2026-07-23T09:00:00+00:00' },
+      ],
+      [
+        { created_at: '2026-07-20T18:00:00+00:00', duration_minutes: 30 },
+        { created_at: '2026-07-20T20:00:00+00:00', duration_minutes: 15 },
+        { created_at: '2026-07-26T11:00:00+00:00', duration_minutes: 40 },
+      ]
+    );
+
+    expect(rows).toEqual([
+      { day: 'Mon', lessons: 2, practiceMinutes: 45 },
+      { day: 'Tue', lessons: 0, practiceMinutes: 0 },
+      { day: 'Wed', lessons: 0, practiceMinutes: 0 },
+      { day: 'Thu', lessons: 1, practiceMinutes: 0 },
+      { day: 'Fri', lessons: 0, practiceMinutes: 0 },
+      { day: 'Sat', lessons: 0, practiceMinutes: 0 },
+      { day: 'Sun', lessons: 0, practiceMinutes: 40 },
+    ]);
   });
 });

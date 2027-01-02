@@ -189,7 +189,7 @@ Three separate features (≤10 E2E each). CI uses a dedicated Google test accoun
 Both covered at integration layer; **no E2E**.
 
 - **J10 Spotify match review** (`/dashboard/admin/spotify-matches`): pending matches (title/track/artist/confidence/art) → approve (sets `spotify_link_url`) / reject (leaves empty); re-scan via SSE. Matches ≥85% confidence auto-apply and never appear in review.
-- **J11 Song of the Week** (admin): set song + teacher message (≤500 chars) + `active_until` → shows on dashboard → deactivate / replace. DB constraint: at most one `is_active = true`. Integration: `app/actions/__tests__/song-of-the-week.integration.test.ts` (30).
+- **J11 Song of the Week** (admin): set song + teacher message (≤500 chars) + `active_until` → shows on dashboard → deactivate / replace. DB constraint: at most one `is_active = true`. Real database: `app/actions/song-of-the-week.rls.test.ts`.
 
 ### Teacher/Admin — User Management (P0 Invite / P1 Shadow / P2 Pipeline)
 

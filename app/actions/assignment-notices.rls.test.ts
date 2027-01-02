@@ -15,6 +15,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { withFailingRequest } from '@/lib/testing/rls/failing-request';
 import { updateAssignmentStatusAction } from './assignment-status';
 import { submitChordQuizSession } from './chord-quiz';
 
@@ -83,6 +84,16 @@ describeIfRls('notice of finished homework', () => {
     expect(await statusOf(id)).toBe('completed');
     await playDrill(id);
     expect(await inbox(fx.teacherA.id, id)).toEqual(['assignment_completed']);
+  });
+
+  it('a drill whose homework cannot be read is still recorded, without a notice', async () => {
+    const id = await homework({ chord_drill: { chord_ids: ['C-open'] } });
+    expect(await withFailingRequest({ table: 'assignments' }, () => playDrill(id))).toEqual({
+      success: true,
+      inserted: 1,
+    });
+    expect(await statusOf(id)).toBe('completed');
+    expect(await inbox(fx.teacherA.id, id)).toEqual([]);
   });
 
   it('nobody is told about a drill that was refused', async () => {

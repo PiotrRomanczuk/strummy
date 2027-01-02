@@ -138,7 +138,8 @@ const config: Config = {
     // jest.config.rls.ts, measured by the `rls` CI job (app/actions/lesson-edit.ts,
     // app/actions/assignment-status.ts since 2026-11-25; also
     // app/actions/billing-purchases.ts and lib/services/billing/*-queries.ts;
-    // lib/services/assignments-list-db.ts since 2026-12-09).
+    // lib/services/assignments-list-db.ts since 2026-12-09; app/actions/song-requests.ts
+    // and most of app/actions/songs.ts since 2027-01-02).
     //
     // ── app/actions/
     './app/actions/assignment-checklist.ts': {
@@ -162,13 +163,8 @@ const config: Config = {
     './app/actions/repertoire.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-edit.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-form.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
-    './app/actions/song-requests.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './app/actions/songs.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
+    // Only the recording state is tested here; the rest runs on the real database (jest.config.rls.ts).
+    './app/actions/songs.ts': { branches: 100, functions: 27, lines: 37, statements: 37 },
     './app/actions/student-management.ts': {
       branches: 100,
       functions: 100,
@@ -176,18 +172,6 @@ const config: Config = {
       statements: 100,
     },
     './app/actions/student/dashboard.helpers.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './app/actions/student/dashboard.repertoire.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './app/actions/student/dashboard.ts': {
       branches: 100,
       functions: 100,
       lines: 100,

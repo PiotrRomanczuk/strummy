@@ -182,6 +182,8 @@ at 85% only because a test existed for code nothing called.
   surviving half of roadmap item [SNG-2](03-songs-repertoire.md) (v1.1); the dashboard card
   that consumed them died in the July 2026 dead-component purge. Excluded because the
   consumer is unbuilt, not because the code is unimportant. Test it when SNG-2 lands.
+  _2027-01-02: the card is back; the actions are tested on the real database
+  (`app/actions/song-of-the-week.rls.test.ts`) and locked in `jest.config.rls.ts`._
 - `lib/services/song-analytics.ts` — genuinely peripheral, but **live**:
   `getDailyBriefingStats` feeds `app/actions/email/send-admin-report.ts`, which runs on two
   cron paths (`/api/cron/dispatcher`, `/api/cron/daily-report`). Untested today.
