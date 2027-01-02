@@ -1,0 +1,155 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { addSongRecording } from '@/app/actions/song-recordings';
+import { buildRecordingPath } from '@/lib/songs/recording-path/build-recording-path';
+import type {
+  CatalogueSong,
+  PathRecording,
+  RecordingPathLevel,
+} from '@/lib/songs/recording-path/recording-path.types';
+import { renderServerTree } from '@/lib/testing/intl-test-utils';
+
+import { RecordingPath } from './RecordingPath';
+
+jest.mock('@/app/actions/song-recordings', () => ({ addSongRecording: jest.fn() }));
+
+// Its own small level: the real one changes whenever the owner wants another song.
+const LEVEL: RecordingPathLevel = {
+  id: 'beginner',
+  stages: [
+    {
+      title: 'First chords',
+      steps: [
+        { type: 'exercise', title: 'Tuning', exerciseKey: null },
+        { type: 'exercise', title: 'Em arpeggio', exerciseKey: 'em' },
+        { type: 'song', title: 'Zombie', author: 'The Cranberries' },
+      ],
+    },
+    { title: 'Capo', steps: [{ type: 'song', title: 'Wonderwall', author: 'Oasis' }] },
+  ],
+};
+const ZOMBIE = { id: 'zombie', title: 'Zombie', author: 'The Cranberries', exerciseKey: null };
+const WONDERWALL = { id: 'wonderwall', title: 'Wonderwall', author: 'Oasis', exerciseKey: null };
+const HALLELUJAH = { id: 'halle', title: 'Hallelujah', author: 'Leonard Cohen', exerciseKey: null };
+
+const recording = (songId: string, change: Partial<PathRecording> = {}): PathRecording => ({
+  id: `${songId}-recording`,
+  songId,
+  kind: 'full',
+  url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
+  createdAt: '2027-01-05T18:00:00Z',
+  ...change,
+});
+
+const show = (recordings: PathRecording[], catalogue: CatalogueSong[] = [ZOMBIE, WONDERWALL]) =>
+  renderServerTree(<RecordingPath path={buildRecordingPath(LEVEL, catalogue, recordings)} />);
+const card = () => within(screen.getByRole('region', { name: /^Beginner/ }));
+/** The row of a step: the list item that holds its title. */
+const row = (title: string) => {
+  const item = screen.getAllByText(title).find((node) => node.closest('ul'));
+  return within(item?.closest('li') as HTMLElement);
+};
+
+describe('the card on top', () => {
+  it('says what to record next, in which stage, and how far the level is', async () => {
+    await show([recording('zombie')]);
+    expect(card().getByText('Wonderwall')).toBeInTheDocument();
+    expect(card().getByText('Stage 2: Capo')).toBeInTheDocument();
+    expect(card().getByText('1 of 4 · 25%')).toBeInTheDocument();
+    expect(card().getByRole('progressbar')).toHaveAccessibleName('Recorded steps: 1 of 4');
+  });
+
+  it('adds the recording to that song', async () => {
+    jest.mocked(addSongRecording).mockResolvedValue({ recordingId: 'new' });
+    await show([]);
+    fireEvent.click(card().getByRole('button', { name: 'Add a recording: Zombie' }));
+    fireEvent.change(screen.getByLabelText('Link to YouTube or TikTok'), {
+      target: { value: 'https://youtu.be/aaaaaaaaaaa' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(addSongRecording).toHaveBeenCalledWith(expect.objectContaining({ songId: 'zombie' }));
+  });
+
+  it('points at nothing when only waiting steps are left', async () => {
+    await show([recording('zombie'), recording('wonderwall')]);
+    expect(
+      card().getByText('Everything that can be recorded now is recorded.')
+    ).toBeInTheDocument();
+    expect(card().queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('says that the whole level is recorded', async () => {
+    const level = { ...LEVEL, stages: [LEVEL.stages[1]] };
+    const path = buildRecordingPath(level, [WONDERWALL], [recording('wonderwall')]);
+    await renderServerTree(<RecordingPath path={path} />);
+    expect(card().getByText('The whole level is recorded.')).toBeInTheDocument();
+    expect(card().getByText('1 of 1 · 100%')).toBeInTheDocument();
+  });
+});
+
+describe('a step', () => {
+  it('recorded: links to the video and to the song, and takes another recording', async () => {
+    await show([recording('zombie')]);
+    const zombie = row('Zombie');
+    expect(zombie.getByText('Recorded')).toBeInTheDocument();
+
+    const video = zombie.getByRole('link', {
+      name: 'Open on YouTube: Zombie, Whole song · Jan 5',
+    });
+    expect(video).toHaveAttribute('href', 'https://www.youtube.com/watch?v=aaaaaaaaaaa');
+    expect(video).toHaveAttribute('target', '_blank');
+    expect(video).toHaveAttribute('rel', 'noopener noreferrer');
+
+    expect(zombie.getByRole('link', { name: /The Cranberries/ })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/zombie'
+    );
+    expect(zombie.getByRole('button', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
+  });
+
+  it('with a short only: shows it and is still to record', async () => {
+    await show([recording('zombie', { kind: 'short', url: 'https://vm.tiktok.com/ZMabc123' })]);
+    const zombie = row('Zombie');
+    expect(zombie.getByText('To record')).toBeInTheDocument();
+    expect(
+      zombie.getByRole('link', { name: 'Open on TikTok: Zombie, Short · Jan 5' })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Tuning', 'To be written'],
+    ['Em arpeggio', 'Written, waiting to be loaded'],
+    ['Wonderwall', 'Not in the songs'],
+  ])('waiting (%s): says why and offers nothing to click', async (title, reason) => {
+    await show([], [ZOMBIE]);
+    const step = row(title);
+    expect(step.getByText(reason)).toBeInTheDocument();
+    expect(step.queryByRole('button')).not.toBeInTheDocument();
+    expect(step.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('dates a recording by the clock in Warsaw, not by the server', async () => {
+    await show([recording('zombie', { createdAt: '2026-12-31T23:30:00Z' })]);
+    expect(row('Zombie').getByText(/Jan 1/)).toBeInTheDocument();
+  });
+});
+
+describe('recordings off the path', () => {
+  it('are counted and listed with their song', async () => {
+    await show([recording('halle', { kind: 'short' })], [ZOMBIE, WONDERWALL, HALLELUJAH]);
+    const section = within(screen.getByRole('region', { name: /Off the path/ }));
+    expect(section.getByText('1 recording')).toBeInTheDocument();
+    expect(section.getByRole('link', { name: /Leonard Cohen/ })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/halle'
+    );
+    expect(section.getByRole('link', { name: /Hallelujah, Short/ })).toBeInTheDocument();
+  });
+
+  it('take no room when there are none', async () => {
+    await show([recording('zombie')]);
+    expect(screen.queryByText(/Off the path/)).not.toBeInTheDocument();
+  });
+});

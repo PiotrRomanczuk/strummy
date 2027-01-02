@@ -3,10 +3,11 @@ import '@testing-library/jest-dom';
 
 import { addSongRecording, deleteSongRecording } from '@/app/actions/song-recordings';
 import { listRecordingsOfSong } from '@/lib/services/song-recordings';
-import { renderServerTree } from '@/lib/testing/intl-test-utils';
+import { renderServerTree, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import type { SongRecording } from '@/schemas/SongRecordingSchema';
 
 import { SongRecordingsCard } from './SongRecordingsCard';
+import { SongRecordingAddButton } from './SongRecordingsCard.AddButton';
 
 jest.mock('@/lib/services/song-recordings', () => ({ listRecordingsOfSong: jest.fn() }));
 jest.mock('@/app/actions/song-recordings', () => ({
@@ -144,5 +145,11 @@ describe('adding a recording', () => {
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('names the song on a page that lists many, on the button and in the dialog', () => {
+    renderWithIntl(<SongRecordingAddButton songId={SONG} songTitle="Zombie" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a recording: Zombie' }));
+    expect(screen.getByRole('dialog', { name: 'Add a recording: Zombie' })).toBeInTheDocument();
   });
 });

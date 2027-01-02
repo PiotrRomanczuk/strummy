@@ -102,21 +102,35 @@ const AddRecordingForm = ({ songId, onClose }: { songId: string; onClose: () => 
   );
 };
 
+type AddButtonProps = {
+  songId: string;
+  /** On a page with many songs: named in the dialog and to a screen reader. */
+  songTitle?: string;
+  /** The one main action of its page. */
+  isMain?: boolean;
+};
+
 /** "+ Add" with its dialog: one link and what it shows. */
-export const SongRecordingAddButton = ({ songId }: { songId: string }) => {
+export const SongRecordingAddButton = ({ songId, songTitle, isMain = false }: AddButtonProps) => {
   const t = useTranslations('SongRecordings');
   const [isOpen, setIsOpen] = useState(false);
+  const named = songTitle ? t('addNamed', { name: songTitle }) : undefined;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="secondary" size="sm">
+        <Button
+          type="button"
+          variant={isMain ? 'default' : 'secondary'}
+          size={isMain ? 'default' : 'sm'}
+          aria-label={named}
+        >
           + {t('add')}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('addTitle')}</DialogTitle>
+          <DialogTitle>{named ?? t('addTitle')}</DialogTitle>
           <DialogDescription>{t('addHint')}</DialogDescription>
         </DialogHeader>
         <AddRecordingForm songId={songId} onClose={() => setIsOpen(false)} />
