@@ -246,9 +246,9 @@ branch uses, the `test` → `main` gate, releases and hotfixes:
   2027-01-01: the check is **not** required there yet. That release went live as
   soon as it was built, before its migrations were approved, and pages that need
   them failed meanwhile. Until it is: approve the `production-db` run while
-  Vercel is still building (about 5 minutes). Only a release that removes
-  something has a run to approve; any other migrates by itself, and the gap
-  lasts until `deploy-db.yml` is done._
+  Vercel is still building (about 5 minutes). Only a release with a destructive
+  migration (rule 4 in `.claude/rules/migrations.md`) has a run to approve; any
+  other migrates by itself, and the gap lasts until `deploy-db.yml` is done._
 - Vercel crons run on production deployments only (`vercel.json`: the daily
   dispatcher, which also drains the notification queue). A server timer is
   meant to drain it every 10 minutes (`scripts/ops/notification-queue/`); it

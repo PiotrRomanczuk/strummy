@@ -15,7 +15,7 @@ interface SendWeeklyInsightsResult {
 
 /** A mail server repeats the recipient in its refusal; logs and results keep the teacher's id only. */
 const withoutAddresses = (text: string): string =>
-  text.replace(/[^\s<>"']+@[^\s<>"']+/g, '[address]');
+  text.replace(/[^\s<>"'(),:;]+@[\p{L}\p{N}.-]*[\p{L}\p{N}]/gu, '[address]');
 
 /**
  * Send weekly insight emails to all teachers and admins

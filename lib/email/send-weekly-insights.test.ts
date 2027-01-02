@@ -92,19 +92,18 @@ describe('sendWeeklyInsights', () => {
     expect(result.emailsSent).toBe(1);
   });
 
-  it('goes on after a failed send, and names the teacher by id, not by address', async () => {
+  // A mail server repeats the recipient in its refusal.
+  it.each([
+    ['550 5.1.1 <t1@x.test>: mailbox unavailable', '550 5.1.1 <[address]>: mailbox unavailable'],
+    ['550 t1@x.test: no such user, t1@x.test.', '550 [address]: no such user, [address].'],
+  ])('goes on after a failed send, without the address: %s', async (refusal, told) => {
     mockTeachers([ONE, TWO]);
-    // A mail server repeats the recipient in its refusal.
-    mockSendMail.mockRejectedValueOnce(new Error('550 5.1.1 <t1@x.test>: mailbox unavailable'));
+    mockSendMail.mockRejectedValueOnce(new Error(refusal));
 
     const result = await sendWeeklyInsights();
 
     expect(sent().map(([to]) => to)).toEqual(['t1@x.test', 't2@x.test']);
-    expect(result).toEqual({
-      success: false,
-      emailsSent: 1,
-      errors: ['t1: 550 5.1.1 <[address]>: mailbox unavailable'],
-    });
+    expect(result).toEqual({ success: false, emailsSent: 1, errors: [`t1: ${told}`] });
     expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('t1@x.test');
   });
 
