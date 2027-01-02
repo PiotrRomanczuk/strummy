@@ -68,7 +68,11 @@ describeIfRls('repertoire actions — what they read', () => {
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   });
 
-  it('the list holds each song, high priority first, then in the order set by hand', async () => {
+  // Known fault: the priority is sorted as text. That is right for these two, but 'archived' would
+  // come before 'high' and 'low' before 'normal'. No page sets a priority yet.
+  // A wrong order is noticed here. A query that asks for none inside a priority may not be: the
+  // database's index can happen to give the same one.
+  it('the list holds each song, high priority before normal, then in the order set by hand', async () => {
     for (const user of [fx.teacherA, fx.studentA1]) {
       await actAs(user);
       const rows = await repertoire();

@@ -50,7 +50,7 @@ describeIfRls('repertoire actions — what they write', () => {
     await fx?.cleanup();
   });
 
-  it('the own teacher adds a song once, with every field; nobody else adds it', async () => {
+  it('the own teacher adds a song once, with every field; another teacher and the student cannot', async () => {
     const song_id = await fx.seedSong('repertoire-add');
     const fields = {
       student_id: fx.studentA1.id,

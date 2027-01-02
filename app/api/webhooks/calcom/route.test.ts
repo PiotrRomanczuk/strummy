@@ -182,10 +182,10 @@ describe('POST /api/webhooks/calcom', () => {
     );
 
     it.each([
-      ['a comma (filter injection)', 'x@y.pl,is_admin.eq.true'],
-      ['a closing bracket', 'x@y.pl)'],
-      ['an opening bracket', '(x@y.pl'],
-      ['whitespace', 'x y@z.pl'],
+      ['a comma (filter injection)', 'x@example.com,is_admin.eq.true'],
+      ['a closing bracket', 'x@example.com)'],
+      ['an opening bracket', '(x@example.com'],
+      ['whitespace', 'x y@example.com'],
       ['no domain', 'x@'],
       ['an empty string', ''],
     ])('answers 400 and queries nothing for an attendee e-mail with %s', async (_label, email) => {

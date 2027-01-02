@@ -44,20 +44,24 @@ export const errorFixtures = {
   },
 };
 
-/** A fetch that answers from a queue and records every call. */
+/**
+ * A fetch that answers from a queue and records every call, also one that has no
+ * reply queued: the client turns the throw into a network error, so `calls` is
+ * the only place where a test sees it.
+ */
 export function createFakeFetch(replies: Array<FakeReply | Error>) {
   const calls: RecordedCall[] = [];
   const queue = [...replies];
 
   const fetchFake: FetchLike = async (url, init) => {
-    const reply = queue.shift();
-    if (!reply) throw new Error(`Unexpected request: ${url}`);
     calls.push({
       url,
       method: init?.method ?? 'GET',
       headers: init?.headers ?? {},
       body: init?.body ? (JSON.parse(init.body) as unknown) : undefined,
     });
+    const reply = queue.shift();
+    if (!reply) throw new Error(`Unexpected request: ${url}`);
     if (reply instanceof Error) throw reply;
     const text =
       reply.body === undefined
