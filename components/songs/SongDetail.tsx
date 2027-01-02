@@ -12,6 +12,7 @@ import type {
   ViewerSongEntry,
 } from '@/lib/services/song-detail-queries';
 import type { StudentPickerOption } from '@/components/users/student-picker/StudentPicker';
+import { NO_RECORDING_CATEGORIES } from '@/schemas/SongLinkSchema';
 
 import EmptyState from '@/components/shared/EmptyState';
 import { SongChordsCard, type ChordsEmptyFor } from './SongChordsCard';
@@ -133,11 +134,15 @@ export const SongDetail = async ({
     </>
   );
 
-  const hasText = !!song.lyrics_with_chords?.trim() || !!song.notes?.trim();
-  const lyrics = hasText ? (
+  const hasTab = !!song.tab_notation?.trim();
+  // An exercise is its tab: the page opens on it, with the hint on how to practise above.
+  const isExercise = hasTab && song.category === NO_RECORDING_CATEGORIES.exercise;
+  const hasLyrics = !!song.lyrics_with_chords?.trim();
+  const hasText = hasLyrics || !!song.notes?.trim();
+  const words = hasText ? (
     <>
       <SongLyricsCard lyrics={song.lyrics_with_chords} />
-      <SongNotesCard notes={song.notes} />
+      {!isExercise && <SongNotesCard notes={song.notes} />}
     </>
   ) : (
     <EmptyState
@@ -155,9 +160,17 @@ export const SongDetail = async ({
         <SongAudioPlayer audioFiles={song.audio_files} />
         <SongDetailContentTabs
           chords={chordsAndStructure}
-          lyrics={lyrics}
-          tabs={song.tab_notation?.trim() ? <SongTabsCard tabs={song.tab_notation} /> : undefined}
+          lyrics={isExercise && !hasLyrics ? undefined : words}
+          tabs={
+            hasTab ? (
+              <>
+                {isExercise && <SongNotesCard notes={song.notes} isHint />}
+                <SongTabsCard tabs={song.tab_notation} />
+              </>
+            ) : undefined
+          }
           production={canSeeStaffExtras ? <ProductionTab songId={song.id} /> : undefined}
+          defaultTab={isExercise ? 'tabs' : 'chords'}
         />
       </div>
       <div className="flex flex-col gap-5">

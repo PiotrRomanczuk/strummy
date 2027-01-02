@@ -2,14 +2,18 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card, CardHeader } from './SongPrimitives';
 
-type Props = { notes: string | null | undefined };
+type Props = {
+  notes: string | null | undefined;
+  /** The notes of an exercise say how to practise it, and the heading says so. */
+  isHint?: boolean;
+};
 
 /**
  * The song's free-text `notes` column (capo hints, BPM, arrangement remarks —
  * also filled by the WhatsApp importer). Previously stored but never displayed.
  * Visible to every role. Returns null when no notes are on file.
  */
-export const SongNotesCard = async ({ notes }: Props) => {
+export const SongNotesCard = async ({ notes, isHint = false }: Props) => {
   const text = notes?.trim();
   if (!text) return null;
 
@@ -17,7 +21,10 @@ export const SongNotesCard = async ({ notes }: Props) => {
 
   return (
     <Card>
-      <CardHeader eyebrow={t('notesEyebrow')} title={t('notesTitle')} />
+      <CardHeader
+        eyebrow={t(isHint ? 'hintEyebrow' : 'notesEyebrow')}
+        title={t(isHint ? 'hintTitle' : 'notesTitle')}
+      />
       <div className="whitespace-pre-wrap px-5 pb-[22px] font-serif text-[15px] italic leading-normal text-[var(--ink-2)] md:px-6">
         {text}
       </div>

@@ -214,6 +214,12 @@ use the accessible name.
 | Song requests                                                                                                                       | `/dashboard/songs/requests`; the student's form on the songs list                    | **mounted**                                                                                                                                                                                                                                                                         |
 | Song of the Week                                                                                                                    | —                                                                                    | **unbuilt** (actions exist, nothing mounts them)                                                                                                                                                                                                                                    |
 
+### An exercise on the song page
+
+A row with the category `Ćwiczenia` and a tab (`songs.tab_notation`) opens on its tablature, with `songs.notes` above it
+as the hint on how to practise. The chords are one tab away; a Lyrics tab shows only when it has words. A link with
+`?tab=` still opens the tab it names, and an exercise without a tab looks like any song.
+
 ### Missing-links queue (`/dashboard/songs/links`, staff)
 
 Every live song with no `youtube_url`, each with a YouTube search link and a field for the video's link
