@@ -105,6 +105,7 @@ const config: Config = {
     'lib/services/teacher-dashboard-studio-queries.ts',
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
+    'lib/services/users-list-queries.ts',
     'app/actions/tasks.ts',
     'app/actions/teacher-leads.ts',
     'lib/services/admin-platform-queries.ts',
@@ -214,6 +215,13 @@ const config: Config = {
       branches: 60,
       functions: 100,
       lines: 90,
+    },
+    // Uncovered: an empty page, a failed list and the flat list, all unit-tested.
+    './lib/services/users-list-queries.ts': {
+      branches: 70,
+      functions: 60,
+      lines: 93,
+      statements: 93,
     },
     // Uncovered: a call that throws instead of answering.
     './app/actions/ai-conversations.ts': {

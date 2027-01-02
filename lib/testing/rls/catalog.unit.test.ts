@@ -1,10 +1,11 @@
 /**
- * When a suite that checks a migration may skip itself. Skipping where the
- * migration is there would leave the check green without having run.
+ * When a suite that checks a migration may skip itself (skipping where the
+ * migration is there would leave the check green without having run), and which
+ * database the queries may go to.
  */
 import { execFileSync } from 'node:child_process';
 
-import { isMigrationApplied } from './catalog';
+import { isMigrationApplied, readRlsDbUrl } from './catalog';
 
 jest.mock('node:child_process', () => ({ execFileSync: jest.fn() }));
 
@@ -19,17 +20,32 @@ function databaseWith(recorded: string[] | null) {
   });
 }
 
+const DEV_URL = 'postgresql://postgres@127.0.0.1:55322/postgres';
+const OLD_ENV = process.env;
+
+beforeEach(() => {
+  process.env = { ...OLD_ENV, RLS_TEST_DB_URL: DEV_URL };
+});
+
+afterAll(() => {
+  process.env = OLD_ENV;
+});
+
+describe('readRlsDbUrl', () => {
+  it('gives the dev database, and nothing when no address is set', () => {
+    expect(readRlsDbUrl()).toBe(DEV_URL);
+    delete process.env.RLS_TEST_DB_URL;
+    expect(readRlsDbUrl()).toBeNull();
+  });
+
+  it('refuses a production address, without its password in the message', () => {
+    process.env.RLS_TEST_DB_URL = 'postgresql://postgres:hidden@192.168.1.75:54322/postgres';
+    expect(() => readRlsDbUrl()).toThrow(/points at production \(192\.168\.1\.75\)/);
+    expect(() => readRlsDbUrl()).not.toThrow(/hidden/);
+  });
+});
+
 describe('isMigrationApplied', () => {
-  const OLD_ENV = process.env;
-
-  beforeEach(() => {
-    process.env = { ...OLD_ENV, RLS_TEST_DB_URL: 'postgresql://postgres@127.0.0.1:55322/postgres' };
-  });
-
-  afterAll(() => {
-    process.env = OLD_ENV;
-  });
-
   it.each([
     ['yes when the version is recorded', ['20270101000000', '20270102000000'], true],
     ['no when only others are', ['20270101000000'], false],

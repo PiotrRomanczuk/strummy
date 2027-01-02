@@ -2,7 +2,8 @@
  * @jest-environment node
  *
  * A failed read of the integrations is an error; no integrations is not. One
- * teacher's failure is reported and does not stop the others.
+ * teacher's failure is reported and does not stop the others. Whose calendars
+ * are read is proved on the real database: `calendar-sync-service.rls.test.ts`.
  */
 
 import { fetchAndSyncRecentEvents } from '@/lib/services/google-calendar-sync';
@@ -13,8 +14,13 @@ jest.mock('server-only', () => ({}));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
 jest.mock('@/lib/services/google-calendar-sync', () => ({ fetchAndSyncRecentEvents: jest.fn() }));
 
-const reading = (result: { data: unknown[] | null; error: { message: string } | null }) =>
-  ({ from: () => ({ select: () => ({ eq: () => ({ not: async () => result }) }) }) }) as never;
+/** A client that answers its one read with `result`, whatever it is asked. */
+function reading(result: { data: unknown[] | null; error: { message: string } | null }) {
+  const query: unknown = new Proxy(Promise.resolve(result), {
+    get: (answer, name) => (name === 'then' ? answer.then.bind(answer) : () => query),
+  });
+  return query as never;
+}
 
 it('rejects when the integrations cannot be read', async () => {
   const client = reading({ data: null, error: { message: 'statement timeout' } });

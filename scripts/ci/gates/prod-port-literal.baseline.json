@@ -1,8 +1,8 @@
 {
   "count": 26,
   "items": [
-    "bruno/strummy/environments/local.bru#1",
     "lib/supabase/useDbConnection.test.ts#1",
+    "lib/testing/rls/catalog.unit.test.ts#1",
     "mcp/strummy-server/.env.example#1",
     "next.config.ts#1",
     "next.config.ts#2",

@@ -38,6 +38,7 @@ describeIfRls('/api/exports/student/[id] on the real database', () => {
   let parent: Account;
   let noRole: Account;
   let songId = '';
+  let newerLessonId = '';
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
   const call = (id: string, format = 'json') =>
@@ -82,6 +83,13 @@ describeIfRls('/api/exports/student/[id] on the real database', () => {
     if (error) throw new Error(`seed student_repertoire failed: ${error.message}`);
 
     const lesson = { teacher_id: fx.teacherA.id, title: `RLS export ${token}` };
+    // The later lesson was planned first: the order is that of the lessons, not of the rows.
+    newerLessonId = await seedRow(fx.service, 'lessons', {
+      ...lesson,
+      student_id: fx.studentA1.id,
+      scheduled_at: '2026-12-08T10:00:00Z',
+      created_at: '2026-09-01T10:00:00Z',
+    });
     await seedRow(fx.service, 'lessons', {
       ...lesson,
       student_id: fx.studentA1.id,
@@ -111,7 +119,7 @@ describeIfRls('/api/exports/student/[id] on the real database', () => {
     ['the student', () => fx.studentA1],
     ['their teacher', () => fx.teacherA],
     ['an admin', () => admin],
-  ])('%s gets the name, the lessons and the repertoire', async (_who, user) => {
+  ])('%s gets the name, the lessons (newest first) and the repertoire', async (_who, user) => {
     await actAs(user());
     const { status, json } = await exportOf(fx.studentA1.id);
     expect(status).toBe(200);
@@ -121,6 +129,7 @@ describeIfRls('/api/exports/student/[id] on the real database', () => {
       created_at: expect.any(String),
     });
     expect(json.lessons).toEqual([
+      expect.objectContaining({ id: newerLessonId, notes: null, songs: [] }),
       expect.objectContaining({
         id: fx.lessonA.id,
         status: 'COMPLETED',
@@ -172,7 +181,7 @@ describeIfRls('/api/exports/student/[id] on the real database', () => {
     );
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await response.arrayBuffer());
-    const lesson = workbook.getWorksheet('Lessons')?.getRow(2);
+    const lesson = workbook.getWorksheet('Lessons')?.getRow(3);
     // 23:30 UTC is already the next day in the studio.
     expect(lesson?.getCell(1).value).toBe('2026-12-01');
     expect(lesson?.getCell(4).value).toBe(NOTE);

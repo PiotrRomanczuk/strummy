@@ -195,6 +195,16 @@ describeIfRls('/api/assignments/[id] on the real database', () => {
       expect(await rowOf(id)).toMatchObject({ title, deleted_at: null });
     });
 
+    it("teacher A cannot link teacher B's lesson", async () => {
+      const id = await homework();
+      const refused = await patch(id, { lesson_id: await lesson('B') }, keys.teacherA.key);
+      expect(refused.status).toBe(400);
+      expect(refused.json).toEqual({
+        error: 'Lesson does not match specified teacher and student',
+      });
+      expect(await rowOf(id)).toMatchObject({ lesson_id: null });
+    });
+
     it('a student reads their own assignment and changes nothing', async () => {
       const id = await homework();
       const { key } = keys.studentA1;

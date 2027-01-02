@@ -67,11 +67,21 @@ describe('the card on top', () => {
     expect(screen.getByRole('heading', { name: '2. Capo' })).toBeInTheDocument();
   });
 
-  it('tells a screen reader when it moves on', async () => {
-    await show([]);
+  it('tells a screen reader when it moves on, also when nothing is left to record', async () => {
+    const { rerender } = await show([]);
+    // A screen reader says what changes inside a status it already knows, so it has to stay the same element.
+    const status = card().getByRole('status');
+    expect(status).toHaveTextContent('ZombieStage 1: First chords');
     // Not aria-live: an open window hides the page from a screen reader, except what carries that attribute.
-    expect(card().getByRole('status')).toHaveTextContent('ZombieStage 1: First chords');
     expect(document.querySelector('[aria-live]')).toBeNull();
+
+    rerender(await resolveServerTree(screenOf([recording('zombie')])));
+    expect(card().getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('WonderwallStage 2: Capo');
+
+    rerender(await resolveServerTree(screenOf([recording('zombie'), recording('wonderwall')])));
+    expect(card().getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Everything that can be recorded now is recorded.');
   });
 
   it('adds the recording to that song', async () => {

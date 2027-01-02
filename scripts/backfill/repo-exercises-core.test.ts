@@ -72,18 +72,38 @@ describe('planLoad', () => {
   });
 
   it('does not take a line ending or a trailing space the form adds for a difference', () => {
-    const saved = loaded(SCALE, {
-      tab_notation: 'e|-0-1-|\r\nB|-----|\r\n',
+    const exercise = { ...SCALE, tab: 'e|-0-1-|\nB|-----|\nG|-----|' };
+    const saved = loaded(exercise, {
+      tab_notation: 'e|-0-1-|\r\nB|-----|\r\nG|-----|\r\n',
       notes: 'Graj równo. ',
     });
-    expect(plan([saved])[0].kind).toBe('unchanged');
+    expect(plan([saved], [exercise])[0].kind).toBe('unchanged');
   });
 
   it('does not take an empty field for a difference from one without a value', () => {
     expect(plan([loaded(SCALE, { chords: '' })])[0].kind).toBe('unchanged');
   });
 
-  it('names what differs, and carries only that', () => {
+  it.each([
+    ['title', 'Moja gama', 'Gama pierwsza'],
+    ['level', 'advanced', 'beginner'],
+    ['tempo', 90, 70],
+    ['exercise_topic', 'warmup', 'scales'],
+    ['notes', 'Graj szybko.', 'Graj równo.'],
+    ['chords', 'Em, C', 'Em, Am'],
+    ['tab_notation', 'e|-0-3-|', 'e|-0-1-|\nB|-----|'],
+  ])('offers the text of the repo when only the %s differs', (field, stored, inRepo) => {
+    const exercise = { ...SCALE, chords: 'Em, Am' };
+    const [action] = plan([loaded(exercise, { [field]: stored })], [exercise]);
+    expect(action).toEqual({
+      kind: 'differs',
+      key: 'scale-one',
+      id: 'id-scale-one',
+      patch: { [field]: inRepo },
+    });
+  });
+
+  it('names everything that differs, and carries only that', () => {
     const edited = loaded(SCALE, { title: 'Moja gama', tempo: 90 });
     expect(plan([edited])).toEqual([
       {
@@ -95,12 +115,19 @@ describe('planLoad', () => {
     ]);
   });
 
-  it('sees a change inside the tab: a fret, a space before a line', () => {
+  it('sees a change inside the tab: a fret, a space before a line, the first one too', () => {
     const fret = loaded(SCALE, { tab_notation: 'e|-0-3-|\nB|-----|' });
     const indent = loaded(SCALE, { tab_notation: 'e|-0-1-|\n B|-----|' });
-    for (const saved of [fret, indent]) {
+    const firstLine = loaded(SCALE, { tab_notation: ' e|-0-1-|\nB|-----|' });
+    for (const saved of [fret, indent, firstLine]) {
       expect(plan([saved])[0]).toMatchObject({ patch: { tab_notation: SCALE.tab } });
     }
+  });
+
+  it('sees a wider gap in the count above a tab', () => {
+    const counted = { ...SCALE, tab: '  1 &\ne|-0-1-|' };
+    const saved = loaded(counted, { tab_notation: '  1  &\ne|-0-1-|' });
+    expect(plan([saved], [counted])[0].kind).toBe('differs');
   });
 
   it('does not publish again what somebody took back to a draft, nor undo its category', () => {

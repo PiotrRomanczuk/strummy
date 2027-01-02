@@ -5,7 +5,7 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/api/song/{{sample_song_id}}/videos/{{sample_videoId}}
+  url: {{baseUrl}}/api/song/{{sample_song_id}}/videos/{{missing_id}}
   auth: inherit
 }
 
@@ -14,4 +14,8 @@ tests {
     expect(res.status).to.not.equal(401);
     expect(res.status).to.not.equal(403);
   });
+}
+
+docs {
+  Asks with missing_id, which belongs to nothing: this request changes no row.
 }

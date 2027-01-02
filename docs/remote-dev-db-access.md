@@ -20,9 +20,10 @@ npm run setup:cloud            # start it (or keep a running one), write .env.lo
 npm run setup:cloud -- fresh   # rebuild: after a branch switch or a new migration
 ```
 
-Set `TZ=Europe/Warsaw` in the environment's variables: a few unit tests format
-dates in the machine's zone. Run the core flows against a build, as CI does; on
-`next dev` the first compile of each page outlasts the tests' timeouts:
+Set `TZ=Europe/Warsaw` in the environment's variables: the browser of the core
+flows takes its clock from it (the unit tests set the zone themselves). Run the
+core flows against a build, as CI does; on `next dev` the first compile of each
+page outlasts the tests' timeouts:
 
 ```bash
 npm run build && (npx next start -p 3300 > /tmp/next.log 2>&1 &)

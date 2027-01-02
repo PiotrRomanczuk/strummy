@@ -32,6 +32,10 @@ import { GET as studentLessons } from '@/app/api/student/lessons/route';
 import { GET } from './route';
 
 type Lessons = { lessons: { id: string }[] };
+type Analytics = {
+  overview: { totalLessons: number };
+  teacherPerformance: Record<string, unknown>;
+};
 
 describeIfRls('lesson reads with an API key or a bearer token', () => {
   let fx: TwoTeacherFixture;
@@ -133,8 +137,12 @@ describeIfRls('lesson reads with an API key or a bearer token', () => {
     const found = await search(apiRequest('/api/lessons/search', { bearer: bearer.token.a }));
     expect(await idsOf(found)).toEqual([fx.lessonA.id]);
 
-    const stats = await analytics(apiRequest('/api/lessons/analytics', { bearer: bearer.token.a }));
-    expect(stats.status).toBe(200);
+    const { status, json } = await readResponse<Analytics>(
+      await analytics(apiRequest('/api/lessons/analytics', { bearer: bearer.token.a }))
+    );
+    expect(status).toBe(200);
+    expect(json.overview.totalLessons).toBe(1);
+    expect(Object.keys(json.teacherPerformance)).toEqual([fx.teacherA.id]);
   });
 
   it('the student and admin lists answer a bearer token too', async () => {
